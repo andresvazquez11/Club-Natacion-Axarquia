@@ -416,12 +416,13 @@ const dirSelector = (c, actual) => {
   const mias = new Set([BEN, ...familiaIds().map(id => SW[id])].filter(Boolean).map(x => String(x.id))), ult = dirUltimo();
   const rango = s => mias.has(String(s.id)) ? 0 : String(s.id) === ult ? 1 : 2;
   const orden = L.slice().sort((a, b) => rango(a) - rango(b) || a.n.localeCompare(b.n));
-  const chip = s => `<a class="dir-nad${String(s.id) === actual ? ' on' : ''}${rango(s) < 2 ? ' mia' : ''}" href="#directo?c=${Number(c.id)}&n=${Number(s.id)}" data-nom="${esc(dirNorm(s.n))}">${rango(s) < 2 ? '<i aria-hidden="true">★</i>' : ''}${esc(s.n)}</a>`;
-  const cuerpo = `${L.length > 8 ? `<input type="search" class="dir-buscar" data-dir-buscar placeholder="Escribe un nombre para buscar…" value="${esc(DIR_BUSCA)}" autocomplete="off" aria-label="Buscar nadador">` : ''}
+  const buscador = L.length > 8;   // con buscador, solo se ven los tuyos; el resto aparece al escribir
+  const chip = s => `<a class="dir-nad${String(s.id) === actual ? ' on' : ''}${rango(s) < 2 ? ' mia' : ''}"${buscador && rango(s) === 2 && String(s.id) !== actual ? ' hidden' : ''} href="#directo?c=${Number(c.id)}&n=${Number(s.id)}" data-nom="${esc(dirNorm(s.n))}">${rango(s) < 2 ? '<i aria-hidden="true">★</i>' : ''}${esc(s.n)}</a>`;
+  const cuerpo = `${L.length > 8 ? `<input type="search" class="dir-buscar" data-dir-buscar placeholder="Escribe el nombre del nadador…" value="${esc(DIR_BUSCA)}" autocomplete="off" aria-label="Buscar nadador">` : ''}
     <div class="dir-nads">${orden.map(chip).join('')}</div>`;
   return actual ? `<details class="card dir-elegir dir-elegir-c"><summary>${ico('nadador')}Cambiar de nadador <span class="muted small">(${L.length} del club en esta competición)</span></summary>${cuerpo}</details>`
     : `<div class="card dir-elegir"><div class="h">${ico('nadador')}¿A quién quieres seguir?</div>
-      <p class="small muted" style="margin:0 0 8px">Toca el nombre del nadador: verás sus pruebas, horas, series y calles, y sus resultados en directo.</p>${cuerpo}</div>`;
+      <p class="small muted" style="margin:0 0 8px">Escribe su nombre y elígelo de la lista: verás sus pruebas, horas, series y calles, y sus resultados en directo.</p>${cuerpo}</div>`;
 };
 /* Clasificación conjunta de los grupos de una misma jornada (FAN 1 + FAN 2…): la misma prueba, sexo y categoría en grupos
    del mismo nombre salvo el número se ordena junta por tiempo → f.conj (puesto entre todos) y f.conjN (cuántos con tiempo).
@@ -784,7 +785,7 @@ function vistaDirecto(app, p) {
     if (c && c.lenex && !/^\d{3,12}$/.test(p.n || '')) carBotonesDetalle(host, c);   // foto finish y repetición en cada prueba con carrera guardada
     // buscador de nadadores: filtra los botones al escribir y se acuerda de lo escrito
     const bus = host.querySelector('[data-dir-buscar]');
-    if (bus) { const filtra = () => { DIR_BUSCA = bus.value; const q = dirNorm(bus.value); host.querySelectorAll('.dir-nad').forEach(a => { a.hidden = !!q && !a.dataset.nom.includes(q); }); };
+    if (bus) { const filtra = () => { DIR_BUSCA = bus.value; const q = dirNorm(bus.value).split(' ').filter(Boolean); host.querySelectorAll('.dir-nad').forEach(a => { a.hidden = q.length ? !q.every(w => a.dataset.nom.includes(w)) : !a.classList.contains('mia') && !a.classList.contains('on'); }); };
       bus.oninput = filtra; filtra(); }
     // en una competición en curso: colocarse en lo que se está nadando (solo al abrir, mientras no se haya movido la pantalla) y botón para volver a ello
     if (c && c.lenex && c.estado === 'en_curso' && dirActualEl(host)) {

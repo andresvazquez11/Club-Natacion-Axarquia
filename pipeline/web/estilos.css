@@ -731,8 +731,8 @@ table.rt.dir-t{font-size:.82rem;table-layout:auto}
 /* ¿A quién seguir?: botones grandes con los nombres, en vez de un desplegable que pasaba desapercibido */
 .dir-elegir{border:2px solid var(--hl)}
 .dir-elegir>.h{font-size:1.05rem}
-.dir-nads{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.dir-nad{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--ln);background:var(--surf);color:var(--ink);font-weight:700;font-size:.92rem;text-decoration:none;line-height:1.15}
+.dir-nads{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:30vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.dir-nad{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--ln);background:var(--surf);color:var(--ink);font-weight:700;font-size:.92rem;text-decoration:none;line-height:1.15}
 .dir-nad[hidden]{display:none}
 .dir-nad.mia{border-color:var(--hl);background:color-mix(in srgb,var(--hl) 22%,var(--surf))}
 .dir-nad.mia i{font-style:normal;color:var(--hl)}
