@@ -7170,6 +7170,14 @@ function dirMisNadadores(c) {
     return `<div class="dir-mio-f"><div><b>${esc(x.n)}</b><div class="tiny muted">${P.length} prueba${P.length === 1 ? '' : 's'}${hechas ? ` · ${hechas} con resultado` : ' · aún por nadar'}</div></div>
       <a class="btn dir-btn-mio" href="#directo?c=${Number(c.id)}&n=${Number(x.id)}">Ver ${hechas ? 'resultados' : 'horas y calles'} ›</a></div>`; }).join('')}</div>`;
 }
+let DIR_CUERPOS = new Map();
+/* Monta el contenido de una prueba la primera vez que se abre */
+function dirLlenar(det) {
+  const h = det && det.querySelector && det.querySelector(':scope > .dir-cuerpo[data-cuerpo]');
+  if (!h || h.dataset.listo) return;
+  const f = DIR_CUERPOS.get(h.dataset.cuerpo); if (!f) return;
+  h.dataset.listo = '1'; h.innerHTML = f();
+}
 function dirDetalle(c, f) {
   dirConjunta(c); dirColores(c);
   f = Object.assign({solo: true, cat: '', sx: '', ano: ''}, f);
@@ -7186,18 +7194,22 @@ function dirDetalle(c, f) {
       ${chips('dsx', DIR_SEXOS, f.sx)}
     </div>`;
   const varios = c.desde !== c.hasta;
+  // El contenido de cada prueba (sus tablas) solo se monta al abrirla: con cientos de nadadores, dibujar todas a la vez eran ~14.000 elementos
+  DIR_CUERPOS = new Map();
+  const cuerpoDe = (p, m, vivo) => () => m.estado === 'hecha' ? `${dirAvisoConj(p)}${dirClasificacion(p, () => false, f.ano)}${m.series.some(n => n) ? `<details class="dir-mas"><summary>Ver por series</summary>${dirSeries(p, m, vivo)}</details>` : ''}` : dirSeries(p, m, vivo);
   const fila = p => {
     // nombres del club en la prueba: solo los de la categoría y el año elegidos
     const m = dirMarcha(p), club = p.filas.filter(x => x.rfen && (!f.cat || dirCatDeNac(x.nac) === f.cat) && (!f.ano || x.nac === Number(f.ano))), vivo = m.estado === 'en_marcha';
     const nombres = [...new Map(club.map(x => [x.rfen === '?' || x.rfen === 'club' ? x.n : x.rfen, x])).values()];
     const quien = nombres.length ? `<div class="dir-quien">${nombres.slice(0, 8).map(x => `<span>${esc(x.rfen === 'club' ? 'Relevo del club' : x.n.split(' ')[0] + (x.n.split(' ')[1] ? ' ' + x.n.split(' ')[1][0] + '.' : ''))}</span>`).join('')}${nombres.length > 8 ? `<span class="muted">+${nombres.length - 8}</span>` : ''}</div>` : '';
     const est = m.estado === 'hecha' ? '<span class="dir-est hecha">Terminada</span>' : vivo ? `<span class="dir-est vivo"><span class="dir-punto"></span>Serie ${m.hechas + 1} de ${m.series.length}</span>` : `<span class="dir-est">${m.series.length} ${m.series.length === 1 ? 'serie' : 'series'}</span>`;
+    DIR_CUERPOS.set(String(p.id || p.num), cuerpoDe(p, m, vivo));
     return `<details class="card dir-p dir-p-${m.estado}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">
       <summary><div class="dir-hora"><small>${varios && p.fecha ? dfmt(p.fecha) : 'hora'}</small><b>${esc(p.hora || '--:--')}</b></div>
         <div class="dir-p-txt">${dirNombrePrueba(p)}
           <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${quien}</div>
         <span class="dir-chev" aria-hidden="true">›</span></summary>
-      ${m.estado === 'hecha' ? `${dirAvisoConj(p)}${dirClasificacion(p, () => false, f.ano)}${m.series.some(n => n) ? `<details class="dir-mas"><summary>Ver por series</summary>${dirSeries(p, m, vivo)}</details>` : ''}` : dirSeries(p, m, vivo)}
+      <div class="dir-cuerpo" data-cuerpo="${esc(String(p.id || p.num))}"></div>
     </details>`;
   };
   // agrupadas por día y sesión, en orden de hora
@@ -7224,7 +7236,7 @@ function dirActualEl(host) {
 }
 function dirIrActual(host, suave) {
   const el = dirActualEl(host); if (!el) return false;
-  if (el.tagName === 'DETAILS') el.open = true;
+  if (el.tagName === 'DETAILS') { el.open = true; dirLlenar(el); }
   (el.querySelector('.dir-serie-ya') || el).scrollIntoView({block: 'start', behavior: suave ? 'smooth' : 'auto'});
   return true;
 }
@@ -7253,7 +7265,8 @@ function vistaDirecto(app, p) {
       onChips(host, 'dcat', v => ir({cat: v, ano: ''}));   // al cambiar de categoría, el año vuelve a «todos»
       onChips(host, 'dano', v => ir({ano: v}));
       onChips(host, 'dsx', v => ir({sx: v}));
-      host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) x.open = true; });
+      host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); } });
+      if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target); }, true); }
     } else {
       const g = e => d.competiciones.filter(x => x.estado === e), vivo = g('en_curso'), prx = g('proxima'), rec = [...g('terminada')].reverse();
       // pestañas: En directo (si hay) · Resultados · Próximas. Por defecto: en directo; si no, resultados de la última semana; si no, próximas

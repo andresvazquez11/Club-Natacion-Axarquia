@@ -30,7 +30,8 @@ test('dirTarjeta: escapa el título y descarta enlaces que no son de la federaci
 });
 
 test('dirDetalle: cronograma con cada prueba (hora, quién del club nada) y su ficha enlazada', () => {
-  const h = evalIn(ctx, 'dirDetalle(__c, {solo: true})');
+  // el contenido de cada prueba (tablas) se monta al abrirla: se junta aquí para comprobarlo
+  const h = evalIn(ctx, "dirDetalle(__c, {solo: true}) + [...DIR_CUERPOS.values()].map(f => f()).join('')");
   assert.match(h, /href="#nadador\/6313922"/);
   assert.match(h, /35\.20/);
   assert.match(h, /1 nadadores del club · 1 participaciones/);
