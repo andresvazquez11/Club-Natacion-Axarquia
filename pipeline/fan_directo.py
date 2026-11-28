@@ -322,12 +322,12 @@ def leer_series_pdf(docs, nuestros):
 # La página (index) enlaza «StartList_N.pdf» (lista de salida) y, cuando la prueba ya se ha nadado, «ResultList_N.pdf»:
 #   «Prueba 16 Masc., 200m Estilos Alevín» · «24/10/2026 - 9:49 Resultados» · «1. CAPELLI, Thomas 14 C.N. Axarquia 2:43.87 19,00 -»
 #   y debajo los parciales «50m: 34.38 34.38 100m: 1:16.95 42.57 …» (acumulado y del tramo).
-RE_RES = re.compile(r'^(?:(\d+)\. )?([^,]+), (.+?) (\d{2}) (.+?) ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
+RE_RES = re.compile(r'^(?:(\d+)\. )?([^,]+), (.+?)\s?(\d{2}) (.+?) ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
 # Resultados provisionales (la prueba aún se está nadando): sin número de puesto («BHULLER GUTIERREZ, Lana Kaur 18 C.N.Cerrado Calderon 19.04 - -»)
 # y los que no han nadado con el estado delante («Baja SANCHEZ PELAEZ, Vera 18 C.N. Axarquia - -», «WDR PIÑAR LOPEZ, Silvia 18 C.N. Mijas - -»)
-RE_SIN_PRE = re.compile(r'^(WDR|BAJA|DSQ|DNS|DNF|NP|Desc\w*)\s+([^,\d][^,]*), (.+?) (\d{2}) (.+?)\s+-', re.I)
+RE_SIN_PRE = re.compile(r'^(WDR|BAJA|DSQ|DNS|DNF|NP|Desc\w*)\s+([^,\d][^,]*), (.+?)\s?(\d{2}) (.+?)\s+-', re.I)
 RE_RES_EQ = re.compile(r'^(\d+)\. (.+?) ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
-RE_SIN = re.compile(r'^(?:\d+\.\s*)?([^,\d][^,]*), (.+?) (\d{2}) (.+?) (DSQ|DNS|DNF|BAJA|Baja|NP|Desc\w*|Desca\w*)\b', re.I)
+RE_SIN = re.compile(r'^(?:\d+\.\s*)?([^,\d][^,]*), (.+?)\s?(\d{2}) (.+?) (DSQ|DNS|DNF|BAJA|Baja|NP|Desc\w*|Desca\w*)\b', re.I)
 # Relevistas, dos por línea bajo su equipo, con el parcial de 50 m (si la posta es más larga) y el tiempo de su posta:
 #   «DIAZ GUERRA, Javier 10 31.02 1:05.01 RAMIREZ PORRAS, Carlos 09 28.81 1:03.16» (a veces el año va pegado: «Samuel10»).
 # SPLASH los pone por columnas: la 1.ª línea trae las postas 1 y 3; la 2.ª, la 2 y la 4.
@@ -455,8 +455,9 @@ def anadir_pendientes(p, previa):
     if not previa:
         return
     ya = {(norm(f['n']), f.get('nac')) for f in p['filas']}
+    nadadas = {f.get('serie') for f in p['filas'] if f.get('serie')}      # una serie con resultados está completa: quien falta en ella no se presentó
     for f in previa.get('filas', []):
-        if (norm(f['n']), f.get('nac')) not in ya and f.get('serie') and not f.get('t') and not f.get('estado'):
+        if (norm(f['n']), f.get('nac')) not in ya and f.get('serie') and f['serie'] not in nadadas and not f.get('t') and not f.get('estado'):
             p['filas'].append(dict(f))
 
 

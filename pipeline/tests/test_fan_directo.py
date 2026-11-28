@@ -282,3 +282,12 @@ Baja SANCHEZ PELAEZ, Vera 18 C.N. Axarquia - -
         previa = {'filas': [{'n': 'Ana Nueva Lopez', 'nac': 2018, 'serie': 4, 'calle': 3, 't': None, 'estado': ''}]}
         f.anadir_pendientes(p, previa)
         self.assertEqual(p['filas'][-1]['serie'], 4); self.assertIsNone(p['filas'][-1]['t'])
+
+
+class TestAnoPegado(unittest.TestCase):
+    def test_ano_pegado_al_nombre(self):
+        from pipeline import fan_directo as f
+        t = "Prueba 8 Masc., 50m Libre Prebenjamin\n28/11/2026 - 13:40 Resultados\n9. PEREZ GARCIA-MONEDERO, Guillermo19 C.N. Mijas 1:00.26 - -\n10. MCGRAW CORRO, Benjamin 18 C.N. Mijas 1:01.63 - -\n"
+        fs = f.leer_resultados_texto(t, 'X', {})[0]['filas']
+        self.assertEqual([(x['puesto'], x['nac'], x['t']) for x in fs], [(9, 2019, 6026), (10, 2018, 6163)])
+        self.assertEqual(fs[0]['n'], 'Guillermo Perez Garcia-Monedero')

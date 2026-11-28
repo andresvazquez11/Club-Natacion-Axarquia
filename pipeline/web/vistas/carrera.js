@@ -274,12 +274,12 @@ function carCompeticion(id) {
 const carLista = idx => Object.entries(idx || {}).map(([id, v]) => [id, ...v]).sort((a, b) => String(b[2]).localeCompare(String(a[2])));
 
 /* Competición del directo (c.lenex, al momento) → mismo formato que carreras/<id>.json, solo con las pruebas ya terminadas
-   (todos con tiempo o estado) y con serie y calle. Así la foto finish sale en cuanto acaban todas las series de una prueba. */
+   (todas sus series con resultados) y con serie y calle. Así la foto finish sale en cuanto acaban todas las series de una prueba. */
 function carDeLenex(c) {
   const L = c.lenex; if (!L || !L.pruebas) return null;
-  const pruebas = L.pruebas.filter(p => /^\d+ [A-Za-zÁÉÍÓÚáéíóú]+$/.test(p.nombre || '') && p.filas.length && p.filas.every(f => f.t || f.estado) && p.filas.filter(f => f.t).every(f => f.serie))
+  const pruebas = L.pruebas.filter(p => /^\d+ [A-Za-zÁÉÍÓÚáéíóú]+$/.test(p.nombre || '') && p.filas.length && p.filas.filter(f => f.t).every(f => f.serie) && [...new Set(p.filas.map(f => f.serie))].every(n => p.filas.some(f => f.serie === n && (f.t || f.estado))))
     .map(p => ({num: p.num, nombre: p.nombre, sexo: p.sexo || '', cat: p.categoria || '', fecha: p.fecha || '', sesion: p.sesion || '',
-      filas: p.filas.filter(f => f.n).map(f => [f.serie || 0, f.calle || 0, f.n, f.club || '', f.nac, f.t, f.parc, f.puesto, f.estado || '', f.rfen])}));
+      filas: p.filas.filter(f => f.n && (f.t || f.estado)).map(f => [f.serie || 0, f.calle || 0, f.n, f.club || '', f.nac, f.t, f.parc, f.puesto, f.estado || '', f.rfen])}));
   return pruebas.length ? {id: c.id, titulo: c.titulo, fecha: c.desde, lugar: L.lugar || '', piscina: {'25 m': '25m', '50 m': '50m'}[L.piscina] || '', pruebas} : null;
 }
 /* Página de la competición (#directo?c=ID): en cada prueba terminada con carrera guardada, un botón que abre su foto finish y su repetición */
