@@ -714,6 +714,41 @@ tr.dir-yo td{background:color-mix(in srgb,var(--hl) 30%,transparent);font-weight
 .dir-est{margin-left:4px}
 .dir-est.hecha{color:var(--good,#2a9d3c)}
 .dir-est.vivo,.dir-vivo-txt{color:#e5484d;font-weight:700}
+/* Tablas de series y clasificación del directo: caben enteras en la pantalla del móvil (el club va bajo el nombre) */
+table.rt.dir-t{font-size:.82rem;table-layout:auto}
+.rt.dir-t th{padding:7px 5px;letter-spacing:.02em}
+.rt.dir-t td{padding:8px 5px}
+.rt.dir-t td.num{white-space:nowrap}
+.rt.dir-t td:nth-child(2){overflow-wrap:anywhere;line-height:1.3}
+.rt.dir-t .dir-club{font-weight:400;line-height:1.25}
+.rt.dir-t a.dir-nom{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+@media (max-width:480px){
+  table.rt.dir-t{font-size:.78rem}
+  .rt.dir-t th{font-size:9.5px;padding:6px 3px;letter-spacing:0}
+  .rt.dir-t td{padding:7px 3px}
+  .rt.dir-t td.dir-parc{padding:0 3px 7px}
+}
+/* ¿A quién seguir?: botones grandes con los nombres, en vez de un desplegable que pasaba desapercibido */
+.dir-elegir{border:2px solid var(--hl)}
+.dir-elegir>.h{font-size:1.05rem}
+.dir-nads{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.dir-nad{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--ln);background:var(--surf);color:var(--ink);font-weight:700;font-size:.92rem;text-decoration:none;line-height:1.15}
+.dir-nad[hidden]{display:none}
+.dir-nad.mia{border-color:var(--hl);background:color-mix(in srgb,var(--hl) 22%,var(--surf))}
+.dir-nad.mia i{font-style:normal;color:var(--hl)}
+.dir-nad.on{background:var(--hl);border-color:var(--hl);color:#1a1200}
+.dir-buscar{width:100%;box-sizing:border-box;font:inherit;font-size:1rem;color:var(--ink);background:var(--surf);border:1.5px solid var(--ln);border-radius:12px;padding:11px 12px;margin-top:2px}
+.dir-elegir-c{border-width:1px}
+.dir-elegir-c>summary{cursor:pointer;font-weight:800;font-size:.95rem;list-style:none;display:flex;align-items:center;gap:6px;color:var(--link)}
+.dir-elegir-c>summary::-webkit-details-marker{display:none}
+/* Lo que se está nadando: al abrir se coloca ahí; el botón flotante vuelve a ese punto */
+.dir-p,.dir-seg,.dir-serie-ya{scroll-margin-top:calc(var(--cab-h) + 12px)}
+.dir-ir-ya{position:fixed;right:12px;bottom:calc(var(--nav-h) + 14px + env(safe-area-inset-bottom));z-index:25;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;border:0;background:#e5484d;color:#fff;font:inherit;font-weight:800;font-size:.85rem;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+.dir-ir-ya svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.4}
+@media (min-width:900px){.dir-ir-ya{bottom:22px}}
+/* Modo ligero (Directo): sin desenfoque de fondo en cada tarjeta (lo más pesado para la GPU del móvil con listas largas) ni pulsos de sombra */
+html.ligero .card,html.ligero .pr,html.ligero .chip,html.ligero .btn,html.ligero .kpi,html.ligero .tabs,html.ligero .dir-nad{backdrop-filter:none;-webkit-backdrop-filter:none}
+html.ligero .dir-b.vivo{animation:none}
 
 /* Gráficas: líneas de 2 px, puntos con aro del color del fondo, zona de toque grande y aviso al pasar o tocar */
 .ent-chart .ent-linea{stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
