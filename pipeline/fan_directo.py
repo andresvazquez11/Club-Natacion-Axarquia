@@ -322,7 +322,10 @@ def leer_series_pdf(docs, nuestros):
 # La página (index) enlaza «StartList_N.pdf» (lista de salida) y, cuando la prueba ya se ha nadado, «ResultList_N.pdf»:
 #   «Prueba 16 Masc., 200m Estilos Alevín» · «24/10/2026 - 9:49 Resultados» · «1. CAPELLI, Thomas 14 C.N. Axarquia 2:43.87 19,00 -»
 #   y debajo los parciales «50m: 34.38 34.38 100m: 1:16.95 42.57 …» (acumulado y del tramo).
-RE_RES = re.compile(r'^(\d+)\. ([^,]+), (.+?) (\d{2}) (.+?) ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
+RE_RES = re.compile(r'^(?:(\d+)\. )?([^,]+), (.+?) (\d{2}) (.+?) ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
+# Resultados provisionales (la prueba aún se está nadando): sin número de puesto («BHULLER GUTIERREZ, Lana Kaur 18 C.N.Cerrado Calderon 19.04 - -»)
+# y los que no han nadado con el estado delante («Baja SANCHEZ PELAEZ, Vera 18 C.N. Axarquia - -», «WDR PIÑAR LOPEZ, Silvia 18 C.N. Mijas - -»)
+RE_SIN_PRE = re.compile(r'^(WDR|BAJA|DSQ|DNS|DNF|NP|Desc\w*)\s+([^,\d][^,]*), (.+?) (\d{2}) (.+?)\s+-', re.I)
 RE_RES_EQ = re.compile(r'^(\d+)\. (.+?) ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
 RE_SIN = re.compile(r'^(?:\d+\.\s*)?([^,\d][^,]*), (.+?) (\d{2}) (.+?) (DSQ|DNS|DNF|BAJA|Baja|NP|Desc\w*|Desca\w*)\b', re.I)
 # Relevistas, dos por línea bajo su equipo, con el parcial de 50 m (si la posta es más larga) y el tiempo de su posta:
@@ -360,7 +363,7 @@ def leer_resultados_texto(texto, grupo, nuestros):
         if m:
             nombre, nac, club = f'{m.group(3).strip()} {m.group(2).strip().title()}', 2000 + int(m.group(4)) if int(m.group(4)) < 50 else 1900 + int(m.group(4)), m.group(5).strip()
             ultima = {'serie': 0, 'calle': 0, 'n': nombre, 'club': club, 'nac': nac, 't': cs_texto(m.group(6)), 'ins': None,
-                      'puesto': int(m.group(1)), 'cat': '', 'estado': '', 'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None}
+                      'puesto': int(m.group(1)) if m.group(1) else 1 + sum(1 for x in actual['filas'] if x['t']), 'cat': '', 'estado': '', 'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None}
             actual['filas'].append(ultima)
             continue
         m = RE_RES_EQ.match(linea) if relevo else None
@@ -381,6 +384,18 @@ def leer_resultados_texto(texto, grupo, nuestros):
                     ultima.setdefault('rel', []).append({'n': nombre, 'nac': nac, 'rfen': (nuestros.get((norm(nombre), nac)) or '?') if es_nuestro else None,
                                                          't': cs_texto(tiempos.split()[-1])})
                 continue
+        if 'resultados provisionales' in linea.lower():
+            actual['prov'] = True
+            continue
+        mp = RE_SIN_PRE.match(linea)
+        if mp and not relevo:
+            est = mp.group(1).lower(); yy = int(mp.group(4)); nac = 2000 + yy if yy < 50 else 1900 + yy
+            nombre, club = f'{mp.group(3).strip()} {mp.group(2).strip().title()}', mp.group(5).strip()
+            ultima = {'serie': 0, 'calle': 0, 'n': nombre, 'club': club, 'nac': nac, 't': None, 'ins': None, 'puesto': None, 'cat': '',
+                      'estado': 'DSQ' if est.startswith(('dsq', 'desc')) else 'SICK' if est in ('wdr', 'baja') else ESTADO_TXT.get(est, est.upper()),
+                      'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None}
+            actual['filas'].append(ultima)
+            continue
         m = RE_SIN.match(linea)
         if m:
             nombre, nac, club = f'{m.group(2).strip()} {m.group(1).strip().title()}', 2000 + int(m.group(3)) if int(m.group(3)) < 50 else 1900 + int(m.group(3)), m.group(4).strip()
@@ -434,6 +449,17 @@ def completar_series(p, previa, pedir):
     return p
 
 
+def anadir_pendientes(p, previa):
+    """Resultado PROVISIONAL (la prueba se está nadando, la FAN va publicando serie a serie): los nadadores que aún no han salido
+    siguen en la prueba con su serie y calle (de la lista de salida leída antes), sin tiempo, para que la web enseñe «Serie 3 de 4»."""
+    if not previa:
+        return
+    ya = {(norm(f['n']), f.get('nac')) for f in p['filas']}
+    for f in previa.get('filas', []):
+        if (norm(f['n']), f.get('nac')) not in ya and f.get('serie') and not f.get('t') and not f.get('estado'):
+            p['filas'].append(dict(f))
+
+
 def leer_web_pdf(webs, nuestros, previo=None):
     """Webs de la competición (las que enlaza la FAN; una por grupo) → lenex con los ResultList (resultados) y, en las
     pruebas aún sin nadar, los StartList (series y calles). Con varias webs, cada una es un grupo («FAN 1», «Impulso»…).
@@ -471,11 +497,19 @@ def leer_web_pdf(webs, nuestros, previo=None):
                 if tipo == 'ResultList':
                     for p in leer_resultados_texto(texto, grupo, nuestros):
                         pruebas.append(completar_series(p, antes.get(p['id']), lambda w=w, n=n: series_de_web(w, n, grupo, nuestros)))
+
                 else:
                     for p in leer_series_texto(texto, grupo, nuestros):
                         p['src'] = 'series'
                         pruebas.append(p)
                 time.sleep(0.2)
+    # solo la ÚLTIMA prueba con resultados de cada grupo se está nadando; en las anteriores, quien no aparece no se presentó
+    ultimas = {}
+    for p in pruebas:
+        if p.get('src') == 'res' and p.get('prov') and (p['sesion'] not in ultimas or p['num'] > ultimas[p['sesion']]['num']):
+            ultimas[p['sesion']] = p
+    for p in ultimas.values():
+        anadir_pendientes(p, antes.get(p['id']))
     if not pruebas:
         return None
     pruebas.sort(key=lambda p: (p['fecha'], p['hora'], p['num']))

@@ -255,3 +255,30 @@ class TestLugarEvento(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestResultadosProvisionales(unittest.TestCase):
+    TXT = """Prueba 3 Fem., 25m Libre Prebenjamin
+28/11/2026 - 13:28 5m Subacuático Salida - Técnica Resultados
+resultados provisionales
+Clasificación AN Tiempo Puntos Técnicas
+BHULLER GUTIERREZ, Lana Kaur 18 C.N.Cerrado Calderon 19.04 - -
+ORTEGA LOPEZ, Alejandra 18 C.N. Axarquia 19.77 - -
+WDR PIÑAR LOPEZ, Silvia 18 C.N. Mijas - -
+Baja SANCHEZ PELAEZ, Vera 18 C.N. Axarquia - -
+"""
+
+    def test_sin_numero_de_puesto_y_con_baja_delante(self):
+        from pipeline import fan_directo as f
+        p = f.leer_resultados_texto(self.TXT, 'X', {})[0]
+        self.assertTrue(p['prov'])
+        self.assertEqual([x['puesto'] for x in p['filas']], [1, 2, None, None])
+        self.assertEqual(p['filas'][1]['t'], 1977)
+        self.assertEqual(p['filas'][2]['estado'], 'SICK')
+
+    def test_pendientes_siguen_en_la_prueba(self):
+        from pipeline import fan_directo as f
+        p = f.leer_resultados_texto(self.TXT, 'X', {})[0]
+        previa = {'filas': [{'n': 'Ana Nueva Lopez', 'nac': 2018, 'serie': 4, 'calle': 3, 't': None, 'estado': ''}]}
+        f.anadir_pendientes(p, previa)
+        self.assertEqual(p['filas'][-1]['serie'], 4); self.assertIsNone(p['filas'][-1]['t'])
