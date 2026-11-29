@@ -6595,7 +6595,7 @@ function famResumenCalido(s, c) {
   if (mayor) L.push(`Lo mejor: ${mayor.e}, ${fmt(mayor.t)}, ${famEs(famSeg(-mayor.dif))} s menos que su mejor marca anterior.`);
   if (prim.length && pb.length) L.push(`Además, primera vez en ${famListado(prim.map(f => f.e))}.`);
   const podio = F.filter(f => f.puesto && f.de >= 4 && f.puesto <= 3).sort((a, b) => a.puesto - b.puesto)[0];
-  if (podio) L.push(`${podio.puesto === 1 ? '¡Primer puesto' : 'Muy buen puesto'} entre los nacidos en su año en ${podio.e}: ${ord(podio)}.`);
+  if (podio) L.push(podio.puesto === 1 ? `¡Primer puesto entre los nacidos en su año en ${podio.e}: ${ord(podio)}!` : `Muy buen puesto entre los nacidos en su año en ${podio.e}: ${ord(podio)}.`);
   // 3) cómo va la temporada y frente a la anterior (solo si la competición es de esta temporada)
   if (c.fecha >= SEASON_NEW) {
     const t = famContextoTemporada(s);
