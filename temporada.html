@@ -1332,6 +1332,10 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .cc-dest.yo{background:rgba(255,200,0,.18)}
 .cc-yo{background:rgba(255,200,0,.12);border-radius:6px}
 .cc-f b{font-weight:600}
+.cc-n{grid-template-columns:34px 1fr auto 86px}
+.cc-n small{display:block;font-weight:400;font-size:.72rem;color:var(--muted,#8a99a6)}
+.cc-n .ok,.cc-pu .ok{color:#1baf7a}
+.cc-pu{text-align:right}
 
 </style>
 </head>
@@ -6352,7 +6356,26 @@ function relDestacados(eqs) {
   if (reg) out.push({titulo: 'Equipo más regular', det: `solo ${(rv / 100).toFixed(1)} s entre su mejor y su peor posta`, n: carClubCorto(reg[0]), club: ''});
   return out.filter(Boolean);
 }
-function relHTML(R, s, ei, rival) {
+
+/* Prueba individual de una posta: «4x50 Libre» → «50 Libre»; en estilos, la posta k nada espalda, braza, mariposa y libre */
+function relPruebaIndiv(nombre, k) {
+  const m = /^\d+x(\d+) (\S+)/.exec(nombre || ''); if (!m) return '';
+  const est = m[2] === 'Estilos' ? ['Espalda', 'Braza', 'Mariposa', 'Libre'][k] : m[2];
+  return est ? `${m[1]} ${est}` : '';
+}
+/* Mejor marca individual (cs) de un nadador del club en esa prueba y piscina, hasta la fecha del relevo (si no hay, la mejor de todas) */
+function relMarcaIndiv(rfen, prueba, piscina, fecha) {
+  const sw = typeof SW !== 'undefined' && SW[String(rfen)], e = sw && (sw.ev || []).find(x => x.e === prueba); if (!e) return null;
+  const f = (e.h || []).filter(x => !x[8] && x[1] > 0 && (!piscina || x[2] === piscina)), antes = f.filter(x => !fecha || x[0] <= fecha), L = antes.length ? antes : f;
+  return L.length ? Math.min(...L.map(x => x[1])) : null;
+}
+/* Posición (1 = la mejor) de cada posta entre los equipos válidos de la prueba, y la mejor de cada posición */
+function relRankings(eqs, k) {
+  const v = eqs.filter(relOk).map(e => e[4][k][3]).sort((a, b) => a - b);
+  return {v, mejor: v[0], n: v.length, pos: t => v.filter(x => x < t).length + 1};
+}
+const relSg = d => `${d < 0 ? '−' : d > 0 ? '+' : ''}${(Math.abs(d) / 100).toFixed(2)}`;
+function relHTML(R, s, ei, rival, rn) {
   const eqs = R.rel.equipos, paso = relPaso(R.rel.nombre), mio = eqs.find(e => relOk(e) && e[4].some(r => String(r[2]) === String(s.id))) || eqs.find(e => (e[4] || []).some(r => String(r[2]) === String(s.id)));
   if (!mio) return '';
   const k = Math.max(0, mio[4].findIndex(r => String(r[2]) === String(s.id)));
@@ -6371,6 +6394,8 @@ function relHTML(R, s, ei, rival) {
     <select id="cc-rel-eq" data-rel-eq>${otros.map((e, i) => `<option value="${i}"${e === T ? ' selected' : ''}>${e[2] ? e[2] + 'º · ' : ''}${esc(carClubCorto(e[0]))} · ${fmt(e[1])}</option>`).join('')}</select>
     <div class="cc-f cc-h"><span>Posta</span><span>${esc(carClubCorto(mio[0]))}</span><span>${esc(carClubCorto(T[0]))}</span><span>Diferencia</span></div>${filas}
     ${lineas.length > 1 ? `<h4 class="cc-t">Todos los equipos, posta a posta</h4>${gConstancia(lineas, '', paso || 50).replace(/(\d+) m<\/text>/g, (m, x) => `${Math.round(x / (paso || 50))}ª</text>`)}<p class="tiny muted" style="margin:4px 0 0">En amarillo, su equipo; destacado, el equipo con el que se compara. Más bajo = posta más rápida.</p>` : ''}
+    ${relNadadores(R, mio, s)}
+    ${relContraNadador(R, mio, k, s, T, rn)}
     <h4 class="cc-t">Análisis del relevo</h4>${relAnalisis(mio, T, k, '').map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
     ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n)}${d.club ? ' · ' + esc(d.club) : ''}</b></div>`).join('')}` : ''}`;
 }
@@ -6381,12 +6406,40 @@ async function carRelevosFicha(app, s) {
   for (const x of lista) { const c = await carCompeticion(x[0]); if (!c || !c.relevos) continue;
     c.relevos.forEach(rel => { if (rel.equipos.some(e => (e[4] || []).some(r => String(r[2]) === String(s.id)))) out.push({c, rel}); }); }
   const sec = app.querySelector('section'); if (!out.length || !sec || !sec.isConnected || sec.querySelector('[data-rel-card]')) return;
-  let ci = 0, ri = 0;
+  let ci = 0, ri = 0, rn = null;
   const caja = document.createElement('div'); caja.className = 'card'; caja.setAttribute('data-rel-card', ''); caja.style.marginTop = '12px';
-  const pinta = () => { caja.innerHTML = `<h3>${ico('balanza')}Sus relevos</h3>${out.length > 1 ? `<div class="chips sub">${out.map((x, i) => `<button type="button" class="chip${i === ci ? ' on' : ''}" data-rel-c="${i}">${esc(x.rel.nombre)} · ${esc(dfmt(x.c.fecha).slice(0, 5))}</button>`).join('')}</div>` : ''}${relHTML(out[ci], s, ci, ri)}`; };
-  caja.onchange = e => { if (e.target.matches('[data-rel-eq]')) { ri = Number(e.target.value); pinta(); } };
-  caja.onclick = e => { const b = e.target.closest('[data-rel-c]'); if (b) { ci = Number(b.dataset.relC); ri = 0; pinta(); } };
+  const pinta = () => { caja.innerHTML = `<h3>${ico('balanza')}Sus relevos</h3>${out.length > 1 ? `<div class="chips sub">${out.map((x, i) => `<button type="button" class="chip${i === ci ? ' on' : ''}" data-rel-c="${i}">${esc(x.rel.nombre)} · ${esc(dfmt(x.c.fecha).slice(0, 5))}</button>`).join('')}</div>` : ''}${relHTML(out[ci], s, ci, ri, rn)}`; };
+  caja.onchange = e => { if (e.target.matches('[data-rel-eq]')) { ri = Number(e.target.value); rn = null; pinta(); } else if (e.target.matches('[data-rel-nad]')) { rn = Number(e.target.value); pinta(); } };
+  caja.onclick = e => { const b = e.target.closest('[data-rel-c]'); if (b) { ci = Number(b.dataset.relC); ri = 0; rn = null; pinta(); } };
   pinta(); sec.appendChild(caja);
+}
+
+/* Su equipo, nadador a nadador: su posta, su puesto entre todas las de esa posición y su marca individual en esa distancia y estilo */
+function relNadadores(R, mio, s) {
+  const eqs = R.rel.equipos, pool = R.c.piscina || '', fila = (r, i) => {
+    const rk = relRankings(eqs, i), pu = rk.pos(r[3]), pr = relPruebaIndiv(R.rel.nombre, i), mi = r[2] && r[2] !== '?' ? relMarcaIndiv(r[2], pr, pool, R.c.fecha) : null;
+    const lanz = i > 0, dif = mi ? r[3] - mi : null;
+    const ind = mi ? `<small>${esc(pr)}: ${fmt(mi)} · ${dif <= 0 ? `<span class="ok">${relSg(dif)} s: más rápido que su marca</span>` : `${relSg(dif)} s de su marca${lanz ? ' (sale lanzado)' : ''}`}</small>` : '';
+    return `<div class="cc-f cc-n${String(r[2]) === String(s.id) ? ' cc-yo' : ''}"><span class="cc-m">${i + 1}ª</span><span>${esc(carNombre(r[0]))}${ind}</span><b>${fmt(r[3])}</b>
+      <span class="cc-pu">${pu}º de ${rk.n}<small>${pu === 1 ? 'la mejor' : `mejor: ${fmt(rk.mejor)}`}</small></span></div>`; };
+  return `<h4 class="cc-t">Su equipo, nadador a nadador</h4><div class="cc-f cc-h cc-n"><span>Posta</span><span>Nadador</span><span>Tiempo</span><span>Entre todos</span></div>${mio[4].map(fila).join('')}
+    <p class="tiny muted" style="margin:4px 0 0">«Entre todos» = su puesto entre las postas de esa misma posición de todos los equipos de la prueba. La marca individual es su mejor en esa distancia y estilo hasta ese día.</p>`;
+}
+/* Su posta contra cualquier nadador de cualquier equipo de la prueba: fortalezas y qué mejorar */
+function relContraNadador(R, mio, k, s, T, rn) {
+  const eqs = R.rel.equipos.filter(e => e !== mio && relOk(e)), todos = [];
+  eqs.forEach(e => e[4].forEach((r, i) => todos.push({r, i, e})));
+  todos.sort((a, b) => a.i - b.i || a.r[3] - b.r[3]);
+  if (!todos.length) return '';
+  const def = todos.findIndex(x => x.e === T && x.i === k), idx = rn == null || rn < 0 || rn >= todos.length ? Math.max(0, def) : rn, X = todos[idx], yo = mio[4][k], d = yo[3] - X.r[3];
+  const nm = x => carNombre(x[0]), mismaPos = X.i === k;
+  const frases = [d <= 0 ? `Su posta (${fmt(yo[3])}) es ${(Math.abs(d) / 100).toFixed(2)} s más rápida que la de ${nm(X.r)}.` : `Su posta (${fmt(yo[3])}) queda a ${(d / 100).toFixed(2)} s de la de ${nm(X.r)} (${fmt(X.r[3])}).`];
+  if (!mismaPos) frases.push(`Ojo: ${nm(X.r)} nada la ${X.i + 1}ª posta${X.i === 0 || k === 0 ? ' y la 1ª sale desde el poyete, no lanzada' : ''}; la comparación es orientativa.`);
+  return `<h4 class="cc-t">Su posta frente a cualquier nadador</h4>
+    <select data-rel-nad aria-label="Comparar su posta con este nadador">${todos.map((x, i) => `<option value="${i}"${i === idx ? ' selected' : ''}>${x.i + 1}ª · ${esc(carNombre(x.r[0]))} · ${esc(carClubCorto(x.e[0]))} · ${fmt(x.r[3])}</option>`).join('')}</select>
+    <div class="cc-f cc-h cc-n"><span></span><span>${esc(carNombre(yo[0]))}</span><span>${esc(nm(X.r))}</span><span>Diferencia</span></div>
+    <div class="cc-f cc-n cc-yo"><span class="cc-m">${k + 1}ª / ${X.i + 1}ª</span><b>${fmt(yo[3])}</b><b>${fmt(X.r[3])}</b><b class="${d <= 0 ? 'ok' : ''}">${relSg(d)}</b></div>
+    ${frases.map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}`;
 }
 
 /* ── vistas/prueba-historia.js ── */

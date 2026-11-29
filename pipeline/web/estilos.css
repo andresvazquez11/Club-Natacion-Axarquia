@@ -1320,3 +1320,7 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .cc-dest.yo{background:rgba(255,200,0,.18)}
 .cc-yo{background:rgba(255,200,0,.12);border-radius:6px}
 .cc-f b{font-weight:600}
+.cc-n{grid-template-columns:34px 1fr auto 86px}
+.cc-n small{display:block;font-weight:400;font-size:.72rem;color:var(--muted,#8a99a6)}
+.cc-n .ok,.cc-pu .ok{color:#1baf7a}
+.cc-pu{text-align:right}

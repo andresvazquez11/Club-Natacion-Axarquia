@@ -121,3 +121,18 @@ test('relevos: comparar posta con otro equipo, solo equipos con postas válidas'
   assert.ok(h.includes('Mijas') && h.includes('Análisis del relevo') && h.includes('3ª'));
   assert.ok(!h.includes('Roto'), 'el equipo con postas mal no se compara');
 });
+
+test('relevos: nadador a nadador, contra cualquier nadador y contra su marca individual', () => {
+  const eq = (club, t, p, legs, ids) => [club, t, p, null, legs.map((x, i) => [`Nad${i} ${club}`, 2015, ids ? ids[i] : '?', x]), '', '', 1];
+  const R = { c: { titulo: 'Liga', piscina: '25m', fecha: '2026-11-28' }, rel: { nombre: '4x50 Libre', sexo: 'M', cat: '', equipos: [
+    eq('C.N. Mijas', 12000, 1, [2900, 3000, 3050, 3050]), eq('C.N. Axarquia', 12400, 2, [3000, 3100, 3150, 3150], ['7', '99', '8', '9']), eq('C.N. Otro', 13000, 3, [3200, 3200, 3300, 3300]) ] } };
+  ctx.__R = R; ctx.__s = { id: '99' };
+  evalIn(ctx, "SW['99'] = {id: 99, ev: [{e: '50 Libre', h: [['2026-10-01', 3400, '25m', '', '', 0, 0, 0, null], ['2026-12-01', 3000, '25m', '', '', 0, 0, 0, null]]}]}");
+  assert.equal(evalIn(ctx, "relMarcaIndiv('99', '50 Libre', '25m', '2026-11-28')"), 3400, 'solo hasta la fecha del relevo');
+  assert.equal(evalIn(ctx, "relPruebaIndiv('4x50 Estilos', 1)"), '50 Braza');
+  const h = evalIn(ctx, 'relHTML(__R, __s, 0, 0, null)');
+  assert.ok(h.includes('Su equipo, nadador a nadador') && h.includes('Su posta frente a cualquier nadador'));
+  assert.ok(h.includes('50 Libre: 34.00') && h.includes('más rápido que su marca'), 'posta de 31.00 frente a marca de 34.00');
+  const h2 = evalIn(ctx, 'relHTML(__R, __s, 0, 0, 5)');
+  assert.ok(h2.includes('cualquier nadador') && h2.includes('Ojo:'), 'otro nadador de otra posta: comparación orientativa');
+});
