@@ -85,3 +85,50 @@ test('simulacro: hasta 5 avisos, en orden de espera, y rechaza lo que no es un m
   assert.equal((await w.fetch(new Request('https://x/?push=simular', { method: 'POST', headers: { Origin: WEB }, body: JSON.stringify({ sub: { endpoint: 'https://evil.example.com/' }, mensajes: [{ titulo: 'x' }] }) }), env, { waitUntil() {} })).status, 202);   // se acepta la petición, pero no se envía nada fuera de los servicios de avisos
   assert.equal((await w.fetch(new Request('https://x/?push=simular', { method: 'POST', headers: { Origin: WEB }, body: JSON.stringify({ sub: m.sub, mensajes: [] }) }), env, {})).status, 400);
 });
+
+// ── Elecciones de cada móvil y envío por nadador y tipo ──
+class KVFalso {
+  constructor() { this.m = new Map(); }
+  async put(k, v) { this.m.set(k, v); }
+  async get(k, t) { const v = this.m.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; }
+  async delete(k) { this.m.delete(k); }
+  async list({ prefix = '' } = {}) { return { keys: [...this.m.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true }; }
+}
+const envKV = () => Object.assign({ AVISOS: new KVFalso(), AVISOS_CLAVE: 'clave-de-prueba' }, env);
+const post = (accion, cuerpo, { origen = WEB, clave } = {}) => new Request(`https://x/?push=${accion}`, { method: 'POST', headers: Object.assign({ Origin: origen }, clave ? { 'X-Clave-Avisos': clave } : {}), body: JSON.stringify(cuerpo) });
+
+test('avisos: alta, estado y baja guardan solo la dirección anónima y las elecciones', async () => {
+  const e = envKV(), m = await movil();
+  let r = await w.fetch(post('alta', { sub: m.sub, ids: ['6200218', 'x', '12'], tipos: { res: false } }), e, {});
+  assert.equal(r.status, 200); const a = await r.json();
+  assert.deepEqual(a.ids, ['6200218']); assert.deepEqual(a.tipos, { antes: true, res: false, resumen: true, club: true });
+  assert.equal(e.AVISOS.m.size, 1);
+  const guardado = JSON.parse([...e.AVISOS.m.values()][0]); assert.deepEqual(Object.keys(guardado).sort(), ['ids', 'sub', 't', 'tipos']);   // nada de nombres ni teléfonos
+  r = await w.fetch(post('estado', { endpoint: m.sub.endpoint }), e, {}); assert.deepEqual((await r.json()).ids, ['6200218']);
+  assert.equal((await w.fetch(post('alta', { sub: m.sub, ids: [] }, { origen: 'https://otra.web' }), e, {})).status, 403);
+  assert.equal((await w.fetch(post('alta', { sub: { endpoint: 'https://evil.example.com/x', keys: { p256dh: 'a', auth: 'b' } } }), e, {})).status, 400);
+  await w.fetch(post('baja', { endpoint: m.sub.endpoint }), e, {}); assert.equal(e.AVISOS.m.size, 0);
+});
+
+test('avisos: el envío llega solo a quien sigue a ese nadador y quiere ese tipo; sin clave no se envía', async () => {
+  const e = envKV(), A = await movil(), B = await movil(), C = await movil(), recibidos = [];
+  await w.fetch(post('alta', { sub: A.sub, ids: ['111'], tipos: {} }), e, {});
+  await w.fetch(post('alta', { sub: Object.assign({}, B.sub, { endpoint: 'https://web.push.apple.com/B' }), ids: ['111'], tipos: { res: false } }), e, {});
+  await w.fetch(post('alta', { sub: Object.assign({}, C.sub, { endpoint: 'https://web.push.apple.com/C' }), ids: ['222'], tipos: {} }), e, {});
+  globalThis.fetch = async (u, o) => { recibidos.push(u); return new Response(null, { status: u.endsWith('/x') ? 201 : 201 }); };
+  assert.equal((await w.fetch(post('enviar', { mensajes: [{ tipo: 'res', ids: ['111'], titulo: 'T' }] }, { origen: '', clave: 'mala' }), e, {})).status, 401);
+  assert.equal(recibidos.length, 0);
+  const r = await w.fetch(post('enviar', { mensajes: [{ tipo: 'res', ids: ['111'], titulo: 'Resultado', cuerpo: 'c' }, { tipo: 'club', titulo: 'Aviso del club' }] }, { origen: '', clave: 'clave-de-prueba' }), e, {});
+  const j = await r.json(); assert.equal(j.suscritos, 3);
+  assert.equal(recibidos.filter(u => u === 'https://web.push.apple.com/x').length, 2);   // A recibe el resultado y el aviso del club
+  assert.equal(recibidos.length, 4);   // A: resultado + club · B y C: solo el aviso del club (B no quiere resultados; C no sigue a ese nadador)
+  assert.equal(j.enviados, 4);
+});
+
+test('avisos: un móvil dado de baja por el navegador (410) se borra solo', async () => {
+  const e = envKV(), A = await movil();
+  await w.fetch(post('alta', { sub: A.sub, ids: ['111'] }), e, {});
+  globalThis.fetch = async () => new Response(null, { status: 410 });
+  const j = await (await w.fetch(post('enviar', { mensajes: [{ tipo: 'antes', ids: ['111'], titulo: 'x' }] }, { origen: '', clave: 'clave-de-prueba' }), e, {})).json();
+  assert.equal(j.borrados, 1); assert.equal(e.AVISOS.m.size, 0);
+});

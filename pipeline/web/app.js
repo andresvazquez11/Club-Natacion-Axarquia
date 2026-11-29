@@ -204,6 +204,12 @@ function arrancar() {
     if (e.target.closest('[data-entrenador]')) { VISTA = 'completa'; try { localStorage.setItem(VISTA_LS, VISTA); } catch (x) {} }   // el enlace lleva a #entrenamientos, que está en la vista Completa
   });
   lenguajeFamilias();
+  if ('serviceWorker' in navigator) {
+    // al tocar un aviso con la web abierta, el service worker pide ir a la competición o al resultado
+    navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'ir' && /^https:\/\//.test(ev.data.url)) location.href = ev.data.url; });
+    // en la app instalada (pantalla de inicio) se registra el service worker, que pide siempre la página nueva al servidor
+    try { if (navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
+  }
   if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
     const app = document.getElementById('app'); let pend = false;
     new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false; compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});

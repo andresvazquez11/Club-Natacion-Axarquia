@@ -663,6 +663,7 @@ function resumenFamiliasHTML(s, cat) {
   const ultima = famUltimaResumen(s);
   return `${portada}
     ${fichaTabsHTML(s, 'resumen')}
+    ${avisosCardHTML(s)}
     ${familiaHTML(s)}
     <div id="res-hoy"></div>
     ${ultima}
@@ -717,6 +718,7 @@ function resumenHTML(s, cat) {
   const evsRes = [...s.ev].sort((a, b) => b.pts - a.pts).slice(0, 6).map(e => e.e), mm = mejorMomento(s), evIni = mm && evsRes.includes(mm.e) ? mm.e : evsRes[0];
   return `${portada}
     ${fichaTabsHTML(s, 'resumen')}
+    ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
     ${familiaHTML(s)}
     ${famUltimaCard(s)}

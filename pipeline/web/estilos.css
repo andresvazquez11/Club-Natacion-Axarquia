@@ -1246,3 +1246,10 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .fam-cmp-a{white-space:nowrap;color:var(--ink2)}
 .fam-cmp-a b{font-weight:800}
 .fam-cmp-nota{margin:2px 0 0;font-size:.75rem;color:var(--ink2)}
+
+/* Tarjeta «Avisos en el móvil» */
+.avisos-card{border:1.5px solid var(--link)}
+.avisos-card.on{border-color:var(--ln)}
+.avisos-l{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.avisos-l span{flex:1}
+.avisos-l .ico{width:20px;height:20px;color:var(--link)}

@@ -13,6 +13,11 @@
    - ?push=prueba (POST {endpoint}) → avisos en el móvil (notificaciones push). PRUEBA: manda un aviso de ensayo a ese móvil.
      No guarda nada: ni teléfonos, ni nombres, ni la dirección del aviso (solo la usa para enviar). Firma con la clave privada VAPID
      (secreto VAPID_PRIVADA: la clave privada en formato JWK; la pública está en avisos.html).
+   - ?push=alta | baja | estado (POST, solo desde la web del club) → las elecciones de cada móvil: a qué nadadores sigue y qué avisos quiere
+     (antes de nadar, resultado, resumen, avisos del club). Se guarda en KV (AVISOS) solo la dirección anónima del aviso de ese móvil
+     y esas elecciones: nada de teléfonos, nombres ni correos.
+   - ?push=enviar (POST con la clave X-Clave-Avisos, secreto AVISOS_CLAVE) → lo llama el proceso del directo (pipeline/avisos.py) y la
+     pantalla del club: envía cada mensaje a los móviles que lo quieren (por nadador y tipo) y borra los que ya no existen.
    - ?actualizar → actualización manual de la web con los datos de la RFEN (proceso «Actualizar informe temporada»),
      desde el botón discreto de la web («Actualizado …»). Pide la clave en la cabecera X-Clave (secreto ACTUALIZAR_CLAVE:
      npx wrangler secret put ACTUALIZAR_CLAVE). GET = estado de la última actualización; POST = lanzarla (si no hay otra en marcha). */
@@ -31,6 +36,11 @@ const UA = 'Mozilla/5.0 (CN Axarquia directo)';
 // ── Avisos en el móvil (Web Push, RFC 8030 + VAPID RFC 8292). Sin texto dentro del aviso: el móvil muestra el suyo (sw.js) ──
 const VAPID_PUBLICA = 'BPl_pxlSKWX3FjsvxymbTjrom6OvIyGI46LaXLiIddg8OSp140itQTqFglqICNyeGB-3PVKj7JiLdJq2tGXHTso';
 const WEB_CLUB = 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/';
+const TIPOS_AVISO = ['antes', 'res', 'resumen', 'club'];
+const hexSha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+// sub válida = {endpoint de un servicio de avisos, keys: {p256dh, auth}}
+const subValida = sub => { try { const u = new URL(sub.endpoint); return u.protocol === 'https:' && PUSH_OK(u.hostname) && typeof sub.keys.p256dh === 'string' && typeof sub.keys.auth === 'string' && sub.endpoint.length < 600; } catch (e) { return false; } };
+const limpiaTipos = t => Object.fromEntries(TIPOS_AVISO.map(k => [k, !t || t[k] !== false]));   // sin dato = activado
 // solo se envía a los servicios de avisos de los navegadores (así nadie puede usar el Worker para llamar a otras direcciones)
 const PUSH_OK = h => h === 'web.push.apple.com' || h === 'fcm.googleapis.com' || h === 'updates.push.services.mozilla.com' || h.endsWith('.notify.windows.com');
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -132,7 +142,7 @@ export default {
   async fetch(req, env, ctx) {
     const origen = req.headers.get('Origin') || '';
     const cors = {'Access-Control-Allow-Origin': WEBS_CLUB.includes(origen) ? origen : WEBS_CLUB[0], 'Vary': 'Origin'};
-    if (req.method === 'OPTIONS') return new Response(null, {headers: {...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Clave, Content-Type'}});
+    if (req.method === 'OPTIONS') return new Response(null, {headers: {...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Clave, X-Clave-Avisos, Content-Type'}});
     const q = new URL(req.url).searchParams;
 
     if (q.get('push') === 'prueba' || q.get('push') === 'simular') {
@@ -159,6 +169,44 @@ export default {
         }
       })());
       return json({ok: true, avisos: lista.length}, 202);
+    }
+    if (['alta', 'baja', 'estado', 'enviar'].includes(q.get('push'))) {
+      const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
+      if (!env.VAPID_PRIVADA || !env.AVISOS) return json({error: 'Los avisos no están configurados.'}, 503);
+      if (req.method !== 'POST') return json({error: 'Método no permitido.'}, 405);
+      let cuerpo; try { cuerpo = (await req.json()) || {}; } catch (e) { return json({error: 'Petición no válida.'}, 400); }
+      const accion = q.get('push');
+      if (accion === 'enviar') {
+        if (!env.AVISOS_CLAVE || !mismaClave(req.headers.get('X-Clave-Avisos') || '', env.AVISOS_CLAVE)) { await new Promise(ok => setTimeout(ok, 800)); return json({error: 'Clave incorrecta.'}, 401); }
+        const mensajes = (Array.isArray(cuerpo.mensajes) ? cuerpo.mensajes : []).slice(0, 60).filter(m => TIPOS_AVISO.includes(m.tipo));
+        if (!mensajes.length) return json({error: 'Sin mensajes.'}, 400);
+        const subs = []; let cursor;
+        do { const l = await env.AVISOS.list({prefix: 's:', cursor}); for (const k of l.keys) { const v = await env.AVISOS.get(k.name, 'json'); if (v) subs.push([k.name, v]); } cursor = l.list_complete ? null : l.cursor; } while (cursor);
+        let enviados = 0, borrados = 0;
+        const limpio = m => ({titulo: String(m.titulo || 'C.N. Axarquía').slice(0, 80), cuerpo: String(m.cuerpo || '').slice(0, 300), url: String(m.url || 'club.html').slice(0, 200), tag: String(m.tag || 'cna').slice(0, 40)});
+        const tareas = [];
+        for (const m of mensajes) for (const [clave, v] of subs) {
+          const quiere = m.tipo === 'club' ? v.tipos && v.tipos.club : v.tipos && v.tipos[m.tipo] && (m.ids || []).some(id => (v.ids || []).includes(String(id)));
+          if (quiere) tareas.push([clave, v, limpio(m)]);
+        }
+        for (let i = 0; i < tareas.length; i += 20) await Promise.all(tareas.slice(i, i + 20).map(async ([clave, v, m]) => {
+          const r = await enviarAviso(env, v.sub, m);
+          if (r.ok) enviados++; else if (r.caducada) { await env.AVISOS.delete(clave); borrados++; }
+        }));
+        return json({ok: true, enviados, borrados, suscritos: subs.length});
+      }
+      // alta / baja / estado: solo desde la web del club
+      if (!WEBS_CLUB.includes(origen)) return json({error: 'Solo desde la web del club.'}, 403);
+      const sub = cuerpo.sub || {endpoint: cuerpo.endpoint};
+      const endpoint = String(sub.endpoint || '');
+      if (!endpoint) return json({error: 'Falta el móvil.'}, 400);
+      const clave = 's:' + await hexSha(endpoint);
+      if (accion === 'baja') { await env.AVISOS.delete(clave); return json({ok: true}); }
+      if (accion === 'estado') { const v = await env.AVISOS.get(clave, 'json'); return json({ok: true, activo: !!v, ids: v ? v.ids : [], tipos: v ? v.tipos : limpiaTipos(null)}); }
+      if (!subValida(sub)) return json({error: 'Móvil no válido.'}, 400);
+      const ids = [...new Set((Array.isArray(cuerpo.ids) ? cuerpo.ids : []).map(String).filter(x => /^\d{3,12}$/.test(x)))].slice(0, 8);
+      await env.AVISOS.put(clave, JSON.stringify({sub: {endpoint, keys: {p256dh: sub.keys.p256dh, auth: sub.keys.auth}}, ids, tipos: limpiaTipos(cuerpo.tipos), t: Date.now()}));
+      return json({ok: true, ids, tipos: limpiaTipos(cuerpo.tipos)});
     }
     if (q.has('actualizar')) {
       const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});

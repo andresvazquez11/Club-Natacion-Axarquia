@@ -32,16 +32,22 @@ button[disabled]{opacity:.5}
 a{color:var(--acc)}
 .oculto{display:none}
 small{color:var(--ink2)}
+label.op{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(255,255,255,.12);cursor:pointer}
+label.op:first-of-type{border-top:0}
+label.op input{width:26px;height:26px;margin-top:2px;accent-color:#ffd400;flex-shrink:0}
+label.op b{display:block}
+details{margin-bottom:14px}
+details summary{cursor:pointer;color:var(--acc);padding:8px 0;font-weight:700}
 </style>
 </head>
 <body>
 <main>
-  <header><img src="logo_cna.png" alt="CNA"><div><h1>Avisos en el móvil</h1><small>Prueba · C.N. Axarquía</small></div></header>
+  <header><img src="logo_cna.png" alt="CNA"><div><h1>Avisos en el móvil</h1><small>C.N. Axarquía</small></div></header>
 
   <div class="card">
     <h2>¿Qué es esto?</h2>
-    <p>Un aviso en la pantalla del móvil, como los de cualquier app, para cuando nade tu hijo o hija y cuando haya resultados. <b>No hay que dar teléfono, nombre ni correo</b>: el aviso llega a este móvil y a nadie más.</p>
-    <p class="muted">Ahora mismo es una prueba: solo envía un aviso de ensayo para ver que llega bien.</p>
+    <p>Un aviso en la pantalla del móvil, como los de cualquier app, cuando nade tu hijo o hija y cuando haya resultados. <b>No hay que dar teléfono, nombre ni correo</b>: el aviso llega a este móvil y a nadie más.</p>
+    <p class="muted">Los avisos solo llegan los días de competición (y los avisos generales del club, si los dejas activados). Después de la competición, no llega nada más.</p>
   </div>
 
   <div class="card" id="paso-iphone">
@@ -51,60 +57,99 @@ small{color:var(--ink2)}
       <li>Abre esta página en <b>Safari</b> (no en otro navegador).</li>
       <li>Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba, abajo en la pantalla).</li>
       <li>Baja y toca <b>«Añadir a pantalla de inicio»</b>, y luego <b>«Añadir»</b>.</li>
-      <li><b>Cierra Safari y abre la web desde el icono nuevo</b> «CNA» de tu pantalla de inicio. Baja al final de la página principal y toca «Avisos en el móvil».</li>
+      <li><b>Cierra Safari y abre la web desde el icono nuevo</b> «CNA» de tu pantalla de inicio. Entra en la ficha de tu nadador y toca «Activar avisos».</li>
     </ol>
     <p class="muted">Necesitas iOS 16.4 o más reciente (Ajustes → General → Información).</p>
   </div>
 
   <div class="card" id="paso-activar">
-    <h2 id="t-activar">Activar los avisos</h2>
+    <h2 id="t-activar">Elige qué avisos quieres</h2>
+    <div id="lista-nadadores"></div>
+    <div id="lista-tipos">
+      <label class="op"><input type="checkbox" id="t-antes" checked><span><b>Antes de nadar</b><small>«Faltan 2 series» y «sale ahora», con la serie y la calle.</small></span></label>
+      <label class="op"><input type="checkbox" id="t-res" checked><span><b>Resultado de cada prueba</b><small>El tiempo y el puesto en cuanto se publican.</small></span></label>
+      <label class="op"><input type="checkbox" id="t-resumen" checked><span><b>Resumen de la jornada</b><small>Cuando termina todas sus pruebas.</small></span></label>
+      <label class="op"><input type="checkbox" id="t-club" checked><span><b>Avisos del club</b><small>Por ejemplo, que la semana que viene hay competición.</small></span></label>
+    </div>
     <p id="p-activar" class="muted">Al activarlos, el móvil te preguntará si permites notificaciones: toca <b>Permitir</b>.</p>
     <button id="b-activar" type="button">Activar avisos</button>
-    <button id="b-prueba" type="button" class="sec oculto">Enviarme un aviso de prueba</button>
+    <button id="b-guardar" type="button" class="oculto">Guardar mis avisos</button>
     <button id="b-quitar" type="button" class="sec oculto">Desactivar los avisos</button>
     <div class="estado" id="estado">Comprobando…</div>
   </div>
 
-  <div class="card oculto" id="paso-simulacro">
-    <h2>Simulacro de una competición</h2>
-    <p>Mira cómo serían los avisos de una competición real. Pulsa el botón y <b>bloquea el móvil</b>: en unos segundos llegarán 4 avisos seguidos:</p>
-    <ol>
-      <li>Antes de nadar («faltan 2 series»).</li>
-      <li>Cuando sale a nadar.</li>
-      <li>El resultado de la prueba.</li>
-      <li>El resumen de la jornada para la familia.</li>
-    </ol>
-    <p class="muted">Usa datos reales de Benicio del 28 de noviembre. En una competición de verdad irían separados por minutos, no por segundos. Cada aviso empieza por «Simulacro».</p>
-    <button id="b-simulacro" type="button">Empezar el simulacro</button>
-    <div class="estado" id="estado-sim">Listo para empezar.</div>
-  </div>
+  <details id="prueba">
+    <summary>Probar que llegan los avisos</summary>
+    <div class="card">
+      <p>Para comprobar que tu móvil los recibe bien.</p>
+      <button id="b-prueba" type="button" class="sec">Enviarme un aviso de prueba</button>
+      <hr style="border:0;border-top:1px solid rgba(255,255,255,.15);margin:14px 0">
+      <h2>Simulacro de una competición</h2>
+      <p>Pulsa y <b>bloquea el móvil</b>: en unos segundos llegan 4 avisos seguidos (antes de nadar, al salir, el resultado y el resumen), con datos reales de Benicio del 28 de noviembre. No cambia nada de la web ni de tus avisos.</p>
+      <button id="b-simulacro" type="button">Empezar el simulacro</button>
+      <div class="estado" id="estado-sim">Listo para empezar.</div>
+    </div>
+  </details>
 
   <p class="muted"><a href="club.html">‹ Volver a la web del club</a></p>
 </main>
 <script>
 const PROXY = 'https://cna-directo.andrescovidelpi.workers.dev';
 const CLAVE_PUBLICA = 'BPl_pxlSKWX3FjsvxymbTjrom6OvIyGI46LaXLiIddg8OSp140itQTqFglqICNyeGB-3PVKj7JiLdJq2tGXHTso';   // VAPID (pública)
+const LS = 'cna_avisos';   // en este móvil: {ids: [...], nombres: {id: nombre}}
 const $ = id => document.getElementById(id);
 const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const instalada = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 const soporta = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const deB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const msg = (t, cls) => { const e = $('estado'); e.textContent = t; e.className = 'estado ' + (cls || ''); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const leer = () => { try { return JSON.parse(localStorage.getItem(LS)) || {ids: [], nombres: {}}; } catch (e) { return {ids: [], nombres: {}}; } };
+const guardar = o => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { /* sin almacenamiento: no pasa nada */ } };
+
+// nadadores que llegan desde la ficha: ?n=6200218:Benicio,6200261:Mario
+const nuevos = (new URLSearchParams(location.search).get('n') || '').split(',').map(x => x.split(':')).filter(x => /^\d{3,12}$/.test(x[0]));
+let estadoServidor = null;
 
 async function registro() { const r = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; return r; }
 async function suscripcion() { if (!soporta) return null; const r = await navigator.serviceWorker.getRegistration(); return r ? r.pushManager.getSubscription() : null; }
+async function llamar(accion, cuerpo) {
+  const r = await fetch(PROXY + '/?push=' + accion, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo)});
+  return Object.assign({http: r.status}, await r.json().catch(() => ({})));
+}
+const eleccion = () => ({ids: [...document.querySelectorAll('#lista-nadadores input:checked')].map(x => x.value), tipos: {antes: $('t-antes').checked, res: $('t-res').checked, resumen: $('t-resumen').checked, club: $('t-club').checked}});
+
+function pintarNadadores(marcados) {
+  const L = leer(); nuevos.forEach(([id, n]) => { L.nombres[id] = n || L.nombres[id] || 'nadador'; if (!L.ids.includes(id) && !(estadoServidor && estadoServidor.activo)) L.ids.push(id); });
+  guardar({ids: L.ids, nombres: L.nombres});
+  const todos = [...new Set([...Object.keys(L.nombres)])];
+  const sel = marcados || L.ids;
+  $('lista-nadadores').innerHTML = todos.length ? todos.map(id => `<label class="op"><input type="checkbox" value="${esc(id)}" ${sel.includes(id) ? 'checked' : ''}><span><b>${esc(L.nombres[id])}</b><small>Avisos de este nadador</small></span></label>`).join('')
+    : '<p class="muted">Abre esta página desde la ficha de tu nadador («Activar avisos») para elegir a quién sigues. Los avisos del club los recibes igualmente.</p>';
+}
 
 async function pintar() {
   $('paso-iphone').classList.toggle('oculto', !(esIOS && !instalada));
-  if (esIOS && !instalada) { $('paso-activar').classList.add('oculto'); msg(''); return; }
+  if (esIOS && !instalada) { $('paso-activar').classList.add('oculto'); $('prueba').classList.add('oculto'); msg(''); return; }
   $('paso-activar').classList.remove('oculto');
-  if (!soporta) { $('b-activar').classList.add('oculto'); msg('Este navegador no permite avisos. Prueba con Chrome (Android) o con la web instalada en iPhone (iOS 16.4 o más).', 'mal'); return; }
+  if (!soporta) { $('b-activar').classList.add('oculto'); msg('Este navegador no permite avisos. Prueba con Chrome (Android) o con la web instalada en iPhone (iOS 16.4 o más).', 'mal'); $('prueba').classList.add('oculto'); return; }
   const sub = await suscripcion(), perm = Notification.permission;
-  $('b-activar').classList.toggle('oculto', !!sub); $('b-prueba').classList.toggle('oculto', !sub); $('b-quitar').classList.toggle('oculto', !sub);
-  $('paso-simulacro').classList.toggle('oculto', !sub);
-  if (sub) msg('Avisos activados en este móvil. Toca «Enviarme un aviso de prueba».', 'ok');
+  estadoServidor = sub ? await llamar('estado', {endpoint: sub.endpoint}).catch(() => null) : null;
+  const activo = !!(sub && estadoServidor && estadoServidor.activo);
+  if (activo) { const t = estadoServidor.tipos || {}; ['antes', 'res', 'resumen', 'club'].forEach(k => { $('t-' + k).checked = t[k] !== false; }); }
+  pintarNadadores(activo ? estadoServidor.ids : null);
+  $('b-activar').classList.toggle('oculto', activo); $('b-guardar').classList.toggle('oculto', !activo); $('b-quitar').classList.toggle('oculto', !activo);
+  $('prueba').classList.toggle('oculto', !sub);
+  $('p-activar').classList.toggle('oculto', activo);
+  if (activo) msg('Avisos activados en este móvil. Puedes cambiar lo que recibes y tocar «Guardar mis avisos».', 'ok');
   else if (perm === 'denied') { $('b-activar').classList.add('oculto'); msg('Los avisos están bloqueados para esta web. Actívalos en Ajustes → Notificaciones → CNA (iPhone) o en los ajustes del sitio (Android).', 'mal'); }
   else msg('Los avisos todavía no están activados.');
+}
+
+async function enviarElecciones(sub) {
+  const e = eleccion(), L = leer(); L.ids = e.ids; guardar(L);
+  const r = await llamar('alta', {sub: sub.toJSON(), ids: e.ids, tipos: e.tipos});
+  if (!r.ok) throw new Error(r.error || ('error ' + r.http));
 }
 
 $('b-activar').onclick = async () => {
@@ -113,35 +158,42 @@ $('b-activar').onclick = async () => {
     const reg = await registro();
     const perm = await Notification.requestPermission();      // se pide al tocar el botón (iOS lo exige)
     if (perm !== 'granted') { msg('No se han permitido los avisos.', 'mal'); $('b-activar').disabled = false; return pintar(); }
-    await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: deB64u(CLAVE_PUBLICA)});
+    const sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: deB64u(CLAVE_PUBLICA)});
+    await enviarElecciones(sub);
     msg('¡Listo! Avisos activados.', 'ok');
   } catch (e) { msg('No se pudo activar: ' + (e && e.message || e), 'mal'); }
   $('b-activar').disabled = false; pintar();
+};
+
+$('b-guardar').onclick = async () => {
+  try { const sub = await suscripcion(); if (!sub) return pintar(); $('b-guardar').disabled = true; await enviarElecciones(sub); msg('Guardado.', 'ok'); }
+  catch (e) { msg('No se pudo guardar: ' + (e && e.message || e), 'mal'); }
+  $('b-guardar').disabled = false;
+};
+
+$('b-quitar').onclick = async () => {
+  try { const sub = await suscripcion(); if (sub) { await llamar('baja', {endpoint: sub.endpoint}); await sub.unsubscribe(); } guardar({ids: [], nombres: leer().nombres}); msg('Avisos desactivados.'); }
+  catch (e) { msg('No se pudo desactivar: ' + (e && e.message || e), 'mal'); }
+  pintar();
 };
 
 $('b-prueba').onclick = async () => {
   try {
     const sub = await suscripcion(); if (!sub) return pintar();
     $('b-prueba').disabled = true; msg('Enviando el aviso de prueba…');
-    const r = await fetch(PROXY + '/?push=prueba', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sub: sub.toJSON()})});
-    const j = await r.json().catch(() => ({}));
-    if (r.ok && j.ok) msg('Aviso enviado. Debería aparecer en unos segundos (si estás en esta página, bloquea el móvil o ve a la pantalla de inicio para verlo).', 'ok');
-    else if (j.caducada) { msg('Este móvil ya no está registrado. Desactiva y vuelve a activar los avisos.', 'mal'); }
-    else msg('No se pudo enviar el aviso (' + (j.error || r.status) + ').', 'mal');
+    const j = await llamar('prueba', {sub: sub.toJSON()});
+    if (j.ok) msg('Aviso enviado. Debería aparecer en unos segundos (bloquea el móvil o ve a la pantalla de inicio para verlo).', 'ok');
+    else if (j.caducada) msg('Este móvil ya no está registrado. Desactiva y vuelve a activar los avisos.', 'mal');
+    else msg('No se pudo enviar el aviso (' + (j.error || j.http) + ').', 'mal');
   } catch (e) { msg('Error al enviar: ' + (e && e.message || e), 'mal'); }
   $('b-prueba').disabled = false;
 };
 
-$('b-quitar').onclick = async () => {
-  try { const sub = await suscripcion(); if (sub) await sub.unsubscribe(); msg('Avisos desactivados.'); } catch (e) { msg('No se pudo desactivar: ' + (e && e.message || e), 'mal'); }
-  pintar();
-};
-
-// Simulacro con datos reales de Benicio (2ª Jornada Liga Prebenjamín – Benjamín – Alevín, Torre del Mar, 28-nov-2026)
+// Simulacro con datos reales de Benicio (2ª Jornada Liga Prebenjamín – Benjamín – Alevín, Torre del Mar, 28-nov-2026). No cambia nada.
 const SIMULACRO = [
-  {espera: 8,  titulo: 'Simulacro · Benicio nada pronto', cuerpo: '100 Braza · serie 2 de 5, calle 7. Faltan 2 series.', tag: 'sim1'},
-  {espera: 14, titulo: 'Simulacro · Benicio sale ahora', cuerpo: '100 Braza · calle 7. ¡Mucha suerte!', tag: 'sim2'},
-  {espera: 20, titulo: 'Simulacro · Resultado de Benicio', cuerpo: '100 Braza: 1:48.14 · 28º de 34 en la clasificación · 4º en su serie · primera vez en esta prueba.', tag: 'sim3', url: 'club.html#nadador/6200218/resultados'},
+  {espera: 8,  titulo: 'Simulacro · Benicio nada pronto', cuerpo: '100 Braza · serie 2 de 5, calle 7. Faltan 2 series.', tag: 'sim1', url: 'club.html#directo?c=3229&n=6200218'},
+  {espera: 14, titulo: 'Simulacro · Benicio sale ahora', cuerpo: '100 Braza · calle 7. ¡Mucha suerte!', tag: 'sim2', url: 'club.html#directo?c=3229&n=6200218'},
+  {espera: 20, titulo: 'Simulacro · Resultado de Benicio', cuerpo: '100 Braza: 1:48.14 · 28º de 34 en la clasificación · 4º en su serie · primera vez en esta prueba.', tag: 'sim3', url: 'club.html#directo?c=3229&n=6200218'},
   {espera: 26, titulo: 'Simulacro · Resumen de la jornada', cuerpo: 'Benicio estrenó 100 Braza y 50 Espalda en competición: ya hay una primera marca de referencia para ir mejorando. ¡Primer puesto entre los nacidos en su año en 50 Espalda: 1º de 7!', tag: 'sim4', url: 'club.html#nadador/6200218/resultados'},
 ];
 $('b-simulacro').onclick = async () => {
@@ -149,13 +201,15 @@ $('b-simulacro').onclick = async () => {
   try {
     const sub = await suscripcion(); if (!sub) return pintar();
     $('b-simulacro').disabled = true; e.className = 'estado'; e.textContent = 'Empezando…';
-    const r = await fetch(PROXY + '/?push=simular', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sub: sub.toJSON(), mensajes: SIMULACRO})});
-    const j = await r.json().catch(() => ({}));
-    if (r.ok && j.ok) { e.className = 'estado ok'; e.textContent = 'Simulacro en marcha: bloquea el móvil. El primer aviso llega en unos 8 segundos y el último a los 26.'; setTimeout(() => { $('b-simulacro').disabled = false; }, 30000); return; }
-    e.className = 'estado mal'; e.textContent = j.caducada ? 'Este móvil ya no está registrado. Desactiva y vuelve a activar los avisos.' : 'No se pudo empezar (' + (j.error || r.status) + ').';
+    const j = await llamar('simular', {sub: sub.toJSON(), mensajes: SIMULACRO});
+    if (j.ok) { e.className = 'estado ok'; e.textContent = 'Simulacro en marcha: bloquea el móvil. El primer aviso llega en unos 8 segundos y el último a los 26.'; setTimeout(() => { $('b-simulacro').disabled = false; }, 30000); return; }
+    e.className = 'estado mal'; e.textContent = j.caducada ? 'Este móvil ya no está registrado. Desactiva y vuelve a activar los avisos.' : 'No se pudo empezar (' + (j.error || j.http) + ').';
   } catch (x) { e.className = 'estado mal'; e.textContent = 'Error: ' + (x && x.message || x); }
   $('b-simulacro').disabled = false;
 };
+
+// al tocar un aviso con esta página abierta, el service worker pide ir a la dirección del aviso
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'ir' && /^https:\/\//.test(ev.data.url)) location.href = ev.data.url; });
 pintar();
 </script>
 </body>
