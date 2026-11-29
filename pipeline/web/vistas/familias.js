@@ -75,7 +75,7 @@ function compartirImagen(o) {
     const parr = o.resumenP && o.resumenP.length ? o.resumenP : (o.resumen ? [o.resumen] : []);   // el resumen en párrafos (una frase cada uno) o en un solo texto
     const cm = o.comparacion && o.comparacion.filas && o.comparacion.filas.length ? o.comparacion : null;   // la comparación se dibuja en líneas, una por prueba
     const nR = parr.reduce((a, t) => a + compartirLineas(med, t, W - 112, 9).length, 0) + Math.max(0, parr.length - 1) * 0.3;   // líneas del resumen: la imagen crece lo que haga falta (antes solo 2)
-    const H = Math.max(1350, 540 + nF * 206 + ((o.carreras || []).length ? 130 : 0) + 110 + Math.max(0, Math.ceil(nR) - 2) * 40 + (cm ? 58 + 44 + cm.filas.length * 116 + (cm.nota ? 44 : 0) : 0)), c = document.createElement('canvas'); c.width = W; c.height = H;   // la altura crece con las pruebas para que quepan todas las líneas
+    const H = Math.max(1350, 540 + nF * 206 + ((o.carreras || []).length ? 130 : 0) + 110 + Math.max(0, Math.ceil(nR) - 2) * 40 + (cm ? 40 + cm.filas.length * 64 + (cm.nota ? 34 : 0) : 0)), c = document.createElement('canvas'); c.width = W; c.height = H;   // la altura crece con las pruebas para que quepan todas las líneas
     const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0e6a8f'); g.addColorStop(1, '#042b45');
     const F = (w, px) => `${w} ${px}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
     const pinta = logo => {
@@ -91,21 +91,7 @@ function compartirImagen(o) {
       compartirLineas(x, o.comp, W - 112, 2).forEach(t => { x.fillText(t, 56, y); y += 44; });
       x.fillStyle = '#b9d9ea'; x.font = F('500', 30); if (o.donde) { x.fillText(compartirAjuste(x, o.donde, W - 112 - (o.piscina ? 290 : 0)), 56, y); if (o.piscina) compartirPildora(x, F('800', 28), `Piscina de ${o.piscina}`, W - 56, y, 'rgba(255,212,0,.2)', '#ffd400'); y += 42; }
       parr.forEach((par, i) => { x.fillStyle = i ? '#eaf6ff' : '#ffd400'; x.font = F(i ? '600' : '800', 30); compartirLineas(x, par, W - 112, 9).forEach(t => { x.fillText(t, 56, y); y += 40; }); y += 12; });   // la primera frase (la jornada) en amarillo, las demás en claro, cada una en su párrafo
-      if (cm) {   // una línea por prueba, sobre tarjeta clara: prueba y piscina · tiempo de ahora · «antes» y la diferencia (verde mejora, ámbar peor)
-        x.fillStyle = '#9fd0ea'; x.font = F('800', 26); x.fillText(cm.titulo.toUpperCase(), 56, y + 26); y += 44;
-        cm.filas.forEach(i => {
-          x.fillStyle = 'rgba(255,255,255,.11)'; x.beginPath(); x.roundRect ? x.roundRect(56, y, W - 112, 104, 20) : x.rect(56, y, W - 112, 104); x.fill();
-          x.fillStyle = '#ffffff'; x.font = F('800', 36); x.fillText(compartirAjuste(x, i.e, 520), 82, y + 46);
-          x.fillStyle = '#b9d9ea'; x.font = F('700', 27); x.fillText(`piscina de ${famPiscinaTxt(i.pool)}`, 82, y + 84);
-          x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = F('800', 50); x.fillText(fmt(i.nueva), W - 82, y + 52);
-          const d = `${i.dif < 0 ? '−' : '+'}${famEs(famSeg(Math.abs(i.dif)))} s`;
-          x.fillStyle = i.dif < 0 ? '#5ee6a8' : '#ffd400'; x.font = F('800', 30); x.fillText(d, W - 82, y + 90); const w = x.measureText(d).width;
-          x.fillStyle = '#b9d9ea'; x.font = F('600', 27); x.fillText(`antes ${fmt(i.vieja)}  ·`, W - 82 - w - 12, y + 90); x.textAlign = 'left';
-          y += 116; });
-        if (cm.nota) { x.fillStyle = '#cfe6f3'; x.font = F('600', 27); x.fillText(cm.nota, 56, y + 18); y += 44; }
-      }
       y += 12;
-      if (cm) { x.fillStyle = '#9fd0ea'; x.font = F('800', 26); x.fillText('LO QUE NADÓ EN ESTA COMPETICIÓN', 56, y + 22); y += 44; }   // para no confundir las carreras de hoy con la comparación de arriba
       const filas = (o.filas || []).slice(0, 6), libre = H - 90 - y, gap = 12, uno = filas.length === 1;
       const lin = f => (uno ? [f.a, ...String(f.b || '').split(' · '), f.c] : [f.a, f.b, f.c]).filter(Boolean);
       // cuántas líneas caben en cada tarjeta: primero se quita la última (frente a su mejor), luego la del medio
@@ -120,6 +106,18 @@ function compartirImagen(o) {
           x.fillText(compartirAjuste(x, t, W - 176), 88, y + (uno ? 176 : 100) + k * (uno ? 52 : 34)); });
         y += h + gap;
       });
+      if (cm) {   // dato extra, pequeño y al final: una línea por prueba («antes → ahora» y la diferencia en color)
+        y += 6; x.fillStyle = '#9fd0ea'; x.font = F('800', 22); x.fillText(cm.titulo.toUpperCase(), 56, y + 18); y += 30;
+        cm.filas.forEach(i => {
+          x.fillStyle = 'rgba(255,255,255,.10)'; x.beginPath(); x.roundRect ? x.roundRect(56, y, W - 112, 56, 14) : x.rect(56, y, W - 112, 56); x.fill();
+          x.fillStyle = '#ffffff'; x.font = F('800', 28); const nom = compartirAjuste(x, i.e, 330); x.fillText(nom, 78, y + 38); const wn = x.measureText(nom).width;
+          x.fillStyle = '#b9d9ea'; x.font = F('600', 23); x.fillText(famPiscinaTxt(i.pool), 78 + wn + 12, y + 37);
+          const d = `${i.dif < 0 ? '−' : '+'}${famEs(famSeg(Math.abs(i.dif)))} s`;
+          x.textAlign = 'right'; x.fillStyle = i.dif < 0 ? '#5ee6a8' : '#ffd400'; x.font = F('800', 28); x.fillText(d, W - 78, y + 38); const wd = x.measureText(d).width;
+          x.fillStyle = '#eaf6ff'; x.font = F('600', 26); x.fillText(`${fmt(i.vieja)} → ${fmt(i.nueva)}`, W - 78 - wd - 18, y + 38); x.textAlign = 'left';
+          y += 64; });
+        if (cm.nota) { x.fillStyle = '#cfe6f3'; x.font = F('600', 24); x.fillText(cm.nota, 56, y + 14); y += 34; }
+      }
       const nc = (o.carreras || []).length;   // aviso de lo que viene después
       if (nc && y + 130 < H - 70) { y += 14; x.fillStyle = 'rgba(255,212,0,.16)'; x.beginPath(); x.roundRect ? x.roundRect(56, y, W - 112, 100, 22) : x.rect(56, y, W - 112, 100); x.fill();
         x.fillStyle = '#ffd400'; x.font = F('800', 30); x.fillText(nc === 1 ? 'Sigue la carrera completa' : `Siguen ${nc} imágenes, una por carrera`, 88, y + 44);
@@ -404,7 +402,7 @@ function famComparacionDatos(s, c) {
   const t = famContextoTemporada(s), enComp = new Set((c.filas || []).map(f => f.e)), porMejora = (a, b) => a.dif - b.dif;
   let its = t.items.filter(i => enComp.has(i.e)), deLaComp = true; if (!its.length) { its = t.items; deLaComp = false; }
   if (!its.length) return null;
-  const mejoran = its.filter(i => i.dif < 0).sort(porMejora).slice(0, 3);
+  const mejoran = its.filter(i => i.dif < 0).sort(porMejora).slice(0, 2);   // como mucho 2: es un dato extra, no puede crecer con la temporada
   if (mejoran.length) return {titulo: deLaComp ? 'Frente a la temporada pasada' : 'Sus mayores mejoras frente a la temporada pasada', filas: mejoran, nota: ''};
   return {titulo: 'Frente a su mejor marca de la temporada pasada', filas: [[...its].sort(porMejora)[0]], nota: 'Queda temporada por delante para alcanzarla.'};
 }
@@ -417,8 +415,8 @@ function famComparacionTexto(cm) {
 /* La comparación en líneas (una por prueba): prueba y piscina · tiempo de ahora · «antes» y la diferencia en color */
 function famComparacionHTML(cm) {
   if (!cm || !cm.filas.length) return '';
-  return `<div class="fam-cmp"><div class="fam-cmp-t">${esc(cm.titulo)}</div>${cm.filas.map(i => `<div class="fam-cmp-f"><div class="fam-cmp-l"><b>${esc(i.e)}</b><small>piscina de ${famPiscinaTxt(i.pool)}</small></div>
-    <div class="fam-cmp-n">${fmt(i.nueva)}</div><div class="fam-cmp-a">antes ${fmt(i.vieja)} · <b class="${i.dif < 0 ? 'good' : 'bad'}">${i.dif < 0 ? '−' : '+'}${famEs(famSeg(Math.abs(i.dif)))} s</b></div></div>`).join('')}${cm.nota ? `<p class="fam-cmp-nota">${esc(cm.nota)}</p>` : ''}</div>`;
+  return `<div class="fam-cmp"><div class="fam-cmp-t">${esc(cm.titulo)}</div>${cm.filas.map(i => `<div class="fam-cmp-f"><span class="fam-cmp-l"><b>${esc(i.e)}</b> <small>${famPiscinaTxt(i.pool)}</small></span>
+    <span class="fam-cmp-a">${fmt(i.vieja)} → ${fmt(i.nueva)} <b class="${i.dif < 0 ? 'good' : 'bad'}">${i.dif < 0 ? '−' : '+'}${famEs(famSeg(Math.abs(i.dif)))} s</b></span></div>`).join('')}${cm.nota ? `<p class="fam-cmp-nota">${esc(cm.nota)}</p>` : ''}</div>`;
 }
 const famCalidoHTML = (s, c) => { const L = famResumenCalido(s, c, true); return L.length ? `<div class="fam-calido">${L.map(x => `<p>${esc(x)}</p>`).join('')}${famComparacionHTML(famComparacionDatos(s, c))}</div>` : ''; };
 
