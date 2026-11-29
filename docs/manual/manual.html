@@ -44,307 +44,394 @@ table.g tr{break-inside:avoid}
 .indice span{color:#0a5fe0;font-weight:800;margin-right:6px}
 .acc{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:4px 0 8px}
 .acc div{break-inside:avoid}
-</style></head><body>
-
+.cap img.wa{max-height:none;object-fit:contain}
+.cap.ancho{flex:0 0 58mm}
+.tabla-nav td:first-child{white-space:nowrap}
+</style>
+</head>
+<body>
 <div class="portada">
   <div class="k">CLUB NATACIÓN AXARQUÍA · TEMPORADA 26-27</div>
   <h1>Manual de uso de la página de estadísticas</h1>
-  <p>Qué puedes ver, dónde está cada cosa y cómo sacarle todo el partido. Usamos como ejemplo a Benicio Vázquez Altamirano (alevín, nacido en 2015).</p>
+  <p>Qué puedes ver, dónde está cada cosa y cómo sacarle todo el partido: resultados, competiciones en directo, avisos al móvil y mucho más. Usamos como ejemplo a Benicio Vázquez Altamirano (alevín, nacido en 2015).</p>
   <div class="url">Dirección de la página:<br><b>andresvazquez11.github.io/Club-Natacion-Axarquia/club.html</b></div>
   <p style="margin-top:14px">Funciona en el móvil, la tablet y el ordenador. No hace falta instalar nada ni registrarse. Este manual también se abre desde la página: enlace <b style="color:#fff">Manual de uso</b> en Club y en la barra lateral del ordenador.</p>
   <img class="tel" src="z/portada.jpg" alt="">
-  <div class="pie">Datos oficiales del ranking de la Real Federación Española de Natación (RFEN). La página se actualiza sola cada semana.</div>
+  <div class="pie">Datos oficiales del ranking de la Real Federación Española de Natación (RFEN) y de las competiciones de la Federación Andaluza (FAN). Manual actualizado el 29 de noviembre de 2026.</div>
 </div>
 
 <div class="sec">
-<h2>Contenido</h2>
-<div class="indice">
-  <div><span>1</span>Primeros pasos</div>
-  <div><span>2</span>Elegir a tu nadador</div>
-  <div><span>3</span>Mi nadador: el resumen</div>
-  <div><span>4</span>Mi nadador: los 8 accesos<br><small>Marcas · Evolución · Rankings · Cto. España · Cto. Andalucía · Sus relevos · En el club · Comparar</small></div>
-  <div><span>5</span>Club: Nadadores, Relevos, Récords e Historia</div>
-  <div><span>6</span>Campeonatos</div>
-  <div><span>7</span>Rankings</div>
-  <div><span>8</span>Trucos y funciones comunes</div>
-  <div><span>9</span>Glosario</div>
-  <div><span>10</span>Preguntas frecuentes</div>
-</div>
-
-<h3 style="margin-top:16px">¿Qué es esta página?</h3>
-<p>Reúne en un solo sitio todas las marcas oficiales de los nadadores del C.N. Axarquía que aparecen en el ranking de la RFEN y las compara con las del resto de nadadores de Málaga, Andalucía y España nacidos en el mismo año. Con ella puedes:</p>
-<ul>
-  <li>ver de un vistazo cómo va tu hijo o hija: su mejor momento, dónde destaca y qué puede mejorar;</li>
-  <li>consultar sus mejores marcas en cada prueba, con fecha, competición, puesto y puntos;</li>
-  <li>saber en qué puesto está en el ranking de Málaga, Andalucía y España y cómo ha cambiado semana a semana;</li>
-  <li>seguir su evolución desde la temporada 13-14, con gráficos;</li>
-  <li>comprobar las mínimas del Campeonato de España y si entra en el Campeonato de Andalucía;</li>
-  <li>ver en qué puesto está <b>dentro del club</b>: entre los de su año y frente a todos los que han pasado por el club a su misma edad;</li>
-  <li>conocer los relevos del club, los récords, los campeonatos y la historia del club desde la 13-14;</li>
-  <li>compararlo con compañeros o con nadadores de otros clubes.</li>
-</ul>
-<div class="info"><b>¿De dónde salen los datos?</b> Del ranking oficial de la RFEN, que recoge las competiciones homologadas. La página se actualiza automáticamente una vez por semana; en Club verás la fecha de la última actualización. Si una marca del fin de semana aún no aparece, estará en la siguiente.</div>
+  <h2>Contenido</h2>
+  <div class="indice">
+    <div><span>1</span>Primeros pasos</div>
+    <div><span>2</span>Elegir a tu nadador (y a tus hijos)</div>
+    <div><span>3</span>Mi nadador: el resumen</div>
+    <div><span>4</span>Avisos en el móvil</div>
+    <div><span>5</span>Mi nadador: las 6 pestañas<br><small>Resumen · Resultados · Marcas · Temporadas · Rankings · Objetivos</small></div>
+    <div><span>6</span>Competiciones: lista, calendario y directo</div>
+    <div><span>7</span>Una competición, carrera a carrera<br><small>Programa, foto finish, parciales y comparar</small></div>
+    <div><span>8</span>Relevos</div>
+    <div><span>9</span>Club</div>
+    <div><span>10</span>Rankings, Campeonatos y Comparar</div>
+    <div><span>11</span>Compartir por WhatsApp</div>
+    <div><span>12</span>Trucos y funciones comunes</div>
+    <div><span>13</span>Glosario</div>
+    <div><span>14</span>Preguntas frecuentes</div>
+  </div>
+  <h3 style="margin-top:16px">¿Qué es esta página?</h3>
+  <p>Reúne en un solo sitio todo lo que necesita una familia del club: las marcas oficiales de los nadadores del C.N. Axarquía, sus resultados en cada competición, las competiciones que vienen (dónde, cuándo y a qué hora nada) y el directo mientras se compite. Con ella puedes:</p>
+  <ul>
+    <li>ver de un vistazo cómo va tu hijo o hija: su última competición, sus mejoras y sus insignias;</li>
+    <li>saber cuál es su <b>próxima competición</b>, cómo llegar, añadirla al calendario del móvil y recibir <b>avisos</b> cuando salgan las series y cuando nade;</li>
+    <li>seguir la competición <b>en directo</b>, con la prueba que se está nadando marcada en rojo;</li>
+    <li>ver cada carrera con su <b>foto finish</b>, sus tiempos por tramo (parciales) y compararlos con los de otros nadadores, también en los <b>relevos</b>;</li>
+    <li>consultar sus mejores marcas, su puesto en el ranking de Málaga, Andalucía y España y su evolución desde la temporada 13-14;</li>
+    <li>ver los relevos del club, los récords, los campeonatos y la historia del club;</li>
+    <li>compartir por WhatsApp una imagen con el resumen de una competición o de toda la temporada.</li>
+  </ul>
+  <div class="info"><b>¿De dónde salen los datos?</b> Las marcas y los rankings, de la RFEN (se actualizan una vez por semana). Las competiciones, las series, los resultados y los tiempos por tramo, de la Federación Andaluza: la página los lee cada pocos minutos y por eso puede ir casi a la vez que la piscina. Si un dato del fin de semana aún no aparece, saldrá en cuanto la federación lo publique.</div>
 </div>
 
 <div class="sec">
-<h2><span class="n">1</span>Primeros pasos</h2>
-<div class="fila"><div class="tx">
-  <h3>Abrir la página</h3>
-  <p>Abre <b>andresvazquez11.github.io/Club-Natacion-Axarquia/club.html</b> en el navegador del móvil (Safari, Chrome…) o del ordenador.</p>
-  <h3>Tenerla siempre a mano en el móvil</h3>
-  <p><b>iPhone (Safari):</b> botón de compartir → «Añadir a pantalla de inicio».<br><b>Android (Chrome):</b> menú ⋮ → «Añadir a pantalla de inicio».<br>Tendrás un icono como si fuera una aplicación.</p>
-  <h3>La cabecera</h3>
-  <p>Arriba, siempre visible: el escudo del club, el <b>buscador</b> (escribe dos letras de cualquier nadador del club y pulsa su nombre para abrir su ficha) y el botón del <b>modo</b>.</p>
-  <h3>Las cuatro secciones</h3>
-  <p>En el móvil, en la barra de abajo; en el ordenador, en la columna de la izquierda (ahí también está el enlace al manual).</p>
+  <h2><span class="n">1</span>Primeros pasos</h2>
+  <div class="fila"><div class="tx">
+    <h3>Abrir la página</h3>
+    <p>Abre <b>andresvazquez11.github.io/Club-Natacion-Axarquia/club.html</b> en el navegador del móvil (Safari, Chrome…) o del ordenador.</p>
+    <h3>Tenerla siempre a mano en el móvil</h3>
+    <p><b>iPhone (Safari):</b> botón de compartir → «Añadir a pantalla de inicio».<br><b>Android (Chrome):</b> menú ⋮ → «Añadir a pantalla de inicio».<br>Tendrás un icono con el escudo del club, como si fuera una aplicación. Para recibir avisos al móvil en el iPhone es necesario hacerlo así (apartado 4).</p>
+    <h3>La cabecera</h3>
+    <p>Arriba, siempre visible: el escudo del club, el <b>buscador</b> (escribe dos letras de cualquier nadador del club y pulsa su nombre para abrir su ficha), el botón redondo <b>«?»</b> con el <b>Glosario</b> (qué significa cada término) y el botón del <b>modo</b>. Cuando hay una competición en directo aparece además un botón rojo <b>EN DIRECTO</b> que te lleva a ella desde cualquier pantalla.</p>
+    <h3>Las cuatro secciones</h3>
+    <p>En el móvil, en la barra de abajo; en el ordenador, en la columna de la izquierda (ahí también está el enlace al manual). La sección en la que estás aparece marcada.</p>
+    <table class="g">
+      <tr><th>Sección</th><th>Qué hay</th></tr>
+      <tr><td><b>Mi nadador</b></td><td>La pantalla de tu hijo o hija: resumen, próxima competición, resultados, marcas y todo lo suyo.</td></tr>
+      <tr><td><b>Club</b></td><td>El club en números, novedades de la semana, nadadores, relevos, récords e historia.</td></tr>
+      <tr><td><b>Compet.</b></td><td>Las competiciones: próximas, resultados y directo, con calendario. Aquí se sigue la carrera a carrera.</td></tr>
+      <tr><td><b>Rankings</b></td><td>El ranking completo, y con él los <b>Campeonatos</b> (medallero) y <b>Comparar nadadores</b>.</td></tr>
+    </table>
+    <p class="tiny">Los entrenadores tienen además el «Modo entrenador» (acceso con su cuenta de Google desde el enlace al pie de Club); no hace falta para las familias.</p>
+  </div><div class="cap"><img src="z/cab.jpg" alt=""><small>Cabecera: escudo, buscador, «?» y modo</small><img src="z/nav.jpg" alt=""><small>Barra de secciones del móvil</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Modo «Agua clara» y modo «Acuático»</h3>
+    <p>La página se abre en modo <b>Acuático</b>: una piscina de noche con paneles oscuros. El botón <b>Claro</b> de la cabecera la cambia a <b>Agua clara</b> (fondo turquesa luminoso); vuelve a pulsarlo («Acuático») para regresar. Los datos son los mismos: solo cambia el aspecto. La elección se recuerda en ese dispositivo.</p>
+    <div class="nota">Si tienes activado «Reducir movimiento» en el móvil, el agua del fondo no se mueve.</div>
+  </div><div class="cap"><img src="z/acuatico.jpg" alt=""><small>Modo Acuático</small></div><div class="cap"><img src="z/claro.jpg" alt=""><small>Modo Agua clara</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">2</span>Elegir a tu nadador (y a tus hijos)</h2>
+  <p>Lo primero es elegir a tu hijo o hija. Desde ese momento <b>Mi nadador</b> abre su pantalla, la página empieza en ella y se resaltan sus carreras en las competiciones.</p>
+  <div class="fila"><div class="tx">
+    <div class="paso"><div class="n">1</div><div>En la primera visita, escribe su nombre o apellido en «Nombre de tu nadador…» (o usa el buscador de la cabecera). La lista se filtra mientras escribes.</div></div>
+    <div class="paso"><div class="n">2</div><div>Pulsa su nombre. Se abre su ficha.</div></div>
+    <div class="paso"><div class="n">3</div><div>Pulsa <b>«Marcar como mi nadador»</b> (o «nadadora») en la portada. A partir de ahora la página se abre directamente en él o ella.</div></div>
+    <h3>Si tienes más de un hijo en el club</h3>
+    <p>En el Resumen, bajo la portada, hay un botón por cada hijo y <b>«+ Añadir otro hijo o hija»</b>. Pulsa un nombre para cambiar de hijo; las competiciones, los avisos y los resúmenes se hacen para cada uno. Para dejar de seguir a uno, usa «Dejar de seguir a … en este dispositivo» al final del Resumen.</p>
+    <div class="nota"><b>Importante:</b> la elección se guarda solo en ese móvil u ordenador (no hay usuarios ni contraseñas). En otro dispositivo, o si borras los datos del navegador o usas el modo incógnito, tendrás que elegirlo otra vez.</div>
+    <div class="info"><b>Enlace directo:</b> añadiendo <b>?nadador=</b> y el número de licencia RFEN al final de la dirección, la página se abre con ese nadador ya elegido. Ejemplo: …/club.html?nadador=6200218 (Benicio).</div>
+  </div><div class="cap alto"><img src="z/elegir.jpg" alt=""><small>Buscar a tu nadador</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">3</span>Mi nadador: el resumen</h2>
+  <span class="ruta">Cómo llegar: barra → Mi nadador · o pulsar cualquier nadador en Club, Rankings o el buscador</span>
+  <p>Lo importante de tu nadador en una sola pantalla, de arriba a abajo. Sirve para cualquier nadador del club; el ejemplo es Benicio.</p>
+  <div class="fila"><div class="tx">
+    <h3>Arriba: portada, avisos e hijos</h3>
+    <p>Su nombre, categoría y año, y las <b>6 pestañas</b> (apartado 5). Debajo, si aún no has activado los avisos, una tarjeta con el botón <b>«Activar»</b> (apartado 4); una vez activados, queda reducida a una línea al final de la pantalla. Después, los botones de tus hijos.</p>
+    <h3>Próxima competición</h3>
+    <p>Lo primero que necesitas un sábado por la mañana. Muestra la fecha, el título, la categoría y <b>cuánto falta</b>; <b>dónde</b> (instalación y localidad) y <b>cuándo</b> (día y hora de inicio y fin). Cuando la federación publica las series, aparecen las pruebas de tu nadador con su <b>hora, serie y calle</b>. Además:</p>
+    <ul>
+      <li><b>Cómo llegar</b> (botón con borde amarillo y el icono de ubicación) abre el mapa del móvil con la instalación.</li>
+      <li><b>Añadir al calendario</b> (mismo borde amarillo, con el icono de calendario) descarga el evento (fecha, hora, lugar y su programa) para el calendario del móvil.</li>
+      <li><b>Documentos de la federación</b>: el horario, las instrucciones técnicas, la oferta de hotel… con un toque.</li>
+      <li><b>Ver sus horas y rivales</b> abre su programa (apartado 7).</li>
+    </ul>
+  </div><div class="cap alto"><img src="z/mi_proxima.jpg" alt=""><small>Próxima competición</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Su última competición</h3>
+    <p>Una versión corta de la última competición: fecha, título, una frase («3 pruebas: 2 individuales y 1 relevo»), <b>todas sus pruebas</b> con el tiempo y el puesto (también los relevos y las que la RFEN aún no tiene) y un botón para ver cada prueba. El detalle completo está en <b>Resultados</b> (apartado 5).</p>
+    <h3>Su temporada <span class="nuevo">NUEVO</span></h3>
+    <p>Competiciones, carreras y marcas nuevas de la temporada. «Ver y compartir su temporada» abre un resumen con sus <b>mayores mejoras</b> (su mejor marca de la temporada frente a la que tenía antes del 1 de septiembre, en la misma piscina), podios e insignias, y el botón <b>Compartir su temporada</b> crea la imagen para WhatsApp (apartado 11).</p>
+    <h3>Cómo va, evolución e insignias</h3>
+    <p><b>Cómo va</b> resume con una frase su mayor mejora del último año. <b>Su evolución</b> muestra las marcas de una prueba (cambia con las pastillas). Las <b>insignias</b> que ya tiene se ven siempre; las que le faltan están plegadas en «Las … que le faltan por conseguir». Pulsa una para ver cómo se consigue.</p>
+  </div><div class="cap"><img src="z/mi_temporada.jpg" alt=""><small>Su temporada</small></div><div class="cap"><img src="z/mi_insignias.jpg" alt=""><small>Insignias</small></div></div>
+  <div class="duo"><div class="cap"><img src="z/mi_temporada_modal.jpg" alt=""><small>Ventana «Su temporada»</small></div><div class="cap"><img src="z/mi_top.jpg" alt=""><small>El resumen, de arriba a abajo</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">4</span>Avisos en el móvil <span class="nuevo">NUEVO</span></h2>
+  <span class="ruta">Cómo llegar: Resumen → «Activar» · o abrir avisos.html</span>
+  <div class="fila"><div class="tx">
+    <p>La página puede avisarte al móvil <b>sin dar teléfono ni correo</b>: la propia página guarda una dirección anónima de tu móvil. Los avisos son solo de los nadadores que elijas.</p>
+    <div class="paso"><div class="n">1</div><div>En el Resumen de tu hijo, pulsa <b>Activar</b>. Se abre la página de avisos.</div></div>
+    <div class="paso"><div class="n">2</div><div>Pulsa <b>«Activar avisos en este móvil»</b> y acepta el permiso del navegador.</div></div>
+    <div class="paso"><div class="n">3</div><div>Elige qué quieres recibir de cada nadador. Por defecto vienen todos activados, y puedes quitar los que no quieras.</div></div>
+    <h3>Qué avisos hay</h3>
+    <ul>
+      <li><b>Esta semana hay competición</b> para su categoría.</li>
+      <li><b>Series y horarios</b>: en cuanto la federación los publica (hasta 14 días antes) y también si salen el mismo día. Dice a qué hora nada, en qué serie y calle.</li>
+      <li><b>Cuando nada</b>: aviso con su resultado de cada prueba y, al final, el resumen de la jornada con el tiempo y el puesto de cada prueba.</li>
+      <li><b>Avisos del club</b> por categoría: los que envían los entrenadores (cambios de horario, reuniones…).</li>
+    </ul>
+    <p>Al tocar un aviso se abre la competición o el resultado concreto.</p>
+    <div class="nota"><b>iPhone:</b> los avisos solo funcionan si la página está añadida a la pantalla de inicio (apartado 1) y se abre desde ese icono. <b>Dejar de seguir</b> a un nadador le quita también sus avisos.</div>
+  </div><div class="cap alto"><img src="z/avisos_activar.jpg" alt=""><small>Página de avisos</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">5</span>Mi nadador: las 6 pestañas</h2>
+  <p>Debajo de la portada están siempre las mismas 6 pestañas. <b>Rankings</b> y <b>Objetivos</b> llevan debajo pastillas con sus apartados. Arriba, <b>«‹ Volver a …»</b> te lleva a la pantalla de la que venías.</p>
   <table class="g">
-    <tr><th>Sección</th><th>Qué hay</th></tr>
-    <tr><td><b>Mi nadador</b></td><td>La pantalla de tu hijo o hija: resumen y 8 accesos a todo lo suyo. Es la que se abre al entrar cuando ya lo has elegido.</td></tr>
-    <tr><td><b>Club</b></td><td>El club en números, novedades de la semana, nadadores, relevos, récords e historia.</td></tr>
-    <tr><td><b>Cptos.</b></td><td>Resultados del club en los Campeonatos de España y de Andalucía y el medallero.</td></tr>
-    <tr><td><b>Rankings</b></td><td>El ranking completo por año, prueba y nivel.</td></tr>
+    <tr><th style="width:24%">Pestaña</th><th>Qué hay</th></tr>
+    <tr><td><b>Resumen</b></td><td>Lo anterior: próxima competición, última competición, su temporada, evolución e insignias.</td></tr>
+    <tr><td><b>Resultados</b></td><td>Todas sus competiciones, la más reciente primero, con puesto y foto finish de cada carrera.</td></tr>
+    <tr><td><b>Marcas</b></td><td>Su mejor marca en cada prueba; al abrir una, todas sus marcas, sus tiempos por tramo y la comparación con otros nadadores.</td></tr>
+    <tr><td><b>Temporadas</b></td><td>Su historia desde la 13-14. Pastillas: <b>Por temporadas</b> · <b>Cuánto ha mejorado</b>.</td></tr>
+    <tr><td><b>Rankings</b></td><td>Dónde está hoy y semana a semana. Pastillas: <b>Su puesto</b> · <b>En el club</b> · <b>Comparar</b>.</td></tr>
+    <tr><td><b>Objetivos</b></td><td>Pastillas: <b>Cto. de España</b> (alevines) · <b>Cto. de Andalucía</b> · <b>Relevos</b>. Solo salen las que le corresponden.</td></tr>
   </table>
-  <p>La sección en la que estás aparece marcada en azul.</p>
-</div><div class="cap"><img src="z/cab.jpg" alt=""><small>Cabecera: escudo, buscador y modo</small><img src="z/nav.jpg" alt=""><small>Barra de secciones del móvil</small></div></div>
-
-<div class="fila sub"><div class="tx">
-  <h3>Modo «Agua clara» y modo «Acuático»</h3>
-  <p>La página se abre en modo <b>Acuático</b>: una piscina de noche con paneles oscuros, y cada vez que tocas la pantalla el agua del fondo se agita un momento, como al tocarla. El botón <b>Claro</b> de la cabecera la cambia a <b>Agua clara</b> (fondo turquesa luminoso); vuelve a pulsarlo («Acuático») para regresar. Los datos son los mismos: solo cambia el aspecto. La elección se recuerda en ese dispositivo.</p>
-  <div class="nota">Si tienes activado «Reducir movimiento» en el móvil, el agua del fondo no se mueve.</div>
-</div><div class="cap"><img src="z/acuatico.jpg" alt=""><small>Club en modo Acuático</small></div></div>
+  <div class="fila"><div class="tx">
+    <h3>Resultados</h3>
+    <p>Una tarjeta por competición: fecha, título, lugar y una <b>frase con lo mejor</b> («Benicio estrenó 100 Braza y 50 Espalda…», «¡Primer puesto entre los nacidos en su año!»). Si hay, compara con la temporada pasada («Sus mayores mejoras frente a la temporada pasada»). Debajo, cada prueba con su tiempo, su puesto <b>oficial</b> de la federación y su puesto entre los nacidos en su año, el botón <b>Foto finish</b> (apartado 7) y <b>Compartir en WhatsApp</b>. «Ver la competición completa» abre todas las pruebas que nadó ese día. Al final de la lista, <b>Sus relevos</b> (apartado 8).</p>
+  </div><div class="cap alto"><img src="z/resultados.jpg" alt=""><small>Resultados</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Marcas</h3>
+    <p>En el móvil, una lista sencilla: cada prueba con su mejor marca, la piscina, la fecha y su puesto en Málaga. En el ordenador, una tabla con más columnas. <b>Pulsa una prueba</b> y se abre: fecha y competición de su mejor marca, mejora en la temporada, botones «Comparar esta prueba», «Rivales y ranking» y «Por temporadas», y el gráfico y la tabla de todas sus marcas (la ★ marca cada mejor marca personal).</p>
+    <p>Dentro, <b>«Parciales de sus carreras»</b> (tiempos por tramo) y la tarjeta <b>«Comparar con otros nadadores»</b> (apartado 7).</p>
+  </div><div class="cap"><img src="z/marcas.jpg" alt=""><small>Marcas</small></div><div class="cap"><img src="z/marcas_prueba.jpg" alt=""><small>Una prueba abierta</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Temporadas</h3>
+    <p><b>Por temporadas</b>: nivel por temporada (media de puntos de sus 3 mejores pruebas), cada prueba temporada a temporada con su gráfico y tabla, y un cuadro con todas sus pruebas. Debajo, el <b>análisis completo</b>: puntos fuertes, a mejorar y comparado con los demás.</p>
+    <p><b>Cuánto ha mejorado</b>: en qué pruebas ha bajado más su tiempo en el último año (primera marca de los últimos 12 meses frente a la mejor, en la misma piscina) y su evolución por prueba.</p>
+  </div><div class="cap"><img src="z/evolucion.jpg" alt=""><small>Temporadas</small></div><div class="cap"><img src="z/progreso.jpg" alt=""><small>Cuánto ha mejorado</small></div></div>
 </div>
 
 <div class="sec">
-<h2><span class="n">2</span>Elegir a tu nadador</h2>
-<p>Lo primero es elegir a tu hijo o hija. Desde ese momento <b>Mi nadador</b> abre su pantalla, la página empieza en ella y aparece resaltado en todas las listas.</p>
-<div class="fila"><div class="tx">
-  <div class="paso"><div class="n">1</div><div>Pulsa <b>Mi nadador</b> en la barra. Si aún no has elegido a nadie, verás «Elige a tu nadador».</div></div>
-  <div class="paso"><div class="n">2</div><div>Escribe su nombre o apellido en «Escribe su nombre…». La lista se filtra mientras escribes.</div></div>
-  <div class="paso"><div class="n">3</div><div>Pulsa su nombre. Se abre su pantalla de Mi nadador.</div></div>
-  <h3>Otra forma: desde cualquier ficha</h3>
-  <p>En la ficha de cualquier nadador del club, pulsa <b>«Marcar como mi nadador»</b> (o «nadadora»). En la de tu nadador el botón se llama <b>«Cambiar»</b>: púlsalo para elegir a otro (por ejemplo, si tienes dos hijos en el club).</p>
-  <div class="nota"><b>Importante:</b> la elección se guarda solo en ese móvil u ordenador (no hay usuarios ni contraseñas). En otro dispositivo, o si borras los datos del navegador o usas el modo incógnito, tendrás que elegirlo otra vez.</div>
-  <div class="info"><b>Enlace directo:</b> añadiendo <b>?nadador=</b> y el número de licencia RFEN al final de la dirección, la página se abre con ese nadador ya elegido. Ejemplo: …/club.html?nadador=6200218 (Benicio).</div>
-</div><div class="cap alto"><img src="z/elegir.jpg" alt=""><small>Elegir a tu nadador</small></div></div>
+  <div class="fila"><div class="tx">
+    <h3>Rankings</h3>
+    <p><b>Su puesto</b>: elige la prueba. Verás <b>dónde está hoy</b> en Málaga, Andalucía y España (su puesto, a cuánto está del primero, quién va justo delante y detrás) y la lista de los 10 primeros. Pulsa un nivel para abrir ese ranking, y una línea para ver su año, fecha y diferencia con tu nadador. Más abajo, <b>su puesto semana a semana</b>: gráfico con el 1º arriba; pulsa un punto para ver por qué subió o bajó esa semana.</p>
+    <p><b>En el club</b>: dónde está tu nadador <b>dentro del C.N. Axarquía</b>, prueba a prueba, con 25 y 50 m juntas. <b>Hoy</b>: su puesto entre los del club de su mismo sexo y año («2º de 8 del CNA nacidos en 2014»). <b>Histórico</b>: en qué puesto quedaría su mejor marca entre todos los que han pasado por el club <b>a su misma edad</b> desde la 13-14. Pulsa una prueba y se abre el ranking interno completo.</p>
+    <p><b>Comparar</b>: abre la herramienta de comparar nadadores con él elegido (apartado 10).</p>
+  </div><div class="cap alto"><img src="z/ranking.jpg" alt=""><small>Rankings: dónde está hoy</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Objetivos</h3>
+    <p><b>Cto. de España</b> (alevines): mínimas del Campeonato de España Alevín (columna de 12 años para los de 1er año). Solo cuentan las marcas con crono electrónico desde la fecha de la circular; máximo 4 pruebas. Para cada prueba, la mínima en 50 m y 25 m, su mejor marca y lo que le falta.</p>
+    <p><b>Cto. de Andalucía</b>: <b>invierno</b>, entran los 120 mejores de Andalucía de cada año según la suma de puntos de 100 Mariposa + 100 Espalda + 100 Braza + 100 Libre; <b>verano</b>, los de 1er año con 100 Mariposa + 100 Espalda + 100 Braza + 200 Libre. Se ve su puesto, su suma de puntos, si está dentro o fuera, el corte y los puntos de cada prueba. Una prueba sin marca suma 0: nadarla le daría puntos. Las marcas que la federación andaluza acaba de publicar y la RFEN aún no tiene cuentan como <b>provisionales</b> («Marca provisional de la FAN») y suman los puntos desde ese momento.</p>
+    <p><b>Relevos</b>: los relevos oficiales de su categoría: en cuáles es <b>titular</b> y, en los demás, qué marca necesitaría para entrar y cuánto le falta.</p>
+  </div><div class="cap"><img src="z/andalucia.jpg" alt=""><small>Cto. de Andalucía</small></div><div class="cap"><img src="z/espana.jpg" alt=""><small>Mínimas del Cto. de España</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <p><b>Relevos teóricos de su categoría</b> (pestaña Objetivos → Relevos): equipos calculados con las mejores marcas individuales. No son los relevos nadados en competición (esos están en Resultados y en la competición, apartado 8).</p>
+    <p><b>En el club</b> (pestaña Rankings → En el club): lista de pruebas con su puesto hoy y el histórico a su edad; al pulsar una se abre el ranking interno del club con tu nadador resaltado.</p>
+  </div><div class="cap"><img src="z/relevos.jpg" alt=""><small>Sus relevos (teóricos)</small></div><div class="cap"><img src="z/club_lista.jpg" alt=""><small>En el club</small></div></div>
 </div>
 
 <div class="sec">
-<h2><span class="n">3</span>Mi nadador: el resumen</h2>
-<span class="ruta">Cómo llegar: barra → Mi nadador · o pulsar cualquier nadador en Club, Rankings o el buscador</span>
-<p>Todo lo importante de tu nadador en una sola pantalla, de arriba a abajo. Sirve para cualquier nadador del club; el ejemplo es Benicio.</p>
-<div class="fila"><div class="tx">
-  <h3>La portada</h3>
-  <p>Su nombre, categoría y año, número de pruebas y el botón «Cambiar» o «Marcar como mi nadador». Debajo, sus <b>logros</b>, en una fila que se desliza con el dedo:</p>
+  <h2><span class="n">6</span>Competiciones: lista, calendario y directo <span class="nuevo">NUEVO</span></h2>
+  <span class="ruta">Cómo llegar: barra → Compet.</span>
+  <div class="fila"><div class="tx">
+    <p>Todas las competiciones de la federación: las <b>próximas</b>, las ya <b>nadadas</b> (con resultados) y las que están <b>en directo</b>.</p>
+    <ul>
+      <li><b>Categoría:</b> por defecto la de tu nadador (marcada con ★). Pulsa «Cambiar» para ver otra categoría o todas. Las competiciones sin categoría en el nombre salen en todas.</li>
+      <li><b>Pestañas:</b> <b>Próximas</b> (por defecto), <b>Resultados</b> y <b>En directo</b>. «En directo» solo aparece cuando hay algo en directo en tu categoría.</li>
+      <li><b>Cada competición</b> muestra su fecha, categorías, <b>cuánto falta</b>, <b>dónde</b> (instalación y localidad) y <b>cuándo</b> (día y hora de inicio y fin). En las ya nadadas, la clasificación del club en una línea («1º de 12 · 961 puntos») que se despliega, y los documentos de la federación.</li>
+      <li><b>Abrir una competición:</b> toca su casilla en el calendario o la cabecera de su tarjeta en la lista y se abre su ficha, con <b>Cómo llegar</b> y <b>Añadir al calendario</b>, dónde y cuándo, los documentos de la federación y, cuando haya series, el programa y los resultados.</li>
+      <li><b>Lista / Calendario:</b> el calendario del mes pone cada competición en sus días, con su <b>nombre</b>, el <b>lugar</b>, <b>cuánto falta</b> y un color por categoría. Está pensado para los fines de semana: de lunes a jueves las columnas son estrechas y <b>viernes, sábado y domingo</b> son anchas, para que quepa el nombre. Arriba, la próxima; toca una para ir a su tarjeta.</li>
+    </ul>
+    <div class="info">La federación no publica el tamaño de la piscina de cada competición, por eso la página no lo indica.</div>
+  </div><div class="cap alto"><img src="z/comp_lista.jpg" alt=""><small>Competiciones: próximas</small></div></div>
+  <div class="duo"><div class="cap"><img src="z/comp_cal.jpg" alt=""><small>Calendario del mes</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">7</span>Una competición, carrera a carrera <span class="nuevo">NUEVO</span></h2>
+  <span class="ruta">Cómo llegar: Compet. → pulsa una competición · o Resultados → «Ver la competición completa»</span>
+  <div class="fila"><div class="tx">
+    <h3>Si tienes un nadador elegido</h3>
+    <p>Arriba, bajo la cabecera de la competición, <b>solo las pruebas de tu nadador</b>, en el orden del programa: hora, serie, calle, inscripción y, cuando se nadan, su resultado con el puesto oficial. Cada prueba tiene su <b>Foto finish</b> y un bloque <b>«Su carrera: resumen, gráficas y comparación»</b> (más abajo). Si tienes varios hijos, cada uno tiene su bloque.</p>
+    <p>Debajo, <b>«Toda la sesión»</b> (plegada): todas las pruebas de esa sesión, en orden, con las de tu nadador marcadas. Y más abajo, «Todas las pruebas de la competición», también plegada. Si no tienes un nadador elegido, ves directamente la lista de pruebas y los resultados.</p>
+    <h3>En directo</h3>
+    <p>Cuando la competición está en marcha:</p>
+    <ul>
+      <li>La página se abre <b>colocada en la prueba que se está nadando</b>, y su serie.</li>
+      <li>Esa prueba lleva un <b>borde rojo grueso</b> y, arriba, un aviso: «Se está nadando: prueba 35, 50 Mariposa. La siguiente de Benicio es la 38: faltan 2 pruebas antes.»</li>
+      <li>El botón rojo flotante <b>«Ir a la serie en curso»</b> vuelve a ese punto cuando quieras.</li>
+      <li>Al abrir «Toda la sesión», se abre sola en la prueba que se nada, sin tener que buscarla.</li>
+      <li>La página se refresca sola cada 20 segundos.</li>
+    </ul>
+  </div><div class="cap alto"><img src="z/comp_pag.jpg" alt=""><small>La competición con tu nadador</small></div></div>
+  <div class="duo"><div class="cap"><img src="z/comp_sesion.jpg" alt=""><small>«Toda la sesión» plegada</small></div><div class="cap"><img src="z/comp_vivo.jpg" alt=""><small>Ejemplo en directo: borde rojo en la prueba que se nada</small></div></div>
+</div>
+
+<div class="sec">
+  <div class="fila"><div class="tx">
+    <h3>Su carrera: resumen, gráficas y comparación</h3>
+    <p>En cada prueba de tu nadador ya nadada:</p>
+    <ul>
+      <li><b>Resumen:</b> su tiempo, su mejor y peor tramo, la «caída» (diferencia entre ellos) y su puesto. Con las pestañas <b>«Cada 50 m»</b> y <b>«Constancia»</b> se ve cómo repartió la carrera. La línea amarilla es el ganador de su serie.</li>
+      <li><b>Comparar con:</b> por defecto, <b>el ganador de la prueba</b> (o el segundo si tu nadador ganó); en el desplegable puedes elegir a cualquier otro. Una tabla compara cada tramo con la diferencia en verde (va por delante) o naranja.</li>
+      <li><b>Elegir con quién comparar:</b> el desplegable tiene un <b>buscador</b> (por nombre o club) y grupos: los 5 primeros, los compañeros del CNA y el resto.</li>
+      <li><b>Gráficas:</b> los dos nadadores juntos, con el tiempo de cada uno y la diferencia, y la de <b>todos los nadadores de la prueba</b> tramo a tramo (el tiempo de los dos que comparas escrito; el resto, al pulsar un punto).</li>
+      <li><b>Análisis de la carrera</b> en positivo («Su mejor tramo frente a Cristian…», «Recorta 2,55 s en el último tramo: buen final») y <b>destacados</b> de la prueba: mejor salida, mejor final y más regular.</li>
+    </ul>
+    <p>Los tiempos por tramo (parciales) los publica la federación y se guardan desde la temporada 26-27; las pruebas más antiguas no los tienen.</p>
+  </div><div class="cap alto"><img src="z/comp_comparar.jpg" alt=""><small>Su carrera, gráficas y comparación</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Pulsar a cualquier nadador</h3>
+    <p>En las tablas de una competición (serie, clasificación de la prueba), <b>pulsa a cualquier nadador con tiempo</b> y se abre <b>su carrera en esa competición</b>:</p>
+    <ul>
+      <li>Si es del club, entras en su pestaña <b>Marcas</b>, ya en esa prueba y en esa competición: sus tiempos por tramo y la comparación con otros nadadores.</li>
+      <li>Si es de otro club, se abre una ventana con su carrera: tiempo, tramos, gráficas y la comparación con el ganador (o con quien elijas).</li>
+    </ul>
+    <h3>Foto finish y repetición</h3>
+    <p>El botón <b>«Ver foto finish y repetición de la carrera»</b> abre la llegada como en una competición: la foto del final con las calles, y una <b>repetición animada</b> de la serie (pulsa «Empezar», arrastra la barra o cambia la velocidad). Al final de la ventana, <b>«Tiempos de toda la prueba · clasificación»</b> con los tiempos de todos.</p>
+    <h3>Toda la prueba: años y grupos juntos</h3>
+    <p>La clasificación de una prueba se ve por año de nacimiento (o categoría) y, si la prueba se nada en varios grupos (FAN 1 y FAN 2), solo con tu grupo. Dos botones lo cambian: <b>«Todos los años juntos»</b> (una sola tabla, por tiempo) y <b>«Todos los grupos juntos»</b> (los tiempos de los otros grupos de la misma prueba). La elección se mantiene mientras la página está abierta.</p>
+    <p><b>«Total»</b> es el puesto entre los grupos (por ejemplo, FAN 1 y FAN 2); mientras falte un grupo por nadar es <b>provisional</b>.</p>
+  </div><div class="cap"><img src="z/comp_unir.jpg" alt=""><small>Toda la prueba: botones para juntar años y grupos</small></div><div class="cap"><img src="z/comp_completa.jpg" alt=""><small>«Ver la competición completa»</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">8</span>Relevos <span class="nuevo">NUEVO</span></h2>
+  <span class="ruta">Cómo llegar: Resultados → «Sus relevos» · o la competición → su relevo</span>
+  <div class="fila"><div class="tx">
+    <p>La federación publica el tiempo de <b>cada relevista</b> y, en las posta de 100 m o más, también <b>cada 50 m</b>. La página guarda los relevos de cada competición y los compara igual que las carreras individuales.</p>
+    <ul>
+      <li><b>Su equipo:</b> el equipo de tu nadador, su puesto y su tiempo.</li>
+      <li><b>Comparar con:</b> por defecto el equipo ganador (o el segundo si ganó el tuyo); puedes elegir otro. Una tabla compara <b>posta a posta</b> (1ª, 2ª, 3ª, 4ª) con la diferencia, y una gráfica muestra <b>todos los equipos</b> posta a posta y <b>tramo a tramo</b>.</li>
+      <li><b>Su equipo, nadador a nadador:</b> los 4 relevistas con su tiempo, su puesto entre las postas de esa posición de todos los equipos y, para cada uno, su <b>marca individual</b> en esa distancia y estilo («200 Libre: 2:35.55 · +10.83 s de su marca (sale lanzado)»). Las postas 2ª a 4ª salen lanzadas, así que lo normal es que sean algo más rápidas que su marca individual.</li>
+      <li><b>Su posta, tramo a tramo, frente a cualquier nadador:</b> elige a cualquier nadador de cualquier equipo de la prueba y compara cada 50 m, con las gráficas, el análisis y los destacados («Posta lanzada más rápida», «Mejor salida», «Equipo más regular»).</li>
+    </ul>
+    <div class="nota">Si la federación publica mal el tiempo de una posta (por ejemplo, un parcial imposible), ese equipo no se usa en las comparaciones; la página lo indica.</div>
+  </div><div class="cap alto"><img src="z/resultados_rel.jpg" alt=""><small>Sus relevos: comparación y gráficas</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">9</span>Club</h2>
+  <span class="ruta">Cómo llegar: barra → Club</span>
+  <div class="fila"><div class="tx">
+    <h3>La portada y las novedades</h3>
+    <p>Arriba, la temporada y la fecha de la última actualización, el buscador de nadadores y cinco botones: <b>Nadadores, Relevos, Ranking histórico, Historia y Campeonatos</b>. Debajo, <b>Lo último</b>: lo de esta semana (resultados, mejores marcas y quién sube en el ranking de España), la última competición del club y las marcas nuevas de la 26-27.</p>
+    <p><b>En esta página</b>: atajos a las tarjetas de más abajo. <b>El club en números</b>: nadadores en el ranking, pruebas en el top-10 de España, en el top-3 de Andalucía, nº 1 de Málaga y podios en campeonatos; «Ver detalle ›» abre la lista exacta. Más abajo, el club frente a otros clubes y nadadores por categoría.</p>
+  </div><div class="cap alto"><img src="z/club.jpg" alt=""><small>Club</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Nadadores</h3>
+    <p>Todos los nadadores del club por categoría. Filtros de categoría, sexo y año; ordenar por importancia, puntos, puesto en España, nº de pruebas, año o nombre. Pulsa un nadador para abrir su ficha.</p>
+    <h3>Relevos</h3>
+    <p>Los mejores relevos que podría formar el club en cada categoría, con la regla oficial de «suma de tiempos» (el tiempo del relevo es la suma de las mejores marcas individuales de los 4 relevistas en los últimos 14 meses) y en qué puesto quedarían frente a los clubes de Málaga, Andalucía y España. Muestra los relevistas, los 10 mejores clubes y <b>quién puede entrar</b>.</p>
+  </div><div class="cap"><img src="z/club_nad.jpg" alt=""><small>Nadadores del club</small></div><div class="cap alto"><img src="z/club_rel.jpg" alt=""><small>Un relevo del club</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Ranking histórico e Historia</h3>
+    <p><b>Ranking histórico</b>: las mejores marcas hechas con el club en cada prueba, por categoría de edad, sexo y piscina (las 3 mejores y, con «Ver los 10 mejores», el top-10). Incluye nadadores que ya no están.</p>
+    <p><b>Historia</b>: cómo le ha ido al club temporada a temporada desde la 13-14, con gráficos (pulsa un punto) y una tarjeta por temporada con lo bueno y lo malo frente a la anterior y la ★ mejor temporada. En las primeras temporadas hay menos competiciones registradas.</p>
+  </div><div class="cap"><img src="z/historia.jpg" alt=""><small>Historia del club</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">10</span>Rankings, Campeonatos y Comparar</h2>
+  <span class="ruta">Cómo llegar: barra → Rankings · arriba, las tres pestañas «Rankings · Campeonatos · Comparar nadadores»</span>
+  <div class="fila"><div class="tx">
+    <h3>Rankings</h3>
+    <p>El ranking completo, más fácil de consultar que el de la RFEN: es por año de nacimiento o por categoría y <b>Absoluto = todas las edades</b>. Toca «Cambiar» para elegir sexo, año o categoría, prueba y nivel (Málaga, Andalucía o España) y pulsa «Ver ranking». Se muestran los primeros y todos los del club resaltados (tu nadador, más todavía). Pulsa una línea para ver el año, la fecha y los puntos y, si es del club, «Ver ficha».</p>
+  </div><div class="cap"><img src="z/rankings.jpg" alt=""><small>Rankings</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Campeonatos</h3>
+    <p>Todos los resultados del club entre los 10 primeros de su año en Campeonatos de España y de Andalucía (incluidas las fases de zona). Filtros por campeonato, categoría y sexo; resumen; <b>un medallero para España y otro para Andalucía</b>, cada uno con su bandera (no es lo mismo un campeonato de España que uno de Andalucía), con oros, platas, bronces y los <b>Top 10</b> de cada nadador, y la lista de todos los Top 10 por campeonato. Pulsa una línea para desplegar toda esa competición del nadador.</p>
+  </div><div class="cap alto"><img src="z/cptos.jpg" alt=""><small>Campeonatos</small></div></div>
+  <div class="fila sub"><div class="tx">
+    <h3>Comparar nadadores</h3>
+    <p>Compara de 2 a 4 nadadores: del club, de cualquier club de Málaga y los mejores de Andalucía y España de cada año y prueba. Tu nadador ya está puesto y aparecen «Referentes sugeridos». Añade nadadores escribiendo su nombre; quita con la ✕. <b>Por temporada</b> compara temporada a temporada; <b>A la misma edad</b>, lo que hacía cada uno con la misma edad. Cada nadador tiene un color y una forma; verás el gráfico, el cara a cara y la tabla. El enlace guarda la comparación: cópialo y envíalo por WhatsApp.</p>
+  </div><div class="cap"><img src="z/comparar.jpg" alt=""><small>Comparar nadadores</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">11</span>Compartir por WhatsApp <span class="nuevo">NUEVO</span></h2>
+  <div class="fila"><div class="tx">
+    <p>Tres sitios tienen el botón <b>Compartir</b>: una competición (en Resultados y en la competición), una carrera concreta y <b>toda la temporada</b> (Resumen → «Ver y compartir su temporada»).</p>
+    <ul>
+      <li>En el móvil se abre directamente el menú de compartir con una <b>imagen</b>: el resumen con lo mejor, los tiempos de cada prueba, el puesto y la comparación con la temporada pasada. Si hay varias carreras, eliges cuáles enviar y cada una va en su imagen, con su serie completa.</li>
+      <li>En el ordenador se abre una ventana con la vista previa y los pasos: abrir WhatsApp con el mensaje, copiar la imagen para pegarla o descargarla.</li>
+      <li>El mensaje que acompaña a la imagen es solo el <b>enlace a la página</b>; todos los datos van dentro de la imagen.</li>
+    </ul>
+    <div class="info">Pensado para compartir con la familia y con los compañeros: se enseña lo positivo de la jornada y no se publican tiempos de otros niños.</div>
+  </div><div class="cap ancho"><img class="wa" src="z/whatsapp.png" alt=""><small>Imagen «Resumen de la temporada»</small></div></div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">12</span>Trucos y funciones comunes</h2>
+  <h3>Cada número y cada marca se puede pulsar</h3>
+  <p>En Club y en el Resumen, «Ver detalle ›» abre la lista exacta que hay detrás del número. Casi todas las marcas llevan a su competición: pulsa una marca, un puesto o un récord y se abre la competición en la que se nadó con todas las pruebas de ese día. Los <b>puestos de ranking</b> abren primero el ranking y, desde la línea, «Ver competición». «‹ Volver» regresa a la ventana anterior.</p>
+  <h3>Glosario con el «?»</h3>
+  <p>El botón <b>«?»</b> de la cabecera abre el glosario completo. Junto a los términos técnicos hay además un pequeño «?» que explica ese término en una línea.</p>
+  <h3>Selector de piscina: 25 m y 50 m</h3>
+  <p>En piscina de 25 m se nada más rápido (más virajes), así que las marcas de cada piscina van por separado. En Marcas y Temporadas puedes elegir 25 m y 50 m separadas (por defecto) o <b>todo a 25 m</b> / <b>todo a 50 m</b>: convierte las marcas con la equivalencia de puntos World Aquatics (orientativo; para mínimas y rankings cuenta la marca real).</p>
+  <h3>Listas de una línea y filtros</h3>
+  <p>En Rankings, Campeonatos y En el club, cada nadador ocupa una línea; pulsa para desplegar el resto. Los filtros se muestran como una barra resumida («Alevín · Cambiar») que se abre al pulsar.</p>
+  <h3>Gráficas</h3>
+  <p>Pasa el dedo o el ratón por un punto o una barra para ver su valor. En las gráficas de comparación, el tiempo de los dos nadadores que comparas va escrito; el resto, al pulsar el punto.</p>
+  <h3>Otros detalles</h3>
   <ul>
-    <li><b>Etiquetas rellenas con copa</b>: resultados en Campeonatos (oro, plata o bronce si fue podio). Ejemplo: «2º Cto. Andalucía · 100 Braza».</li>
-    <li><b>Etiquetas con borde fino y barras</b>: puestos en el ranking, que cambian cada semana. Ejemplo: «8º ranking España · 50 Braza».</li>
+    <li><b>Filas que se deslizan:</b> si unos botones o una tabla se cortan por la derecha, desliza con el dedo.</li>
+    <li><b>Compartir un enlace:</b> la dirección cambia en cada pantalla; copia el enlace de una ficha, una comparación o una competición y envíalo.</li>
+    <li><b>Enlaces antiguos:</b> los enlaces guardados de versiones anteriores siguen funcionando y te llevan a su sitio nuevo.</li>
+    <li><b>Si un dato parece raro:</b> los tiempos por tramo de algún relevo pueden venir mal de la federación; en ese caso no se usan.</li>
   </ul>
-  <p>Cada nivel se reconoce por su señal: bandera de España, bandera de Andalucía y <b>punto azul</b> para Málaga.</p>
-  <p><b>Pulsa un logro de ranking</b> y se abre <b>ese ranking</b>: los 10 primeros de su año y los que tiene alrededor, con tu nadador resaltado. Pulsa su línea (o la de un compañero del club) y luego «Ver competición» para ver dónde hizo esa marca; «‹ Volver» te devuelve al ranking.</p>
-  <h3>Su mejor momento</h3>
-  <p>La prueba en la que mejor está en el ranking de España de su año: la marca, cuándo la hizo, cuánto mejoró respecto a su marca anterior y sus puestos en Málaga, Andalucía y España. Cada puesto se puede pulsar y abre ese ranking.</p>
-</div><div class="cap alto"><img src="z/mi_top.jpg" alt=""><small>Portada, logros y su mejor momento</small></div></div>
-
-<div class="fila sub"><div class="tx">
-  <h3>Dónde destaca y para seguir mejorando</h3>
-  <p>Tres frases de cada, escritas automáticamente con sus datos: sus pruebas más fuertes, rivales que vienen por detrás, pruebas sin nadar que le darían puntos… El análisis completo está en <b>Evolución</b>.</p>
-  <h3>Los 8 accesos</h3>
-  <p>Una rejilla de botones que abren, con un toque, cada parte de su información (apartado 4). Solo aparecen los que le corresponden: por ejemplo, «Cto. España» solo en alevines y «Sus relevos» solo si su categoría tiene relevos.</p>
-  <h3>Últimas competiciones e insignias</h3>
-  <p>Sus 3 últimas competiciones y las <b>insignias</b> que va desbloqueando: podio en campeonato, top-10 de España, nº 1 de Málaga, mínima de España, relevista, bajar de 30 s en un 50, del minuto en un 100, de 2:30 en un 200, los 4 estilos, 10 mejoras en un año, piscina olímpica y «en racha». En color, las conseguidas; en gris, las que le quedan. Pulsa una para ver cómo se consigue.</p>
-</div><div class="cap alto"><img src="z/mi_acc.jpg" alt=""><small>Dónde destaca y los accesos</small></div></div>
 </div>
 
 <div class="sec">
-<h2><span class="n">4</span>Mi nadador: los 8 accesos</h2>
-<p>Cada acceso abre su pantalla. Arriba, <b>«‹ Volver a …»</b> te lleva a la pantalla de la que venías (por ejemplo, de Rankings a Marcas si llegaste desde una prueba) y, paso a paso, hasta el resumen.</p>
-
-<div class="fila"><div class="tx">
-  <h3>Marcas</h3>
-  <p>Todas sus pruebas, de mejor a peor según su puesto en España, con la marca, los puntos y los puestos en Málaga, Andalucía y España. Arriba puedes cambiar entre <b>Nacidos en 2015</b> y <b>Alevín completa</b>, y el selector de piscina (apartado 8).</p>
-  <p>Pulsa una prueba y se despliega ahí mismo: fecha y competición de su mejor marca, mejora en la temporada, botones «Comparar esta prueba», «Rivales y ranking» y «Por temporadas», y el gráfico y la tabla de todas sus marcas (la ★ marca cada mejor marca personal).</p>
-  <p>Debajo: su perfil por estilo y distancia, su actividad por mes y la lista de todas sus competiciones (pulsa una para ver todas las pruebas que nadó ese día).</p>
-</div><div class="cap"><img src="z/marcas.jpg" alt=""><small>Marcas, con una prueba desplegada</small></div></div>
-
-<div class="fila sub"><div class="tx">
-  <h3>Evolución</h3>
-  <p>Su historia desde la temporada 13-14: nivel por temporada (media de puntos de sus 3 mejores pruebas), cada prueba temporada a temporada con su gráfico y su tabla, y un cuadro de colores con todas sus pruebas.</p>
-  <p>Debajo, el <b>análisis completo</b>: puntos fuertes, a mejorar, su evolución desde su primera temporada y comparado con los demás (frente a todos los nadadores de España de su año y a sus compañeros del club).</p>
-</div><div class="cap"><img src="z/evolucion.jpg" alt=""><small>Evolución de una prueba</small></div></div>
-
-<div class="fila sub"><div class="tx">
-  <h3>Rankings</h3>
-  <p>Elige la prueba. Verás <b>dónde está hoy</b> en Málaga, Andalucía y España (su puesto, a cuánto está del primero, quién va justo delante y detrás) y las listas de los 10 primeros. Pulsa un nivel para abrir ese ranking en una ventana, y una línea para ver su año, fecha y diferencia con tu nadador; en la suya y en las de sus compañeros, «Ver competición» abre la competición. En Marcas, los puestos de cada prueba también abren su ranking.</p>
-  <p><b>Su puesto semana a semana</b>: gráfico con el 1º arriba, por temporada oficial (empieza de cero en octubre) o últimos 12 meses. Pulsa un punto para ver por qué subió o bajó esa semana.</p>
-</div><div class="cap"><img src="z/ranking.jpg" alt=""><small>Dónde está hoy en el ranking</small></div></div>
-</div>
-
-<div class="sec">
-<div class="fila"><div class="tx">
-  <h3>Cto. España <small style="color:#3d6976">(alevines)</small></h3>
-  <p>Mínimas del Campeonato de España Alevín 2027 (columna de 12 años para los de 1er año). Solo cuentan las marcas desde el 8 de mayo de 2026 con crono electrónico; las de crono manual se indican aparte y no acreditan. Máximo 4 pruebas. Para cada prueba, la mínima en 50 m y 25 m, su mejor marca y lo que le falta.</p>
-  <h3>Cto. Andalucía</h3>
-  <p><b>Invierno:</b> entran los 120 mejores de Andalucía de cada año según la suma de puntos de 100 Mariposa + 100 Espalda + 100 Braza + 100 Libre (marcas desde el 1 de enero). <b>Verano:</b> los de 1er año, con 100 Mariposa + 100 Espalda + 100 Braza + 200 Libre (marcas desde el 1 de septiembre).</p>
-  <p>Se ve su puesto, su suma de puntos, si está dentro o fuera, el corte y los puntos de cada prueba. Una prueba sin marca suma 0: nadarla le daría puntos.</p>
-</div><div class="cap"><img src="z/espana.jpg" alt=""><small>Mínimas del Cto. de España</small></div></div>
-
-<div class="fila sub"><div class="tx">
-  <h3>Sus relevos</h3>
-  <p>Los relevos oficiales de su categoría (con las dos piscinas juntas): en cuáles es <b>titular</b> (resaltados) y, en los demás, qué marca necesitaría para entrar y cuánto le falta. Al lado, el tiempo del equipo y su puesto en Andalucía. Pulsa un relevo para abrir ese equipo en Club → Relevos.</p>
-</div><div class="cap"><img src="z/relevos.jpg" alt=""><small>Sus relevos</small></div></div>
-
-<div class="fila sub"><div class="tx">
-  <h3>En el club <span class="nuevo">NUEVO</span></h3>
-  <p>Dónde está tu nadador <b>dentro del C.N. Axarquía</b>, prueba a prueba, con las piscinas de <b>25 y 50 m juntas</b> (como en Relevos): cada marca se compara por su equivalente en 50 m, pero siempre se enseña la marca real con su piscina.</p>
-  <ul>
-    <li><b>Hoy</b>: su puesto entre los nadadores actuales del club de su mismo sexo y año. Ejemplo: «2º de 8 del CNA nacidos en 2014».</li>
-    <li><b>Histórico</b>: en qué puesto quedaría su mejor marca entre las de todos los nadadores que han pasado por el club <b>a su misma edad</b>, desde la temporada 13-14. Ejemplo: «5ª mejor marca del CNA a los 12 años».</li>
-  </ul>
-  <p><b>Pulsa una prueba</b> y se abre el ranking interno del club completo:</p>
-  <ul>
-    <li><b>Hoy</b>: la lista de los del club de su año, con tu nadador resaltado.</li>
-    <li><b>Histórico</b>: la mejor marca de cada nadador del club a esa edad. Se ven los 10 primeros y los que tiene alrededor; «Ver los …» muestra la lista entera. Los que siguen en el club llevan «Nadador actual»; los antiguos nadadores aparecen con su nombre.</li>
-  </ul>
-  <p>Pulsa una línea para ver la diferencia con tu nadador y, si es del club, «Ver ficha». Arriba, «‹ En el club» te devuelve a la lista de pruebas.</p>
-</div><div class="cap alto"><img src="z/club_lista.jpg" alt=""><img src="z/club_det.jpg" alt=""><small>En el club y el ranking interno de una prueba</small></div></div>
-</div>
-
-<div class="sec">
-<div class="fila"><div class="tx">
-  <h3>Comparar</h3>
-  <span class="ruta">También desde Marcas → una prueba → «Comparar esta prueba»</span>
-  <p>Compara de 2 a 4 nadadores: del club, de cualquier club de Málaga y los mejores de Andalucía y España de cada año y prueba.</p>
-  <div class="paso"><div class="n">1</div><div>Tu nadador ya está puesto y aparecen «Referentes sugeridos»: los mejores de su año en su mejor prueba. Púlsalos para añadirlos.</div></div>
-  <div class="paso"><div class="n">2</div><div>O escribe un nombre en «Añadir nadador». Para quitar a alguien, pulsa su ✕.</div></div>
-  <div class="paso"><div class="n">3</div><div>Elige la prueba. <b>Por temporada</b> compara temporada a temporada; <b>A la misma edad</b> compara lo que hacía cada uno con la misma edad.</div></div>
-  <p>Cada nadador tiene un color y una forma. Verás el gráfico, el cara a cara (cuántos segundos van por delante o por detrás) y la tabla de todas sus pruebas.</p>
-  <div class="info">El enlace de la página guarda la comparación: cópialo y envíalo por WhatsApp y quien lo abra verá lo mismo.</div>
-</div><div class="cap alto"><img src="z/comparar.jpg" alt=""><small>Comparar nadadores</small></div></div>
-</div>
-
-<div class="sec">
-<h2><span class="n">5</span>Club</h2>
-<span class="ruta">Cómo llegar: barra → Club</span>
-<div class="fila"><div class="tx">
-  <h3>La portada y el club en números</h3>
-  <p>Arriba, la temporada y la fecha de la última actualización. Debajo, cuatro botones: <b>Nadadores, Relevos, Récords e Historia</b>.</p>
-  <p><b>El club en números</b>: nadadores en el ranking, pruebas en el top-10 de España, en el top-3 de Andalucía, nº 1 de Málaga (siempre entre los nacidos en su mismo año) y podios en Campeonatos. Debajo de cada número, el puesto del club frente a los demás clubes. «Ver detalle ›» abre la lista exacta.</p>
-  <h3>Esta semana</h3>
-  <p>Las novedades de los últimos 8 días: resultados en campeonatos, nuevas mejores marcas (con cuánto han mejorado) y quién ha subido en el ranking de España. Si has elegido a tu nadador, arriba aparece lo suyo. Pulsa una línea para ir a esa prueba.</p>
-  <p>Más abajo: últimos top-10 en campeonatos, el club frente a otros clubes (Málaga, Andalucía o España), nadadores por categoría y últimas mejores marcas.</p>
-</div><div class="cap alto"><img src="z/club.jpg" alt=""><small>Club: portada, accesos y el club en números</small></div></div>
-
-<div class="fila sub"><div class="tx">
-  <h3>Nadadores</h3>
-  <p>Todos los nadadores del club. Filtros de categoría, sexo y año; ordenar por Importancia, Puntos, Puesto en España, Nº de pruebas, Año o Nombre. Se muestran 20 y «Ver los … nadadores» muestra el resto. Tu nadador aparece resaltado. Pulsa un nadador para abrir su ficha.</p>
-  <h3>Récords</h3>
-  <p>Las mejores marcas hechas con el club en cada prueba, por categoría de edad en el momento de la marca, sexo y piscina. Cada prueba muestra <b>las 3 mejores</b> en una línea cada una (puesto, nombre, edad y marca); pulsa <b>«Ver los 10 mejores»</b> para desplegar el top-10 y otra vez para plegarlo. Pulsa una línea para ver la fecha, su equivalente en la otra piscina y, si es del club, «Ver ficha» y «Ver competición». Dentro de cada categoría puedes ver toda la categoría o solo una edad. Se calculan con todas las marcas del club desde la 13-14, también de nadadores que ya no están (aparecen como «Exnadador» y sin enlace).</p>
-</div><div class="cap"><img src="z/club_nad.jpg" alt=""><small>Nadadores del club</small></div></div>
-</div>
-
-<div class="sec">
-<div class="fila"><div class="tx">
-  <h3>Relevos</h3>
-  <p>Los mejores relevos que podría formar el club en cada categoría y en qué puesto quedarían frente a todos los clubes de Málaga, Andalucía y España.</p>
-  <p><b>¿Cómo se calcula?</b> Con la regla oficial de «suma de tiempos»: el tiempo del relevo es la suma de las mejores marcas individuales de los 4 relevistas en los últimos 14 meses. La RFEN no publica un ranking de relevos de clubes, así que el puesto se obtiene haciendo el mismo cálculo con todos los clubes.</p>
-  <p><b>Piscina:</b> por defecto 25 y 50 m juntas (cada marca convertida a la otra piscina con la equivalencia de puntos World Aquatics); también Solo 50 m o Solo 25 m.</p>
+  <h2><span class="n">13</span>Glosario</h2>
   <table class="g">
-    <tr><th>Categoría</th><th>Por sexo</th><th>Mixtos oficiales</th></tr>
-    <tr><td>Benjamín</td><td>4x50 Libre, 4x50 Estilos, 4x100 Libre, 4x100 Estilos</td><td>ninguno</td></tr>
-    <tr><td>Alevín e Infantil</td><td>4x100 Libre, 4x200 Libre, 4x100 Estilos</td><td>4x100 Estilos mixto (Cto. Andalucía de verano y Cto. España)</td></tr>
-    <tr><td>Junior y Absoluto</td><td>4x100 Libre, 4x200 Libre, 4x100 Estilos</td><td>4x50 Libre, 4x50 Estilos y 4x100 Estilos mixtos</td></tr>
+    <tr><th style="width:34%">Término</th><th>Qué significa</th></tr>
+    <tr><td><b>Puntos World Aquatics (pts)</b></td><td>Escala internacional que permite comparar marcas de pruebas, piscinas y edades distintas. 1000 puntos = récord del mundo. La federación andaluza los llama «puntos AQUA».</td></tr>
+    <tr><td><b>Nivel</b></td><td>Media de los puntos de sus 3 mejores pruebas en esa temporada.</td></tr>
+    <tr><td><b>Parciales / tiempos por tramo</b></td><td>El tiempo en cada tramo de la carrera (por ejemplo, cada 50 m). El primer tramo es más rápido porque lleva la salida.</td></tr>
+    <tr><td><b>Caída</b></td><td>Diferencia entre su tramo más rápido y el más lento. Una caída pequeña indica que reparte bien el esfuerzo.</td></tr>
+    <tr><td><b>Constancia</b></td><td>Lo parecidos que son sus tiempos de una serie a otra (desviación típica, ±).</td></tr>
+    <tr><td><b>Split negativo</b></td><td>Nadar la segunda mitad más rápido que la primera: señal de una carrera bien repartida.</td></tr>
+    <tr><td><b>Posta</b></td><td>El tramo que nada cada relevista. La 1ª sale desde el poyete; la 2ª, 3ª y 4ª salen lanzadas (por eso suelen ser algo más rápidas que su marca individual).</td></tr>
+    <tr><td><b>Serie</b></td><td>Cada tanda de una prueba. Con muchos nadadores se nada por series; el puesto final se decide por tiempo entre todas.</td></tr>
+    <tr><td><b>Sesión / grupo (FAN 1, FAN 2…)</b></td><td>Bloque del programa de la competición. En las ligas, cada grupo nada en un horario distinto y la federación publica su clasificación aparte.</td></tr>
+    <tr><td><b>Puesto oficial / en su año</b></td><td>Oficial: el de la clasificación de la federación, que agrupa por tramos de edad («14-90 años» = todos de 14 en adelante). «En su año»: solo entre los nacidos en su mismo año.</td></tr>
+    <tr><td><b>Total (entre grupos)</b></td><td>Puesto de un nadador entre los de varios grupos de la misma prueba. Es provisional hasta que han nadado todos.</td></tr>
+    <tr><td><b>Inscripción</b></td><td>El tiempo con el que se apunta a la competición; la federación usa su mejor marca de cualquier piscina.</td></tr>
+    <tr><td><b>Málaga / Andalucía / España</b></td><td>Málaga (punto azul) = clubes de la provincia. Andalucía = las 8 provincias. España = todos.</td></tr>
+    <tr><td><b>Ranking / Campeonato</b></td><td>Ranking: el puesto de su mejor marca (cambia cada semana). Campeonato: el puesto que logró en esa competición.</td></tr>
+    <tr><td><b>En el club · hoy / histórico</b></td><td>Hoy: puesto entre los nadadores actuales del club de su sexo y año. Histórico: puesto de su mejor marca entre las de todos los del club a su misma edad desde la 13-14.</td></tr>
+    <tr><td><b>Temporada</b></td><td>El curso de natación. En esta página, la 26-27 cuenta desde el 1 de septiembre de 2026 (el ranking de temporada de la RFEN vuelve a empezar en octubre).</td></tr>
+    <tr><td><b>Edad federativa</b></td><td>Año en que termina la temporada menos año de nacimiento. Benicio (2015) tiene 12 años en la 26-27.</td></tr>
+    <tr><td><b>Categorías 26-27</b></td><td>Prebenjamín 2018-2019 · Benjamín 2016-2017 · Alevín 2014-2015 · Infantil 2012-2013 · Júnior 2009-2011 · Absoluto: todas las edades.</td></tr>
+    <tr><td><b>25 m / 50 m</b></td><td>Piscina corta o larga (olímpica). No se mezclan salvo con la conversión, orientativa.</td></tr>
+    <tr><td><b>Top-10 / top-8 / top-3</b></td><td>Estar entre los 10, 8 o 3 primeros. «Top-8» equivale a entrar en una final.</td></tr>
+    <tr><td><b>Mínima</b></td><td>Tiempo necesario para poder participar en un campeonato.</td></tr>
+    <tr><td><b>Relevo teórico / suma de tiempos</b></td><td>Tiempo de un relevo calculado sumando las mejores marcas individuales de los 4 relevistas. Es la regla oficial para inscribir relevos.</td></tr>
+    <tr><td><b>★</b></td><td>Mejor marca personal en ese momento (esa prueba y esa piscina).</td></tr>
+    <tr><td><b>Mi nadador</b></td><td>El nadador elegido en ese dispositivo; en las competiciones se resaltan sus carreras.</td></tr>
   </table>
-  <p>Cada relevo muestra el campeonato en el que se nada, el tiempo del equipo y su puesto, la mínima del Campeonato de España (alevín e infantil), los 4 relevistas con su posta y su marca, los 10 mejores clubes y <b>quién puede entrar</b>: cada compañero que no está en el equipo y lo que le falta.</p>
-</div><div class="cap alto"><img src="z/club_rel.jpg" alt=""><small>Un relevo del club</small></div></div>
-
-<div class="fila sub"><div class="tx">
-  <h3>Historia</h3>
-  <p>Cómo le ha ido al club temporada a temporada desde la 13-14, con todos los nadadores que pasaron por el club.</p>
-  <ul>
-    <li><b>Gráficos de evolución</b>: nadadores, pruebas en el top-10 de España, podios en campeonatos, puesto del club en Andalucía, pruebas nº 1 de Málaga y nivel medio. <b>Pulsa un punto</b> y la página baja hasta la tarjeta de esa temporada, que se ilumina un momento.</li>
-    <li><b>Una tarjeta por temporada</b>: nadadores (y cuántos llegan y se van), resultados, puesto del club en Málaga y Andalucía, lo bueno y lo malo frente a la temporada anterior y la ★ mejor temporada.</li>
-    <li>«Ver categorías, nadadores destacados y mejores resultados» abre el detalle.</li>
-  </ul>
-  <p>En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números pueden salir más bajos por falta de datos.</p>
-</div><div class="cap"><img src="z/historia.jpg" alt=""><small>Historia del club</small></div></div>
 </div>
 
 <div class="sec">
-<h2><span class="n">6</span>Campeonatos</h2>
-<span class="ruta">Cómo llegar: barra → Cptos.</span>
-<div class="fila"><div class="tx">
-  <p>Todos los resultados del club entre los 10 primeros de su año en Campeonatos de España y de Andalucía (incluidas las fases de zona).</p>
-  <ul>
-    <li><b>Filtros:</b> campeonato, categoría y sexo, con el número de resultados en cada botón.</li>
-    <li><b>Resumen:</b> top-10, primeros, segundos y terceros.</li>
-    <li><b>Medallero:</b> oros, platas, bronces y top-10 de cada nadador.</li>
-    <li><b>Todos los top-10</b>, una línea por resultado (puesto, nombre, prueba y marca). Pulsa una línea para ver el detalle y la evolución de esa prueba.</li>
-  </ul>
-</div><div class="cap alto"><img src="z/cptos.jpg" alt=""><small>Campeonatos</small></div></div>
-
-<h2 class="sub" style="border-top:0"><span class="n">7</span>Rankings</h2>
-<span class="ruta">Cómo llegar: barra → Rankings</span>
-<div class="fila"><div class="tx">
-  <p>El ranking completo, más fácil de consultar que el de la RFEN. Elige sexo, año o categoría, prueba y nivel (Málaga, Andalucía o España).</p>
-  <p>Una línea por nadador. Se muestran los primeros y además todos los nadadores del club, resaltados; tu nadador, más todavía. Pulsa una línea para ver el año, la fecha y los puntos y, si es del club, «Ver ficha».</p>
-</div><div class="cap"><img src="z/rankings.jpg" alt=""><small>Rankings</small></div></div>
-</div>
-
-<div class="sec">
-<h2><span class="n">8</span>Trucos y funciones comunes</h2>
-<h3>«Ver detalle ›»: cada número se puede pulsar</h3>
-<p>En Club y en el resumen de Mi nadador, «Ver detalle ›» abre una ventana con la lista exacta que hay detrás del número, con filtros de sexo, categoría y año. Para cerrar, «Cerrar ✕».</p>
-<h3>Cada marca lleva a su competición</h3>
-<p>Casi todos los datos resumidos salen de una marca: un puesto en el ranking, una mejor marca de temporada, un récord, un podio… Púlsalo y se abre la competición en la que se nadó: todas las pruebas de ese día con su tiempo, su puesto entre los de su año y sus puntos, y la ★ si fue mejor marca personal. Los <b>puestos de ranking</b> añaden un paso: primero se abre el ranking y, desde la línea de la marca, «Ver competición». Cuando una ventana se abre desde otra, «‹ Volver» regresa a la anterior.</p>
-<h3>Listas de una línea</h3>
-<p>En Rankings, Campeonatos, En el club y los rankings de la ficha, cada nadador ocupa una línea: puesto, nombre y marca. Pulsa la línea para desplegar el resto (año, fecha, diferencia, «Ver ficha ›») y otra vez para plegarla. En el ordenador ancho los detalles ya se ven sin pulsar.</p>
-<h3>Selector de piscina: 25 m y 50 m</h3>
-<p>En piscina de 25 m se nada más rápido (más virajes), así que las marcas de cada piscina van por separado. En Marcas y Evolución puedes elegir 25 m y 50 m separadas (por defecto), o <b>Todo a 50 m</b> / <b>Todo a 25 m</b>: convierte las marcas con la equivalencia de puntos World Aquatics para verlas juntas (orientativo; para mínimas y rankings cuenta la marca real).</p>
-<h3>Otros detalles</h3>
-<ul>
-  <li><b>Filas que se deslizan:</b> si unos botones o una tabla se cortan por la derecha, desliza con el dedo.</li>
-  <li>Pasar el dedo o el ratón por un punto de un gráfico muestra su fecha, marca y competición.</li>
-  <li>Si un día nadó eliminatoria y final, se muestra la mejor marca y la otra como nota. Los tiempos parciales no cuentan.</li>
-  <li><b>Compartir:</b> la dirección cambia en cada pantalla; copia el enlace de una ficha, una comparación o un relevo y envíalo.</li>
-  <li><b>Enlaces antiguos:</b> los enlaces que guardaste de la versión anterior (Inicio, pestañas de la ficha…) siguen funcionando y te llevan a su sitio nuevo.</li>
-</ul>
-</div>
-
-<div class="sec">
-<h2><span class="n">9</span>Glosario</h2>
-<table class="g">
-  <tr><th style="width:34%">Término</th><th>Qué significa</th></tr>
-  <tr><td><b>Puntos World Aquatics (pts)</b></td><td>Puntuación internacional que permite comparar pruebas y piscinas distintas. El récord del mundo vale 1000 puntos. Fórmula: 1000 × (récord / marca)³. La Federación Andaluza los llama «puntos AQUA».</td></tr>
-  <tr><td><b>Conversión entre piscinas</b></td><td>Marca en la otra piscina = marca × récord del mundo en la piscina de destino ÷ récord del mundo en la de origen (misma prueba y sexo): las dos valen los mismos puntos. Ejemplo: 1:00.00 en 100 libre masculino en 25 m ≈ 1:02.09 en 50 m. Es orientativa.</td></tr>
-  <tr><td><b>Puesto «6º /794»</b></td><td>Sexto de 794 nadadores con marca en esa prueba, entre los nacidos en su mismo año y de su mismo sexo (por eso puede no coincidir con la web de la RFEN).</td></tr>
-  <tr><td><b>Málaga / Andalucía / España</b></td><td>Málaga (punto azul) = clubes de la provincia. Andalucía = clubes de las 8 provincias. España = todos.</td></tr>
-  <tr><td><b>Ranking / Campeonato</b></td><td>Ranking: el puesto de su mejor marca, cambia cada semana (etiqueta con borde y barras). Campeonato: el puesto que logró en esa competición (etiqueta rellena con copa).</td></tr>
-  <tr><td><b>En el club · hoy / histórico</b></td><td>Hoy: puesto entre los nadadores actuales del club de su sexo y año. Histórico: puesto de su mejor marca entre las de todos los nadadores del club a su misma edad desde la 13-14. Con 25 y 50 m juntas, comparadas por su equivalente en 50 m.</td></tr>
-  <tr><td><b>Temporada</b></td><td>De octubre a septiembre. En octubre el ranking de temporada vuelve a empezar.</td></tr>
-  <tr><td><b>Edad federativa</b></td><td>Año en que termina la temporada menos año de nacimiento. Benicio (2015) tiene 12 años en la 26-27.</td></tr>
-  <tr><td><b>Categorías 26-27</b></td><td>Prebenjamín 2018-2019 · Benjamín 2016-2017 · Alevín 2014-2015 · Infantil 2012-2013 · Junior 2009-2010-2011 · Absoluto 2008 y anteriores.</td></tr>
-  <tr><td><b>1er / 2º año</b></td><td>Año dentro de la categoría. Benicio (2015) es alevín de 1er año en la 26-27.</td></tr>
-  <tr><td><b>25 m / 50 m</b></td><td>Piscina corta o larga (olímpica). No se mezclan salvo con la conversión.</td></tr>
-  <tr><td><b>Top-10 / top-8 / top-3</b></td><td>Estar entre los 10, 8 o 3 primeros. «Top-8» equivale a entrar en una final.</td></tr>
-  <tr><td><b>Mínima</b></td><td>Tiempo necesario para poder participar en un campeonato.</td></tr>
-  <tr><td><b>Relevo teórico / suma de tiempos</b></td><td>Tiempo de un relevo calculado sumando las mejores marcas individuales de los 4 relevistas (cada uno nada una «posta»). Es la regla oficial para inscribir relevos.</td></tr>
-  <tr><td><b>Relevo mixto</b></td><td>Relevo de 2 chicos y 2 chicas.</td></tr>
-  <tr><td><b>★</b></td><td>Mejor marca personal en ese momento.</td></tr>
-  <tr><td><b>Mi nadador</b></td><td>El nadador elegido en ese dispositivo; aparece resaltado en toda la página.</td></tr>
-</table>
-
-<h2 class="sub" style="border-top:0"><span class="n">10</span>Preguntas frecuentes</h2>
-<h3>No encuentro a mi hijo o hija</h3>
-<p>Solo aparecen los nadadores del club con al menos una marca en el ranking de la RFEN (competiciones homologadas). Prueba a buscar solo por un apellido.</p>
-<h3>Lo elegí, pero en otro móvil no aparece</h3>
-<p>La elección se guarda en cada dispositivo. Elígelo también en el otro o usa el enlace …/club.html?nadador=número.</p>
-<h3>Nadó el fin de semana y su marca no aparece</h3>
-<p>La página se actualiza una vez por semana y depende de que la federación haya subido los resultados. Mira la fecha de actualización en Club.</p>
-<h3>¿Los relevos son oficiales?</h3>
-<p>No: son el mejor relevo posible según las marcas individuales (regla «suma de tiempos»). El entrenador decide quién nada cada relevo, y en la competición el tiempo real puede ser distinto.</p>
-<h3>En «En el club» una marca más rápida sale por detrás de otra</h3>
-<p>Pasa cuando las dos marcas son de piscinas distintas. Una marca en piscina de 25 m vale menos que la misma en 50 m (hay más virajes), así que se comparan por su equivalente en 50 m. Por ejemplo, 1:21.80 en 25 m equivale a unos 1:24 en 50 m y queda por detrás de 1:21.81 en 50 m.</p>
-<h3>¿Puedo compartir la página?</h3>
-<p>Sí. Es pública y solo muestra las marcas oficiales que publica la RFEN. Comparte <b>andresvazquez11.github.io/Club-Natacion-Axarquia/club.html</b> y este manual.</p>
+  <h2><span class="n">14</span>Preguntas frecuentes</h2>
+  <h3>No encuentro a mi hijo o hija</h3>
+  <p>Solo aparecen los nadadores del club con al menos una marca en el ranking de la RFEN (competiciones homologadas). Prueba a buscar solo por un apellido.</p>
+  <h3>Lo elegí, pero en otro móvil no aparece</h3>
+  <p>La elección se guarda en cada dispositivo. Elígelo también en el otro o usa el enlace …/club.html?nadador=número.</p>
+  <h3>Nadó el fin de semana y su marca no aparece en el ranking</h3>
+  <p>Las marcas de la RFEN se actualizan una vez por semana. En <b>Competiciones</b> sus resultados salen antes, en cuanto la federación andaluza los publica.</p>
+  <h3>No me llegan los avisos</h3>
+  <p>Comprueba que los has activado desde el Resumen (botón «Activar»), que has aceptado el permiso del navegador y, en iPhone, que abres la página desde el icono de la pantalla de inicio. Si quitaste el permiso en los ajustes del móvil, vuelve a activarlos.</p>
+  <h3>La competición no se coloca en la prueba que se nada</h3>
+  <p>Se coloca sola al abrirla cuando está en directo. Si te mueves, pulsa el botón rojo «Ir a la serie en curso». Si la federación aún no ha publicado las series, no hay prueba en marcha que marcar.</p>
+  <h3>¿Por qué no sale la comparación de una carrera?</h3>
+  <p>Necesita los tiempos por tramo (parciales), que la federación publica en algunas competiciones y la página guarda desde la 26-27. También hace falta que haya al menos otro nadador con los mismos parciales.</p>
+  <h3>¿Los relevos de Club son oficiales?</h3>
+  <p>No: son el mejor relevo posible según las marcas individuales (regla «suma de tiempos»). Los relevos <b>nadados</b> en una competición están en Resultados y en la competición, con los tiempos reales de cada relevista.</p>
+  <h3>En «En el club» una marca más rápida sale por detrás de otra</h3>
+  <p>Pasa cuando las dos marcas son de piscinas distintas: una marca en 25 m vale menos que la misma en 50 m (hay más virajes), así que se comparan por su equivalente en 50 m.</p>
+  <h3>¿Puedo quitar mi nadador o cambiarlo?</h3>
+  <p>Sí. «Cambiar» en la portada elige a otro; «Dejar de seguir a … en este dispositivo» (al final del Resumen) lo quita, con sus avisos.</p>
+  <h3>¿Hay que pagar o registrarse?</h3>
+  <p>No. No hay usuarios ni contraseñas. Los avisos usan una dirección anónima del móvil, sin teléfono ni correo.</p>
+  <div class="nota" style="margin-top:12px">¿Algo no funciona o echas algo en falta? Díselo al entrenador: la página se mejora con lo que piden las familias.</div>
 </div>
 </body></html>

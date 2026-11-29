@@ -1397,3 +1397,32 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 /* Filas de nadador pulsables en las competiciones */
 .dir-t tr[data-nad]{cursor:pointer}
 .dir-t tr[data-nad]:hover td{background:color-mix(in srgb,var(--sun,#ffd400) 12%,transparent)}
+
+/* Calendario pensado para los fines de semana: de lunes a jueves, columnas estrechas; viernes, sábado y domingo, anchas */
+.cal-g{grid-template-columns:repeat(4,minmax(0,.55fr)) repeat(3,minmax(0,1.6fr))}
+.cal-d{min-height:46px}
+.cal-d.dn .cal-n{font-size:9px}
+.cal-d.df{min-height:64px}
+.cal-d.dn .cal-e .cal-l,.cal-d.dn .cal-e .cal-lug,.cal-d.dn .cal-e .cal-f{display:none}
+.cal-d.dn .cal-e .cal-c{display:block;font-size:7px;line-height:1.1;white-space:normal;overflow:hidden}
+.cal-d.df .cal-e .cal-c{display:none}
+.cal-d.df .cal-e .cal-l{font-size:9.5px;-webkit-line-clamp:4;font-weight:800}
+.cal-d.df .cal-e .cal-lug{font-size:8.5px}
+.cal-d.df .cal-e .cal-f{font-size:8.5px}
+@media (min-width:700px){.cal-d.dn .cal-e .cal-c{font-size:9px}.cal-d.df .cal-e .cal-l{font-size:12px}.cal-d.df .cal-e .cal-lug{font-size:10.5px}}
+
+/* Calendario por semanas: una tarjeta por competición, que ocupa todos sus días de la semana */
+.cal-wh,.cal-w{display:grid;grid-template-columns:repeat(4,minmax(0,.55fr)) repeat(3,minmax(0,1.6fr));gap:3px}
+.cal-wh{margin-bottom:2px}
+.cal-w{grid-template-rows:20px;grid-auto-rows:auto;margin-bottom:3px}
+.cal-w .cal-d{min-height:34px;position:relative;z-index:0}
+.cal-w .cal-e{position:relative;z-index:1;margin:0 2px 3px;min-height:34px;justify-content:center}
+.cal-w .cal-e.sigue{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0;border-left-width:0}
+.cal-w .cal-e.continua{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+.cal-w .cal-e .cal-c{display:none}
+.cal-w .cal-e.estrecha .cal-c{display:block;font-size:7px;white-space:normal}
+.cal-w .cal-e.estrecha .cal-l,.cal-w .cal-e.estrecha .cal-lug,.cal-w .cal-e.estrecha .cal-f{display:none}
+.cal-w .cal-e .cal-l{font-size:10px;font-weight:800;-webkit-line-clamp:3}
+.cal-w .cal-e .cal-lug{font-size:9px}
+.cal-w .cal-e .cal-f{font-size:9px}
+@media (min-width:700px){.cal-w .cal-e .cal-l{font-size:12.5px}.cal-w .cal-e .cal-lug,.cal-w .cal-e .cal-f{font-size:11px}}

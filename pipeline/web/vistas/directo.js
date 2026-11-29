@@ -848,7 +848,7 @@ function dirNombreCal(c) {
   let t = String(c.titulo || '').replace(/^[IVXLC]+\s+/, '');
   const lug = dirLugarCorto(c); t = t.replace(/\s+[-–]\s+[^-–]+$/, m => (lug && dirNorm(m).includes(dirNorm(lug))) || /\s[-–]\s+[A-ZÁÉÍÓÚ][\wáéíóúñ.]*(\s[A-ZÁÉÍÓÚ][\wáéíóúñ.]*)?$/.test(m) && !/zona|fase|sede/i.test(m) ? '' : m);
   return t.replace(/Prebenjam[ií]n\s*[-–]\s*Benjam[ií]n\s*[-–]\s*Alev[ií]n/i, 'Pre-Ben-Alevín').replace(/Benjam[ií]n\s*[-–]\s*Alev[ií]n/i, 'Ben-Alevín').replace(/Infantil\s*[-–]\s*J[uú]nior/i, 'Inf-Júnior')
-    .replace(/\bJornada\b/g, 'J.').replace(/\bCampeonato\b/g, 'Cto.').replace(/\s{2,}/g, ' ').trim();
+    .replace(/\bJornada\b/g, 'J.').replace(/\bCampeonato\b/g, 'Camp.').replace(/\s{2,}/g, ' ').trim();
 }
 const dirLugarCorto = c => String(lugarC(c) || c.lugar || '').replace(/\s*\(.*?\)/g, '').trim();
 function dirDiasPara(c) { const h = new Date(); h.setHours(0, 0, 0, 0); return Math.round((new Date(c.desde + 'T00:00:00') - h) / 864e5); }
@@ -860,21 +860,33 @@ function dirCalendarioHTML(comps, mes, qCat) {
   const fin = `${Y}-${String(M).padStart(2, '0')}-${String(dias).padStart(2, '0')}`;
   const delMes = comps.filter(c => (c.hasta || c.desde) >= ini && c.desde <= fin).sort((a, b) => a.desde.localeCompare(b.desde));
   const sig = [...comps].filter(c => c.estado !== 'terminada').sort((a, b) => a.desde.localeCompare(b.desde))[0];
-  const celdas = [];
-  for (let i = 0; i < desp; i++) celdas.push('<div class="cal-d vacio"></div>');
-  for (let n = 1; n <= dias; n++) {
-    const f = `${Y}-${String(M).padStart(2, '0')}-${String(n).padStart(2, '0')}`, hay = delMes.filter(c => c.desde <= f && (c.hasta || c.desde) >= f);
-    celdas.push(`<div class="cal-d${f === hoy ? ' hoy' : ''}${hay.length ? ' con' : ''}"><span class="cal-n">${n}</span>${hay.slice(0, 2).map(c => {
-      const lug = dirLugarCorto(c), cuando = c.estado !== 'terminada' && f === c.desde ? dirCuandoCorto(c) : '', cont = f !== c.desde && new Date(f + 'T00:00:00').getDay() !== 1;   // los días siguientes de una competición larga: solo la barra de color
+  /* Calendario de fin de semana: lunes a jueves, columnas estrechas (casi nunca hay nada); viernes, sábado y domingo, anchas, para que quepan el nombre y el lugar.
+     Una competición de varios días es UNA sola tarjeta que ocupa todos sus días de la semana (si cruza el domingo, sigue en la semana siguiente). */
+  const ancho = i => i >= 4 ? ' df' : ' dn';
+  const fechaDe = n => `${Y}-${String(M).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+  const totalCeldas = Math.ceil((desp + dias) / 7) * 7, semanas = [];
+  for (let w = 0; w < totalCeldas / 7; w++) {
+    const D = Array.from({length: 7}, (_, i) => { const n = w * 7 + i - desp + 1; return n >= 1 && n <= dias ? n : null; });
+    const segs = [];
+    delMes.forEach(c => { const d0 = c.desde, d1 = c.hasta || c.desde; let a = -1, b = -1;
+      D.forEach((n, i) => { if (!n) return; const f = fechaDe(n); if (f >= d0 && f <= d1) { if (a < 0) a = i; b = i; } });
+      if (a >= 0) segs.push({c, a, b, ini: fechaDe(D[a]) === d0, fin: fechaDe(D[b]) === d1}); });
+    const carriles = [];
+    segs.forEach(sg => { let l = 0; while (carriles[l] && carriles[l].some(o => !(sg.b < o.a || sg.a > o.b))) l++; (carriles[l] = carriles[l] || []).push(sg); sg.l = l; });
+    const filas = carriles.length;
+    const dayHTML = D.map((n, i) => n === null ? `<div class="cal-d vacio${ancho(i)}" style="grid-column:${i + 1};grid-row:1 / span ${filas + 1}"></div>`
+      : `<div class="cal-d${ancho(i)}${fechaDe(n) === hoy ? ' hoy' : ''}" style="grid-column:${i + 1};grid-row:1 / span ${filas + 1}"><span class="cal-n">${n}</span></div>`).join('');
+    const segHTML = segs.map(({c, a, b, l, ini, fin}) => {
+      const lug = dirLugarCorto(c), cuando = c.estado !== 'terminada' && ini ? dirCuandoCorto(c) : '';
       const tit = `${esc(c.titulo)}${lug ? ' · ' + esc(lug) : ''}${c.estado !== 'terminada' ? ' · ' + esc(ccFalta(c)) : ''}`;
-      return cont ? `<a class="cal-e cont ${c.estado}" style="--c:${dirColorComp(c)}" href="#directo?c=${Number(c.id)}" title="${tit}" aria-label="${tit}"></a>`
-        : `<a class="cal-e ${c.estado}" style="--c:${dirColorComp(c)}" href="#directo?c=${Number(c.id)}" title="${tit}"><b class="cal-l">${esc(dirNombreCal(c))}</b>${lug ? `<small class="cal-lug">${esc(lug)}</small>` : ''}${cuando ? `<small class="cal-f">${cuando}</small>` : ''}</a>`; }).join('')}${hay.length > 2 ? `<span class="cal-mas">+${hay.length - 2}</span>` : ''}</div>`);
+      return `<a class="cal-e ${c.estado}${ini ? '' : ' sigue'}${fin ? '' : ' continua'}${b < 4 ? ' estrecha' : ''}" style="--c:${dirColorComp(c)};grid-column:${a + 1} / ${b + 2};grid-row:${l + 2}" href="#directo?c=${Number(c.id)}" title="${tit}"><b class="cal-c">${esc(dirEtiquetaCal(c))}</b><b class="cal-l">${esc(dirNombreCal(c))}</b>${lug ? `<small class="cal-lug">${esc(lug)}</small>` : ''}${cuando ? `<small class="cal-f">${cuando}</small>` : ''}</a>`; }).join('');
+    semanas.push(`<div class="cal-w">${dayHTML}${segHTML}</div>`);
   }
   const nav = o => `#directo?v=cal&m=${ym(Y, M + o)}${qCat}`;
   const banner = sig ? `<a class="cal-prox" style="--c:${dirColorComp(sig)}" href="#directo?v=cal&m=${sig.desde.slice(0, 7)}${qCat}"><span class="cal-prox-f">${esc(ccFalta(sig))}</span><span class="cal-prox-t"><b>${esc(sig.titulo)}</b><small>${esc(dirFechas(sig))}${dirLugarCorto(sig) ? ' · ' + esc(dirLugarCorto(sig)) : ''}${sig.ambito ? ' · ' + esc(sig.ambito) : ''}</small></span></a>` : '';
   const ley = [...DIR_CATS.map(([k, l]) => `<span class="cal-ley-i"><i style="background:${DIR_COLOR_CAT[k]}"></i>${l}</span>`), `<span class="cal-ley-i"><i style="background:${DIR_COLOR_TODAS}"></i>Todas</span>`, '<span class="cal-ley-i"><i class="cal-ley-v"></i>En directo</span>'].join('');
   return `${banner}<div class="card cal"><div class="cal-cab"><a class="btn ghost" href="${nav(-1)}" aria-label="Mes anterior">‹</a><b>${DIR_MESES[M - 1]} ${Y}</b><a class="btn ghost" href="${nav(1)}" aria-label="Mes siguiente">›</a></div>
-    <div class="cal-g">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="cal-s">${d}</div>`).join('')}${celdas.join('')}</div>
+    <div class="cal-wh">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<div class="cal-s${ancho(i)}">${d}</div>`).join('')}</div>${semanas.join('')}
     <div class="cal-ley tiny muted">${ley}</div><p class="tiny muted" style="margin:6px 0 0">Toca una competición para ver sus datos. Las ya terminadas salen más apagadas.</p></div>
     ${delMes.length ? `<div class="cal-agenda">${delMes.map(c => { const lug = dirLugarCorto(c), cats = dirCatEtiquetas(c.titulo).join(' · ');
       const d1 = new Date(c.desde + 'T00:00:00'), d2 = new Date((c.hasta || c.desde) + 'T00:00:00'), f1 = `${d1.getDate()} ${MES[d1.getMonth()]}`, fecha = c.desde === (c.hasta || c.desde) ? f1 : `${d1.getDate()}–${d2.getDate()} ${MES[d2.getMonth()]}`;
