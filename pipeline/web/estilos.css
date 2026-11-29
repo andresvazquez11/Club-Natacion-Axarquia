@@ -707,7 +707,7 @@ tr.dir-yo td{background:color-mix(in srgb,var(--hl) 30%,transparent);font-weight
 .dir-chev{font-size:1.4rem;color:var(--ink2);transition:transform .15s}
 .dir-p[open] .dir-chev{transform:rotate(90deg)}
 .dir-p-hecha .dir-hora{opacity:.6}
-.dir-p-en_marcha{border-color:#e5484d}
+.dir-p-en_marcha,.dir-seg-en_marcha{border:3px solid #e5484d !important;box-shadow:0 0 0 4px rgba(229,72,77,.22);background:color-mix(in srgb,#e5484d 8%,var(--surf,transparent))}
 .dir-quien{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .dir-quien span{font-size:.72rem;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--hl) 18%,transparent);color:var(--ink)}
 .dir-quien span.muted{background:none}
@@ -1371,3 +1371,7 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .dir-prox-acc .btn{flex:1 1 auto;text-align:center}
 .dir-docs{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .dir-docs a{font-size:.88rem}
+
+/* «Se está nadando»: aviso fijo arriba de las sesiones, con punto rojo */
+.dir-ahora{display:flex;align-items:flex-start;gap:10px;border:2px solid #e5484d;font-size:.9rem}
+.dir-ahora .dir-punto{margin-top:6px;flex:none}

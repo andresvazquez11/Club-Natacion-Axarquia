@@ -883,26 +883,22 @@ function dirDetalle(c, f) {
       <div class="dir-cuerpo" data-cuerpo="${esc(String(p.id || p.num))}"></div>
     </details>`;
   };
-  /* Programa en orden, solo lo que importa para quien lo ve en la piscina: en cada sesión en la que nada tu nadador, desde 3 pruebas antes de su
-     primera hasta 1 después de su última (nada de la mañana ni de lo que se nada cuando ya han terminado). El resto está en «Todas las pruebas». */
-  const programaHTML = (() => {
+  /* Con nadador designado: arriba, solo SUS pruebas (las tarjetas «X en esta competición»); debajo, «Toda la sesión» plegada con todas las
+     pruebas de cada sesión en la que nada, en orden. Al abrirla (y al abrir la pantalla en directo) se coloca en la prueba que se está nadando,
+     con borde rojo, sin tener que buscarla. */
+  const sesionesHTML = (() => {
     const ids = f.miosIds || []; if (!ids.length) return '';
-    const todas = dirFiltrar(c, {solo: false, cat: '', sx: '', ano: ''}), mia = p => ids.filter(id => p.filas.some(x => dirEsDe(x, id)));
-    const grupo = p => `${p.fecha || ''}|${p.sesion || ''}`, vistas = [];
-    [...new Set(todas.map(grupo))].forEach(g => {
-      const G = todas.filter(p => grupo(p) === g), ix = G.map((p, i) => mia(p).length ? i : -1).filter(i => i >= 0); if (!ix.length) return;
-      vistas.push({g, L: G.slice(Math.max(0, ix[0] - 3), Math.min(G.length, ix[ix.length - 1] + 2))});
-    });
-    if (!vistas.length) return '';
-    const todasV = vistas.flatMap(v => v.L), actual = todasV.find(p => dirMarcha(p).estado === 'en_marcha') || todasV.find(p => dirMarcha(p).estado !== 'hecha');
-    const suya = todasV.find(p => mia(p).length && dirMarcha(p).estado !== 'hecha');
-    const falta = actual && suya && actual !== suya ? todasV.indexOf(suya) - todasV.indexOf(actual) : 0;
+    const todas = dirFiltrar(c, {solo: false, cat: '', sx: '', ano: ''}), mia = p => ids.some(id => p.filas.some(x => dirEsDe(x, id)));
+    const grupo = p => `${p.fecha || ''}|${p.sesion || ''}`;
     const marca = ids.length === 1 && SW[ids[0]] ? SW[ids[0]].n.split(' ')[0] : 'tu nadador';
-    const aviso = actual && suya ? (actual === suya ? `<p class="dir-prog-aviso"><b>Ahora le toca a ${esc(marca)}:</b> ${esc(suya.nombre)}.</p>`
-      : `<p class="dir-prog-aviso"><b>Ahora:</b> ${esc(actual.nombre)} (prueba ${actual.num}). La siguiente de ${esc(marca)} es la ${suya.num}, ${esc(suya.nombre)}: faltan ${falta - 1 > 0 ? falta - 1 : 0} ${falta - 1 === 1 ? 'prueba' : 'pruebas'} antes.</p>`) : '';
-    const filas = vistas.map(v => `<div class="h h-sub dir-ses">${v.L[0].fecha && varios ? dfmt(v.L[0].fecha) + ' · ' : ''}${v.L[0].sesion ? (dirSesTexto(c) ? esc(v.L[0].sesion) : 'Sesión ' + esc(v.L[0].sesion)) : 'Pruebas'}</div>`
-      + v.L.map(p => fila(p).replace('class="card dir-p ', `class="card dir-p ${mia(p).length ? 'dir-p-mia ' : ''}`)).join('')).join('');
-    return `<div class="card dir-prog"><div class="h">${ico('crono')}Programa en orden</div>${aviso}<p class="tiny muted" style="margin:0 0 6px">Las pruebas de ${esc(marca)} van marcadas; desde un poco antes de la primera hasta un poco después de la última. El resto de la competición, más abajo.</p>${filas}</div>`;
+    const grupos = [...new Set(todas.map(grupo))].map(g => todas.filter(p => grupo(p) === g)).filter(G => G.some(mia));
+    if (!grupos.length) return '';
+    const todasV = grupos.flat(), actual = todasV.find(p => dirMarcha(p).estado === 'en_marcha');
+    const suya = todasV.find(p => mia(p) && dirMarcha(p).estado !== 'hecha');
+    const aviso = c.estado === 'en_curso' && actual ? `<div class="card dir-ahora"><span class="dir-punto"></span><span><b>Se está nadando:</b> prueba ${actual.num}, ${esc(actual.nombre)}.${suya && suya !== actual ? ` La siguiente de ${esc(marca)} es la ${suya.num} (${esc(suya.nombre)}): ${todasV.indexOf(suya) - todasV.indexOf(actual) - 1 > 0 ? `faltan ${todasV.indexOf(suya) - todasV.indexOf(actual) - 1} pruebas antes.` : 'es la siguiente.'}` : suya === actual ? ` Es la de ${esc(marca)}.` : ''}</span></div>` : '';
+    return aviso + grupos.map(G => { const h = G.map(p => p.hora).filter(Boolean), nombre = G[0].sesion ? (dirSesTexto(c) ? esc(G[0].sesion) : 'sesión ' + esc(G[0].sesion)) : 'la jornada';
+      return `<details class="dir-mas dir-sesion"><summary><b>Toda ${nombre}</b> · ${G.length} pruebas${h.length ? ` (${esc(h[0])}–${esc(h[h.length - 1])})` : ''}</summary>
+        ${G.map(p => fila(p).replace('class="card dir-p ', `class="card dir-p ${mia(p) ? 'dir-p-mia ' : ''}`)).join('')}</details>`; }).join('');
   })();
   // agrupadas por día y sesión, en orden de hora
   let ant = '', cuerpo = '';
@@ -915,8 +911,8 @@ function dirDetalle(c, f) {
       ${nos.length ? `<p class="small" style="margin:6px 0 0">${del.length} nadadores del club · ${nos.length} participaciones</p>` : ''}</div>
     ${dirDePdf(c) ? DIR_AVISO_PDF : ''}
     ${c.clubes ? `<div class="card dir-clubes">${dirClubesLinea(c)}</div>` : ''}
-    ${programaHTML}
     ${f.miosHTML !== undefined && f.miosHTML !== '' ? f.miosHTML : dirMisNadadores(c)}
+    ${sesionesHTML}
     ${dirSelector(c, '')}
     ${(lista => f.miosHTML ? `<details class="dir-mas dir-todas"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary><b>Todas las pruebas de la competición</b> (${L.pruebas.length})</summary>${lista}</details>` : lista)(`
     <details class="dir-mas dir-filtros-d"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary>Filtrar las pruebas (categoría, año de nacimiento, sexo)</summary>${filtros}</details>
@@ -932,6 +928,7 @@ function dirActualEl(host) {
 }
 function dirIrActual(host, suave) {
   const el = dirActualEl(host); if (!el) return false;
+  for (let a = el.parentElement; a; a = a.parentElement) if (a.tagName === 'DETAILS' && !a.open) a.open = true;   // si está dentro de «Toda la sesión» o «Todas las pruebas», se abre
   if (el.tagName === 'DETAILS') { el.open = true; dirLlenar(el); }
   (el.querySelector('.dir-serie-ya') || el).scrollIntoView({block: 'start', behavior: suave ? 'smooth' : 'auto'});
   return true;
@@ -966,7 +963,10 @@ function vistaDirecto(app, p) {
       onChips(host, 'dano', v => ir({ano: v}));
       onChips(host, 'dsx', v => ir({sx: v}));
       host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); } });
-      if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target); }, true); }
+      if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target);
+        if (e.target.open && e.target.matches('.dir-sesion, .dir-todas')) {      // al abrir la sesión: directo a la prueba que se está nadando (o a la próxima)
+          const ya = e.target.querySelector('.dir-p-en_marcha') || e.target.querySelector('.dir-p-pendiente');
+          if (ya && e.target.querySelector('.dir-p-en_marcha')) setTimeout(() => ya.scrollIntoView({block: 'center', behavior: 'smooth'}), 50); } }, true); }
     } else {
       const g = e => d.competiciones.filter(x => x.estado === e), vivo = g('en_curso'), prx = g('proxima'),
         rec = [...g('terminada'), ...dirPasadas(d)].sort((a, b) => String(b.hasta || b.desde).localeCompare(String(a.hasta || a.desde)));   // más recientes primero; incluye las de toda la temporada
