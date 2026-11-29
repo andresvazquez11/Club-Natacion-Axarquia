@@ -1246,6 +1246,17 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .fam-calido p:first-child{font-weight:800}
 .fam-calido p:last-child{margin-bottom:0}
 
+/* Comparación con la temporada pasada: una línea por prueba */
+.fam-cmp{margin-top:8px}
+.fam-cmp-t{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lab);margin-bottom:5px}
+.fam-cmp-f{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;padding:8px 10px;margin-bottom:5px;border-radius:10px;background:var(--surf);border:1px solid var(--ln)}
+.fam-cmp-l{display:flex;flex-direction:column}
+.fam-cmp-l b{font-size:.95rem}
+.fam-cmp-l small{font-size:.75rem;color:var(--ink2)}
+.fam-cmp-n{font-size:1.25rem;font-weight:900;text-align:right}
+.fam-cmp-a{grid-column:1 / -1;font-size:.82rem;color:var(--ink2);text-align:right}
+.fam-cmp-nota{margin:2px 0 0;font-size:.82rem;color:var(--ink2)}
+
 </style>
 </head>
 <body>
@@ -3524,7 +3535,7 @@ const famCompartir = (s, c) => ({preparar: () => famCargarDetalles(s), armar: ()
       b: [oficial, d.serie && d.enSerie ? `${d.enSerie}º en su serie` : ''].filter(Boolean).join(' · '), c: famVsMejor(f), ok: !!f.pb}; });
   const lugar = lugarDe(c.comp, c.desde, c.fecha) || (c.filas.map(f => FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`)).find(d => d && d.lugar) || {}).lugar || (lugGenerico(c.lugar) ? '' : c.lugar) || '';
   return {enlace: `${COMPARTIR_WEB}#nadador/${s.id}/resultados`, titulo: s.n, comp: String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, ''), donde: [lugar, famRango(c)].filter(Boolean).join(' · '), piscina: c.filas[0] ? piscinaTxt(c.filas[0].pool) : '',
-    resumen: famResumenCalido(s, c).join(' ') || famFraseJornada(c), resumenP: famResumenCalido(s, c), filas,
+    resumen: famResumenCalido(s, c).join(' ') || famFraseJornada(c), resumenP: famResumenCalido(s, c, true), comparacion: famComparacionDatos(s, c), filas,
     carreras: c.filas.map((f, i) => { const d = FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`); return d && d.raw ? Object.assign(compartirCarreraDe(d.raw.p, d.raw.f, {txt: famVsMejor(f), ok: !!f.pb}), {i}) : null; }).filter(Boolean)};
 }});
 function famCompHTML(s, c, abierta) {
@@ -6301,8 +6312,9 @@ function compartirImagen(o) {
     const nF = Math.min((o.filas || []).length, 6), W = 1080;
     const med = document.createElement('canvas').getContext('2d'); med.font = '700 30px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
     const parr = o.resumenP && o.resumenP.length ? o.resumenP : (o.resumen ? [o.resumen] : []);   // el resumen en párrafos (una frase cada uno) o en un solo texto
+    const cm = o.comparacion && o.comparacion.filas && o.comparacion.filas.length ? o.comparacion : null;   // la comparación se dibuja en líneas, una por prueba
     const nR = parr.reduce((a, t) => a + compartirLineas(med, t, W - 112, 9).length, 0) + Math.max(0, parr.length - 1) * 0.3;   // líneas del resumen: la imagen crece lo que haga falta (antes solo 2)
-    const H = Math.max(1350, 540 + nF * 206 + ((o.carreras || []).length ? 130 : 0) + 110 + Math.max(0, Math.ceil(nR) - 2) * 40), c = document.createElement('canvas'); c.width = W; c.height = H;   // la altura crece con las pruebas para que quepan todas las líneas
+    const H = Math.max(1350, 540 + nF * 206 + ((o.carreras || []).length ? 130 : 0) + 110 + Math.max(0, Math.ceil(nR) - 2) * 40 + (cm ? 58 + 44 + cm.filas.length * 116 + (cm.nota ? 44 : 0) : 0)), c = document.createElement('canvas'); c.width = W; c.height = H;   // la altura crece con las pruebas para que quepan todas las líneas
     const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0e6a8f'); g.addColorStop(1, '#042b45');
     const F = (w, px) => `${w} ${px}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
     const pinta = logo => {
@@ -6318,7 +6330,21 @@ function compartirImagen(o) {
       compartirLineas(x, o.comp, W - 112, 2).forEach(t => { x.fillText(t, 56, y); y += 44; });
       x.fillStyle = '#b9d9ea'; x.font = F('500', 30); if (o.donde) { x.fillText(compartirAjuste(x, o.donde, W - 112 - (o.piscina ? 290 : 0)), 56, y); if (o.piscina) compartirPildora(x, F('800', 28), `Piscina de ${o.piscina}`, W - 56, y, 'rgba(255,212,0,.2)', '#ffd400'); y += 42; }
       parr.forEach((par, i) => { x.fillStyle = i ? '#eaf6ff' : '#ffd400'; x.font = F(i ? '600' : '800', 30); compartirLineas(x, par, W - 112, 9).forEach(t => { x.fillText(t, 56, y); y += 40; }); y += 12; });   // la primera frase (la jornada) en amarillo, las demás en claro, cada una en su párrafo
+      if (cm) {   // una línea por prueba, sobre tarjeta clara: prueba y piscina · tiempo de ahora · «antes» y la diferencia (verde mejora, ámbar peor)
+        x.fillStyle = '#9fd0ea'; x.font = F('800', 26); x.fillText(cm.titulo.toUpperCase(), 56, y + 26); y += 44;
+        cm.filas.forEach(i => {
+          x.fillStyle = 'rgba(255,255,255,.11)'; x.beginPath(); x.roundRect ? x.roundRect(56, y, W - 112, 104, 20) : x.rect(56, y, W - 112, 104); x.fill();
+          x.fillStyle = '#ffffff'; x.font = F('800', 36); x.fillText(compartirAjuste(x, i.e, 520), 82, y + 46);
+          x.fillStyle = '#b9d9ea'; x.font = F('700', 27); x.fillText(`piscina de ${famPiscinaTxt(i.pool)}`, 82, y + 84);
+          x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = F('800', 50); x.fillText(fmt(i.nueva), W - 82, y + 52);
+          const d = `${i.dif < 0 ? '−' : '+'}${famEs(famSeg(Math.abs(i.dif)))} s`;
+          x.fillStyle = i.dif < 0 ? '#5ee6a8' : '#ffd400'; x.font = F('800', 30); x.fillText(d, W - 82, y + 90); const w = x.measureText(d).width;
+          x.fillStyle = '#b9d9ea'; x.font = F('600', 27); x.fillText(`antes ${fmt(i.vieja)}  ·`, W - 82 - w - 12, y + 90); x.textAlign = 'left';
+          y += 116; });
+        if (cm.nota) { x.fillStyle = '#cfe6f3'; x.font = F('600', 27); x.fillText(cm.nota, 56, y + 18); y += 44; }
+      }
       y += 12;
+      if (cm) { x.fillStyle = '#9fd0ea'; x.font = F('800', 26); x.fillText('LO QUE NADÓ EN ESTA COMPETICIÓN', 56, y + 22); y += 44; }   // para no confundir las carreras de hoy con la comparación de arriba
       const filas = (o.filas || []).slice(0, 6), libre = H - 90 - y, gap = 12, uno = filas.length === 1;
       const lin = f => (uno ? [f.a, ...String(f.b || '').split(' · '), f.c] : [f.a, f.b, f.c]).filter(Boolean);
       // cuántas líneas caben en cada tarjeta: primero se quita la última (frente a su mejor), luego la del medio
@@ -6578,7 +6604,7 @@ function famContextoTemporada(s) {
   });
   return {mejoras, pruebasMej: pruebasMej.size, items};
 }
-function famResumenCalido(s, c) {
+function famResumenCalido(s, c, sinComparacion) {
   const nombre = String(s.n).split(' ')[0], F = c.filas || [], n = F.length; if (!n) return [];
   // «estreno» solo si no hay NINGUNA marca anterior en esa prueba (en ninguna piscina); si la nadó antes en la otra piscina, es su primera marca en esta
   const hayAntes = f => ((s.ev || []).find(e => e.e === f.e) || {h: []}).h.some(x => !x[8] && x[0] < f.fecha);
@@ -6604,17 +6630,36 @@ function famResumenCalido(s, c) {
   if (c.fecha >= SEASON_NEW) {
     const t = famContextoTemporada(s);
     if (t.mejoras > 0) L.push(`En lo que va de temporada suma ${t.mejoras} mejor${t.mejoras === 1 ? '' : 'es'} marca${t.mejoras === 1 ? '' : 's'} personal${t.mejoras === 1 ? '' : 'es'} en ${t.pruebasMej} prueba${t.pruebasMej === 1 ? '' : 's'}.`);
-    // frente a la temporada pasada, con los números: primero las pruebas de esta competición; si no hay, las de toda la temporada
-    const enComp = new Set(F.map(f => f.e)), porMejora = (a, b) => a.dif - b.dif;
-    let its = t.items.filter(i => enComp.has(i.e)), deLaComp = true; if (!its.length) { its = t.items; deLaComp = false; }
-    const mejoran = its.filter(i => i.dif < 0).sort(porMejora).slice(0, 3), pl = i => i.pool.replace('m', ' m');
-    if (mejoran.length) L.push(`${deLaComp ? 'Frente a la temporada pasada' : 'Sus mayores mejoras frente a la temporada pasada'}: ${mejoran.map(i => `${i.e} (${pl(i)}) ${fmt(i.nueva)} en vez de ${fmt(i.vieja)}, −${famEs(famSeg(-i.dif))} s`).join('; ')}.`);
-    else if (its.length) { const i = [...its].sort(porMejora)[0]; L.push(`Su mejor ${i.e} (${pl(i)}) de la temporada pasada fue ${fmt(i.vieja)}; esta temporada lleva ${fmt(i.nueva)}, a ${famEs(famSeg(i.dif))} s: queda temporada por delante.`); }
+    const cmp = sinComparacion ? null : famComparacionDatos(s, c);
+    if (cmp) L.push(famComparacionTexto(cmp));
   }
   if (!pb.length && L.length < 3) L.push('Cada competición suma experiencia: lo importante es seguir sumando.');
   return L;
 }
-const famCalidoHTML = (s, c) => { const L = famResumenCalido(s, c); return L.length ? `<div class="fam-calido">${L.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''; };
+/* Frente a la temporada pasada, con números: primero las pruebas de esta competición; si no hay ninguna comparable, las de toda la temporada.
+   → {titulo, filas: [{e, pool, nueva, vieja, dif}], nota} o null (otra temporada o sin marcas de la pasada) */
+function famComparacionDatos(s, c) {
+  if (!c || !c.fecha || c.fecha < SEASON_NEW) return null;
+  const t = famContextoTemporada(s), enComp = new Set((c.filas || []).map(f => f.e)), porMejora = (a, b) => a.dif - b.dif;
+  let its = t.items.filter(i => enComp.has(i.e)), deLaComp = true; if (!its.length) { its = t.items; deLaComp = false; }
+  if (!its.length) return null;
+  const mejoran = its.filter(i => i.dif < 0).sort(porMejora).slice(0, 3);
+  if (mejoran.length) return {titulo: deLaComp ? 'Frente a la temporada pasada' : 'Sus mayores mejoras frente a la temporada pasada', filas: mejoran, nota: ''};
+  return {titulo: 'Frente a su mejor marca de la temporada pasada', filas: [[...its].sort(porMejora)[0]], nota: 'Queda temporada por delante para alcanzarla.'};
+}
+const famPiscinaTxt = pool => String(pool || '').replace('m', ' m');
+function famComparacionTexto(cm) {
+  const pl = famPiscinaTxt;
+  if (cm.filas.some(i => i.dif < 0)) return `${cm.titulo}: ${cm.filas.map(i => `${i.e} (${pl(i.pool)}) ${fmt(i.nueva)} en vez de ${fmt(i.vieja)}, −${famEs(famSeg(-i.dif))} s`).join('; ')}.`;
+  const i = cm.filas[0]; return `Su mejor ${i.e} (${pl(i.pool)}) de la temporada pasada fue ${fmt(i.vieja)}; esta temporada lleva ${fmt(i.nueva)}, a ${famEs(famSeg(i.dif))} s: queda temporada por delante.`;
+}
+/* La comparación en líneas (una por prueba): prueba y piscina · tiempo de ahora · «antes» y la diferencia en color */
+function famComparacionHTML(cm) {
+  if (!cm || !cm.filas.length) return '';
+  return `<div class="fam-cmp"><div class="fam-cmp-t">${esc(cm.titulo)}</div>${cm.filas.map(i => `<div class="fam-cmp-f"><div class="fam-cmp-l"><b>${esc(i.e)}</b><small>piscina de ${famPiscinaTxt(i.pool)}</small></div>
+    <div class="fam-cmp-n">${fmt(i.nueva)}</div><div class="fam-cmp-a">antes ${fmt(i.vieja)} · <b class="${i.dif < 0 ? 'good' : 'bad'}">${i.dif < 0 ? '−' : '+'}${famEs(famSeg(Math.abs(i.dif)))} s</b></div></div>`).join('')}${cm.nota ? `<p class="fam-cmp-nota">${esc(cm.nota)}</p>` : ''}</div>`;
+}
+const famCalidoHTML = (s, c) => { const L = famResumenCalido(s, c, true); return L.length ? `<div class="fam-calido">${L.map(x => `<p>${esc(x)}</p>`).join('')}${famComparacionHTML(famComparacionDatos(s, c))}</div>` : ''; };
 
 /* Cómo repartió el esfuerzo: frase a partir de los tiempos por tramo (centésimas) */
 function famFraseTramos(sp) {

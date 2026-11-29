@@ -1237,3 +1237,14 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .fam-calido p{margin:0 0 5px;font-size:.92rem;line-height:1.45;color:var(--ink)}
 .fam-calido p:first-child{font-weight:800}
 .fam-calido p:last-child{margin-bottom:0}
+
+/* Comparación con la temporada pasada: una línea por prueba */
+.fam-cmp{margin-top:8px}
+.fam-cmp-t{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lab);margin-bottom:5px}
+.fam-cmp-f{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;padding:8px 10px;margin-bottom:5px;border-radius:10px;background:var(--surf);border:1px solid var(--ln)}
+.fam-cmp-l{display:flex;flex-direction:column}
+.fam-cmp-l b{font-size:.95rem}
+.fam-cmp-l small{font-size:.75rem;color:var(--ink2)}
+.fam-cmp-n{font-size:1.25rem;font-weight:900;text-align:right}
+.fam-cmp-a{grid-column:1 / -1;font-size:.82rem;color:var(--ink2);text-align:right}
+.fam-cmp-nota{margin:2px 0 0;font-size:.82rem;color:var(--ink2)}
