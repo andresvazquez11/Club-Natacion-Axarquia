@@ -20,7 +20,7 @@ UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
 ESTADOS = {'DSQ': 'descalificado', 'DNS': 'no presentado', 'DNF': 'no terminó', 'SICK': 'baja', 'WDR': 'retirado', 'EXH': 'exhibición'}
 DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
 HORAS_AVISO = range(9, 21)     # los avisos de la semana y de las series solo se mandan de día (hora de Madrid)
-DIAS_SERIES = 5                # se avisan las series de las competiciones que empiezan en 5 días o menos
+DIAS_SERIES = 14               # las series se avisan en cuanto la FAN las publica, si la competición empieza en 14 días o menos (y también el mismo día si salen tarde)
 CATEGORIAS = [('PRE', r'prebenjam'), ('BEN', r'benjam'), ('ALE', r'alev'), ('INF', r'infantil'), ('JUN', r'j[uú]nior')]
 CERCA = 3            # se avisa cuando faltan CERCA series o menos (margen: el proceso tarda unos minutos en leer la FAN)
 
@@ -88,6 +88,27 @@ def calcular(directo, estado, hoy, hora=12):
             msgs.append(m)
 
     hoy_d = date.fromisoformat(hoy)
+
+    def series_de(c, solo_pendientes):
+        """{licencia: [(fecha, hora, num, prueba, fila)]} de los nadadores del club que salen en las series de la competición."""
+        personales = {}
+        for p in (c.get('lenex') or {}).get('pruebas', []):
+            for f in p.get('filas', []):
+                if es_nuestro(f) and f.get('serie') is not None and not (solo_pendientes and hecho(f)):
+                    personales.setdefault(str(f['rfen']), []).append((p.get('fecha') or '', p.get('hora') or '', p.get('num') or 0, p, f))
+        return personales
+
+    def aviso_series(cid, rf, items):
+        items.sort(key=lambda x: x[:3])
+
+        def uno(x):
+            d = date.fromisoformat(x[0]) if x[0] else None
+            return f"{DIAS[d.weekday()][:3] + ' ' if d else ''}{x[1]} {x[3]['nombre']} (serie {x[4]['serie']}, calle {x[4].get('calle')})".replace('  ', ' ')
+        resto = len(items) - 3
+        cuerpo = '; '.join(uno(x) for x in items[:3]) + (f' y {resto} más' if resto > 0 else '') + '.'
+        marcar(f'sr|{cid}|{rf}', False, {'tipo': 'series', 'ids': [rf], 'titulo': f"{nombre_corto(items[0][4].get('n'))}: series y horarios", 'cuerpo': cuerpo,
+               'url': f'club.html#directo?c={cid}&n={rf}', 'tag': f'ser{cid}{rf}'})
+
     for c in directo.get('competiciones', []):
         if c.get('estado') != 'proxima' or hora not in HORAS_AVISO or not c.get('desde'):
             continue
@@ -103,20 +124,9 @@ def calcular(directo, estado, hoy, hora=12):
                    'cuerpo': f"{c.get('titulo')} · {fechas_txt(c['desde'], c.get('hasta'))}" + (f' · {lugar}' if lugar else '') + '.'})
         # series y horarios publicados: personal para cada nadador del club que sale en las series; general si hay documento pero no salen
         if (desde - hoy_d).days <= DIAS_SERIES:
-            personales = {}
-            for p in (c.get('lenex') or {}).get('pruebas', []):
-                for f in p.get('filas', []):
-                    if es_nuestro(f) and f.get('serie') is not None:
-                        personales.setdefault(str(f['rfen']), []).append((p.get('fecha') or '', p.get('hora') or '', p.get('num') or 0, p, f))
+            personales = series_de(c, False)
             for rf, items in personales.items():
-                items.sort(key=lambda x: x[:3])
-                def uno(x):
-                    d = date.fromisoformat(x[0]) if x[0] else None
-                    return f"{DIAS[d.weekday()][:3] + ' ' if d else ''}{x[1]} {x[3]['nombre']} (serie {x[4]['serie']}, calle {x[4].get('calle')})".replace('  ', ' ')
-                resto = len(items) - 3
-                cuerpo = '; '.join(uno(x) for x in items[:3]) + (f' y {resto} más' if resto > 0 else '') + '.'
-                marcar(f'sr|{cid}|{rf}', False, {'tipo': 'series', 'ids': [rf], 'titulo': f"{nombre_corto(items[0][4].get('n'))}: series y horarios", 'cuerpo': cuerpo,
-                       'url': f'club.html#directo?c={cid}&n={rf}', 'tag': f'ser{cid}{rf}'})
+                aviso_series(cid, rf, items)
             if not personales and any(re.search(r'serie|horario', d.get('t', ''), re.I) for d in c.get('docs', [])):
                 marcar(f'sg|{cid}', False, {'tipo': 'series', 'cats': cats, 'titulo': 'Ya están las series y horarios', 'cuerpo': f"{c.get('titulo')} · {fechas_txt(c['desde'], c.get('hasta'))}. Toca para verlos.",
                        'url': url, 'tag': f'serg{cid}'})
@@ -126,6 +136,9 @@ def calcular(directo, estado, hoy, hora=12):
         if c.get('estado') != 'en_curso' or not L or not L.get('pruebas'):
             continue
         cid = c['id']
+        if hora in HORAS_AVISO and not any(hecho(f) for p in L['pruebas'] for f in p.get('filas', [])):     # series publicadas tarde: se avisan si aún no ha empezado a nadarse nada
+            for rf, items in series_de(c, True).items():
+                aviso_series(cid, rf, items)       # si ya se avisaron antes (clave sr|…) no se repite
         primera = str(cid) not in nuevo['comps']      # primera vez que se ve: lo ya nadado se anota sin avisar
         nuevo['comps'].setdefault(str(cid), hoy)
         grupos = {}

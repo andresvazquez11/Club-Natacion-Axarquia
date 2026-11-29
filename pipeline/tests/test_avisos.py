@@ -28,7 +28,8 @@ class TestAvisos(unittest.TestCase):
             return comp([prueba('p1', 1, '100 Braza', [fila(1, 4, 'Ana Perez', None, t1), fila(2, 4, 'Luis Gil', None, t2), fila(3, 7, 'BENICIO VAZQUEZ', '6200218', t3, 3 if t3 else None)])])
         est = {'comps': {'77': '2026-11-28'}}      # ya se vio antes (empezó la competición)
         m, est = A.calcular(d(None, None, None), est, '2026-11-28')
-        self.assertEqual([x['titulo'] for x in m], ['Benicio nada pronto']); self.assertIn('Faltan 2 series', m[0]['cuerpo']); self.assertIn('serie 3 de 3, calle 7', m[0]['cuerpo'])
+        self.assertEqual([x['titulo'] for x in m], ['Benicio: series y horarios', 'Benicio nada pronto'])      # series publicadas el mismo día (aún no se ha nadado nada) y «nada pronto»
+        m = m[1:]; self.assertIn('Faltan 2 series', m[0]['cuerpo']); self.assertIn('serie 3 de 3, calle 7', m[0]['cuerpo'])
         self.assertEqual(m[0]['ids'], ['6200218']); self.assertEqual(m[0]['url'], 'club.html#directo?c=77&n=6200218')
         m, est = A.calcular(d(9000, None, None), est, '2026-11-28'); self.assertEqual(m, [])            # sigue «pronto», no se repite
         m, est = A.calcular(d(9000, 9100, None), est, '2026-11-28'); self.assertEqual([x['titulo'] for x in m], ['Benicio sale ahora'])
@@ -42,7 +43,7 @@ class TestAvisos(unittest.TestCase):
     def test_pruebas_anteriores_cuentan_como_series_por_delante(self):
         d = comp([prueba('p1', 1, '50 Libre', [fila(1, 1, 'A B', None, None), fila(2, 1, 'C D', None, None), fila(3, 1, 'E F', None, None), fila(4, 1, 'G H', None, None)], hora='10:00'),
                   prueba('p2', 2, '100 Braza', [fila(1, 7, 'BENICIO X', '6200218', None)], hora='10:20')])
-        m, _ = A.calcular(d, {'comps': {'77': '2026-11-28'}}, '2026-11-28'); self.assertEqual(m, [])    # 4 series por delante: todavía no (se avisa a partir de 3)
+        m, _ = A.calcular(d, {'comps': {'77': '2026-11-28'}}, '2026-11-28'); self.assertEqual([x['tipo'] for x in m], ['series'])    # 4 series por delante: solo las series (el «nada pronto» es a partir de 3)
         d['competiciones'][0]['lenex']['pruebas'][0]['filas'][0]['t'] = 3000
         m, _ = A.calcular(d, {'comps': {'77': '2026-11-28'}}, '2026-11-28'); self.assertEqual([x['titulo'] for x in m], ['Benicio nada pronto'])   # quedan 3
 
@@ -101,7 +102,19 @@ class TestSemanaYSeries(unittest.TestCase):
         m, _ = A.calcular(d, {}, '2027-01-27', 12)
         ser = [x for x in m if x['tipo'] == 'series']
         self.assertEqual(len(ser), 1); self.assertNotIn('ids', ser[0]); self.assertEqual(ser[0]['cats'], ['ALE'])
-        self.assertEqual(A.calcular(d, {}, '2027-01-20', 12)[0], [x for x in A.calcular(d, {}, '2027-01-20', 12)[0] if x['tipo'] != 'series'])   # a más de 5 días, aún no
+        self.assertEqual([x for x in A.calcular(d, {}, '2027-01-10', 12)[0] if x['tipo'] == 'series'], [])   # a más de 14 días, aún no
+
+
+    def test_series_publicadas_antes_o_despues_siempre_se_avisan_una_vez(self):
+        pr = [dict(prueba('a', 1, '1500 Libre', [fila(1, 4, 'SARA X', '6200999')], hora='10:15'), fecha='2026-12-12')]
+        d = lambda estado: {'competiciones': [dict(proxima(9, 'Campeonato', '2026-12-12', lenex={'pruebas': pr}), estado=estado)]}
+        for dia in ('2026-11-30', '2026-12-05', '2026-12-11'):      # 12, 7 y 1 día antes: en cuanto salen
+            m, est = A.calcular(d('proxima'), {}, dia, 12)
+            self.assertEqual([x['tipo'] for x in m if x['tipo'] == 'series'], ['series'], dia)
+            self.assertEqual([x for x in A.calcular(d('proxima'), est, dia, 13)[0] if x['tipo'] == 'series'], [])   # y no se repiten
+        m, est = A.calcular(d('en_curso'), {'comps': {'9': '2026-12-12'}}, '2026-12-12', 9)            # salen el mismo día
+        self.assertEqual([x['tipo'] for x in m if x['tipo'] == 'series'], ['series'])
+        m, _ = A.calcular(d('en_curso'), est, '2026-12-12', 10); self.assertEqual([x for x in m if x['tipo'] == 'series'], [])
 
 
 if __name__ == '__main__':
