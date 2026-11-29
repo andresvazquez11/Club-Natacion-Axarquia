@@ -79,7 +79,7 @@ class TestSinConexion(unittest.TestCase):
             out = F.construir(date(2026, 10, 24), {}, previo=previo)
         finally:
             F.obtener, F.leer_web_pdf = orig
-        [c] = out['competiciones']
+        [c] = [x for x in out['competiciones'] if not x.get('manual')]   # las puestas a mano (EXTRAS) no cuentan
         self.assertEqual((c['id'], c['web'], c['estado']), (7, 'https://fanatacion.es/resultados/x/', 'en_curso'))
 
 

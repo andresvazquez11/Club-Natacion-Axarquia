@@ -19,6 +19,8 @@ FAN = 'https://www.fan.es'
 CALENDARIOS = [   # (ruta, categoría de JEvents, ámbito)
     ('/index.php/natacion/ctos-andalucia', 66, 'Andalucía'),
     ('/index.php/natacion/eventos-provinciales/calendario-malaga', 77, 'Málaga'),
+    # Liga Alevín «Zona oriental» (la jornada zonal se nada en Granada): solo esas, no todo el calendario de la delegación de Granada
+    ('/index.php/natacion/eventos-provinciales/calendario-granada', 70, 'Zonal', r'liga alev[ií]n|zonal'),
 ]
 CLUB = 'AXARQ'          # así aparece el club en las inscripciones («C.N. Axarquia»)
 ANTES, DESPUES = 10, 60  # días: competiciones de los últimos 10 días y de los próximos 60
@@ -178,7 +180,7 @@ def actualizar_clasif_clubes(hoy, arch):
     archivo se vuelve a mirar durante 3 semanas, y después se deja de mirar."""
     arch = dict(arch or {})
     vistos = set()
-    for ruta, cat, ambito in CALENDARIOS:
+    for ruta, cat, ambito, *flt in CALENDARIOS:
         for anio in sorted({INICIO_TEMPORADA.year, hoy.year}):
             try:
                 pag = obtener(f'{FAN}{ruta}/eventosanual/{anio}/{cat}')
@@ -186,6 +188,8 @@ def actualizar_clasif_clubes(hoy, arch):
                 print('Aviso calendario (clasificaciones)', ruta, anio, e, file=sys.stderr)
                 continue
             for ev in eventos_calendario(pag, cat, ambito):
+                if flt and not re.search(flt[0], ev['titulo'], re.I):
+                    continue
                 if ev['id'] in vistos or not (INICIO_TEMPORADA.isoformat() <= ev['desde'] <= hoy.isoformat()):
                     continue
                 vistos.add(ev['id'])
@@ -623,9 +627,20 @@ def nuestros_de(ruta):
 # Competiciones que aún no están en el calendario de la FAN pero ya se conocen (las pone el club a mano). id ≥ 900000 para no
 # chocar con los de la FAN. Cuando la FAN publique la suya, se borra de aquí.
 EXTRAS = [
-    {'id': 900001, 'titulo': 'Campeonato Zonal Alevín', 'ambito': 'Andalucía', 'desde': '2027-03-19', 'hasta': '2027-03-19',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Granada', 'manual': True},
+    # Calendario de Alevín del club (pizarra del entrenador, 29-nov-2026). Ligas de Málaga en Torre del Mar que la FAN aún no ha publicado:
+    {'id': 900001, 'titulo': '4ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-02-27', 'hasta': '2027-02-27',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True},
+    {'id': 900002, 'titulo': '5ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-04-10', 'hasta': '2027-04-10',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True},
+    {'id': 900003, 'titulo': 'Final Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-05-29', 'hasta': '2027-05-29',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True},
+    {'id': 900004, 'titulo': 'Campeonato de España Alevín (sede por confirmar)', 'ambito': 'España', 'desde': '2027-07-08', 'hasta': '2027-07-11',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': '', 'manual': True},
 ]
+
+
+# Sedes conocidas (pizarra del entrenador) de competiciones lejanas, cuya página la FAN aún no dice dónde se celebran
+LUGARES = {3144: 'Granada', 3145: 'Granada', 3187: 'Cádiz', 3191: 'Sevilla'}
 
 
 def construir(hoy, nuestros, solo_resultados=False, previo=None):
@@ -635,7 +650,7 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
     else:
         comps, vistos, fallos = [], set(), set()
         anteriores = {c['id']: c for c in (previo or {}).get('competiciones', [])}
-        for ruta, cat, ambito in CALENDARIOS:
+        for ruta, cat, ambito, *flt in CALENDARIOS:
             for anio in sorted({hoy.year, (hoy + timedelta(days=CALENDARIO)).year, (hoy - timedelta(days=ANTES)).year}):
                 try:
                     pag = obtener(f'{FAN}{ruta}/eventosanual/{anio}/{cat}')
@@ -644,6 +659,8 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
                     fallos.add(ambito)
                     continue
                 for ev in eventos_calendario(pag, cat, ambito):
+                    if flt and not re.search(flt[0], ev['titulo'], re.I):
+                        continue
                     if ev['id'] in vistos:
                         continue
                     vistos.add(ev['id'])
@@ -676,6 +693,9 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
                 c['webs'] = c.get('webs') or ant.get('webs') or ([c['web']] if c['web'] else [])
                 c['docs'] = c.get('docs') or ant.get('docs') or []
                 c['lugar'] = c.get('lugar') or ant.get('lugar') or ''
+    for c in comps:
+        if not c.get('lugar') and c['id'] in LUGARES:
+            c['lugar'] = LUGARES[c['id']]
     ids = {c['id'] for c in comps}
     comps += [dict(e) for e in EXTRAS if e['id'] not in ids and e['hasta'] >= (hoy - timedelta(days=ANTES)).isoformat()]
     for c in comps:
