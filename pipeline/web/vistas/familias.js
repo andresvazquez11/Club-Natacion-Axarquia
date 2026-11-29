@@ -323,11 +323,64 @@ function compartirVentana(o, blobs, texto) {
 function famFraseJornada(c) {
   const F = c.filas, n = F.length, pb = F.filter(f => f.pb), otras = F.filter(f => !f.pb && !f.primera && f.dif > 0).map(f => f.dif);
   const pr = `${n} prueba${n === 1 ? '' : 's'}`;
-  const mejores = pb.length ? `${pb.length} mejor${pb.length === 1 ? '' : 'es'} marca${pb.length === 1 ? '' : 's'}` : 'ninguna mejor marca esta vez';
+  const prim = F.filter(f => f.primera).length;
+  const mejores = pb.length ? `${pb.length} mejor${pb.length === 1 ? '' : 'es'} marca${pb.length === 1 ? '' : 's'}` : prim === n ? (n === 1 ? 'primera vez en esa prueba' : 'todas por primera vez') : prim ? `${prim} por primera vez, ninguna mejor marca` : 'ninguna mejor marca esta vez';
   let resto = '';
   if (otras.length) { const a = Math.min(...otras), b = Math.max(...otras); resto = otras.length === 1 ? `, a ${famEs(famSeg(a))} s de su mejor` : `${pb.length ? ' y las demás' : ','} a entre ${famEs(famSeg(a))} y ${famEs(famSeg(b))} s de sus mejores`; }
   return `${pr}, ${mejores}${resto}.`;
 }
+/* Resumen cálido para la familia de cómo le fue en una competición, pensado para lo que ven las familias: qué ha pasado hoy,
+   qué es lo mejor y cómo va la temporada frente a la pasada. Solo usa datos que ya tenemos (marcas, estrenos, puestos). Sin pronombres:
+   «su», el nombre y frases neutras. Devuelve una lista de frases (texto plano). */
+function famListado(L) { return L.length < 2 ? (L[0] || '') : L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1]; }
+function famContextoTemporada(s) {
+  // mejores marcas de esta temporada (misma prueba y piscina) y comparación con la mejor de la temporada pasada
+  let mejoras = 0; const pruebasMej = new Set(); let comparables = 0, superan = 0;
+  (s.ev || []).forEach(e => {
+    const hs = (e.h || []).filter(x => !x[8] && x[1] > 0).sort((a, b) => a[0] < b[0] ? -1 : 1), mejor = {};
+    hs.forEach(x => { if (mejor[x[2]] !== undefined && x[1] < mejor[x[2]] && x[0] >= SEASON_NEW) { mejoras++; pruebasMej.add(e.e); } if (mejor[x[2]] === undefined || x[1] < mejor[x[2]]) mejor[x[2]] = x[1]; });
+    ['25m', '50m'].forEach(pl => {
+      const nueva = hs.filter(x => x[2] === pl && x[0] >= SEASON_NEW).map(x => x[1]), vieja = hs.filter(x => x[2] === pl && x[0] < SEASON_NEW).map(x => x[1]);
+      if (nueva.length && vieja.length) { comparables++; if (Math.min(...nueva) < Math.min(...vieja)) superan++; }
+    });
+  });
+  return {mejoras, pruebasMej: pruebasMej.size, comparables, superan};
+}
+function famResumenCalido(s, c) {
+  const nombre = String(s.n).split(' ')[0], F = c.filas || [], n = F.length; if (!n) return [];
+  // «estreno» solo si no hay NINGUNA marca anterior en esa prueba (en ninguna piscina); si la nadó antes en la otra piscina, es su primera marca en esta
+  const hayAntes = f => ((s.ev || []).find(e => e.e === f.e) || {h: []}).h.some(x => !x[8] && x[0] < f.fecha);
+  const pb = F.filter(f => f.pb), prim = F.filter(f => f.primera && !hayAntes(f)), otraPisc = F.filter(f => f.primera && hayAntes(f)), resto = F.filter(f => !f.pb && !f.primera);
+  const L = [], ord = f => `${f.puesto}º de ${f.de}`;
+  // 1) cómo fue la jornada
+  if (pb.length === n) L.push(n === 1 ? `¡Gran jornada de ${nombre}! Mejoró su mejor marca en ${pb[0].e}.` : `¡Jornada redonda de ${nombre}! Mejoró su mejor marca en las ${n} pruebas.`);
+  else if (pb.length) L.push(`¡Buena jornada de ${nombre}! Mejoró su mejor marca en ${pb.length} de ${n} pruebas.`);
+  else if (prim.length === n && !otraPisc.length) L.push(`${nombre} estrenó ${famListado(prim.map(f => f.e))} en competición: ya hay una primera marca de referencia para ir mejorando.`);
+  else if (prim.length) L.push(`${nombre} nadó ${n} prueba${n === 1 ? '' : 's'}, con ${famListado(prim.map(f => f.e))} por primera vez.`);
+  else if (otraPisc.length === n) L.push(`${nombre} nadó ${famListado(otraPisc.map(f => f.e))} en piscina de ${otraPisc[0].pool.replace('m', ' m')}: primera marca ahí para ir mejorando.`);
+  else {
+    const cerca = resto.filter(f => f.dif > 0).sort((a, b) => a.dif - b.dif)[0];
+    L.push(`Jornada de rodaje para ${nombre}: ${n} prueba${n === 1 ? '' : 's'} nadada${n === 1 ? '' : 's'}.` + (cerca && cerca.dif < 150 ? ` En ${cerca.e} estuvo a solo ${famEs(famSeg(cerca.dif))} s de su mejor marca.` : ''));
+  }
+  // 2) lo mejor: la mayor mejora, los estrenos (si hubo mejoras además) y un buen puesto
+  const mayor = [...pb].sort((a, b) => (a.dif / a.ant) - (b.dif / b.ant))[0];
+  if (mayor) L.push(`Lo mejor: ${mayor.e}, ${fmt(mayor.t)}, ${famEs(famSeg(-mayor.dif))} s menos que su mejor marca anterior.`);
+  if (prim.length && pb.length) L.push(`Además, primera vez en ${famListado(prim.map(f => f.e))}.`);
+  const podio = F.filter(f => f.puesto && f.de >= 4 && f.puesto <= 3).sort((a, b) => a.puesto - b.puesto)[0];
+  if (podio) L.push(`${podio.puesto === 1 ? '¡Primer puesto' : 'Muy buen puesto'} entre los nacidos en su año en ${podio.e}: ${ord(podio)}.`);
+  // 3) cómo va la temporada y frente a la anterior (solo si la competición es de esta temporada)
+  if (c.fecha >= SEASON_NEW) {
+    const t = famContextoTemporada(s);
+    if (t.mejoras > 0) L.push(`En lo que va de temporada suma ${t.mejoras} mejor${t.mejoras === 1 ? '' : 'es'} marca${t.mejoras === 1 ? '' : 's'} personal${t.mejoras === 1 ? '' : 'es'} en ${t.pruebasMej} prueba${t.pruebasMej === 1 ? '' : 's'}.`);
+    if (t.comparables >= 1) L.push(t.superan > 0
+      ? `Frente a la temporada pasada, ya supera su mejor marca de entonces en ${t.superan} de ${t.comparables} prueba${t.comparables === 1 ? '' : 's'}.`
+      : `La temporada pasada sus mejores marcas fueron algo más rápidas: queda temporada por delante para alcanzarlas.`);
+  }
+  if (!pb.length && L.length < 3) L.push('Cada competición suma experiencia: lo importante es seguir sumando.');
+  return L;
+}
+const famCalidoHTML = (s, c) => { const L = famResumenCalido(s, c); return L.length ? `<div class="fam-calido">${L.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''; };
+
 /* Cómo repartió el esfuerzo: frase a partir de los tiempos por tramo (centésimas) */
 function famFraseTramos(sp) {
   if (!sp || sp.length < 3) return null;

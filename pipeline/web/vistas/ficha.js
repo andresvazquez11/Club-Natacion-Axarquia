@@ -570,6 +570,7 @@ const famCompartir = (s, c) => ({preparar: () => famCargarDetalles(s), armar: ()
 function famCompHTML(s, c, abierta) {
   return `<details class="card fam-comp"${abierta ? ' open' : ''}><summary><div class="dir-c-top">${dirFechaTile({desde: c.desde, hasta: c.fecha})}<div class="dir-c-tit"><b>${esc(c.comp || 'Competición')}</b>
       ${lugarSpan(c.comp, c.desde, c.fecha, lugGenerico(c.lugar) ? '' : lugTitulo(c.lugar), 'Lugar: ')}<span class="fam-frase">${esc(famFraseJornada(c))}</span></div></div></summary>
+    ${famCalidoHTML(s, c)}
     ${c.filas.map(f => famFilaResultado(f, s)).join('')}
     <div class="fam-botones">${compartirBtn(famCompartir(s, c))}<button type="button" class="mas" ${cmpAttr(s, c.fecha, c.comp, '')}>Ver la competición completa ›</button></div></details>`;
 }
@@ -644,7 +645,7 @@ function progresoHTML(s) {
 function famUltimaCard(s) {
   const u = competicionesDe(s)[0]; if (!u) return '';
   return `<div class="card"><div class="h">${ico('carriles')}Su última competición</div>
-      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}<span class="fam-frase">${esc(famFraseJornada(u))}</span></div></div>
+      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div>${famCalidoHTML(s, u)}</div>
       ${u.filas.map(f => famFilaResultado(f, s)).join('')}
       <div class="fam-botones">${compartirBtn(famCompartir(s, u))}<a class="mas" href="${fichaHref(s, 'resultados')}">Ver todos sus resultados ›</a></div></div>`;
 }
@@ -652,7 +653,7 @@ function famUltimaCard(s) {
 function famUltimaResumen(s) {
   const u = competicionesDe(s)[0]; if (!u) return '';
   return `<div class="card"><div class="h">${ico('carriles')}Su última competición</div>
-      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}<span class="fam-frase">${esc(famFraseJornada(u))}</span></div></div>
+      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div>${famCalidoHTML(s, u)}</div>
       <div class="fam-minis">${u.filas.map(f => `<span class="fam-mini"><b>${esc(f.e)}</b> ${fmt(f.t)}${f.pb ? ' <i class="good">★</i>' : ''}</span>`).join('')}</div>
       <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver cada carrera: puesto, foto finish y serie ›</a>${compartirBtn(famCompartir(s, u))}</div></div>`;
 }

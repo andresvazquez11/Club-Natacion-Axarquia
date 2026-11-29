@@ -1231,3 +1231,9 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .acc-t b{font-weight:800}
 .acc-t small{font-size:11px;font-weight:600;line-height:1.25;color:var(--ink2)}
 .accesos.dos .acc:last-child:nth-child(odd) .acc-t{align-items:flex-start;text-align:left}
+
+/* Resumen cálido de la competición para la familia */
+.fam-calido{margin:8px 0 6px;padding:10px 12px;border-radius:12px;background:var(--inset);border-left:3px solid var(--link)}
+.fam-calido p{margin:0 0 5px;font-size:.92rem;line-height:1.45;color:var(--ink)}
+.fam-calido p:first-child{font-weight:800}
+.fam-calido p:last-child{margin-bottom:0}
