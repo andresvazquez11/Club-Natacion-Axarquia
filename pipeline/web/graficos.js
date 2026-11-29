@@ -71,7 +71,7 @@ const gSwitch = (attrs, on, txt) => `<label class="ent-sw"><input type="checkbox
 function gBarrasParc(o) {
   const sp = o.sp, n = sp.length, paso = o.paso || 50, prev = o.prev, ref = o.ref;
   const movil = gMovil(), W = movil ? 400 : 760, H = movil ? 250 : 280, P = {l: 50, r: 14, t: 24, b: 30};
-  const vals = [...sp, ...(ref || []), ...(prev ? prev.sp : [])], mn = Math.min(...vals), mx = Math.max(...vals);
+  const vals = [...sp, ...(ref || []), ...(prev ? prev.sp : []), ...(o.rango || [])], mn = Math.min(...vals), mx = Math.max(...vals);
   const lo = Math.max(0, mn - Math.max((mx - mn) * 1.5, 200)), hi = mx + Math.max((mx - mn) * .2, 30);
   const Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b), base = H - P.b;
   const bw = (W - P.l - P.r) / n, cx = i => P.l + bw * (i + .5), ancho = Math.min(bw * (prev ? .32 : .5), 48);
@@ -329,7 +329,9 @@ function abrirCompeticion(s, fecha, comp, foco) {
   const pinta = todas => {
     const dias = d => Math.abs(Date.parse(d) - Date.parse(fecha)) / 864e5;
     // la misma competición (por nombre) en los días cercanos; si no se sabe el nombre, ese mismo día
-    const sel = todas.filter(x => comp ? (x[4] === comp && dias(x[0]) <= 7) : x[0] === fecha);
+    const nc = t => String(t || '').replace(/\s*\(provisional\)/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();   // «(Provisional)», tildes y mayúsculas no cuentan
+    let sel = todas.filter(x => comp ? (nc(x[4]) === nc(comp) && dias(x[0]) <= 7) : x[0] === fecha);
+    if (!sel.length) sel = todas.filter(x => x[0] === fecha);      // si el nombre no coincide, las pruebas de ese día
     if (!sel.length) return;
     const nombre = sel[0][4] || 'Competición', lugar = sel[0][5] || '';
     // mejor marca personal en ese momento (misma prueba y piscina, con todas las marcas anteriores)
@@ -356,7 +358,9 @@ function abrirCompeticion(s, fecha, comp, foco) {
     m.querySelectorAll('tr.click[data-ir]').forEach(tr => tr.onclick = () => { closeEvo(); location.hash = `${fichaHref(s, 'pruebas')}?ev=${encodeURIComponent(tr.dataset.ir)}`; });
   };
   (typeof cargarHistorial === 'function' ? cargarHistorial() : Promise.reject())
-    .then(H => { const T = H.temps[String(s.id)] || {}; const L = Object.values(T).flatMap(t => t.m || []); return L.length ? L : marcasActuales(s); })
+    .then(H => { const T = H.temps[String(s.id)] || {}; const L = Object.values(T).flatMap(t => t.m || []);
+      // el historial no trae las competiciones más recientes: se le suman sus marcas actuales (sin repetir)
+      const k = x => `${x[0]}|${x[1]}|${x[2]}`, vistos = new Set(L.map(k)); return L.concat(marcasActuales(s).filter(x => !vistos.has(k(x)))); })
     .catch(() => marcasActuales(s))
     .then(L => abrirVentana(() => pinta(L)));
 }

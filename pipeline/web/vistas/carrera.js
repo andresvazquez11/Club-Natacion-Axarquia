@@ -292,6 +292,11 @@ function carDeLenex(c) {
       filas: p.filas.filter(f => f.n && (f.t || f.estado)).map(f => [f.serie || 0, f.calle || 0, f.n, f.club || '', f.nac, f.t, f.parc, f.puesto, f.estado || '', f.rfen])}));
   return pruebas.length ? {id: c.id, titulo: c.titulo, fecha: c.desde, lugar: L.lugar || '', piscina: {'25 m': '25m', '50 m': '50m'}[L.piscina] || '', pruebas} : null;
 }
+/* Relevos del directo (c.lenex) → mismo formato que `relevos` de carreras/<id>.json */
+function carRelevosDeLenex(c) {
+  return ((c.lenex || {}).pruebas || []).filter(p => /^\d+x\d+ /.test(p.nombre || '')).map(p => ({num: p.num, nombre: p.nombre, sexo: p.sexo || '', cat: p.categoria || '', fecha: p.fecha || '', sesion: p.sesion || '',
+    equipos: p.filas.filter(f => f.t).map(f => [f.club || '', f.t, f.puesto, f.parc || null, (f.rel || []).map(r => [r.n, r.nac, r.rfen, r.t, r.sp || null]), f.estado || '', f.cat || '', f.serie || 0])})).filter(r => r.equipos.length >= 2);
+}
 /* Página de la competición (#directo?c=ID): en cada prueba terminada con carrera guardada, un botón que abre su foto finish y su repetición */
 const carDisponibles = c => new Set(carPruebas(c).map(x => `${x.p.sesion}|${x.p.num}`));
 function carAbrirPrueba(c, num, sesion, destacar) {
@@ -309,6 +314,9 @@ async function carCompletaComp(host, comp) {
   const c = Object.assign({}, guardada || vivo, vivo || {});      // lo del momento manda; lo guardado completa lo que ya no esté en el directo
   const clave = p => `${p.sesion}|${p.num}`, en = new Set(((vivo || {}).pruebas || []).map(clave));
   c.pruebas = [...((vivo || {}).pruebas || []), ...((guardada || {}).pruebas || []).filter(p => !en.has(clave(p)))];
+  const rv = carRelevosDeLenex(comp), er = new Set(rv.map(clave));
+  c.relevos = [...rv, ...(((guardada || {}).relevos) || []).filter(p => !er.has(clave(p)))];
+  if (!c.piscina) c.piscina = {'25 m': '25m', '50 m': '50m'}[(comp.lenex || {}).piscina] || '';
   return c;
 }
 /* Vista «Seguir a un nadador» y ventana «Última competición» (rfen vacío): en cada tarjeta de prueba ya nadada (data-car-clave = «sesión|nº»), el botón de foto finish con ese nadador destacado */
@@ -323,6 +331,40 @@ async function carBotonesSeguir(host, comp, rfen) {
     const pos = card.querySelector('details.dir-mas'), sum = card.matches('details') && card.querySelector('summary');
     if (pos) pos.insertAdjacentElement('beforebegin', b); else if (sum) sum.insertAdjacentElement('afterend', b); else card.appendChild(b);
   });
+  if (rfen) host.querySelectorAll('[data-car-clave]').forEach(card => carBloqueCarrera(card, c, String(rfen)));   // con nadador: resumen, gráficas y comparación
+}
+/* En la tarjeta de una prueba ya nadada por el nadador designado: su resumen, sus gráficas y la comparación con otros nadadores
+   (carreras individuales con parciales y relevos). Es lo mismo que se ve en su ficha. */
+function carBloqueCarrera(card, c, rfen) {
+  if (!card.classList.contains('dir-seg-hecha') || card.querySelector('[data-car-bloque]')) return;
+  const m = /^(.*)\|(\d+)$/.exec(card.dataset.carClave || ''); if (!m || typeof fmt !== 'function') return;
+  const s = typeof SW !== 'undefined' && SW[rfen] ? SW[rfen] : {id: rfen, n: ''};
+  const q = carPruebas(c).find(x => x.p.sesion === m[1] && String(x.p.num) === m[2] && x.todos.some(n => n.rfen === rfen));
+  const rel = !q && (c.relevos || []).find(r => r.sesion === m[1] && String(r.num) === m[2] && r.equipos.some(e => (e[4] || []).some(x => String(x[2]) === rfen)));
+  if (!q && !rel) return;
+  const det = document.createElement('details'); det.className = 'dir-mas car-bloque'; det.open = true; det.setAttribute('data-car-bloque', '');
+  det.innerHTML = '<summary>Su carrera: resumen, gráficas y comparación</summary><div data-cb></div>';
+  const cuerpo = det.querySelector('[data-cb]'); let ri = null;
+  if (q) {
+    const yo = q.todos.find(n => n.rfen === rfen), sp = gParcCarrera(yo.acu, q.dist);
+    const pinta = () => {
+      cuerpo.innerHTML = `${sp ? '<div data-cb-panel></div>' : '<p class="tiny muted">Esta carrera no tiene parciales publicados.</p>'}${sp ? carCompararHTML({todos: q.todos}, rfen, ri, {attr: 'data-cb-sel'}) : ''}`;
+      if (sp && typeof gParcPanel === 'function') {
+        const ganador = q.todos.filter(n => n.serie === yo.serie && n !== yo).sort((a, b) => a.t - b.t)[0], gr = ganador && gParcCarrera(ganador.acu, q.dist);
+        gParcPanel(cuerpo.querySelector('[data-cb-panel]'), [{nom: q.titulo, corto: dfmt(c.fecha).slice(0, 5), sp: sp.sp, paso: sp.paso, t: yo.t, pool: c.piscina,
+          kpis: [yo.puesto ? ['Puesto', `${yo.puesto}º`, yo.serie ? `serie ${yo.serie}` : ''] : null].filter(Boolean),
+          alt: gr && gr.sp.length === sp.sp.length ? {nom: `Ganador de su serie (${ganador.n}, ${fmt(ganador.t)})`, sp: gr.sp} : null}]);
+      }
+    };
+    cuerpo.onchange = e => { if (e.target.matches('[data-cb-sel]')) { ri = Number(e.target.value); pinta(); } };
+    pinta();
+  } else {
+    let rn = null, re = 0;
+    const R = {c, rel}, pinta = () => { cuerpo.innerHTML = relHTML(R, s, 0, re, rn) || '<p class="tiny muted">Este relevo no tiene postas publicadas para comparar.</p>'; };
+    cuerpo.onchange = e => { if (e.target.matches('[data-rel-eq]')) { re = Number(e.target.value); rn = null; pinta(); } else if (e.target.matches('[data-rel-nad]')) { rn = Number(e.target.value); pinta(); } };
+    pinta();
+  }
+  const pos = card.querySelector('details.dir-mas'); if (pos) pos.insertAdjacentElement('beforebegin', det); else card.appendChild(det);
 }
 async function carBotonesDetalle(host, comp) {
   const c = await carCompletaComp(host, comp); if (!c) return;
@@ -400,6 +442,7 @@ function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
   return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>
     <select id="cc-sel" ${op.attr || 'data-cc-sel'}>${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}>${n.etq || (n.puesto ? n.puesto + 'º · ' : '')}${esc(n.n)} · ${esc(n.club)} · ${fmt(n.t)}</option>`).join('')}</select>
     <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}
+    ${carTresGraficas(yo, R, a, b, paso, nom)}
     <h4 class="cc-t">Todos los nadadores, tramo a tramo</h4>${typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, ...riv.slice(0, 9)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R})), '', paso) + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido.</p>' : ''}
     <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R)).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
     ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}` : ''}</div>`;
@@ -561,4 +604,14 @@ function relGraficaTramos(R, mio, T) {
   const orden = [mio, ...L.filter(e => e !== mio).sort((a, b) => a[1] - b[1]).slice(0, 8)];
   return `<h4 class="cc-t">Todos los equipos, tramo a tramo</h4>${gConstancia(orden.map((e, j) => ({k: j, nombre: carClubCorto(e[0]), sp: e[4].flatMap(r => r[4]), col: e === mio ? 'var(--hl)' : e === T ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: e === mio || e === T})), '', lap).replace(/(<text [^>]*class="ent-tx">)(\d+) m<\/text>/g, (m, t, x) => { const q = Math.round(x / lap), n = mio[4][0][4].length; return q % n === 0 ? `${t}${q / n}ª</text>` : `${t}</text>`; })}
     <p class="tiny muted" style="margin:4px 0 0">Cada punto es un tramo de ${lap} m; se ven las ${mio[4].length} postas seguidas. Más bajo = tramo más rápido.</p>`;
+}
+
+/* Las tres gráficas de la comparación, con la misma escala: el nadador, el otro nadador y los dos juntos (tramo a tramo) */
+function carTresGraficas(yo, R, a, b, paso, nom) {
+  if (typeof gBarrasParc !== 'function') return '';
+  const rango = [...a, ...b], nm = n => (n.n || '').trim();
+  return `<h4 class="cc-t">${esc(nom(yo))}, tramo a tramo</h4>${gBarrasParc({sp: a, paso, nom: nm(yo), rango, aria: `Tiempo de cada ${paso} m de ${nm(yo)}`})}
+    <h4 class="cc-t">${esc(nom(R))}, tramo a tramo</h4>${gBarrasParc({sp: b, paso, nom: nm(R), rango, aria: `Tiempo de cada ${paso} m de ${nm(R)}`})}
+    <h4 class="cc-t">Los dos juntos</h4>${gBarrasParc({sp: a, paso, nom: nm(yo), prev: {nom: nm(R), sp: b}, rango, aria: `Tiempo de cada ${paso} m de ${nm(yo)} y de ${nm(R)}`})}
+    <p class="tiny muted" style="margin:2px 0 0">Las tres gráficas tienen la misma escala. Cada barra es lo que tardó en ese tramo (más baja = más rápida).</p>`;
 }
