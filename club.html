@@ -7139,7 +7139,7 @@ function avisosEstado(s) {
 }
 function avisosCardHTML(s) {      // arriba: solo si aún no los ha activado
   const e = avisosEstado(s); if (!e || e.on) return '';
-  return `<div class="card avisos-card"><div class="avisos-l">${ico('crono')}<span><b>Avisos en el móvil</b><small>Cuando nade ${esc(e.nombre)}, su resultado y el resumen de la jornada. Sin dar teléfono ni correo.</small></span><a class="btn" href="${e.href}">Activar</a></div></div>`;
+  return `<div class="card avisos-card"><div class="avisos-l">${ico('crono')}<span><b>Avisos en el móvil</b><small>Te enviamos notificaciones push directas al móvil cuando nade ${esc(e.nombre)}, con su resultado y el resumen de la jornada. <b>Necesitas tener la web instalada como app</b> (pantalla de inicio).</small></span><a class="btn" href="${e.href}">Activar</a></div></div>`;
 }
 function avisosPieHTML(s) {      // abajo: una línea mínima cuando ya están activados
   const e = avisosEstado(s); if (!e || !e.on) return '';
