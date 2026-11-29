@@ -141,7 +141,7 @@ def calcular(directo, estado, hoy, hora=12):
                     if not es_nuestro(f):
                         continue
                     rf = str(f['rfen']); nom = nombre_corto(f.get('n')); pid = p.get('id') or p.get('num')
-                    por_nadador.setdefault(rf, []).append(f)
+                    por_nadador.setdefault(rf, []).append((p, f))
                     url = f'club.html#directo?c={cid}&n={rf}'
                     base = f'{cid}|{pid}|{rf}'
                     if hecho(f):
@@ -161,11 +161,11 @@ def calcular(directo, estado, hoy, hora=12):
                         elif antes <= CERCA:
                             marcar('p|' + base, False, {'tipo': 'antes', 'ids': [rf], 'titulo': f'{nom} nada pronto', 'cuerpo': f"{donde}. Faltan {antes} serie{'' if antes == 1 else 's'}.", 'url': url, 'tag': 'ant' + base})
                 delante += len(pend)
-        for rf, filas in por_nadador.items():
-            if filas and all(hecho(f) for f in filas):
-                nom = nombre_corto(filas[0].get('n')); n = len(filas)
-                marcar(f'f|{cid}|{rf}', primera, {'tipo': 'resumen', 'ids': [rf], 'titulo': f'{nom} ha terminado',
-                       'cuerpo': f"{n} prueba{'' if n == 1 else 's'} nadada{'' if n == 1 else 's'}. Toca para ver su resumen de la jornada.", 'url': f'club.html#nadador/{rf}/resultados', 'tag': f'fin{cid}{rf}'})
+        for rf, pares in por_nadador.items():
+            if pares and all(hecho(f) for _, f in pares):
+                nom = nombre_corto(pares[0][1].get('n'))
+                marcar(f'f|{cid}|{rf}', primera, {'tipo': 'resumen', 'ids': [rf], 'titulo': f'{nom} ha terminado: resumen de la jornada',
+                       'cuerpo': resumen_texto(pares), 'url': f'club.html#nadador/{rf}/resultados', 'tag': f'fin{cid}{rf}'})
     # no se acumula para siempre: se olvidan las competiciones de hace más de 10 días
     for k in [k for k, v in nuevo['comps'].items() if (date.fromisoformat(hoy) - date.fromisoformat(v)).days > 10]:
         del nuevo['comps'][k]
@@ -175,6 +175,19 @@ def calcular(directo, estado, hoy, hora=12):
     if actuales:
         nuevo['enviados'] = [e for e in nuevo['enviados'] if e.split('|')[1] in actuales]
     return msgs, nuevo
+
+
+def resumen_texto(pares):
+    """Resumen pequeño para el aviso: cada prueba con su tiempo y su puesto («100 Braza 1:48.14 (28º de 34)»); hasta 4 pruebas."""
+    def una(p, f):
+        if f.get('estado'):
+            return f"{p['nombre']} {ESTADOS.get(f['estado'], f['estado'].lower())}"
+        validos = [x for x in p['filas'] if x.get('t') and not x.get('estado') and (not f.get('cat') or x.get('cat') == f.get('cat'))]
+        pos = f" ({f['puesto']}º de {len(validos)})" if f.get('puesto') and len(validos) >= f['puesto'] else ''
+        return f"{p['nombre']} {fmt(f['t'])}{pos}"
+    lista = sorted(pares, key=lambda x: (x[0].get('fecha') or '', x[0].get('hora') or '', x[0].get('num') or 0))
+    resto = len(lista) - 4
+    return '; '.join(una(p, f) for p, f in lista[:4]) + (f' y {resto} más' if resto > 0 else '') + '. Toca para ver el resumen completo.'
 
 
 def enviar(mensajes, clave):

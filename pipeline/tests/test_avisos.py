@@ -34,6 +34,8 @@ class TestAvisos(unittest.TestCase):
         m, est = A.calcular(d(9000, 9100, None), est, '2026-11-28'); self.assertEqual([x['titulo'] for x in m], ['Benicio sale ahora'])
         m, est = A.calcular(d(9000, 9100, 10814), est, '2026-11-28')
         self.assertEqual([x['tipo'] for x in m], ['res', 'resumen']); self.assertIn('100 Braza: 1:48.14 · 3º de 3 en la clasificación', m[0]['cuerpo'])
+        self.assertEqual(m[1]['titulo'], 'Benicio ha terminado: resumen de la jornada')
+        self.assertEqual(m[1]['cuerpo'], '100 Braza 1:48.14 (3º de 3). Toca para ver el resumen completo.')
         self.assertEqual(m[1]['url'], 'club.html#nadador/6200218/resultados')
         m, est = A.calcular(d(9000, 9100, 10814), est, '2026-11-28'); self.assertEqual(m, [])           # nada se repite
 
@@ -56,6 +58,9 @@ class TestAvisos(unittest.TestCase):
     def test_descalificado_y_olvido_de_competiciones_antiguas(self):
         d = comp([prueba('p1', 1, '50 Espalda', [fila(1, 1, 'BENICIO X', '6200218', None, None, 'DSQ')])])
         m, _ = A.calcular(d, {'comps': {'77': '2026-11-28'}}, '2026-11-28'); self.assertIn('descalificado', m[0]['cuerpo'])
+        pr = [prueba('p' + str(i), i, f'{50 * i} Libre', [fila(1, 1, 'BENICIO X', '6200218', 3000 + i, 1)], hora=f'1{i}:00') for i in range(1, 6)]
+        m, _ = A.calcular(comp(pr), {'comps': {'77': '2026-11-28'}}, '2026-11-28')
+        self.assertEqual([x['cuerpo'] for x in m if x['tipo'] == 'resumen'], ['50 Libre 0:30.01 (1º de 1); 100 Libre 0:30.02 (1º de 1); 150 Libre 0:30.03 (1º de 1); 200 Libre 0:30.04 (1º de 1) y 1 más. Toca para ver el resumen completo.'.replace('0:30', '30')])
         _, est = A.calcular({'competiciones': []}, {'comps': {'1': '2026-01-01'}, 'enviados': ['r|1|p|1']}, '2026-11-28'); self.assertEqual((est['comps'], est['enviados']), ({}, []))
 
 
