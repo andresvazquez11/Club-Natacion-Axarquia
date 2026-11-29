@@ -264,7 +264,8 @@ def cs_de(t):
 def postas(parc, total, dist):
     """Tiempo de cada relevista: parciales acumulados {distancia: cs} y tiempo final → [4 tiempos] (None si falta un parcial)"""
     fin = [parc.get(dist * i) for i in (1, 2, 3)] + [total]
-    return [b - a if a is not None and b else None for a, b in zip([0] + fin[:3], fin)]
+    t = [b - a if a is not None and b else None for a, b in zip([0] + fin[:3], fin)]
+    return [x if x is not None and x > 0 else None for x in t]   # un parcial mal publicado daría una posta negativa: se descarta
 
 
 def leer_lenex(datos, nuestros):
@@ -746,6 +747,7 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
                 if len(webs) > 1:            # varios grupos: los PDF de cada web (results.lxf sería solo de uno)
                     raise ValueError('varias webs')
                 c['lenex'] = leer_lenex(obtener(webs[0] + 'results.lxf', binario=True, intentos=0), nuestros)
+                corregir_relevos_lxf(c['lenex'], webs, nuestros)
             except Exception as e:      # muchas competiciones no publican results.lxf: los PDF de cada prueba
                 print('Sin results.lxf', webs[0], e, file=sys.stderr)
                 ant = next((x.get('lenex') for x in (previo or {}).get('competiciones', []) if x.get('id') == c.get('id')), None)
@@ -830,6 +832,50 @@ def web_de_grupo(webs, grupo):
     return webs[0] if len(webs) == 1 else next((w for w in webs if etiqueta_web(w) == grupo), None)
 
 
+def relevos_validos(f):
+    """¿Las postas de este equipo cuadran? Cuatro tiempos positivos que suman (casi) el tiempo final"""
+    r = f.get('rel') or []
+    ts = [x.get('t') for x in r]
+    return len(ts) == 4 and all(t and t > 0 for t in ts) and f.get('t') is not None and abs(sum(ts) - f['t']) <= 30
+
+
+def corregir_relevos_lxf(L, webs, nuestros):
+    """El results.lxf de algún equipo trae parciales mal (el tiempo de una posta sale negativo o no suma): la FAN publica
+    bien las postas en el ResultList (PDF) de cada prueba. Solo se descarga el PDF de las pruebas de relevos con algún equipo mal."""
+    if not L or not webs:
+        return
+    from pypdf import PdfReader
+    for p in L.get('pruebas', []):
+        if not re.match(r'^\d+x\d+ ', p.get('nombre') or '') or all(relevos_validos(f) for f in p['filas'] if f.get('t')):
+            continue
+        w = web_de_grupo(webs, p.get('sesion')) or webs[0]
+        try:
+            texto = '\n'.join(pg.extract_text() or '' for pg in PdfReader(io.BytesIO(obtener(f"{w}ResultList_{p['num']}.pdf", binario=True, intentos=0))).pages)
+            for q in leer_resultados_texto(texto, p.get('sesion') or '', nuestros):
+                for g in q['filas']:
+                    f = next((x for x in p['filas'] if x.get('t') == g.get('t') and norm(x.get('club') or '') == norm(g.get('club') or '')), None)
+                    if f and len(g.get('rel') or []) == 4 and not relevos_validos(f):
+                        f['rel'] = [dict(r, rfen=r.get('rfen') if r.get('rfen') != '?' else None) for r in g['rel']]
+        except Exception as e:
+            print('Aviso: sin ResultList de relevos', p.get('num'), e, file=sys.stderr)
+
+
+def relevos_de(L):
+    """Relevos de una competición leída (lenex) → [{num, nombre, sexo, cat, fecha, sesion, equipos}] para carreras/<id>.json.
+    equipo: [club, tiempo, puesto, [acumulados], [[relevista, año, licencia, tiempo de su posta]], estado, categoría, serie]"""
+    out = []
+    for p in (L or {}).get('pruebas', []):
+        if not re.match(r'^\d+x\d+ ', p.get('nombre') or ''):
+            continue
+        eq = [[f.get('club') or '', f.get('t'), f.get('puesto'), f.get('parc'),
+               [[r.get('n'), r.get('nac'), r.get('rfen'), r.get('t')] for r in (f.get('rel') or [])], f.get('estado') or '', f.get('cat') or '', f.get('serie') or 0]
+              for f in p.get('filas', []) if f.get('t')]
+        if len(eq) >= 2:
+            out.append({'num': p.get('num'), 'nombre': p['nombre'], 'sexo': p.get('sexo') or '', 'cat': p.get('categoria') or '',
+                        'fecha': p.get('fecha') or '', 'sesion': p.get('sesion') or '', 'equipos': eq})
+    return out
+
+
 def guardar_carreras(d, carpeta, nuestros=None, series_fn=series_de_web, avisar=False):
     """Guarda, UNA vez por competición terminada, todas las carreras individuales de todos los clubes: serie, calle, tiempo,
     parciales y puesto. Un archivo por competición (carreras/<id>.json, no se vuelve a escribir) y un índice (carreras/indice.json).
@@ -839,6 +885,14 @@ def guardar_carreras(d, carpeta, nuestros=None, series_fn=series_de_web, avisar=
     for c in d.get('competiciones', []):
         L = c.get('lenex') or {}
         ruta = os.path.join(carpeta, f"{c['id']}.json")
+        if c.get('estado') == 'terminada' and L.get('pruebas') and os.path.exists(ruta):
+            x = json.load(open(ruta, encoding='utf-8'))
+            if 'relevos' not in x:      # competición guardada antes de que se guardaran los relevos: se le añaden
+                x['relevos'] = relevos_de(L)
+                with open(ruta, 'w', encoding='utf-8') as fh:
+                    json.dump(x, fh, ensure_ascii=False, separators=(',', ':'))
+                escritos.append(c['id'])
+            continue
         if c.get('estado') != 'terminada' or not L.get('pruebas') or os.path.exists(ruta):
             if avisar and c.get('estado') == 'terminada' and not os.path.exists(ruta):
                 print(f"No se guarda {c['id']} ({c.get('titulo')}): sin resultados leídos de su web ({len(c.get('webs') or [])} webs)", file=sys.stderr)
@@ -878,7 +932,7 @@ def guardar_carreras(d, carpeta, nuestros=None, series_fn=series_de_web, avisar=
         os.makedirs(carpeta, exist_ok=True)
         with open(ruta, 'w', encoding='utf-8') as fh:
             json.dump({'id': c['id'], 'titulo': c.get('titulo') or '', 'fecha': c.get('desde') or '', 'lugar': L.get('lugar') or '',
-                       'piscina': {'25 m': '25m', '50 m': '50m'}.get(L.get('piscina'), ''), 'pruebas': pruebas}, fh, ensure_ascii=False, separators=(',', ':'))
+                       'piscina': {'25 m': '25m', '50 m': '50m'}.get(L.get('piscina'), ''), 'pruebas': pruebas, 'relevos': relevos_de(L)}, fh, ensure_ascii=False, separators=(',', ':'))
         escritos.append(c['id'])
     if escritos:
         indice = {}

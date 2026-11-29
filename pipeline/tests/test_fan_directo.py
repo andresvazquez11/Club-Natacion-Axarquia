@@ -291,3 +291,19 @@ class TestAnoPegado(unittest.TestCase):
         fs = f.leer_resultados_texto(t, 'X', {})[0]['filas']
         self.assertEqual([(x['puesto'], x['nac'], x['t']) for x in fs], [(9, 2019, 6026), (10, 2018, 6163)])
         self.assertEqual(fs[0]['n'], 'Guillermo Perez Garcia-Monedero')
+
+
+class RelevosGuardados(unittest.TestCase):
+    def test_postas_negativas_se_descartan_y_relevos_se_guardan(self):
+        self.assertEqual(F.postas({50: 2800, 100: 5700, 150: 8600}, 11500, 50), [2800, 2900, 2900, 2900])
+        self.assertEqual(F.postas({50: 9450, 100: 12057, 150: 9005}, 11655, 50), [9450, 2607, None, 2650])
+        f = {'t': 11500, 'rel': [{'t': 2800}, {'t': 2900}, {'t': 2900}, {'t': 2900}]}
+        self.assertTrue(F.relevos_validos(f))
+        self.assertFalse(F.relevos_validos({'t': 11655, 'rel': [{'t': 9450}, {'t': 2607}, {'t': None}, {'t': 2650}]}))
+        L = {'pruebas': [{'num': 1, 'nombre': '4x50 Libre', 'sexo': 'M', 'sesion': '1', 'filas': [
+            {'club': 'A', 't': 11500, 'puesto': 1, 'parc': None, 'rel': [{'n': 'x', 'nac': 2010, 'rfen': '1', 't': 2800}], 'estado': '', 'cat': '', 'serie': 1},
+            {'club': 'B', 't': 12000, 'puesto': 2, 'parc': None, 'rel': [], 'estado': '', 'cat': '', 'serie': 1}]},
+            {'num': 2, 'nombre': '100 Libre', 'filas': []}]}
+        r = F.relevos_de(L)
+        self.assertEqual(len(r), 1)
+        self.assertEqual(r[0]['equipos'][0][:3], ['A', 11500, 1])

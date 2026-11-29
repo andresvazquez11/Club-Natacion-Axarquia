@@ -821,6 +821,7 @@ function vistaSub(app, s, sub, p) {
   if (sub === 'entrenos') pintarEntrenosNadador(app, s, p);
   if (sub === 'marcas' && p.ev) pintarParcFicha(app, s, p.ev);
   if (sub === 'resultados') pintarOficial(app, s);
+  if (sub === 'resultados' && typeof carRelevosFicha === 'function') carRelevosFicha(app, s);
   if (sub === 'marcas' && vistaFamilias() && p.ev) pintarTramos(app, s, p.ev);
   if (s.ev.length) {
     if (sub === 'evolucion') { pintarHistorial(s, 'historial', p, keep); pintarAnalisis(s); }

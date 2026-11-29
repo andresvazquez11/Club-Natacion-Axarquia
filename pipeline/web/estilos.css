@@ -1318,3 +1318,5 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .cc-dest{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:.85rem;padding:7px 10px;border-radius:8px;background:rgba(128,128,128,.12);margin-bottom:6px}
 .cc-dest small{display:block;font-weight:400;color:var(--muted,#8a99a6)}
 .cc-dest.yo{background:rgba(255,200,0,.18)}
+.cc-yo{background:rgba(255,200,0,.12);border-radius:6px}
+.cc-f b{font-weight:600}

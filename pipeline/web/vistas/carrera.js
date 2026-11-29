@@ -421,3 +421,63 @@ async function carCompararFicha(host, s, ev) {
   caja.onclick = e => { const b = e.target.closest('[data-cc-c]'); if (b) { ci = Number(b.dataset.ccC); ri = 0; pinta(); } };
   pinta(); host.insertAdjacentElement('afterend', caja);
 }
+
+/* ── Relevos: comparar la posta de un nadador con la de otros equipos ──
+   carreras/<id>.json guarda `relevos`: [{num, nombre, sexo, cat, fecha, sesion, equipos: [[club, t, puesto, acumulados, [[nombre, año, licencia, tiempo de su posta]], estado, categoría, serie]]}] */
+const relOk = e => { const r = e[4] || []; return r.length === 4 && r.every(x => x[3] > 0) && e[1] > 0 && Math.abs(r.reduce((a, x) => a + x[3], 0) - e[1]) <= 30; };
+const relPaso = nombre => parseInt(String(nombre).replace(/^\d+x/, ''), 10) || 0;
+/* Análisis positivo de su posta frente a la del rival (a, b: equipos válidos; k: posición 0-3 del nadador) */
+function relAnalisis(a, b, k, nom) {
+  const ya = a[4][k], yb = b[4][k], d = ya[3] - yb[3], L = [], mejorEq = a[4].reduce((m, x, i) => x[3] < a[4][m][3] ? i : m, 0);
+  const nm = x => (x || '').split(' ')[0];
+  L.push(d <= 0 ? `Su ${k + 1}ª posta es ${(Math.abs(d) / 100).toFixed(2)} s más rápida que la de ${nm(yb[0])}.` : `Su ${k + 1}ª posta queda a ${(d / 100).toFixed(2)} s de la de ${nm(yb[0])}.`);
+  if (mejorEq === k) L.push('Es la posta más rápida de su equipo.');
+  else if (k > 0 && a[4][k][3] <= a[4][0][3]) L.push('Nada su posta más rápido que la salida de su equipo.');
+  const T = a[1] - b[1];
+  L.push(T <= 0 ? 'Su equipo termina por delante.' : `Su equipo termina a ${(T / 100).toFixed(2)} s del equipo con el que se compara.`);
+  return L;
+}
+function relDestacados(eqs) {
+  const v = eqs.filter(relOk); if (v.length < 3) return [];
+  const mejor = (f, tit, det) => { let b = null, x0 = Infinity; v.forEach(e => e[4].forEach((r, i) => { const q = f(r, i, e); if (q !== null && q < x0) { x0 = q; b = [r, e]; } })); return b && {titulo: tit, det: det(x0), n: carNombre(b[0][0]), club: carClubCorto(b[1][0])}; };
+  const out = [mejor((r, i) => i === 0 ? r[3] : null, 'Mejor salida (1ª posta)', x => fmt(x)), mejor((r, i) => i > 0 ? r[3] : null, 'Posta lanzada más rápida', x => fmt(x))];
+  let reg = null, rv = Infinity; v.forEach(e => { const t = e[4].map(r => r[3]), q = Math.max(...t) - Math.min(...t); if (q < rv) { rv = q; reg = e; } });
+  if (reg) out.push({titulo: 'Equipo más regular', det: `solo ${(rv / 100).toFixed(1)} s entre su mejor y su peor posta`, n: carClubCorto(reg[0]), club: ''});
+  return out.filter(Boolean);
+}
+function relHTML(R, s, ei, rival) {
+  const eqs = R.rel.equipos, paso = relPaso(R.rel.nombre), mio = eqs.find(e => relOk(e) && e[4].some(r => String(r[2]) === String(s.id))) || eqs.find(e => (e[4] || []).some(r => String(r[2]) === String(s.id)));
+  if (!mio) return '';
+  const k = Math.max(0, mio[4].findIndex(r => String(r[2]) === String(s.id)));
+  const otros = eqs.filter(e => e !== mio && relOk(e)).sort((a, b) => a[1] - b[1]);
+  const cab = `<p class="tiny muted" style="margin:4px 0 8px">${esc(R.c.titulo)} · ${esc(R.rel.nombre)} ${R.rel.sexo === 'F' ? 'chicas' : R.rel.sexo === 'M' ? 'chicos' : 'mixto'}${R.rel.cat ? ' ' + esc(R.rel.cat.toLowerCase()) : ''}</p>
+    <div class="cc-f cc-h" style="grid-template-columns:1fr auto"><span>Su equipo · ${esc(carClubCorto(mio[0]))}</span><span>${mio[2] ? mio[2] + 'º · ' : ''}${fmt(mio[1])}</span></div>`;
+  if (!relOk(mio) || !otros.length) return cab + `<p class="tiny muted" style="margin-top:8px">${relOk(mio) ? 'No hay otros equipos con las postas publicadas para comparar.' : 'La federación no publica bien las postas de este equipo.'}</p>`;
+  const T = otros[Math.min(rival, otros.length - 1)], nom = r => carNombre(r[0]);
+  const mx = Math.max(60, ...mio[4].map((r, i) => Math.abs(r[3] - T[4][i][3])));
+  const filas = mio[4].map((r, i) => { const d = r[3] - T[4][i][3], w = Math.abs(d) / mx * 50, yo = i === k;
+    return `<div class="cc-f${yo ? ' cc-yo' : ''}"><span class="cc-m">${i + 1}ª</span><span>${esc(nom(r))}<br><b>${fmt(r[3])}</b></span><span>${esc(nom(T[4][i]))}<br><b>${fmt(T[4][i][3])}</b></span>
+      <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : ''}">${carSg(d)}</b></span></div>`; }).join('');
+  const lineas = typeof gConstancia === 'function' ? [mio, ...otros.slice(0, 8)].map((e, j) => ({k: j, nombre: carClubCorto(e[0]), sp: e[4].map(r => r[3]), col: e === mio ? 'var(--hl)' : e === T ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: e === mio || e === T})) : [];
+  const dest = relDestacados(eqs);
+  return cab + `<label class="tiny muted" for="cc-rel-eq" style="display:block;margin-top:8px">Comparar con</label>
+    <select id="cc-rel-eq" data-rel-eq>${otros.map((e, i) => `<option value="${i}"${e === T ? ' selected' : ''}>${e[2] ? e[2] + 'º · ' : ''}${esc(carClubCorto(e[0]))} · ${fmt(e[1])}</option>`).join('')}</select>
+    <div class="cc-f cc-h"><span>Posta</span><span>${esc(carClubCorto(mio[0]))}</span><span>${esc(carClubCorto(T[0]))}</span><span>Diferencia</span></div>${filas}
+    ${lineas.length > 1 ? `<h4 class="cc-t">Todos los equipos, posta a posta</h4>${gConstancia(lineas, '', paso || 50).replace(/(\d+) m<\/text>/g, (m, x) => `${Math.round(x / (paso || 50))}ª</text>`)}<p class="tiny muted" style="margin:4px 0 0">En amarillo, su equipo; destacado, el equipo con el que se compara. Más bajo = posta más rápida.</p>` : ''}
+    <h4 class="cc-t">Análisis del relevo</h4>${relAnalisis(mio, T, k, '').map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
+    ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n)}${d.club ? ' · ' + esc(d.club) : ''}</b></div>`).join('')}` : ''}`;
+}
+/* Ficha del nadador (pestaña Resultados): tarjeta con los relevos que ha nadado */
+async function carRelevosFicha(app, s) {
+  if (typeof fmt !== 'function' || app.querySelector('[data-rel-card]')) return;
+  const lista = carLista(await carIndice()), out = [];
+  for (const x of lista) { const c = await carCompeticion(x[0]); if (!c || !c.relevos) continue;
+    c.relevos.forEach(rel => { if (rel.equipos.some(e => (e[4] || []).some(r => String(r[2]) === String(s.id)))) out.push({c, rel}); }); }
+  const sec = app.querySelector('section'); if (!out.length || !sec || !sec.isConnected || sec.querySelector('[data-rel-card]')) return;
+  let ci = 0, ri = 0;
+  const caja = document.createElement('div'); caja.className = 'card'; caja.setAttribute('data-rel-card', ''); caja.style.marginTop = '12px';
+  const pinta = () => { caja.innerHTML = `<h3>${ico('balanza')}Sus relevos</h3>${out.length > 1 ? `<div class="chips sub">${out.map((x, i) => `<button type="button" class="chip${i === ci ? ' on' : ''}" data-rel-c="${i}">${esc(x.rel.nombre)} · ${esc(dfmt(x.c.fecha).slice(0, 5))}</button>`).join('')}</div>` : ''}${relHTML(out[ci], s, ci, ri)}`; };
+  caja.onchange = e => { if (e.target.matches('[data-rel-eq]')) { ri = Number(e.target.value); pinta(); } };
+  caja.onclick = e => { const b = e.target.closest('[data-rel-c]'); if (b) { ci = Number(b.dataset.relC); ri = 0; pinta(); } };
+  pinta(); sec.appendChild(caja);
+}

@@ -109,3 +109,15 @@ test('comparar parciales: análisis en positivo y destacados', () => {
   assert.ok(t.includes('Su mejor tramo') && t.includes('Sale más rápido'), t);
   assert.equal(evalIn(ctx, "carDestacados(__q.todos).map(d => d.titulo).join(',')"), 'Mejor salida,Mejor final,Más regular');
 });
+
+test('relevos: comparar posta con otro equipo, solo equipos con postas válidas', () => {
+  const eq = (club, t, p, legs, rf) => [club, t, p, null, legs.map((x, i) => [`Nad${i} ${club}`, 2015, rf && i === 2 ? '99' : '?', x]), '', '', 1];
+  const R = { c: { titulo: 'Liga' }, rel: { nombre: '4x50 Libre', sexo: 'M', cat: '', equipos: [
+    eq('C.N. Mijas', 12000, 1, [2900, 3000, 3050, 3050]), eq('C.N. Axarquia', 12400, 2, [3000, 3100, 3150, 3150], true),
+    eq('C.N. Roto', 12500, 3, [3000, 3100, -5, 3150]), eq('C.N. Otro', 13000, 4, [3200, 3200, 3300, 3300]) ] } };
+  ctx.__R = R; ctx.__s = { id: '99' };
+  assert.equal(evalIn(ctx, 'relOk(__R.rel.equipos[2])'), false);
+  const h = evalIn(ctx, 'relHTML(__R, __s, 0, 0)');
+  assert.ok(h.includes('Mijas') && h.includes('Análisis del relevo') && h.includes('3ª'));
+  assert.ok(!h.includes('Roto'), 'el equipo con postas mal no se compara');
+});
