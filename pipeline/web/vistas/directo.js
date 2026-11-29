@@ -812,7 +812,7 @@ function vistaDirecto(app, p) {
     const y = window.scrollY, abiertos = [...host.querySelectorAll('details[open] summary')].map(x => (x.querySelector('b') || x).textContent).concat([...host.querySelectorAll('details[open] summary')].map(x => x.textContent));
     const abiertasP = [...host.querySelectorAll('details[open][data-pid]')].map(x => x.dataset.pid);
     const c = p.c ? d.competiciones.find(x => String(x.id) === String(p.c)) : null;
-    const pie = `<p class="tiny muted" style="margin-top:12px">Datos de la Federación Andaluza (calendario y web de cada competición). Actualizado ${esc((d.actualizado || '').replace('T', ' a las '))}.${dirEnCurso(d) ? (DIR_PROXY ? ' Competición en curso: los resultados se leen al momento y la pantalla se refresca sola cada 10 segundos.' : ' Se refresca solo cada minuto; los resultados llegan con unos minutos de retraso.') : ''}</p>`;
+    const pie = `<p class="tiny muted" style="margin-top:12px">Datos de la Federación Andaluza (calendario y web de cada competición). Actualizado ${esc((d.actualizado || '').replace('T', ' a las '))}.${dirEnCurso(d) ? (DIR_PROXY ? ' Competición en curso: los resultados se leen al momento y la pantalla se refresca sola cada 20 segundos.' : ' Se refresca solo cada minuto; los resultados llegan con unos minutos de retraso.') : ''}</p>`;
     if (c && c.lenex && /^\d{3,12}$/.test(p.n || '')) {
       dirRecordarUltimo(p.n);
       host.innerHTML = dirSeguirHTML(c, String(p.n)) + pie;
@@ -883,7 +883,7 @@ function vistaDirecto(app, p) {
     else host.querySelectorAll('[data-alm]').forEach(el => { const c = d.competiciones.find(x => String(x.id) === el.dataset.alm); if (c && c.alMomento) el.textContent = dirAlMomentoTxt(c); });
   };
   DIR_REPINTAR = () => pintar(true);
-  pintar(false).then(() => { if (dirEnCurso(DIR)) DIR_RELOJ = setInterval(() => { if (!document.hidden) pintar(true); }, DIR_PROXY && p.c ? 10e3 : 60e3); });   // el reloj solo corre dentro de Competiciones (se para al salir): cada 10 s dentro de una competición, cada minuto en la lista; con la pestaña oculta no se lee
+  pintar(false).then(() => { if (dirEnCurso(DIR)) DIR_RELOJ = setInterval(() => { if (!document.hidden) pintar(true); }, DIR_PROXY && p.c ? 20e3 : 60e3); });   // el reloj solo corre dentro de Competiciones (se para al salir): cada 20 s dentro de una competición, cada minuto en la lista; con la pestaña oculta no se lee
 }
 
 /* Banner de arriba del Resumen: la competición que importa ahora y un botón directo a la vista «Seguir a un nadador»
