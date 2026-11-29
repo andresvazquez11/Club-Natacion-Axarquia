@@ -689,9 +689,8 @@ function dirDondeCuando(c) {
 /* Cómo llegar (mapa) y Añadir al calendario: en la ficha de una competición y en el Resumen */
 function dirAccionesComp(c) {
   const lugar = [c.instalacion, lugarC(c) || c.lugar].filter((x, i, A) => x && A.indexOf(x) === i).join(', ');
-  const suyas = BEN && c.lenex ? dirSusPruebas(c, String(BEN.id)) : [];
   const mapa = lugar ? `<a class="btn btn-ama" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${ico('ubicacion')}Cómo llegar</a>` : '';
-  const cal = c.estado !== 'terminada' ? `<a class="btn btn-ama" href="${dirIcsUri(c, BEN || null, suyas)}" download="competicion-${Number(c.id)}.ics">${ico('calendario')}Añadir al calendario</a>` : '';
+  const cal = c.estado !== 'terminada' ? `<a class="btn btn-ama" href="${dirIcsHref(c)}">${ico('calendario')}Añadir al calendario</a>` : '';
   return mapa || cal ? `<div class="dir-prox-acc">${mapa}${cal}</div>` : '';
 }
 /* Ficha de una competición que aún no tiene series ni resultados (la del calendario): dónde, cuándo, documentos y las dos acciones */

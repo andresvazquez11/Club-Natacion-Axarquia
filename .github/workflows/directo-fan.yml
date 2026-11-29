@@ -63,12 +63,12 @@ jobs:
       - name: Publicar si cambió
         if: steps.gate.outputs.toca == 'si'
         run: |
-          if [ -z "$(git status --porcelain -- directo.json parciales.json clasif_clubes.json avisos_estado.json carreras)" ] && git ls-files --error-unmatch directo.json parciales.json >/dev/null 2>&1; then
+          if [ -z "$(git status --porcelain -- directo.json parciales.json clasif_clubes.json avisos_estado.json carreras ics)" ] && git ls-files --error-unmatch directo.json parciales.json >/dev/null 2>&1; then
             echo "Sin cambios"; exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add directo.json parciales.json clasif_clubes.json carreras
+          git add directo.json parciales.json clasif_clubes.json carreras ics
           [ -f avisos_estado.json ] && git add avisos_estado.json
           git commit -m "Directo FAN — $(date +'%d/%m/%Y %H:%M')"
           # si otra ejecución publicó antes, manda este directo.json (el recién leído): -X theirs = el commit que se reaplica

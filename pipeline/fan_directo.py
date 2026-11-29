@@ -979,6 +979,49 @@ def guardar_carreras(d, carpeta, nuestros=None, series_fn=series_de_web, avisar=
     return escritos
 
 
+def _ics_txt(t):
+    return str(t or '').replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\n', '\\n')
+
+
+def ics_de(c):
+    """Competición → evento de calendario (.ics). Se sirve como archivo de la web: el iPhone abre «Añadir al calendario» solo con enlaces a un
+    archivo real (los datos incrustados en el enlace no los abre). Hora local flotante; sin hora, evento de día completo."""
+    ini, fin = c.get('inicio') or '', c.get('fin') or ''
+    if len(ini) > 10:
+        if len(fin) <= 10:
+            h = min(23, int(ini[11:13] or 0) + 4); fin = f"{ini[:11]}{h:02d}{ini[13:16]}"
+        t = [f"DTSTART:{ini[:16].replace('-', '').replace(':', '')}00", f"DTEND:{fin[:16].replace('-', '').replace(':', '')}00"]
+    else:
+        h = date.fromisoformat(c.get('hasta') or c['desde']) + timedelta(days=1)
+        t = [f"DTSTART;VALUE=DATE:{c['desde'].replace('-', '')}", f"DTEND;VALUE=DATE:{h.strftime('%Y%m%d')}"]
+    donde = ', '.join(x for x in [c.get('instalacion'), c.get('lugar')] if x)
+    desc = ' · '.join(x for x in [c.get('ambito'), c.get('web') and f"Series y resultados: {c['web']}"] if x)
+    L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//C.N. Axarquia//estadisticas//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', f"UID:cna-{c['id']}@cna-axarquia",
+         'DTSTAMP:20260101T000000Z', *t, f"SUMMARY:{_ics_txt(c.get('titulo'))}"]
+    if donde:
+        L.append(f"LOCATION:{_ics_txt(donde)}")
+    if desc:
+        L.append(f"DESCRIPTION:{_ics_txt(desc)}")
+    L += ['END:VEVENT', 'END:VCALENDAR']
+    return '\r\n'.join(L) + '\r\n'
+
+
+def escribir_ics(d, carpeta):
+    """Un archivo ics/<id>.ics por cada competición próxima o en curso (solo se reescribe si cambia). Devuelve cuántos cambian."""
+    n = 0
+    for c in d.get('competiciones', []):
+        if c.get('estado') not in ('proxima', 'en_curso') or not c.get('desde'):
+            continue
+        ruta, txt = os.path.join(carpeta, f"{c['id']}.ics"), ics_de(c)
+        if os.path.exists(ruta) and open(ruta, encoding='utf-8', newline='').read() == txt:
+            continue
+        os.makedirs(carpeta, exist_ok=True)
+        with open(ruta, 'w', encoding='utf-8', newline='') as fh:
+            fh.write(txt)
+        n += 1
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1031,6 +1074,9 @@ def main():
             json.dump(arch, f, ensure_ascii=False, separators=(',', ':'))
         print(f"Parciales del club: {sum(len(v) for v in arch['n'].values())} carreras → {ruta_arch}")
     nuevas = guardar_carreras(nuevo, os.path.join(os.path.dirname(a.salida), 'carreras'), nuestros_de(a.nadadores))
+    n_ics = escribir_ics(nuevo, os.path.join(os.path.dirname(a.salida), 'ics'))
+    if n_ics:
+        print(f'Calendario (.ics): {n_ics} competiciones nuevas o cambiadas')
     if nuevas:
         print('Carreras guardadas de las competiciones:', ', '.join(str(i) for i in nuevas))
     if previo and previo.get('volcados'):

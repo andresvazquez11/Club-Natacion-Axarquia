@@ -321,3 +321,19 @@ class TramosDeRelevos(unittest.TestCase):
         self.assertEqual([sum(x) for x in tr], [5895, 5905, 5900, 6514])
         self.assertEqual(tr[0], [2808, 3087])
         self.assertIsNone(F.tramos_de_equipo({100: 5000, 200: 11000, 300: 17000}, 24000, 100))   # una posta = un parcial: sin tramos
+
+
+class CalendarioIcs(unittest.TestCase):
+    def test_ics_de_una_competicion_y_escritura_sin_cambios(self):
+        import tempfile
+        c = {'id': 3186, 'titulo': 'XLII Campeonato, Cádiz', 'desde': '2026-12-10', 'hasta': '2026-12-13', 'instalacion': 'Complejo Ciudad de Cádiz', 'lugar': 'Cádiz',
+             'inicio': '2026-12-10T08:00', 'fin': '2026-12-13T18:00', 'estado': 'proxima', 'ambito': 'Andalucía', 'web': None}
+        t = F.ics_de(c)
+        self.assertIn('DTSTART:20261210T080000', t); self.assertIn('DTEND:20261213T180000', t)
+        self.assertIn('SUMMARY:XLII Campeonato\\, Cádiz', t); self.assertIn('LOCATION:Complejo Ciudad de Cádiz\\, Cádiz', t); self.assertTrue(t.endswith('END:VCALENDAR\r\n'))
+        dia = F.ics_de({'id': 1, 'titulo': 'X', 'desde': '2026-12-19', 'hasta': '2026-12-19', 'estado': 'proxima'})
+        self.assertIn('DTSTART;VALUE=DATE:20261219', dia); self.assertIn('DTEND;VALUE=DATE:20261220', dia)
+        with tempfile.TemporaryDirectory() as tmp:
+            d = {'competiciones': [c, dict(c, id=9, estado='terminada')]}
+            self.assertEqual(F.escribir_ics(d, tmp), 1)       # la terminada no se escribe
+            self.assertEqual(F.escribir_ics(d, tmp), 0)       # sin cambios: no se reescribe

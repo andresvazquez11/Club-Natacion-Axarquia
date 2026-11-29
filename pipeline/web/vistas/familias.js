@@ -465,20 +465,9 @@ function famTablaParciales(sp, paso) {
 /* ── Próxima competición (arriba del Resumen de la ficha) ──
    Qué día y a qué hora, dónde (con «Cómo llegar»), qué nada su hijo y a qué hora/serie/calle cuando salen las series, los documentos de la
    federación (horario, instrucciones, alojamiento) y «Añadir al calendario». */
-const icsTxt = t => String(t || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
-function dirIcsUri(c, s, suyas) {
-  const num = t => String(t).replace(/[-:]/g, '').slice(0, 13) + '00';          // 2026-12-10T08:00 → 20261210T080000
-  const dia = t => String(t).slice(0, 10).replace(/-/g, '');
-  const mas = (iso, dias) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10).replace(/-/g, ''); };
-  const t = c.inicio && c.inicio.length > 10 ? [`DTSTART:${num(c.inicio)}`, `DTEND:${num(c.fin && c.fin.length > 10 ? c.fin : c.inicio.slice(0, 11) + String(Math.min(23, Number(c.inicio.slice(11, 13)) + 4)).padStart(2, '0') + c.inicio.slice(13))}`]
-    : [`DTSTART;VALUE=DATE:${dia(c.desde)}`, `DTEND;VALUE=DATE:${mas(c.hasta || c.desde, 1)}`];
-  const donde = [c.instalacion, c.lugar].filter(Boolean).join(', ');
-  const prog = suyas.map(x => `${x.p.hora || ''} ${x.p.nombre}${x.posSerie ? ' · serie ' + x.posSerie + (x.f && x.f.calle ? ' calle ' + x.f.calle : '') : ''}`.trim()).join('; ');
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//C.N. Axarquia//estadisticas//ES', 'BEGIN:VEVENT', `UID:cna-${c.id}-${s ? s.id : 'club'}@cna-axarquia`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, ...t, `SUMMARY:${icsTxt(c.titulo)}`, ...(donde ? [`LOCATION:${icsTxt(donde)}`] : []),
-    ...(prog && s ? [`DESCRIPTION:${icsTxt(String(s.n).split(' ')[0] + ' nada: ' + prog)}`] : []), 'END:VEVENT', 'END:VCALENDAR'];
-  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(L.join('\r\n'));
-}
+/* «Añadir al calendario»: el evento es un archivo real de la web (ics/<id>.ics, lo escribe el proceso del directo). El iPhone solo abre el calendario con un enlace
+   a un archivo; los datos metidos en el propio enlace los ignora. */
+const dirIcsHref = c => `ics/${Number(c.id)}.ics`;
 function dirProximaHTML(d, s) {
   const hoy = dirHoy(), L = (d.competiciones || []).filter(c => (c.estado === 'proxima' || c.estado === 'en_curso') && (c.hasta || c.desde) >= hoy && dirCompDeCat(c, s.cat))
     .sort((a, b) => a.desde.localeCompare(b.desde));
@@ -493,7 +482,7 @@ function dirProximaHTML(d, s) {
     ${dirDondeCuando(c)}
     ${suyas.length ? `<div class="ent-sel">${nombre} nada ${suyas.length} prueba${suyas.length === 1 ? '' : 's'}</div>${prog}`
       : `<p class="tiny muted" style="margin:8px 0 0">Cuando la federación publique las series verás aquí a qué hora y en qué calle nada ${nombre}. Te avisamos al móvil si activas los avisos.</p>`}
-    <div class="dir-prox-acc">${mapa ? `<a class="btn btn-ama" href="${mapa}" target="_blank" rel="noopener">${ico('ubicacion')}Cómo llegar</a>` : ''}<a class="btn btn-ama" href="${dirIcsUri(c, s, suyas)}" download="competicion-${Number(c.id)}.ics">${ico('calendario')}Añadir al calendario</a>
+    <div class="dir-prox-acc">${mapa ? `<a class="btn btn-ama" href="${mapa}" target="_blank" rel="noopener">${ico('ubicacion')}Cómo llegar</a>` : ''}<a class="btn btn-ama" href="${dirIcsHref(c)}">${ico('calendario')}Añadir al calendario</a>
       ${suyas.length ? `<a class="btn" href="#directo?c=${Number(c.id)}&n=${Number(s.id)}">Ver sus horas y rivales ›</a>` : ''}</div>
     ${docs.length ? `<details class="dir-mas"><summary>Documentos de la federación (${docs.length})</summary><div class="dir-docs">${docs.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.t)} ›</a>`).join('')}</div></details>` : ''}
     <a class="mas" href="#directo?t=proximas">Ver todas las próximas competiciones ›</a></div>`;
