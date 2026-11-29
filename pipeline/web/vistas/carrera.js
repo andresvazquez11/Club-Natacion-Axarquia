@@ -606,12 +606,10 @@ function relGraficaTramos(R, mio, T) {
     <p class="tiny muted" style="margin:4px 0 0">Cada punto es un tramo de ${lap} m; se ven las ${mio[4].length} postas seguidas. Más bajo = tramo más rápido.</p>`;
 }
 
-/* Las tres gráficas de la comparación, con la misma escala: el nadador, el otro nadador y los dos juntos (tramo a tramo) */
+/* La gráfica de la comparación: los dos nadadores juntos, tramo a tramo (la del nadador solo ya está en su resumen) */
 function carTresGraficas(yo, R, a, b, paso, nom) {
   if (typeof gBarrasParc !== 'function') return '';
-  const rango = [...a, ...b], nm = n => (n.n || '').trim();
-  return `<h4 class="cc-t">${esc(nom(yo))}, tramo a tramo</h4>${gBarrasParc({sp: a, paso, nom: nm(yo), rango, aria: `Tiempo de cada ${paso} m de ${nm(yo)}`})}
-    <h4 class="cc-t">${esc(nom(R))}, tramo a tramo</h4>${gBarrasParc({sp: b, paso, nom: nm(R), rango, aria: `Tiempo de cada ${paso} m de ${nm(R)}`})}
-    <h4 class="cc-t">Los dos juntos</h4>${gBarrasParc({sp: a, paso, nom: nm(yo), prev: {nom: nm(R), sp: b}, rango, aria: `Tiempo de cada ${paso} m de ${nm(yo)} y de ${nm(R)}`})}
-    <p class="tiny muted" style="margin:2px 0 0">Las tres gráficas tienen la misma escala. Cada barra es lo que tardó en ese tramo (más baja = más rápida).</p>`;
+  const nm = n => (n.n || '').trim();
+  return `<h4 class="cc-t">${esc(nom(yo))} y ${esc(nom(R))}, tramo a tramo</h4>${gBarrasParc({sp: a, paso, nom: nm(yo), prev: {nom: nm(R), sp: b}, aria: `Tiempo de cada ${paso} m de ${nm(yo)} y de ${nm(R)}`})}
+    <p class="tiny muted" style="margin:2px 0 0">Cada barra es lo que tardó en ese tramo (más baja = más rápida).</p>`;
 }
