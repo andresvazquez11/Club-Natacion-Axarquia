@@ -6396,8 +6396,8 @@ function relHTML(R, s, ei, rival, rn) {
     ${lineas.length > 1 ? `<h4 class="cc-t">Todos los equipos, posta a posta</h4>${gConstancia(lineas, '', paso || 50).replace(/(\d+) m<\/text>/g, (m, x) => `${Math.round(x / (paso || 50))}ª</text>`)}<p class="tiny muted" style="margin:4px 0 0">En amarillo, su equipo; destacado, el equipo con el que se compara. Más bajo = posta más rápida.</p>` : ''}
     ${relGraficaTramos(R, mio, T)}
     ${relNadadores(R, mio, s)}
-    ${relParciales(R, mio, k, s, T, rn) || relContraNadador(R, mio, k, s, T, rn)}
-    <h4 class="cc-t">Análisis del relevo</h4>${relAnalisis(mio, T, k, '').map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
+    ${relParciales(R, mio, k, s, T, rn) || `${relContraNadador(R, mio, k, s, T, rn)}
+    <h4 class="cc-t">Análisis del relevo</h4>${relAnalisis(mio, T, k, '').map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}`}
     ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n)}${d.club ? ' · ' + esc(d.club) : ''}</b></div>`).join('')}` : ''}`;
 }
 /* Ficha del nadador (pestaña Resultados): tarjeta con los relevos que ha nadado */
@@ -6456,7 +6456,11 @@ function relParciales(R, mio, k, s, T, rn) {
   yo.rfen = String(s.id);
   const def = todos.find(x => x.e === T && x.i === k);
   const html = carCompararHTML({todos}, s.id, rn, {attr: 'data-rel-nad', def, sinDest: true});
-  const g = html.replace('Todos los nadadores, tramo a tramo', 'Todos los nadadores de la prueba, tramo a tramo');
+  const dT = mio[1] - T[1], eq = dT <= 0 ? 'Su equipo termina por delante.' : `Su equipo termina a ${(dT / 100).toFixed(2)} s del equipo con el que se compara.`;
+  const g = html.replace('Todos los nadadores, tramo a tramo', 'Todos los nadadores de la prueba, tramo a tramo')
+    .replace('<h4 class="cc-t">Análisis de la carrera</h4>', '<h4 class="cc-t">Análisis del relevo</h4>')
+    .replace('<p class="cc-p">Termina ', `<p class="cc-p">Su ${k + 1}ª posta termina `)
+    .replace(/<\/div>\s*$/, `<p class="cc-p">${esc(eq)}</p></div>`);   // un solo análisis: su posta, sus tramos y su equipo
   return `<h4 class="cc-t">Su posta, tramo a tramo, frente a cualquier nadador</h4>${g}`;
 }
 /* Los equipos tramo a tramo: los tramos de las 4 postas seguidos (800 m en un 4x200) */

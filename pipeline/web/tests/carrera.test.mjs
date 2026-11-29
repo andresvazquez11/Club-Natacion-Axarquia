@@ -148,5 +148,7 @@ test('relevos con parciales: su posta tramo a tramo frente a cualquier nadador y
   assert.ok(h.includes('50 m') && h.includes('100 m') && h.includes('data-rel-nad'));
   assert.ok(h.includes('Todos los equipos, tramo a tramo'));
   const h2 = evalIn(ctx, 'relHTML(__R, __s, 0, 0, 3)');
-  assert.ok(h2.includes('Análisis de la carrera'));
+  assert.equal((h2.match(/Análisis del relevo/g) || []).length, 1, 'un solo análisis');
+  assert.ok(h2.includes('2ª posta termina') && h2.includes('Su equipo termina'));
+  assert.ok(!h2.includes('Análisis de la carrera'));
 });
