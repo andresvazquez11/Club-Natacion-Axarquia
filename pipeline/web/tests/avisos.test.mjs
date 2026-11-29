@@ -147,3 +147,38 @@ test('avisos: «esta semana», series generales y avisos del club van por catego
   assert.deepEqual(await enviar([{ tipo: 'club', cats: ['INF'], titulo: 'Club' }]), ['infantil', 'sin']);   // el aviso del club por categoría llega también a quien aún no sigue a nadie
   assert.deepEqual(await enviar([{ tipo: 'series', ids: ['111'], titulo: 'Series' }]), ['alevin', 'sinsemana']);                // personal: quien sigue al 111
 });
+
+// ── Entrenadores: inicio de sesión de Google (el del Modo entrenador) ──
+const b64j = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+async function tokenDe(par, kid, extra = {}, alg = 'RS256') {
+  const ahora = Math.floor(Date.now() / 1000), cab = b64j({ alg, kid, typ: 'JWT' });
+  const car = b64j(Object.assign({ aud: 'cronometro-cna', iss: 'https://securetoken.google.com/cronometro-cna', sub: 'u1', iat: ahora - 5, exp: ahora + 3600, email: 'Entrenador@Club.es', email_verified: true }, extra));
+  const firma = Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', par.privateKey, Buffer.from(cab + '.' + car))).toString('base64url');
+  return `${cab}.${car}.${firma}`;
+}
+test('entrenadores: envían avisos del club con su cuenta de Google aprobada; el resto, no', async () => {
+  const rsa = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const jwk = Object.assign(await crypto.subtle.exportKey('jwk', rsa.publicKey), { kid: 'k1', alg: 'RS256' });
+  const e = envKV(), m = await movil(); delete e.AVISOS_CLAVE;   // sin clave: solo entra quien tiene sesión de entrenador
+  await w.fetch(post('alta', { sub: m.sub, ids: [], cats: [] }), e, {});
+  let ficha = { fields: { aprobado: { booleanValue: true } } }, recibidos = [], fichaPedida;
+  globalThis.fetch = async (u, o) => {
+    if (String(u).includes('securetoken@system.gserviceaccount.com')) return new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+    if (String(u).includes('firestore.googleapis.com')) { fichaPedida = String(u); return ficha ? new Response(JSON.stringify(ficha), { status: 200 }) : new Response('{}', { status: 403 }); }
+    recibidos.push(u); return new Response(null, { status: 201 });
+  };
+  const enviar = async (tk, mensajes, origen = WEB) => w.fetch(new Request('https://x/?push=enviar', { method: 'POST', headers: { Origin: origen, Authorization: 'Bearer ' + tk }, body: JSON.stringify({ mensajes }) }), e, {});
+  const club = [{ tipo: 'club', titulo: 'Aviso del club', cuerpo: 'Mañana no hay entreno' }];
+  const bueno = await tokenDe(rsa, 'k1');
+  let r = await enviar(bueno, club); assert.equal(r.status, 200); assert.equal((await r.json()).enviados, 1); assert.equal(recibidos.length, 1);
+  assert.ok(fichaPedida.endsWith('/entrenadores/entrenador%40club.es'), 'busca su ficha por el correo en minúsculas');
+  // un entrenador solo manda avisos del club, y de uno en uno
+  recibidos.length = 0; r = await enviar(bueno, [{ tipo: 'res', ids: ['1'], titulo: 'Falso' }]); assert.equal(r.status, 400); assert.equal(recibidos.length, 0);
+  // rechazos: sin aprobar, firma ajena, caducado, correo sin verificar, otro proyecto, otra web
+  ficha = null; assert.equal((await enviar(bueno, club)).status, 403); ficha = { fields: { aprobado: { booleanValue: true } } };
+  ficha = { fields: { aprobado: { booleanValue: true }, bloqueado: { booleanValue: true } } }; assert.equal((await enviar(bueno, club)).status, 403); ficha = { fields: { admin: { booleanValue: true } } };
+  assert.equal((await enviar(bueno, club)).status, 200);
+  const otra = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  for (const tk of [await tokenDe(otra, 'k1'), await tokenDe(rsa, 'k1', { exp: 1 }), await tokenDe(rsa, 'k1', { email_verified: false }), await tokenDe(rsa, 'k1', { aud: 'otro' }), 'basura']) assert.equal((await enviar(tk, club)).status, 401);
+  assert.equal((await enviar(bueno, club, 'https://otra.web')).status, 401);
+});

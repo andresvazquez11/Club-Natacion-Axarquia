@@ -22,6 +22,8 @@ textarea{min-height:90px;resize:vertical}
 button{width:100%;min-height:52px;border-radius:14px;border:0;font:inherit;font-weight:800;font-size:1.05rem;background:var(--acc);color:#05365f;margin-top:14px;cursor:pointer}
 button[disabled]{opacity:.5}
 .muted{color:var(--ink2);font-size:.9rem}
+.oculto{display:none}
+button.sec{background:transparent;color:var(--ink);border:1.5px solid var(--ink2)}
 .estado{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08)}
 .ok{color:var(--ok)}.mal{color:var(--mal)}
 a{color:var(--acc)}
@@ -32,10 +34,13 @@ a{color:var(--acc)}
 <body>
 <main>
   <h1>Enviar un aviso a las familias</h1>
-  <p class="muted">Solo para el club. Llega como notificación al móvil de las familias que han activado los avisos del club. Se envía ya y no se puede deshacer.</p>
-  <div class="card">
-    <label for="clave">Clave de avisos</label>
-    <input type="password" id="clave" autocomplete="off" placeholder="La clave del club">
+  <p class="muted">Solo para los entrenadores del club. Llega como notificación al móvil de las familias que han activado los avisos del club. Se envía ya y no se puede deshacer.</p>
+  <div class="card" id="acceso">
+    <p id="acceso-t" class="muted">Entra con tu cuenta de Google, la misma del Modo entrenador. Solo pueden enviar los entrenadores aprobados.</p>
+    <button id="entrar" type="button">Entrar con Google</button>
+    <button id="salir" type="button" class="sec oculto">Salir</button>
+  </div>
+  <div class="card oculto" id="form">
     <label for="titulo">Título (corto)</label>
     <input type="text" id="titulo" maxlength="60" placeholder="Ej.: Cambio de horario del entrenamiento">
     <label for="texto">Mensaje</label>
@@ -62,6 +67,9 @@ a{color:var(--acc)}
   </div>
   <p class="muted"><a href="club.html">‹ Volver a la web del club</a></p>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
+<script src="cronometro/firebase-config.js"></script>
 <script>
 const PROXY = 'https://cna-directo.andrescovidelpi.workers.dev';
 const $ = id => document.getElementById(id);
@@ -70,20 +78,36 @@ todas.onchange = () => { if (todas.checked) cs.forEach(x => { x.checked = false;
 cs.forEach(x => x.onchange = () => { if (x.checked) todas.checked = false; else if (!cs.some(y => y.checked)) todas.checked = true; });
 const vista = () => { $('v-t').textContent = $('titulo').value || 'Título'; $('v-c').textContent = $('texto').value || 'Mensaje'; };
 $('titulo').oninput = vista; $('texto').oninput = vista;
+const oculta = (id, si) => $(id).classList.toggle('oculto', si);
+// Inicio de sesión de Google (el mismo del Modo entrenador); el servidor comprueba que sea un entrenador aprobado
+function acceso(u) {
+  oculta('entrar', !!u); oculta('salir', !u); oculta('form', !u);
+  $('acceso-t').innerHTML = u ? `Sesión iniciada: <b>${(u.email || '').replace(/[<&]/g, '')}</b>` : 'Entra con tu cuenta de Google, la misma del Modo entrenador. Solo pueden enviar los entrenadores aprobados.';
+}
+try {
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  firebase.auth().onAuthStateChanged(acceso);
+} catch (e) { $('acceso-t').textContent = 'No se pudo conectar con el inicio de sesión. Comprueba la conexión y vuelve a intentarlo.'; oculta('entrar', true); }
+$('entrar').onclick = async () => {
+  const prov = new firebase.auth.GoogleAuthProvider(); prov.setCustomParameters({prompt: 'select_account'});
+  try { await firebase.auth().signInWithPopup(prov); }
+  catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) await firebase.auth().signInWithRedirect(prov); else if (e.code !== 'auth/popup-closed-by-user') $('acceso-t').textContent = 'No se pudo entrar: ' + (e.message || e.code); }
+};
+$('salir').onclick = () => firebase.auth().signOut();
 const msg = (t, cls) => { const e = $('estado'); e.textContent = t; e.className = 'estado ' + (cls || ''); };
 $('enviar').onclick = async () => {
-  const titulo = $('titulo').value.trim(), cuerpo = $('texto').value.trim(), clave = $('clave').value;
-  if (!clave) return msg('Escribe la clave de avisos.', 'mal');
+  const titulo = $('titulo').value.trim(), cuerpo = $('texto').value.trim(), u = firebase.auth().currentUser;
+  if (!u) return msg('Entra primero con Google.', 'mal');
   if (!titulo || !cuerpo) return msg('Escribe el título y el mensaje.', 'mal');
   const cats = todas.checked ? [] : cs.filter(x => x.checked).map(x => x.value);
   if (!confirm(`¿Enviar este aviso a ${cats.length ? 'las familias de ' + cats.join(', ') : 'todas las familias'}?\n\n${titulo}\n${cuerpo}`)) return;
   $('enviar').disabled = true; msg('Enviando…');
   try {
-    const r = await fetch(PROXY + '/?push=enviar', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Clave-Avisos': clave},
+    const r = await fetch(PROXY + '/?push=enviar', {method: 'POST', headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await u.getIdToken()},
       body: JSON.stringify({mensajes: [{tipo: 'club', cats, titulo, cuerpo, url: $('enlace').value, tag: 'club' + Date.now()}]})});
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok) msg(`Enviado a ${j.enviados} móvil${j.enviados === 1 ? '' : 'es'} (hay ${j.suscritos} con avisos activados).`, 'ok');
-    else msg(r.status === 401 ? 'Clave incorrecta.' : 'No se pudo enviar (' + (j.error || r.status) + ').', 'mal');
+    else msg(r.status === 403 ? 'Tu cuenta no es de un entrenador aprobado. Pide acceso desde el cronómetro.' : r.status === 401 ? 'Tu sesión ha caducado: sal y vuelve a entrar.' : 'No se pudo enviar (' + (j.error || r.status) + ').', 'mal');
   } catch (e) { msg('Error al enviar: ' + (e && e.message || e), 'mal'); }
   $('enviar').disabled = false;
 };

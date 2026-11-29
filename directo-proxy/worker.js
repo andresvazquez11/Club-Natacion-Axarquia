@@ -19,8 +19,10 @@
    Tipos de aviso: antes (nada pronto / sale ahora), res (resultado), resumen (ha terminado), series (series y horarios publicados),
    semana (esta semana hay competición) y club (avisos del club). Todos activados por defecto; cada familia puede quitar los que no quiera.
    Un mensaje va a los móviles que siguen a los nadadores indicados (ids) o, si no lleva ids, a los de las categorías indicadas (cats).
-   - ?push=enviar (POST con la clave X-Clave-Avisos, secreto AVISOS_CLAVE) → lo llama el proceso del directo (pipeline/avisos.py) y la
-     pantalla del club: envía cada mensaje a los móviles que lo quieren (por nadador y tipo) y borra los que ya no existen.
+   - ?push=enviar (POST) → envía cada mensaje a los móviles que lo quieren. Lo pueden pedir dos: el proceso del directo (pipeline/avisos.py) con la clave
+     X-Clave-Avisos (secreto AVISOS_CLAVE: la usa el proceso, nadie la teclea) y los ENTRENADORES desde avisar.html con su inicio de sesión de Google
+     (Authorization: Bearer; el mismo acceso del Modo entrenador: correo verificado y aprobado en la lista de entrenadores). Los entrenadores solo
+     pueden enviar avisos del club. Envía cada mensaje a los móviles que lo quieren (por nadador y tipo) y borra los que ya no existen.
    - ?actualizar → actualización manual de la web con los datos de la RFEN (proceso «Actualizar informe temporada»),
      desde el botón discreto de la web («Actualizado …»). Pide la clave en la cabecera X-Clave (secreto ACTUALIZAR_CLAVE:
      npx wrangler secret put ACTUALIZAR_CLAVE). GET = estado de la última actualización; POST = lanzarla (si no hay otra en marcha). */
@@ -39,6 +41,40 @@ const UA = 'Mozilla/5.0 (CN Axarquia directo)';
 // ── Avisos en el móvil (Web Push, RFC 8030 + VAPID RFC 8292). Sin texto dentro del aviso: el móvil muestra el suyo (sw.js) ──
 const VAPID_PUBLICA = 'BPl_pxlSKWX3FjsvxymbTjrom6OvIyGI46LaXLiIddg8OSp140itQTqFglqICNyeGB-3PVKj7JiLdJq2tGXHTso';
 const WEB_CLUB = 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/';
+// ── Entrenadores: inicio de sesión de Google, igual que el Modo entrenador (Firebase del cronómetro) ──
+// La web manda el token de Firebase del entrenador. Se comprueba la firma con las claves públicas de Google, que sea de ESTE proyecto, que no haya
+// caducado y que el correo esté verificado; y que el correo esté en la lista de entrenadores aprobados (la ficha «entrenadores/<correo>» de
+// Firestore, que las reglas dejan leer al propio entrenador). Nada de contraseñas ni claves que recordar.
+const FIREBASE_PROYECTO = 'cronometro-cna';
+let jwksGoogle = {t: 0, keys: null};
+async function clavesGoogle() {
+  if (!jwksGoogle.keys || Date.now() - jwksGoogle.t > 3600e3) {
+    const r = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
+    if (!r.ok) throw new Error('jwks ' + r.status);
+    jwksGoogle = {t: Date.now(), keys: (await r.json()).keys || []};
+  }
+  return jwksGoogle.keys;
+}
+const deb64 = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function correoDeToken(env, tk) {
+  const proyecto = env.FIREBASE_PROJECT || FIREBASE_PROYECTO, [h, p, f] = String(tk || '').split('.'); if (!f) return null;
+  let cab, car; try { cab = JSON.parse(new TextDecoder().decode(deb64(h))); car = JSON.parse(new TextDecoder().decode(deb64(p))); } catch (e) { return null; }
+  if (cab.alg !== 'RS256') return null;
+  const k = (await clavesGoogle()).find(x => x.kid === cab.kid); if (!k) return null;
+  const clave = await crypto.subtle.importKey('jwk', k, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']);
+  if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', clave, deb64(f), new TextEncoder().encode(h + '.' + p))) return null;
+  const ahora = Math.floor(Date.now() / 1000);
+  if (car.aud !== proyecto || car.iss !== 'https://securetoken.google.com/' + proyecto || !car.sub || !(car.exp > ahora) || car.iat > ahora + 300) return null;
+  if (!car.email || car.email_verified !== true) return null;
+  return String(car.email).toLowerCase();
+}
+async function entrenadorAprobado(env, email, tk) {
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT || FIREBASE_PROYECTO}/databases/(default)/documents/entrenadores/${encodeURIComponent(email)}`, {headers: {'Authorization': 'Bearer ' + tk}});
+  if (!r.ok) return false;
+  const f = (await r.json()).fields || {}, si = k => !!f[k] && f[k].booleanValue === true;
+  return (si('aprobado') || si('admin')) && !si('bloqueado');
+}
+
 const TIPOS_AVISO = ['antes', 'res', 'resumen', 'series', 'semana', 'club'];
 const CATEGORIAS_AVISO = ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'];
 const hexSha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -146,7 +182,7 @@ export default {
   async fetch(req, env, ctx) {
     const origen = req.headers.get('Origin') || '';
     const cors = {'Access-Control-Allow-Origin': WEBS_CLUB.includes(origen) ? origen : WEBS_CLUB[0], 'Vary': 'Origin'};
-    if (req.method === 'OPTIONS') return new Response(null, {headers: {...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Clave, X-Clave-Avisos, Content-Type'}});
+    if (req.method === 'OPTIONS') return new Response(null, {headers: {...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Clave, X-Clave-Avisos, Authorization, Content-Type'}});
     const q = new URL(req.url).searchParams;
 
     if (q.get('push') === 'prueba' || q.get('push') === 'simular') {
@@ -181,8 +217,17 @@ export default {
       let cuerpo; try { cuerpo = (await req.json()) || {}; } catch (e) { return json({error: 'Petición no válida.'}, 400); }
       const accion = q.get('push');
       if (accion === 'enviar') {
-        if (!env.AVISOS_CLAVE || !mismaClave(req.headers.get('X-Clave-Avisos') || '', env.AVISOS_CLAVE)) { await new Promise(ok => setTimeout(ok, 800)); return json({error: 'Clave incorrecta.'}, 401); }
-        const mensajes = (Array.isArray(cuerpo.mensajes) ? cuerpo.mensajes : []).slice(0, 60).filter(m => TIPOS_AVISO.includes(m.tipo));
+        let entrenador = false;
+        if (!(env.AVISOS_CLAVE && mismaClave(req.headers.get('X-Clave-Avisos') || '', env.AVISOS_CLAVE))) {
+          const tk = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+          if (!tk || !WEBS_CLUB.includes(origen)) { await new Promise(ok => setTimeout(ok, 800)); return json({error: 'Clave incorrecta.'}, 401); }
+          const email = await correoDeToken(env, tk).catch(() => null);
+          if (!email) return json({error: 'Inicia sesión con tu cuenta de entrenador.'}, 401);
+          if (!await entrenadorAprobado(env, email, tk).catch(() => false)) return json({error: 'Tu cuenta no es de un entrenador aprobado.'}, 403);
+          entrenador = true;
+        }
+        // un entrenador solo envía avisos del club (los de nadadores y competiciones los manda el proceso del directo)
+        const mensajes = (Array.isArray(cuerpo.mensajes) ? cuerpo.mensajes : []).slice(0, entrenador ? 1 : 60).filter(m => entrenador ? m.tipo === 'club' : TIPOS_AVISO.includes(m.tipo));
         if (!mensajes.length) return json({error: 'Sin mensajes.'}, 400);
         const subs = []; let cursor;
         do { const l = await env.AVISOS.list({prefix: 's:', cursor}); for (const k of l.keys) { const v = await env.AVISOS.get(k.name, 'json'); if (v) subs.push([k.name, v]); } cursor = l.list_complete ? null : l.cursor; } while (cursor);
