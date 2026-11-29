@@ -35,12 +35,21 @@ const RUTA_PDF = /^\/resultados\/[A-Za-z0-9_\-]+(\/[A-Za-z0-9_\-]+)*\/(Result|St
 const TIPO = ruta => RUTA_OK.test(ruta) ? ['application/zip', 20] : RUTA_PDF.test(ruta) ? ['application/pdf', 30] : RUTA_WEB.test(ruta) ? ['text/html; charset=utf-8', 15] : null;
 const EVENTO_OK = /^\/index\.php\/natacion\/[a-z0-9\-]+(\/[a-z0-9\-]+)*\/eventodetalle\/\d{1,7}\/\d{1,4}\/[a-z0-9\-]{1,200}$/;
 const WEB_RE = /href="(https?:\/\/(?:www\.)?fanatacion\.es\/resultados\/[A-Za-z0-9_\-\/.]+)"/;
-const WEBS_CLUB = ['https://andresvazquez11.github.io', 'http://localhost:8771', 'http://localhost:8772'];
+// Direcciones de la web del club (orígenes permitidos). Para un dominio propio: variables WEB_CLUB y WEBS_CLUB en wrangler.toml (docs/DOMINIO.md);
+// sin ellas, la de GitHub Pages. Los orígenes de localhost son para probar.
+const WEBS_CLUB_DEF = ['https://andresvazquez11.github.io'], LOCALES = ['http://localhost:8771', 'http://localhost:8772'];
+let WEBS_CLUB = [...WEBS_CLUB_DEF, ...LOCALES];
 const UA = 'Mozilla/5.0 (CN Axarquia directo)';
 
 // ── Avisos en el móvil (Web Push, RFC 8030 + VAPID RFC 8292). Sin texto dentro del aviso: el móvil muestra el suyo (sw.js) ──
 const VAPID_PUBLICA = 'BPl_pxlSKWX3FjsvxymbTjrom6OvIyGI46LaXLiIddg8OSp140itQTqFglqICNyeGB-3PVKj7JiLdJq2tGXHTso';
-const WEB_CLUB = 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/';
+const WEB_CLUB_DEF = 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/';
+let WEB_CLUB = WEB_CLUB_DEF;      // dirección pública de la web (cabecera VAPID «sub»; enlaces de los avisos)
+/* Toma las direcciones de las variables del Worker (wrangler.toml): WEB_CLUB = «https://dominio/ruta/», WEBS_CLUB = orígenes separados por comas */
+function configurarWeb(env) {
+  WEB_CLUB = env && env.WEB_CLUB ? String(env.WEB_CLUB).replace(/\/?$/, '/') : WEB_CLUB_DEF;
+  WEBS_CLUB = [...(env && env.WEBS_CLUB ? String(env.WEBS_CLUB).split(',').map(x => x.trim()).filter(Boolean) : WEBS_CLUB_DEF), ...LOCALES];
+}
 // ── Entrenadores: inicio de sesión de Google, igual que el Modo entrenador (Firebase del cronómetro) ──
 // La web manda el token de Firebase del entrenador. Se comprueba la firma con las claves públicas de Google, que sea de ESTE proyecto, que no haya
 // caducado y que el correo esté verificado; y que el correo esté en la lista de entrenadores aprobados (la ficha «entrenadores/<correo>» de
@@ -169,6 +178,7 @@ async function ultimaActualizacion(env) {
 export default {
   // Horario de Cloudflare: pide a GitHub que ejecute ya el proceso del directo (lee la FAN y publica directo.json)
   async scheduled(evento, env, ctx) {
+    configurarWeb(env);
     if (!env.GH_TOKEN) return;
     const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${PROCESO}/dispatches`, {
       method: 'POST',
@@ -180,6 +190,7 @@ export default {
   },
 
   async fetch(req, env, ctx) {
+    configurarWeb(env);
     const origen = req.headers.get('Origin') || '';
     const cors = {'Access-Control-Allow-Origin': WEBS_CLUB.includes(origen) ? origen : WEBS_CLUB[0], 'Vary': 'Origin'};
     if (req.method === 'OPTIONS') return new Response(null, {headers: {...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Clave, X-Clave-Avisos, Authorization, Content-Type'}});

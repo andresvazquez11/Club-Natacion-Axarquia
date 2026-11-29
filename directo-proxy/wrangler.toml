@@ -12,3 +12,8 @@ crons = ["*/4 5-21 * * FRI,SAT,SUN", "41 6-21 * * MON-THU"]
 [[kv_namespaces]]
 binding = "AVISOS"
 id = "2d421057451e47329069fadd840f1e79"
+
+# Dirección pública de la web. Con un dominio propio: cambiar estas dos líneas (y sitio.json) y volver a publicar; ver docs/DOMINIO.md
+[vars]
+WEB_CLUB = "https://andresvazquez11.github.io/Club-Natacion-Axarquia/"
+WEBS_CLUB = "https://andresvazquez11.github.io"

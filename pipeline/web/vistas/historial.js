@@ -51,7 +51,7 @@ function pintarHistorial(s, tab, p, keep) {
     });
     const caja = host.querySelector('.rk-zoom'); if (caja && RK_ZOOM > 1) caja.scrollLeft = caja.scrollWidth;   // empieza en lo más reciente
   }).catch(() => {
-    host.innerHTML = `<p class="empty">No se ha podido cargar el historial. Ábrelo desde la web:<br><a class="sun" href="https://andresvazquez11.github.io/Club-Natacion-Axarquia/temporada.html">andresvazquez11.github.io/Club-Natacion-Axarquia/temporada.html</a></p>`;
+    host.innerHTML = `<p class="empty">No se ha podido cargar el historial. Ábrelo desde la web:<br><a class="sun" href="${SITIO_URL}temporada.html">${SITIO_TXT}/temporada.html</a></p>`;
   });
 }
 

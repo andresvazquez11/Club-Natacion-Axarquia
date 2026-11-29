@@ -4140,7 +4140,7 @@ function pintarHistorial(s, tab, p, keep) {
     });
     const caja = host.querySelector('.rk-zoom'); if (caja && RK_ZOOM > 1) caja.scrollLeft = caja.scrollWidth;   // empieza en lo más reciente
   }).catch(() => {
-    host.innerHTML = `<p class="empty">No se ha podido cargar el historial. Ábrelo desde la web:<br><a class="sun" href="https://andresvazquez11.github.io/Club-Natacion-Axarquia/temporada.html">andresvazquez11.github.io/Club-Natacion-Axarquia/temporada.html</a></p>`;
+    host.innerHTML = `<p class="empty">No se ha podido cargar el historial. Ábrelo desde la web:<br><a class="sun" href="${SITIO_URL}temporada.html">${SITIO_TXT}/temporada.html</a></p>`;
   });
 }
 
@@ -6845,7 +6845,10 @@ const COMPARTIR = new Map();
 function compartirReg(o) { const id = 'c' + COMPARTIR.size; COMPARTIR.set(id, o); return id; }
 const compartirBtn = (o, txt = 'Compartir en WhatsApp') => `<button type="button" class="btn ghost comp-b" data-comp="${compartirReg(o)}">${ico('enviar')}${esc(txt)}</button>`;
 /* El mensaje que acompaña a las imágenes: solo el enlace a la web (todo lo demás va dentro de las imágenes) */
-const COMPARTIR_WEB = 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html';
+/* Dirección pública de la web: la de donde se abre (así, al poner un dominio propio, todo lo que se comparte apunta ya a él); en local o sin red, la de sitio.json */
+const SITIO_URL = (() => { try { const h = location.hostname; if (/^https?:$/.test(location.protocol) && h && !/^(localhost|127\.|\[::1\])/.test(h)) return location.origin + location.pathname.replace(/[^/]*$/, ''); } catch (e) { /* sin location */ } return 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/'; })();
+const SITIO_TXT = SITIO_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');
+const COMPARTIR_WEB = SITIO_URL + 'club.html';
 const compartirTexto = o => o.enlace || COMPARTIR_WEB;
 /* Etiqueta redondeada alineada a la derecha (xDer): «Piscina de 25 m», «Carrera 2 de 4»… */
 function compartirPildora(x, font, texto, xDer, y, fondo, color) {
@@ -6914,7 +6917,7 @@ function compartirImagen(o) {
       if (nc && y + 130 < H - 70) { y += 14; x.fillStyle = 'rgba(255,212,0,.16)'; x.beginPath(); x.roundRect ? x.roundRect(56, y, W - 112, 100, 22) : x.rect(56, y, W - 112, 100); x.fill();
         x.fillStyle = '#ffd400'; x.font = F('800', 30); x.fillText(nc === 1 ? 'Sigue la carrera completa' : `Siguen ${nc} imágenes, una por carrera`, 88, y + 44);
         x.fillStyle = '#eaf6ff'; x.font = F('600', 26); x.fillText('con su serie completa, los primeros de la clasificación y cómo le fue', 88, y + 80); }
-      x.fillStyle = '#9fc3da'; x.font = F('500', 26); x.fillText(o.pie || 'andresvazquez11.github.io/Club-Natacion-Axarquia', 56, H - 50);
+      x.fillStyle = '#9fc3da'; x.font = F('500', 26); x.fillText(o.pie || SITIO_TXT, 56, H - 50);
       c.toBlob(b => res(b), 'image/png');
     };
     const img = new Image(); img.onload = () => pinta(img); img.onerror = () => pinta(null); img.src = 'logo_cna.png';
@@ -7041,7 +7044,7 @@ function compartirImagenCarrera(o, r, num, total) {
           if (!medir) { x.fillStyle = l.ok ? '#0a7a43' : '#2b4a63'; x.beginPath(); x.arc(90, Y + h + 18, 7, 0, 7); x.fill(); x.fillStyle = l.ok ? '#0a7a43' : TINTA; L.forEach((t, i) => x.fillText(t, 116, Y + h + 28 + i * 38)); }
           h += L.length * 38 + 14; });
         return h; });
-      x.fillStyle = '#9fc3da'; x.font = F('500', 26); x.fillText(o.pie || 'andresvazquez11.github.io/Club-Natacion-Axarquia', 56, y + 22);
+      x.fillStyle = '#9fc3da'; x.font = F('500', 26); x.fillText(o.pie || SITIO_TXT, 56, y + 22);
       return y + 66;
     };
     const cargar = cb => { const img = new Image(); img.onload = () => cb(img); img.onerror = () => cb(null); img.src = 'logo_cna.png'; };

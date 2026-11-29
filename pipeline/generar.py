@@ -15,6 +15,9 @@ y en 2 ámbitos: mismo año de nacimiento, y categoría 26-27 completa.
 Salida: ~/Desktop/CNA_Temporada_26-27.html
 """
 import os, json, glob, re
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from sitio import url_sitio      # dirección de la web (sitio.json)
 from collections import defaultdict
 from datetime import date, datetime
 
@@ -910,11 +913,11 @@ def escribir_resumen(ruta, swimmers, rows_new, claves, movimientos=()):
     L = ['Informe C.N. Axarquía · Temporada 26-27', '',
          'ENLACES',
          '  · Página de Benicio (la tuya, con Benicio fijo como estrella):',
-         '    https://andresvazquez11.github.io/Club-Natacion-Axarquia/temporada.html',
+         '    ' + url_sitio() + 'temporada.html',
          '  · Página del club para compartir con las familias (cada una elige a su nadador):',
-         '    https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html',
+         '    ' + url_sitio() + 'club.html',
          '  · Enviar un aviso a las familias (solo entrenadores: se entra con la cuenta de Google del cronómetro):',
-         '    https://andresvazquez11.github.io/Club-Natacion-Axarquia/avisar.html', '',
+         '    ' + url_sitio() + 'avisar.html', '',
          f'Marcas de la temporada 26-27 en la RFEN (todos los clubes): {len(rows_new):,}'.replace(',', '.')]
     nuevas, todas = [], 0
     for s in swimmers:

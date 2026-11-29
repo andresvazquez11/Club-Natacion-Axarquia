@@ -182,3 +182,11 @@ test('entrenadores: envían avisos del club con su cuenta de Google aprobada; el
   for (const tk of [await tokenDe(otra, 'k1'), await tokenDe(rsa, 'k1', { exp: 1 }), await tokenDe(rsa, 'k1', { email_verified: false }), await tokenDe(rsa, 'k1', { aud: 'otro' }), 'basura']) assert.equal((await enviar(tk, club)).status, 401);
   assert.equal((await enviar(bueno, club, 'https://otra.web')).status, 401);
 });
+
+test('dominio propio: el Worker acepta el origen que se indique en WEBS_CLUB (y vuelve al de siempre sin la variable)', async () => {
+  const nuevo = 'https://club.ejemplo.org';
+  const op = origen => new Request('https://x/?push=prueba', { method: 'OPTIONS', headers: { Origin: origen } });
+  assert.equal((await w.fetch(op(nuevo), { ...env, WEBS_CLUB: nuevo, WEB_CLUB: nuevo + '/' })).headers.get('Access-Control-Allow-Origin'), nuevo);
+  assert.equal((await w.fetch(op(nuevo), env)).headers.get('Access-Control-Allow-Origin'), 'https://andresvazquez11.github.io', 'sin la variable, solo el origen de siempre');
+  assert.equal((await w.fetch(op(WEB), env)).headers.get('Access-Control-Allow-Origin'), WEB);
+});

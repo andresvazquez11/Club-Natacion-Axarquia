@@ -11,11 +11,12 @@ const require = createRequire(process.env.PLAYWRIGHT_DIR || import.meta.url);
 const { chromium } = require('playwright');
 
 const OUT = path.resolve(process.argv[2] || 'manual_out');
-const BASE = process.argv[3] || 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/';
+const SITIO = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'sitio.json'), 'utf8')).url;      // dirección de la web: sitio.json
+const BASE = process.argv[3] || SITIO;
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const BEN = '6200218';
 fs.mkdirSync(path.join(OUT, 'z'), { recursive: true });
-fs.copyFileSync(path.join(AQUI, 'manual.html'), path.join(OUT, 'manual.html'));
+fs.writeFileSync(path.join(OUT, 'manual.html'), fs.readFileSync(path.join(AQUI, 'manual.html'), 'utf8').replaceAll('{{SITIO}}', SITIO.replace(/^https?:\/\//, '').replace(/\/$/, '')));      // {{SITIO}} = dirección sin https://
 
 const br = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const MOV = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };

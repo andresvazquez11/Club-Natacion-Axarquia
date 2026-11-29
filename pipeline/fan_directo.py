@@ -15,6 +15,8 @@ import argparse, html, io, json, os, re, sys, time, unicodedata, urllib.request,
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
 from urllib.parse import quote
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sitio import url_sitio      # dirección de la web (sitio.json)
 
 FAN = 'https://www.fan.es'
 CALENDARIOS = [   # (ruta, categoría de JEvents, ámbito)
@@ -984,7 +986,7 @@ def _ics_txt(t):
     return str(t or '').replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\n', '\\n')
 
 
-WEB_CNA = 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html'
+WEB_CNA = url_sitio() + 'club.html'      # dirección de la web: sitio.json
 
 
 def _ics_plegar(linea, ancho=70):
