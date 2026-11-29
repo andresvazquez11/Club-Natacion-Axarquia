@@ -95,15 +95,46 @@ def etiqueta_web(w):
     return f if any(ch.isdigit() for ch in f) else f.title()
 
 
-def lugar_evento(html_txt):
-    """Página de un evento de la FAN → dónde se celebra («Torre del Mar (Vélez - Málaga)»), de la etiqueta «Localización» de su ficha; '' si no la hay."""
+def _texto(html_txt):
     t = re.sub(r'<(script|style)\b.*?</\1>', ' ', html_txt or '', flags=re.S | re.I)
-    t = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', t)))
-    for m in re.finditer(r'Localizaci[oó]n\s*:?\s*(.+?)(?=\s+(?:Contacto|Responsable|Accesos|Delegaci[oó]n|Hora|Fecha|Descripci[oó]n|Categor[ií]a|Enlace|Documentos?)\b|$)', t):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', t)))
+
+
+def datos_evento(html_txt):
+    """Página de un evento de la FAN → lo que dice de DÓNDE y CUÁNDO: {lugar: «Cádiz», instalacion: «Complejo Deportivo Ciudad de Cádiz»,
+    inicio/fin: «2026-12-10T08:00»/«2026-12-13T18:00» (sin hora si la ficha no la trae)}. Cada dato sale vacío si la ficha no lo tiene.
+    La ficha dice «… Instrucciones técnicas. Oferta hotelera: Complejo Deportivo Ciudad de Cádiz. Localización Cádiz. Próximos eventos …»."""
+    t = _texto(html_txt)
+    out = {'lugar': '', 'instalacion': '', 'inicio': '', 'fin': ''}
+    m = re.search(r'Localizaci[oó]n\s*:?\s*(.+?)(?=\s*\.?\s*(?:Pr[oó]ximos eventos|Contacto|Responsable|Accesos|Delegaci[oó]n|Hora|Fecha|Descripci[oó]n|Categor[ií]a|Enlace|Documentos?)\b|$)', t)
+    if m:
         l = m.group(1).strip().rstrip('.').strip()
         if 3 <= len(l) <= 120 and 'Contacto' not in l:
-            return l
-    return ''
+            out['lugar'] = l
+            antes = t[:m.start()].rstrip()
+            k = antes.rfind('poder verlo.')               # lo que hay entre el contacto y «Localización»: documentos, avisos y la instalación
+            seg = antes[k + len('poder verlo.'):] if k >= 0 else antes[-160:]
+            if ':' in seg:
+                seg = seg.rsplit(':', 1)[1]                # (un aviso del tipo «Formulario … hasta el jueves a las 10:00 horas:» acaba en dos puntos)
+            seg = re.sub(r'WEB CAMPEONATO(?: [A-ZÁÉÍÓÚ0-9_]+(?![a-záéíóúñ.]))*', ' ', seg)
+            seg = re.sub(r'(?:\+?\d[\d ]{6,})\.?', ' ', seg)               # teléfonos de contacto
+            seg = re.sub(r'\b(?:Series|Lista|Listado|Horario|Instrucciones|Oferta|Resultados|Clasificaci[oó]n|Hoja|Fichas?|Formulario)\b[^.]*\.', ' ', seg)
+            seg = re.sub(r'\s+', ' ', seg).strip().rstrip('.').strip()
+            if 4 <= len(seg) <= 100 and not re.search(r'Contacto|JavaScript|Accesos|\d{6,}', seg):
+                out['instalacion'] = seg
+    f = r'(\d{1,2})\s+([A-Za-zÁÉÍÓÚáéíóú]+)\s+(\d{4})(?:\s*-\s*(\d{1,2}:\d{2}))?'
+    d = re.search(r'Desde\s+[A-Za-zÁÉÍÓÚáéíóúñ]+,?\s+' + f + r'\s+Hasta\s+[A-Za-zÁÉÍÓÚáéíóúñ]+,?\s+' + f, t)
+    if d:
+        def iso(dd, mm, yy, hh):
+            mes = MESES.get(mm.lower())
+            return f'{yy}-{mes:02d}-{int(dd):02d}' + (f'T{int(hh.split(":")[0]):02d}:{hh.split(":")[1]}' if hh else '') if mes else ''
+        out['inicio'], out['fin'] = iso(*d.groups()[:4]), iso(*d.groups()[4:])
+    return out
+
+
+def lugar_evento(html_txt):
+    """Página de un evento de la FAN → dónde se celebra («Torre del Mar (Vélez - Málaga)»), de la etiqueta «Localización» de su ficha; '' si no la hay."""
+    return datos_evento(html_txt)['lugar']
 
 
 def documentos(html_txt):
@@ -195,18 +226,19 @@ def actualizar_clasif_clubes(hoy, arch, directo=None):
                 vistos.add(ev['id'])
                 k, ant = str(ev['id']), arch.get(str(ev['id']))
                 reciente = ev['hasta'] >= (hoy - timedelta(days=21)).isoformat()
-                if ant and 'docs' in ant and (ant.get('filas') or not reciente):      # (las entradas antiguas sin documentos se leen una vez más)
+                if ant and 'docs' in ant and 'instalacion' in ant and (ant.get('filas') or not reciente):      # (las entradas antiguas sin documentos se leen una vez más)
                     continue
                 try:
                     pagina = obtener(ev['url'])
                     webs, docs = documentos(pagina)
                     en_directo = next((x for x in (directo or {}).get('competiciones', []) if x.get('id') == ev['id']), None) or {}
-                    lugar = lugar_evento(pagina) or (ant or {}).get('lugar') or en_directo.get('lugar') or (en_directo.get('lenex') or {}).get('lugar') or LUGARES.get(ev['id'], '')
+                    de = datos_evento(pagina)
+                    lugar = de['lugar'] or (ant or {}).get('lugar') or en_directo.get('lugar') or (en_directo.get('lenex') or {}).get('lugar') or LUGARES.get(ev['id'], '')
                 except Exception as e:
                     print('Aviso evento (clasificaciones)', ev['url'], e, file=sys.stderr)
                     continue
                 cl = clasificacion_clubes(docs, ant if ant and ant.get('url') else None)
-                base = {'titulo': ev['titulo'], 'desde': ev['desde'], 'hasta': ev['hasta'], 'ambito': ev['ambito'], 'lugar': lugar, 'web': webs[0] if webs else None, 'docs': docs[:8]}   # con esto la web enseña la competición aunque ya no esté en directo.json
+                base = {'titulo': ev['titulo'], 'desde': ev['desde'], 'hasta': ev['hasta'], 'ambito': ev['ambito'], 'lugar': lugar, 'instalacion': de['instalacion'] or (ant or {}).get('instalacion') or '', 'inicio': de['inicio'], 'fin': de['fin'], 'web': webs[0] if webs else None, 'docs': docs[:8]}   # con esto la web enseña la competición aunque ya no esté en directo.json
                 if cl:
                     arch[k] = dict(base, **cl)
                 elif k not in arch or reciente or 'docs' not in arch[k]:
@@ -679,23 +711,27 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
             if c.get('manual'):      # puesta a mano: no tiene página en la FAN
                 continue
             ant = anteriores.get(c['id'])
-            if c['desde'] > lejos and ant and 'docs' in ant:     # lejana y ya leída: se reutiliza lo que se sabía
+            if c['desde'] > lejos and ant and 'docs' in ant and 'instalacion' in ant:     # lejana y ya leída: se reutiliza lo que se sabía
                 c['web'], c['webs'], c['docs'] = ant.get('web'), ant.get('webs') or [], ant['docs']
-                if ant.get('lugar'):
-                    c['lugar'] = ant['lugar']
+                for k in ('lugar', 'instalacion', 'inicio', 'fin'):
+                    if ant.get(k):
+                        c[k] = ant[k]
                 continue
             try:
                 pagina = obtener(c['url'])
                 webs, c['docs'] = documentos(pagina)
                 c['web'], c['webs'] = (webs[0] if webs else None), webs
-                c['lugar'] = lugar_evento(pagina) or (anteriores.get(c['id']) or {}).get('lugar') or ''   # dónde se celebra: dato clave para las familias
+                de = datos_evento(pagina)      # dónde y cuándo se celebra: dato clave para las familias
+                for k in ('lugar', 'instalacion', 'inicio', 'fin'):
+                    c[k] = de[k] or (anteriores.get(c['id']) or {}).get(k) or ''
             except Exception as e:      # página del evento caída: se conservan las webs y los documentos que ya se conocían
                 print('Aviso evento', c['url'], e, file=sys.stderr)
                 ant = anteriores.get(c['id']) or {}
                 c['web'] = c.get('web') or ant.get('web')
                 c['webs'] = c.get('webs') or ant.get('webs') or ([c['web']] if c['web'] else [])
                 c['docs'] = c.get('docs') or ant.get('docs') or []
-                c['lugar'] = c.get('lugar') or ant.get('lugar') or ''
+                for k in ('lugar', 'instalacion', 'inicio', 'fin'):
+                    c[k] = c.get(k) or ant.get(k) or ''
     for c in comps:
         if not c.get('lugar') and c['id'] in LUGARES:
             c['lugar'] = LUGARES[c['id']]

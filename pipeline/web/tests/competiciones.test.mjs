@@ -37,3 +37,14 @@ test('clasificación de clubes: una línea con el puesto del club, que se despli
   ctx.__c = { clubes: { url: 'https://www.fan.es/x', filas: [] } }; assert.match(evalIn(ctx, 'dirClubesLinea(__c)'), /ha publicado la clasificación/);
   ctx.__c = {}; assert.equal(evalIn(ctx, 'dirClubesLinea(__c)'), '');
 });
+
+test('dónde, cuándo y piscina: todo lo que publica la federación, y avisa de lo que aún no sabe', () => {
+  const c = { titulo: 'XLII Campeonato Andalucía Infantil - Júnior invierno', estado: 'proxima', desde: '2026-12-10', hasta: '2026-12-13', lugar: 'Cádiz', instalacion: 'Complejo Deportivo Ciudad de Cádiz', inicio: '2026-12-10T08:00', fin: '2026-12-13T18:00' };
+  ctx.__c = c; const h = evalIn(ctx, 'dirDondeCuando(__c)');
+  assert.match(h, /Dónde<\/b><span>Complejo Deportivo Ciudad de Cádiz · Cádiz/);
+  assert.match(h, /jueves 10 dic · 08:00 → domingo 13 dic · 18:00/);
+  assert.match(h, /aún no ha publicado el tamaño de la piscina/);
+  ctx.__c = Object.assign({}, c, { lenex: { piscina: '25 m', pruebas: [] } }); assert.match(evalIn(ctx, 'dirDondeCuando(__c)'), /piscina de 25 m/);
+  ctx.__c = Object.assign({}, c, { estado: 'terminada' }); assert.ok(!/aún no ha publicado/.test(evalIn(ctx, 'dirDondeCuando(__c)')));   // de las ya terminadas no se dice
+  ctx.__c = Object.assign({}, c, { instalacion: 'A designar', lugar: 'A designar' }); assert.equal((evalIn(ctx, 'dirDondeCuando(__c)').match(/A designar/g) || []).length, 1);   // sin repetir
+});
