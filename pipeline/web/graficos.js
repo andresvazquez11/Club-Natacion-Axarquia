@@ -70,7 +70,7 @@ const gSwitch = (attrs, on, txt) => `<label class="ent-sw"><input type="checkbox
    o = {sp: [cs de cada tramo], paso: m de cada tramo, nom, quien, prev: {nom, sp}|null, ref: [cs]|null, refNom, aria} */
 function gBarrasParc(o) {
   const sp = o.sp, n = sp.length, paso = o.paso || 50, prev = o.prev, ref = o.ref;
-  const movil = gMovil(), W = movil ? 400 : 760, H = movil ? 250 : 280, P = {l: 50, r: 14, t: 24, b: 30};
+  const movil = gMovil(), W = movil ? 400 : 760, H = movil ? 250 : 280, P = {l: 50, r: 14, t: 24, b: prev ? 46 : 30};
   const vals = [...sp, ...(ref || []), ...(prev ? prev.sp : []), ...(o.rango || [])], mn = Math.min(...vals), mx = Math.max(...vals);
   const lo = Math.max(0, mn - Math.max((mx - mn) * 1.5, 200)), hi = mx + Math.max((mx - mn) * .2, 30);
   const Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b), base = H - P.b;
@@ -86,7 +86,9 @@ function gBarrasParc(o) {
       + (prev ? `<rect x="${xc - ancho - 1}" y="${Y(prev.sp[i])}" width="${ancho}" height="${base - Y(prev.sp[i])}" rx="3" class="ent-pb ent-pb-ant" style="animation-delay:${i * 45}ms"/>` : '')
       + `<rect x="${bx}" y="${Y(v)}" width="${ancho}" height="${base - Y(v)}" rx="3" class="ent-pb" style="animation-delay:${i * 45 + 20}ms"/>`
       + (conTexto ? `<text x="${bx + ancho / 2}" y="${Y(v) - 6}" text-anchor="middle" class="ent-etq">${fmt(v)}</text>` : '')
-      + `<text x="${xc}" y="${H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text></g>`;
+      + (prev && conTexto ? `<text x="${xc - ancho / 2 - 1}" y="${Y(prev.sp[i]) - 6}" text-anchor="middle" class="ent-etq ent-etq-o">${fmt(prev.sp[i])}</text>` : '')
+      + `<text x="${xc}" y="${prev ? H - 24 : H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`
+      + (prev ? `<text x="${xc}" y="${H - 8}" text-anchor="middle" class="ent-dif ${v <= prev.sp[i] ? 'ok' : 'lento'}">${gDif(v - prev.sp[i]).replace(' s', '')}</text>` : '') + `</g>`;
   });
   if (ref) g += `<polyline points="${ref.map((v, i) => `${cx(i)},${Y(v)}`).join(' ')}" pathLength="1" class="ent-pl"/>`
     + ref.map((v, i) => `<circle cx="${cx(i)}" cy="${Y(v)}" r="3.5" class="ent-pl-dot"/>`).join('');
@@ -105,6 +107,11 @@ function gConstancia(L, pie, paso = 50) {
     g += `<polyline points="${l.sp.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" pathLength="1" stroke="${l.col}" class="ent-cl${l.on ? ' on' : ''}"/>`;
     l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso)}\n${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
   });
+  // los dos que se comparan (etq) llevan su tiempo escrito, pequeño: el más alto arriba del punto y el otro debajo; el resto, al pulsar el punto
+  const marcadas = L.filter(l => l.etq);
+  if (marcadas.length && n <= (movil ? 6 : 10)) for (let i = 0; i < n; i++) [...marcadas].sort((a, b) => b.sp[i] - a.sp[i]).forEach((l, k) => {
+    const arriba = k === 0 && marcadas.length > 1 || marcadas.length === 1;
+    pts += `<text x="${X(i)}" y="${Y(l.sp[i]) + (arriba ? -8 : 15)}" text-anchor="middle" class="ent-etq-s" style="fill:${l.col}">${fmt(l.sp[i])}</text>`; });
   return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia: tiempo de cada tramo en varias carreras">${g}${pts}</svg></div>`;
 }
 /* Parciales de una carrera de competición: acumulados (el último = tiempo final) → {sp: cs de cada tramo, paso: m} o null */

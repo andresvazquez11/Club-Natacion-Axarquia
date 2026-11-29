@@ -1324,3 +1324,8 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .cc-n small{display:block;font-weight:400;font-size:.72rem;color:var(--muted,#8a99a6)}
 .cc-n .ok,.cc-pu .ok{color:#1baf7a}
 .cc-pu{text-align:right}
+
+.ent-chart .ent-etq-s{font-size:9px;font-weight:700;paint-order:stroke;stroke:var(--graf-fondo,var(--surf,#0b2540));stroke-width:2.5px}
+.ent-chart .ent-etq-o{font-size:10px}
+.ent-chart .ent-dif{font-size:10px;font-weight:700}
+.ent-chart .ent-dif.ok{fill:#1baf7a}.ent-chart .ent-dif.lento{fill:#e8924a}
