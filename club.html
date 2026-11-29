@@ -1350,10 +1350,24 @@ function elegirEstrella(id) {
   location.hash = '#mi';   // con nadador, su pantalla; sin él (Cambiar), el selector
   location.reload();
 }
+/* Al dejar de seguir a un nadador también se le quitan los avisos del móvil (en este móvil y en el servidor de avisos). Si no hay conexión,
+   se puede quitar desde la página «Avisos en el móvil». */
+async function avisosQuitar(id) {
+  try {
+    const L = JSON.parse(localStorage.getItem('cna_avisos') || 'null');
+    if (!L || !(L.ids || []).includes(String(id))) return;
+    L.ids = L.ids.filter(x => x !== String(id)); localStorage.setItem('cna_avisos', JSON.stringify(L));
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (!sub) return;
+    const P = typeof DIR_PROXY === 'string' && DIR_PROXY ? DIR_PROXY : 'https://cna-directo.andrescovidelpi.workers.dev', llamar = (a, o) => fetch(P + '/?push=' + a, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(o)}).then(r => r.json());
+    const est = await llamar('estado', {endpoint: sub.endpoint}); if (!est.activo) return;
+    await llamar('alta', {sub: sub.toJSON(), ids: L.ids, cats: [...new Set(L.ids.map(i => (L.cats || {})[i]).filter(Boolean))], tipos: est.tipos});
+  } catch (e) { /* sin conexión: queda para la página de avisos */ }
+}
 function quitarDeFamilia(id) {
   guardarFamilia(familiaIds().filter(x => x !== String(id)));
   try { if (String(id) === String(BEN_ID)) localStorage.removeItem(ESTRELLA_LS); } catch (e) {}
-  location.hash = '#mi'; location.reload();
+  Promise.race([avisosQuitar(id), new Promise(ok => setTimeout(ok, 3000))]).finally(() => { location.hash = '#mi'; location.reload(); });
 }
 /* Objetivos privados: un tiempo que la familia se pone para una prueba y piscina; se guardan solo en este dispositivo y no
    salen en ningún ranking. {«prueba|piscina»: centésimas} */
