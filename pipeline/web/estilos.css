@@ -1227,3 +1227,7 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 /* Desplegables de filtros: si son un número impar, el primero (p. ej. la categoría) ocupa todo el ancho y el resto van de dos en dos */
 .fgrid > .fsel:first-child:nth-last-child(odd){grid-column:span 2}
 .fgrid{align-items:end}
+.acc-t{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center}
+.acc-t b{font-weight:800}
+.acc-t small{font-size:11px;font-weight:600;line-height:1.25;color:var(--ink2)}
+.accesos.dos .acc:last-child:nth-child(odd) .acc-t{align-items:flex-start;text-align:left}

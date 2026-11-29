@@ -1235,6 +1235,10 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 /* Desplegables de filtros: si son un número impar, el primero (p. ej. la categoría) ocupa todo el ancho y el resto van de dos en dos */
 .fgrid > .fsel:first-child:nth-last-child(odd){grid-column:span 2}
 .fgrid{align-items:end}
+.acc-t{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center}
+.acc-t b{font-weight:800}
+.acc-t small{font-size:11px;font-weight:600;line-height:1.25;color:var(--ink2)}
+.accesos.dos .acc:last-child:nth-child(odd) .acc-t{align-items:flex-start;text-align:left}
 
 </style>
 </head>
@@ -2480,12 +2484,13 @@ function clubRecords(app, p, c, head) {
   };
   const filas = ORD_PRUEBAS.map(ev => [ev, lista(ev)]).filter(x => x[1].length);
   app.innerHTML = `${head}
-    <div class="flt">${filtrosBarra(`<b>${esc(((catsR.find(x => x[0] === ck) || [])[1]) || '')}</b> · ${ed ? ed + ' años' : 'toda la categoría'} · ${g === 'M' ? 'Chicos' : 'Chicas'} · ${{mix: '25 y 50 m juntas', '50m': 'solo 50 m', '25m': 'solo 25 m'}[pl]}`,
-      `<p class="fbar-ayuda">Elige categoría (la edad que tenía el nadador al hacer la marca), edad, sexo y piscina. Cuando termines, toca «Ver ranking».</p>
+    <div class="flt">${filtrosBarra(`<b>${esc(((catsR.find(x => x[0] === ck) || [])[1]) || '')}</b> · ${ed ? ed + ' años' : 'toda la categoría'} · ${g === 'M' ? 'Chicos' : 'Chicas'}`,
+      `<p class="fbar-ayuda">Elige categoría (la edad que tenía el nadador al hacer la marca), edad y sexo. Cuando termines, toca «Ver ranking».</p>
        <div class="fgrid">${selHTML('cat', 'Categoría', catsR.map(([k, l, e]) => [k, `${l} (${e})`]), ck)}
        ${edadesCat.length > 1 ? selHTML('ed', 'Edad (federativa)', [['', 'Toda la categoría'], ...edadesCat.map(e => [e, `${e} años`])], ed) : ''}
        ${selHTML('rg', 'Sexo', [['M', 'Chicos'], ['F', 'Chicas']], g)}
-       ${selHTML('rpl', 'Piscina', [['mix', '25 y 50 m juntas'], ['50m', 'Solo 50 m'], ['25m', 'Solo 25 m']], pl)}</div>`, 'rec', true, 'Ver ranking')}</div>
+       </div>`, 'rec', true, 'Ver ranking')}</div>
+    <div class="flt"><span class="flt-l">Piscina</span><div class="seg" data-rpl><button data-v="mix" class="${pl === 'mix' ? 'on' : ''}">25 y 50 m juntas</button><button data-v="50m" class="${pl === '50m' ? 'on' : ''}">Solo 50 m</button><button data-v="25m" class="${pl === '25m' ? 'on' : ''}">Solo 25 m</button></div></div>
     ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Ordenadas por su equivalencia entre piscinas (puntos World Aquatics). Cada marca con su piscina real y, entre paréntesis, su equivalente en la otra.</p>' : ''}
     ${filas.length ? `<p class="tiny muted" style="margin:0 0 8px">Las 3 mejores de cada prueba; pulsa «Ver los 10 mejores» para desplegar el resto y cada línea para ver fecha, equivalencia y competición.</p>
       ${filas.map(([ev, L]) => recPrueba(ev, L, g)).join('')}`
@@ -2493,7 +2498,7 @@ function clubRecords(app, p, c, head) {
     <p class="tiny muted" style="margin-top:10px">Récords con todas las marcas hechas con el club que tiene la RFEN, desde la temporada 13-14, también de nadadores que ya no están en el club (su nombre sale sin enlace). Categoría según su edad federativa en esa temporada: prebenjamín 8-9 años, benjamín 10-11, alevín 12-13, infantil 14-15, junior 16-18 y absoluto 19 o más. Junto a cada marca, la edad federativa que tenía (año en que termina la temporada − año de nacimiento, como cuenta la federación). La conversión entre piscinas es orientativa: los récords oficiales son por piscina.</p>${convNota()}`;
   onChips(app, 'cat', v => go({cat: v}));
   onChips(app, 'rg', v => go({g: v}));
-  onChips(app, 'rpl', v => go({pl: v}));
+  app.querySelectorAll('[data-rpl] button').forEach(b => b.onclick = () => go({pl: b.dataset.v}));
   onChips(app, 'ed', v => go({e: v}));
   rkBind(app); recBind(app);
 }
@@ -2599,9 +2604,10 @@ function clubInicio(app) {
   nuevas.sort((a, b) => a[1].date < b[1].date ? 1 : -1);
   const filaNueva = ([s, e]) => `<tr class="click" data-evo="${s.id}|${e.e}"><td><b>${corto(s.n)}</b><div class="tiny muted">${franja(e.e)}${e.e}</div></td><td class="num"><b>${fmt(e.cs)}</b></td><td class="num">${dtag(e.date)}</td></tr>`;
   const cat = (DATA.cats.find(x => x.key === (BEN && BEN.cat)) || DATA.cats.find(x => x.key === 'ALE') || DATA.cats[0]).key;
-  const accesos = [['Nadadores', 'grupo', `#club/${cat}`], ['Relevos', 'relevo', `#club/${cat}/relevos`],
-    ['Ranking histórico', 'medalla', `#club/${cat}/records`], ['Historia', 'historia', `#club/${cat}/historia`], ['Campeonatos', 'copa', '#campeonatos']]
-    .map(([l, i, h]) => `<a class="acc" href="${h}">${ico(i)}<span>${l}</span></a>`).join('');
+  const accesos = [['Nadadores', 'grupo', `#club/${cat}`, 'Cada nadador por categoría, con sus marcas y puestos'], ['Relevos', 'relevo', `#club/${cat}/relevos`, 'Equipos de relevos y sus mejores tiempos'],
+    ['Ranking histórico', 'medalla', `#club/${cat}/records`, 'Los más rápidos del club en cada prueba'], ['Historia', 'historia', `#club/${cat}/historia`, 'Cómo ha crecido el club temporada a temporada'],
+    ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España']]
+    .map(([l, i, h, d]) => `<a class="acc" href="${h}">${ico(i)}<span class="acc-t"><b>${l}</b><small>${d}</small></span></a>`).join('');
   const catBars = DATA.cats.map(c => {
     const m = c.ids.filter(id => SW[String(id)].g === 'M').length;
     return [`${c.label} <span class="of">${catYrs(c)}</span>`, c.ids.length, `${c.ids.length} <span class="of">${m} chicos · ${c.ids.length - m} chicas</span>`, `data-go="#club/${c.key}"`];
