@@ -665,3 +665,16 @@ async function carAbrirCarreraDe(comp, prueba, quien) {
     pinta(); abrirModal();
   });
 }
+
+/* Una competición guardada (carreras/<id>.json) en el mismo formato que usa la página de la competición (c.lenex): todas sus pruebas (individuales y relevos)
+   con serie, calle, tiempo, parciales y puesto. Así se puede ver completa aunque ya no esté en el directo de los últimos días. */
+function carComoLenex(a) {
+  const fi = f => ({serie: f[0] || 0, calle: f[1] || 0, n: f[2], club: f[3] || '', nac: f[4], t: f[5], ins: null, puesto: f[7], cat: f[11] || '', estado: f[8] || '', rfen: f[9] ? String(f[9]) : null, parc: f[6] || null});
+  const ind = (a.pruebas || []).map(p => ({id: `${p.sesion || ''}|${p.num}`, num: p.num, nombre: p.nombre, sexo: p.sexo, categoria: p.cat || '', fecha: p.fecha || a.fecha, hora: '', sesion: p.sesion || '', filas: p.filas.map(fi)}));
+  const rel = (a.relevos || []).map(r => ({id: `${r.sesion || ''}|${r.num}`, num: r.num, nombre: r.nombre, sexo: r.sexo, categoria: r.cat || '', fecha: r.fecha || a.fecha, hora: '', sesion: r.sesion || '',
+    filas: r.equipos.map(e => ({serie: e[7] || 0, calle: 0, n: `${e[0]} (relevo)`, club: e[0], nac: null, t: e[1], ins: null, puesto: e[2], cat: e[6] || '', estado: e[5] || '', rfen: /axarq/i.test(e[0]) ? 'club' : null, parc: e[3] || null,
+      rel: (e[4] || []).map(x => ({n: x[0], nac: x[1], rfen: x[2] ? String(x[2]) : null, t: x[3], sp: x[4] || null}))}))}));
+  const todas = [...ind, ...rel].sort((x, y) => String(x.sesion).localeCompare(String(y.sesion)) || x.num - y.num);
+  todas.forEach(p => { p.nadadas = p.filas.filter(f => f.t || f.estado).length; });
+  return {pruebas: todas, piscina: {'25m': '25 m', '50m': '50 m'}[a.piscina] || '', lugar: a.lugar || ''};
+}

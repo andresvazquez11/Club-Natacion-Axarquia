@@ -1439,6 +1439,21 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .cal-w .cal-e .cal-f{font-size:9px}
 @media (min-width:700px){.cal-w .cal-e .cal-l{font-size:12.5px}.cal-w .cal-e .cal-lug,.cal-w .cal-e .cal-f{font-size:11px}}
 
+/* Pruebas de tu nadador: cada una es una tarjeta plegada con su resumen; al abrirla se ve todo y queda bien separada de las demás */
+details.dir-seg{padding:0;margin:10px 0;border-style:solid;border-width:2px 2px 2px 6px;border-color:var(--surf-bd)}
+details.dir-seg-pendiente{border-left-color:var(--link)}
+details.dir-seg-en_marcha{border-left-color:#e5484d}
+details.dir-seg-hecha{border-left-color:var(--good,#2a9d3c)}
+details.dir-seg[open]{border-top-color:var(--sun,#ffd400);border-right-color:var(--sun,#ffd400);border-bottom-color:var(--sun,#ffd400);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun,#ffd400) 22%,transparent)}
+details.dir-seg>summary{display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer;list-style:none}
+details.dir-seg>summary::-webkit-details-marker{display:none}
+details.dir-seg .dir-seg-txt{flex:1;min-width:0}
+details.dir-seg .dir-seg-corto{margin-top:3px;font-size:.88rem;color:var(--ink2)}
+details.dir-seg .dir-seg-corto b{color:var(--ink)}
+details.dir-seg .dir-chev{margin-left:auto;font-size:1.4rem;color:var(--ink2);transition:transform .15s}
+details.dir-seg[open] .dir-chev{transform:rotate(90deg)}
+details.dir-seg .dir-seg-cuerpo{padding:4px 12px 12px;border-top:1px dashed var(--surf-bd)}
+
 </style>
 </head>
 <body>
@@ -3787,7 +3802,7 @@ const famCompartir = (s, c) => ({preparar: () => famCargarDetalles(s), armar: ()
     carreras: c.filas.map((f, i) => { const d = FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`); return d && d.raw ? Object.assign(compartirCarreraDe(d.raw.p, d.raw.f, {txt: famVsMejor(f), ok: !!f.pb}), {i}) : null; }).filter(Boolean)};
 }});
 function famCompHTML(s, c, abierta) {
-  return `<details class="card fam-comp"${abierta ? ' open' : ''}><summary><div class="dir-c-top">${dirFechaTile({desde: c.desde, hasta: c.fecha})}<div class="dir-c-tit"><b>${esc(c.comp || 'Competición')}</b>
+  return `<details class="card fam-comp" data-desde="${esc(c.desde || '')}" data-fecha="${esc(c.fecha || '')}" data-nomcomp="${esc(c.comp || '')}"${abierta ? ' open' : ''}><summary><div class="dir-c-top">${dirFechaTile({desde: c.desde, hasta: c.fecha})}<div class="dir-c-tit"><b>${esc(c.comp || 'Competición')}</b>
       ${lugarSpan(c.comp, c.desde, c.fecha, lugGenerico(c.lugar) ? '' : lugTitulo(c.lugar), 'Lugar: ')}<span class="fam-frase">${esc(famFraseJornada(c))}</span></div></div></summary>
     ${famCalidoHTML(s, c)}
     ${c.filas.map(f => famFilaResultado(f, s)).join('')}
@@ -3971,7 +3986,7 @@ function vistaFicha(app, s, sub, params) {
     app.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => { if (b.dataset.fam !== String(s.id)) elegirEstrella(b.dataset.fam); });
     const q = app.querySelector('[data-quitar]'); if (q) q.onclick = () => { if (confirm(`¿Dejar de seguir a ${s.n} en este dispositivo?`)) quitarDeFamilia(s.id); };
     pintarDirectoNadador(app, s);   // próximas competiciones y últimos resultados (directo de la FAN)
-    pintarOficial(app, s);
+    pintarOficial(app, s); famAsociarCompeticiones(app, s);
     pintarUltimaCarrera(app, s);
     pintarAnalisisResumen(app, s);
   } else vistaSub(app, s, sub, paramsSub(sub, params));
@@ -4021,7 +4036,7 @@ function vistaSub(app, s, sub, p) {
   app.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => keep({ev: p.ev === b.dataset.pr ? '' : b.dataset.pr}));
   if (sub === 'entrenos') pintarEntrenosNadador(app, s, p);
   if (sub === 'marcas' && p.ev) pintarParcFicha(app, s, p.ev, p.c);
-  if (sub === 'resultados') pintarOficial(app, s);
+  if (sub === 'resultados') { pintarOficial(app, s); famAsociarCompeticiones(app, s); }
   if (sub === 'resultados' && typeof carRelevosFicha === 'function') carRelevosFicha(app, s);
   if (s.ev.length) {
     if (sub === 'evolucion') { pintarHistorial(s, 'historial', p, keep); pintarAnalisis(s); }
@@ -4084,6 +4099,37 @@ function abrirKpiFicha(s, k) {
     const m = abrirModal();
     m.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => { closeEvo(); location.hash = el.dataset.goto; });
   });
+}
+
+/* Cada competición de «Resultados» se enlaza con la de la federación (mismas fechas y nombre parecido): el botón pasa a llevar a la competición completa (todas sus
+   pruebas y series) y se añaden los relevos que nadó, que no están en las marcas de la RFEN. */
+async function famAsociarCompeticiones(app, s) {
+  const cards = [...app.querySelectorAll('details.fam-comp[data-desde]')]; if (!cards.length || typeof carIndice !== 'function') return;
+  const id = String(s.id);
+  const [idx, d] = await Promise.all([carIndice().catch(() => ({})), typeof dirCargar === 'function' ? dirCargar(false) : null]);
+  const fan = [];
+  ((d || {}).competiciones || []).forEach(c => fan.push({id: String(c.id), titulo: c.titulo, desde: c.desde, hasta: c.hasta || c.desde, c}));
+  Object.entries(idx || {}).forEach(([k, v]) => { if (!fan.some(x => x.id === k)) fan.push({id: k, titulo: v[0], desde: v[1], hasta: v[1]}); });
+  const norm = t => String(t || '').replace(/\(provisional\)/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const dias = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
+  for (const card of cards) {
+    const d0 = card.dataset.desde, d1 = card.dataset.fecha || d0, palabras = norm(card.dataset.nomcomp).split(' ').filter(t => t.length > 2);
+    const cand = fan.filter(x => dias(x.desde, d0) <= 3 || (x.desde <= d1 && x.hasta >= d0)); if (!cand.length) continue;
+    const punt = x => { const t = norm(x.titulo); return palabras.filter(k => t.includes(k)).length; };
+    const m = cand.sort((a, b) => punt(b) - punt(a))[0]; if (!palabras.length || punt(m) < Math.min(2, palabras.length)) continue;
+    const btn = card.querySelector('button.mas[data-cmp]');
+    if (btn) { const a = document.createElement('a'); a.className = 'mas'; a.href = `#directo?c=${m.id}`; a.textContent = 'Ver todas las pruebas de la competición ›'; btn.replaceWith(a); }
+    // relevos de este nadador en esa competición: del directo (si aún está) o de lo guardado
+    let R = [];
+    const L = m.c && m.c.lenex;
+    if (L) L.pruebas.filter(p => /^\d+x\d+ /.test(p.nombre || '')).forEach(p => p.filas.forEach(f => { const i = (f.rel || []).findIndex(r => String(r.rfen) === id); if (i >= 0 && f.t) R.push({n: p.nombre, club: f.club, t: f.t, puesto: f.puesto, posta: i + 1, tp: f.rel[i].t}); }));
+    if (!R.length && typeof carCompeticion === 'function') { const a = await carCompeticion(m.id).catch(() => null);
+      ((a || {}).relevos || []).forEach(r => r.equipos.forEach(e => { const i = (e[4] || []).findIndex(x => String(x[2]) === id); if (i >= 0 && e[1]) R.push({n: r.nombre, club: e[0], t: e[1], puesto: e[2], posta: i + 1, tp: e[4][i][3]}); })); }
+    if (!R.length || !card.isConnected || card.querySelector('.fam-fila[data-rel]')) continue;
+    const filas = R.map(r => `<div class="fam-fila" data-rel><div class="fam-l"><b><a class="fam-ver" href="#directo?c=${m.id}&n=${Number(s.id)}">${esc(r.n)} (relevo) ›</a></b><small>equipo ${esc(carClubCorto ? carClubCorto(r.club) : r.club)}${r.puesto ? ` · ${r.puesto}º` : ''} · su ${r.posta}ª posta${r.tp ? `: ${fmt(r.tp)}` : ''}</small></div><div class="fam-r"><b>${fmt(r.t)}</b></div></div>`).join('');
+    const bot = card.querySelector('.fam-botones'); if (bot) bot.insertAdjacentHTML('beforebegin', filas); else card.insertAdjacentHTML('beforeend', filas);
+    const fr = card.querySelector('.fam-frase'); if (fr) fr.textContent += ` · y ${R.length} relevo${R.length === 1 ? '' : 's'}`;
+  }
 }
 
 /* ── vistas/historial.js ── */
@@ -6708,6 +6754,19 @@ async function carAbrirCarreraDe(comp, prueba, quien) {
   });
 }
 
+/* Una competición guardada (carreras/<id>.json) en el mismo formato que usa la página de la competición (c.lenex): todas sus pruebas (individuales y relevos)
+   con serie, calle, tiempo, parciales y puesto. Así se puede ver completa aunque ya no esté en el directo de los últimos días. */
+function carComoLenex(a) {
+  const fi = f => ({serie: f[0] || 0, calle: f[1] || 0, n: f[2], club: f[3] || '', nac: f[4], t: f[5], ins: null, puesto: f[7], cat: f[11] || '', estado: f[8] || '', rfen: f[9] ? String(f[9]) : null, parc: f[6] || null});
+  const ind = (a.pruebas || []).map(p => ({id: `${p.sesion || ''}|${p.num}`, num: p.num, nombre: p.nombre, sexo: p.sexo, categoria: p.cat || '', fecha: p.fecha || a.fecha, hora: '', sesion: p.sesion || '', filas: p.filas.map(fi)}));
+  const rel = (a.relevos || []).map(r => ({id: `${r.sesion || ''}|${r.num}`, num: r.num, nombre: r.nombre, sexo: r.sexo, categoria: r.cat || '', fecha: r.fecha || a.fecha, hora: '', sesion: r.sesion || '',
+    filas: r.equipos.map(e => ({serie: e[7] || 0, calle: 0, n: `${e[0]} (relevo)`, club: e[0], nac: null, t: e[1], ins: null, puesto: e[2], cat: e[6] || '', estado: e[5] || '', rfen: /axarq/i.test(e[0]) ? 'club' : null, parc: e[3] || null,
+      rel: (e[4] || []).map(x => ({n: x[0], nac: x[1], rfen: x[2] ? String(x[2]) : null, t: x[3], sp: x[4] || null}))}))}));
+  const todas = [...ind, ...rel].sort((x, y) => String(x.sesion).localeCompare(String(y.sesion)) || x.num - y.num);
+  todas.forEach(p => { p.nadadas = p.filas.filter(f => f.t || f.estado).length; });
+  return {pruebas: todas, piscina: {'25m': '25 m', '50m': '50 m'}[a.piscina] || '', lugar: a.lugar || ''};
+}
+
 /* ── vistas/prueba-historia.js ── */
 /* Historial de una prueba bajo el resultado de un nadador en una competición (directo y «Seguir a un nadador»).
    Con su tiempo de hoy en, por ejemplo, 200 Libre, enseña todos sus tiempos históricos de 200 Libre en la MISMA piscina
@@ -7372,6 +7431,7 @@ function abrirTemporada(s) {
 
 const DIR_PROXY = 'https://cna-directo.andrescovidelpi.workers.dev';   // intermediario (directo-proxy/worker.js en Cloudflare); vacío = solo directo.json
 
+const DIR_ARCH = new Map();   // competiciones guardadas (carreras/<id>.json) ya convertidas a «lenex»: id → {lenex, titulo, fecha…} o null
 let DIR = null, DIR_T = 0, DIR_RELOJ = null, DIR_REPINTAR = null, DIR_CL = {};   // DIR_CL = clasificación por clubes de toda la temporada (clasif_clubes.json)
 /* Al volver a la pestaña, el directo se pone al día enseguida (mientras estaba oculta no se leía nada) */
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden && DIR_RELOJ && DIR_REPINTAR) DIR_REPINTAR(); });
@@ -7970,9 +8030,15 @@ function dirSeguirHTML(c, rfen, op = {}) {
     const est = x.estado === 'hecha' ? `<div class="dir-res">${posta ? `Relevo · ${posta} · equipo ` : 'Resultado '}<b>${dirTiempo(x.f)}</b>${x.f.puesto ? ` · <b>${(o => o ? esc(o.puesto + 'º' + (o.de >= o.puesto ? ' de ' + o.de : '')) : '')(dirPuestoOficial(x.p, x.f))}</b> ${esc(x.f.cat ? 'en ' + x.f.cat : x.f.conj ? `en ${x.p.sesion}` : '')}<span class="tiny muted"> (puesto oficial de la federación)</span>` : ''}${x.f.conj ? ` · <b>${x.f.conj}º de ${x.f.conjN}</b> entre ${x.p.conjCon.join(' y ')}${x.p.conjPend.length ? ` <span class="muted">(provisional: pendiente de finalizar ${x.p.conjPend.join(' y ')})</span>` : ''}` : ''}${posta ? `<div class="tiny dir-parc">Relevistas: ${dirRelevistas(x.f, rfen)}</div>` : ''}</div>`
       : x.estado === 'en_marcha' ? `<div class="dir-res vivo">Se está nadando: van ${x.hechas} de ${x.series} series. La suya es la ${x.posSerie}ª.</div>`
       : `<div class="dir-res pend">Por nadar</div>`;
-    return `<div class="card dir-seg dir-seg-${x.estado}" data-car-clave="${esc(`${x.p.sesion || ''}|${x.p.num}`)}">
-      <div class="dir-seg-top"><div class="dir-hora"><small>${varios && x.p.fecha ? dfmt(x.p.fecha) : 'empieza'}</small><b>${esc(x.p.hora || '--:--')}</b></div>
-        <div>${dirNombrePrueba(x.p)}<div class="tiny muted">Prueba ${x.p.num}${x.p.sesion ? (dirSesTexto(c) ? ` · ${esc(x.p.sesion)}` : ` · sesión ${esc(x.p.sesion)}`) : ''}</div></div></div>
+    /* Cada prueba es una tarjeta plegada con su resumen (hora, prueba, tiempo y puesto); al pulsarla se abre con todos sus datos, gráficas y comparación */
+    const po = x.estado === 'hecha' ? dirPuestoOficial(x.p, x.f) : null;
+    const corto = x.estado === 'hecha' ? `<b>${dirTiempo(x.f)}</b>${po ? ` · ${esc(po.puesto + 'º' + (po.de >= po.puesto ? ' de ' + po.de : ''))}` : ''}${posta ? ' · relevo' : ''}`
+      : x.estado === 'en_marcha' ? `<span class="dir-punto"></span><b>Se está nadando</b> · serie ${x.posSerie} de ${x.series}` : `Serie ${x.posSerie} de ${x.series} · calle ${x.f.calle}`;
+    return `<details class="card dir-seg dir-seg-${x.estado}" data-car-clave="${esc(`${x.p.sesion || ''}|${x.p.num}`)}"${L.length === 1 ? ' open' : ''}>
+      <summary class="dir-seg-top"><div class="dir-hora"><small>${varios && x.p.fecha ? dfmt(x.p.fecha) : 'empieza'}</small><b>${esc(x.p.hora || '--:--')}</b></div>
+        <div class="dir-seg-txt">${dirNombrePrueba(x.p)}<div class="dir-seg-corto">${corto}</div></div><span class="dir-chev" aria-hidden="true">›</span></summary>
+      <div class="dir-seg-cuerpo">
+      <div class="tiny muted" style="margin:0 0 6px">Prueba ${x.p.num}${x.p.sesion ? (dirSesTexto(c) ? ` · ${esc(x.p.sesion)}` : ` · sesión ${esc(x.p.sesion)}`) : ''}</div>
       <div class="dir-datos"><div><small>Serie</small><b>${x.posSerie} de ${x.series}</b></div><div><small>Calle</small><b>${x.f.calle}</b></div><div><small>Inscrito</small><b>${x.f.ins ? fmt(x.f.ins) : '—'}</b></div></div>
       ${dirCuentaHTML(c, x)}
       ${est}
@@ -7980,7 +8046,8 @@ function dirSeguirHTML(c, rfen, op = {}) {
       ${x.estado === 'hecha' && s && x.f.t && !x.f.rel ? dirCompartirBtn(s, c, x) : ''}
       <details class="dir-mas"><summary>Con quién nada (su serie)</summary>${dirTablaFilas(x.rivales, f => dirEsDe(f, rfen), dirDist(x.p.nombre), rfen, x.p.nombre)}</details>
       <details class="dir-mas"><summary>Toda la prueba (${x.p.filas.length} ${x.f.rel ? 'equipos' : 'nadadores'})${x.estado === 'hecha' ? ' · clasificación' : ''}</summary>${x.estado === 'hecha' ? dirClasifBloque(c, x.p, rfen, f => dirEsDe(f, rfen), null) : series.map(n => `<div class="ent-sel">Serie ${n}</div>${dirTablaFilas(x.p.filas.filter(f => f.serie === n), f => dirEsDe(f, rfen), dirDist(x.p.nombre), rfen, x.p.nombre)}`).join('')}</details>
-    </div>`;
+      </div>
+    </details>`;
   };
   if (op.sinCab) return resumen + L.map(tarjeta).join('');      // dentro de la página de la competición: sin cabecera ni enlaces
   return cab + resumen + L.map(tarjeta).join('') + `<a class="btn" href="#directo?c=${Number(c.id)}&solo=0" style="margin-top:6px">Ver toda la competición</a>
@@ -8353,12 +8420,21 @@ function vistaDirecto(app, p) {
     const host = app.querySelector('#dir-host'); if (!host) return;
     const y = window.scrollY, abiertos = [...host.querySelectorAll('details[open] summary')].map(x => (x.querySelector('b') || x).textContent).concat([...host.querySelectorAll('details[open] summary')].map(x => x.textContent));
     const abiertasP = [...host.querySelectorAll('details[open][data-pid]')].map(x => x.dataset.pid);
-    const c = p.c ? (d.competiciones.find(x => String(x.id) === String(p.c)) || dirPasadas(d).find(x => String(x.id) === String(p.c))) : null;
+    const abiertasS = [...host.querySelectorAll('details.dir-seg[open]')].map(x => x.dataset.carClave);      // tarjetas de las pruebas del nadador que estaban abiertas
+    const restS = () => host.querySelectorAll('details.dir-seg').forEach(x => { if (abiertasS.includes(x.dataset.carClave)) x.open = true; });
+    let c = p.c ? (d.competiciones.find(x => String(x.id) === String(p.c)) || dirPasadas(d).find(x => String(x.id) === String(p.c))) : null;
+    if (p.c && (!c || !c.lenex)) {      // competición ya fuera del directo: sus series y resultados salen de lo guardado (carreras/<id>.json)
+      const id = String(p.c), g = DIR_ARCH.get(id);
+      if (g) c = Object.assign({id: Number(id), titulo: g.titulo, desde: g.fecha, hasta: g.fecha, ambito: '', docs: [], web: null}, c || {}, {lenex: g.lenex, estado: 'terminada'});
+      else if (g === undefined && typeof carCompeticion === 'function') { DIR_ARCH.set(id, null);
+        carCompeticion(id).then(a => { if (!a) return; DIR_ARCH.set(id, {titulo: a.titulo, fecha: a.fecha, lenex: carComoLenex(a)}); if (app.isConnected && location.hash.includes('c=' + id)) render(d, true); }); }
+    }
     const pie = `<p class="tiny muted" style="margin-top:12px">Datos de la Federación Andaluza (calendario y web de cada competición). Actualizado ${esc((d.actualizado || '').replace('T', ' a las '))}.${dirEnCurso(d) ? (DIR_PROXY ? ' Competición en curso: los resultados se leen al momento y la pantalla se refresca sola cada 20 segundos.' : ' Se refresca solo cada minuto; los resultados llegan con unos minutos de retraso.') : ''}</p>`;
     if (c && c.lenex && /^\d{3,12}$/.test(p.n || '')) {
       dirRecordarUltimo(p.n);
       host.innerHTML = dirSeguirHTML(c, String(p.n)) + pie;
       carBotonesSeguir(host, c, String(p.n));   // foto finish y repetición en cada prueba ya nadada
+      restS();
       if (abiertos.length) host.querySelectorAll('details').forEach(x => { if (abiertos.includes(x.querySelector('summary').textContent)) x.open = true; });
     } else if (c && !c.lenex && p.c) {
       host.innerHTML = dirFichaCompeticion(c) + pie;      // competición del calendario: dónde, cuándo, documentos y las dos acciones
@@ -8369,6 +8445,7 @@ function vistaDirecto(app, p) {
       const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3>${esc(x.n.split(' ')[0])} en esta competición</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
       host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie;      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
+      restS();
       const ir = o => { const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '' : '&solo=0'}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}`; };
       onChips(host, 'dsolo', v => ir({solo: !!v}));
       onChips(host, 'dcat', v => ir({cat: v, ano: ''}));   // al cambiar de categoría, el año vuelve a «todos»

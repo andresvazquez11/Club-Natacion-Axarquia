@@ -596,7 +596,7 @@ const famCompartir = (s, c) => ({preparar: () => famCargarDetalles(s), armar: ()
     carreras: c.filas.map((f, i) => { const d = FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`); return d && d.raw ? Object.assign(compartirCarreraDe(d.raw.p, d.raw.f, {txt: famVsMejor(f), ok: !!f.pb}), {i}) : null; }).filter(Boolean)};
 }});
 function famCompHTML(s, c, abierta) {
-  return `<details class="card fam-comp"${abierta ? ' open' : ''}><summary><div class="dir-c-top">${dirFechaTile({desde: c.desde, hasta: c.fecha})}<div class="dir-c-tit"><b>${esc(c.comp || 'Competición')}</b>
+  return `<details class="card fam-comp" data-desde="${esc(c.desde || '')}" data-fecha="${esc(c.fecha || '')}" data-nomcomp="${esc(c.comp || '')}"${abierta ? ' open' : ''}><summary><div class="dir-c-top">${dirFechaTile({desde: c.desde, hasta: c.fecha})}<div class="dir-c-tit"><b>${esc(c.comp || 'Competición')}</b>
       ${lugarSpan(c.comp, c.desde, c.fecha, lugGenerico(c.lugar) ? '' : lugTitulo(c.lugar), 'Lugar: ')}<span class="fam-frase">${esc(famFraseJornada(c))}</span></div></div></summary>
     ${famCalidoHTML(s, c)}
     ${c.filas.map(f => famFilaResultado(f, s)).join('')}
@@ -780,7 +780,7 @@ function vistaFicha(app, s, sub, params) {
     app.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => { if (b.dataset.fam !== String(s.id)) elegirEstrella(b.dataset.fam); });
     const q = app.querySelector('[data-quitar]'); if (q) q.onclick = () => { if (confirm(`¿Dejar de seguir a ${s.n} en este dispositivo?`)) quitarDeFamilia(s.id); };
     pintarDirectoNadador(app, s);   // próximas competiciones y últimos resultados (directo de la FAN)
-    pintarOficial(app, s);
+    pintarOficial(app, s); famAsociarCompeticiones(app, s);
     pintarUltimaCarrera(app, s);
     pintarAnalisisResumen(app, s);
   } else vistaSub(app, s, sub, paramsSub(sub, params));
@@ -830,7 +830,7 @@ function vistaSub(app, s, sub, p) {
   app.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => keep({ev: p.ev === b.dataset.pr ? '' : b.dataset.pr}));
   if (sub === 'entrenos') pintarEntrenosNadador(app, s, p);
   if (sub === 'marcas' && p.ev) pintarParcFicha(app, s, p.ev, p.c);
-  if (sub === 'resultados') pintarOficial(app, s);
+  if (sub === 'resultados') { pintarOficial(app, s); famAsociarCompeticiones(app, s); }
   if (sub === 'resultados' && typeof carRelevosFicha === 'function') carRelevosFicha(app, s);
   if (s.ev.length) {
     if (sub === 'evolucion') { pintarHistorial(s, 'historial', p, keep); pintarAnalisis(s); }
@@ -893,4 +893,35 @@ function abrirKpiFicha(s, k) {
     const m = abrirModal();
     m.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => { closeEvo(); location.hash = el.dataset.goto; });
   });
+}
+
+/* Cada competición de «Resultados» se enlaza con la de la federación (mismas fechas y nombre parecido): el botón pasa a llevar a la competición completa (todas sus
+   pruebas y series) y se añaden los relevos que nadó, que no están en las marcas de la RFEN. */
+async function famAsociarCompeticiones(app, s) {
+  const cards = [...app.querySelectorAll('details.fam-comp[data-desde]')]; if (!cards.length || typeof carIndice !== 'function') return;
+  const id = String(s.id);
+  const [idx, d] = await Promise.all([carIndice().catch(() => ({})), typeof dirCargar === 'function' ? dirCargar(false) : null]);
+  const fan = [];
+  ((d || {}).competiciones || []).forEach(c => fan.push({id: String(c.id), titulo: c.titulo, desde: c.desde, hasta: c.hasta || c.desde, c}));
+  Object.entries(idx || {}).forEach(([k, v]) => { if (!fan.some(x => x.id === k)) fan.push({id: k, titulo: v[0], desde: v[1], hasta: v[1]}); });
+  const norm = t => String(t || '').replace(/\(provisional\)/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const dias = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
+  for (const card of cards) {
+    const d0 = card.dataset.desde, d1 = card.dataset.fecha || d0, palabras = norm(card.dataset.nomcomp).split(' ').filter(t => t.length > 2);
+    const cand = fan.filter(x => dias(x.desde, d0) <= 3 || (x.desde <= d1 && x.hasta >= d0)); if (!cand.length) continue;
+    const punt = x => { const t = norm(x.titulo); return palabras.filter(k => t.includes(k)).length; };
+    const m = cand.sort((a, b) => punt(b) - punt(a))[0]; if (!palabras.length || punt(m) < Math.min(2, palabras.length)) continue;
+    const btn = card.querySelector('button.mas[data-cmp]');
+    if (btn) { const a = document.createElement('a'); a.className = 'mas'; a.href = `#directo?c=${m.id}`; a.textContent = 'Ver todas las pruebas de la competición ›'; btn.replaceWith(a); }
+    // relevos de este nadador en esa competición: del directo (si aún está) o de lo guardado
+    let R = [];
+    const L = m.c && m.c.lenex;
+    if (L) L.pruebas.filter(p => /^\d+x\d+ /.test(p.nombre || '')).forEach(p => p.filas.forEach(f => { const i = (f.rel || []).findIndex(r => String(r.rfen) === id); if (i >= 0 && f.t) R.push({n: p.nombre, club: f.club, t: f.t, puesto: f.puesto, posta: i + 1, tp: f.rel[i].t}); }));
+    if (!R.length && typeof carCompeticion === 'function') { const a = await carCompeticion(m.id).catch(() => null);
+      ((a || {}).relevos || []).forEach(r => r.equipos.forEach(e => { const i = (e[4] || []).findIndex(x => String(x[2]) === id); if (i >= 0 && e[1]) R.push({n: r.nombre, club: e[0], t: e[1], puesto: e[2], posta: i + 1, tp: e[4][i][3]}); })); }
+    if (!R.length || !card.isConnected || card.querySelector('.fam-fila[data-rel]')) continue;
+    const filas = R.map(r => `<div class="fam-fila" data-rel><div class="fam-l"><b><a class="fam-ver" href="#directo?c=${m.id}&n=${Number(s.id)}">${esc(r.n)} (relevo) ›</a></b><small>equipo ${esc(carClubCorto ? carClubCorto(r.club) : r.club)}${r.puesto ? ` · ${r.puesto}º` : ''} · su ${r.posta}ª posta${r.tp ? `: ${fmt(r.tp)}` : ''}</small></div><div class="fam-r"><b>${fmt(r.t)}</b></div></div>`).join('');
+    const bot = card.querySelector('.fam-botones'); if (bot) bot.insertAdjacentHTML('beforebegin', filas); else card.insertAdjacentHTML('beforeend', filas);
+    const fr = card.querySelector('.fam-frase'); if (fr) fr.textContent += ` · y ${R.length} relevo${R.length === 1 ? '' : 's'}`;
+  }
 }

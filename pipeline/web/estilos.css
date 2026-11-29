@@ -1426,3 +1426,18 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .cal-w .cal-e .cal-lug{font-size:9px}
 .cal-w .cal-e .cal-f{font-size:9px}
 @media (min-width:700px){.cal-w .cal-e .cal-l{font-size:12.5px}.cal-w .cal-e .cal-lug,.cal-w .cal-e .cal-f{font-size:11px}}
+
+/* Pruebas de tu nadador: cada una es una tarjeta plegada con su resumen; al abrirla se ve todo y queda bien separada de las demás */
+details.dir-seg{padding:0;margin:10px 0;border-style:solid;border-width:2px 2px 2px 6px;border-color:var(--surf-bd)}
+details.dir-seg-pendiente{border-left-color:var(--link)}
+details.dir-seg-en_marcha{border-left-color:#e5484d}
+details.dir-seg-hecha{border-left-color:var(--good,#2a9d3c)}
+details.dir-seg[open]{border-top-color:var(--sun,#ffd400);border-right-color:var(--sun,#ffd400);border-bottom-color:var(--sun,#ffd400);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun,#ffd400) 22%,transparent)}
+details.dir-seg>summary{display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer;list-style:none}
+details.dir-seg>summary::-webkit-details-marker{display:none}
+details.dir-seg .dir-seg-txt{flex:1;min-width:0}
+details.dir-seg .dir-seg-corto{margin-top:3px;font-size:.88rem;color:var(--ink2)}
+details.dir-seg .dir-seg-corto b{color:var(--ink)}
+details.dir-seg .dir-chev{margin-left:auto;font-size:1.4rem;color:var(--ink2);transition:transform .15s}
+details.dir-seg[open] .dir-chev{transform:rotate(90deg)}
+details.dir-seg .dir-seg-cuerpo{padding:4px 12px 12px;border-top:1px dashed var(--surf-bd)}

@@ -85,12 +85,13 @@ await shot('comparar', `${T}#comparar?ids=${BEN}`, { espera: 9000, alto: 1100 })
 /* Competiciones */
 await shot('comp_lista', `${T}#directo`, { alto: 1200, espera: 4500 });
 await shot('comp_cal', `${T}#directo?v=cal&m=2026-12&cat=todas`, { sel: '.cal', alto: 1100, espera: 4500 });
-await shot('comp_pag', `${T}#directo?c=3229`, { alto: 1250, espera: 5000 });
+await shot('comp_pag', `${T}#directo?c=3229`, { sel: '.dir-mi', alto: 1100, espera: 5000 });
+await shot('comp_prueba', `${T}#directo?c=3229`, { antes: p => p.evaluate(() => { document.querySelector('.dir-mi details.dir-seg').open = true; document.querySelector('.dir-mi').scrollIntoView(); }), alto: 1300, espera: 5000 });
 await shot('comp_sesion', `${T}#directo?c=3229`, { sel: '.dir-sesion', alto: 1000, espera: 5000 });
 await shot('comp_vivo', `${T}#directo?c=3229`, { simular: true, alto: 1200, espera: 6000 });
-await shot('comp_comparar', `${T}#directo?c=3229`, { antes: p => p.evaluate(() => document.querySelector('.dir-mi .cc').scrollIntoView()), alto: 1500, espera: 5500 });
-await shot('comp_unir', `${T}#directo?c=3229`, { antes: p => p.evaluate(() => { const d = [...document.querySelectorAll('.dir-mi summary')].find(x => x.textContent.includes('Toda la prueba')); d.parentElement.open = true; d.scrollIntoView(); }), alto: 1000, espera: 5500 });
-await shot('comp_completa', `${T}#mi/resultados`, { antes: p => p.click('button.mas[data-cmp]'), alto: 1000, espera: 4500 });
+await shot('comp_comparar', `${T}#directo?c=3229`, { antes: p => p.evaluate(() => { const d = document.querySelector('.dir-mi details.dir-seg'); d.open = true; d.querySelector('.cc').scrollIntoView(); }), alto: 1500, espera: 5500 });
+await shot('comp_unir', `${T}#directo?c=3229`, { antes: p => p.evaluate(() => { document.querySelector('.dir-mi details.dir-seg').open = true; const d = [...document.querySelectorAll('.dir-mi summary')].find(x => x.textContent.includes('Toda la prueba')); d.parentElement.open = true; d.scrollIntoView(); }), alto: 1000, espera: 5500 });
+await shot('comp_completa', `${T}#mi/resultados`, { antes: async p => { await p.evaluate(() => document.querySelector('details.fam-comp .fam-botones a.mas').scrollIntoView()); await p.click('details.fam-comp .fam-botones a.mas'); }, alto: 1000, espera: 5000 });
 /* Club, Rankings, Campeonatos */
 await shot('club', `${C}#club`, { alto: 1100 });
 await shot('club_nad', `${T}#club/ALE/nadadores`, { alto: 1000 });
