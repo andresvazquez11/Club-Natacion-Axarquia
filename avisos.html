@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05365f">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CNA">
+<title>Avisos en el móvil · C.N. Axarquía</title>
+<style>
+:root{--bg:#05365f;--card:#0a4a7c;--ink:#eaf6ff;--ink2:#bcd8ea;--acc:#ffd400;--ok:#5ee6a8;--mal:#ff9b9b}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+main{max-width:560px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+header img{width:48px;height:48px;border-radius:50%}
+h1{font-size:1.3rem;margin:0}
+h2{font-size:1.05rem;margin:0 0 8px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+.card p{margin:6px 0}
+.muted{color:var(--ink2);font-size:.9rem}
+ol{margin:8px 0 4px;padding-left:22px}
+ol li{margin:7px 0}
+button{width:100%;min-height:52px;border-radius:14px;border:0;font:inherit;font-weight:800;font-size:1.05rem;background:var(--acc);color:#05365f;margin-top:8px;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border:1.5px solid var(--ink2)}
+button[disabled]{opacity:.5}
+.estado{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:.95rem}
+.ok{color:var(--ok)}.mal{color:var(--mal)}
+a{color:var(--acc)}
+.oculto{display:none}
+small{color:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="logo_cna.png" alt="CNA"><div><h1>Avisos en el móvil</h1><small>Prueba · C.N. Axarquía</small></div></header>
+
+  <div class="card">
+    <h2>¿Qué es esto?</h2>
+    <p>Un aviso en la pantalla del móvil, como los de cualquier app, para cuando nade tu hijo o hija y cuando haya resultados. <b>No hay que dar teléfono, nombre ni correo</b>: el aviso llega a este móvil y a nadie más.</p>
+    <p class="muted">Ahora mismo es una prueba: solo envía un aviso de ensayo para ver que llega bien.</p>
+  </div>
+
+  <div class="card" id="paso-iphone">
+    <h2>1. En iPhone: añade la web a la pantalla de inicio</h2>
+    <p>Apple solo permite los avisos si la web está instalada como una app:</p>
+    <ol>
+      <li>Abre esta página en <b>Safari</b> (no en otro navegador).</li>
+      <li>Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba, abajo en la pantalla).</li>
+      <li>Baja y toca <b>«Añadir a pantalla de inicio»</b>, y luego <b>«Añadir»</b>.</li>
+      <li><b>Cierra Safari y abre la web desde el icono nuevo</b> «CNA» de tu pantalla de inicio. Baja al final de la página principal y toca «Avisos en el móvil».</li>
+    </ol>
+    <p class="muted">Necesitas iOS 16.4 o más reciente (Ajustes → General → Información).</p>
+  </div>
+
+  <div class="card" id="paso-activar">
+    <h2 id="t-activar">Activar los avisos</h2>
+    <p id="p-activar" class="muted">Al activarlos, el móvil te preguntará si permites notificaciones: toca <b>Permitir</b>.</p>
+    <button id="b-activar" type="button">Activar avisos</button>
+    <button id="b-prueba" type="button" class="sec oculto">Enviarme un aviso de prueba</button>
+    <button id="b-quitar" type="button" class="sec oculto">Desactivar los avisos</button>
+    <div class="estado" id="estado">Comprobando…</div>
+  </div>
+
+  <p class="muted"><a href="club.html">‹ Volver a la web del club</a></p>
+</main>
+<script>
+const PROXY = 'https://cna-directo.andrescovidelpi.workers.dev';
+const CLAVE_PUBLICA = 'BPl_pxlSKWX3FjsvxymbTjrom6OvIyGI46LaXLiIddg8OSp140itQTqFglqICNyeGB-3PVKj7JiLdJq2tGXHTso';   // VAPID (pública)
+const $ = id => document.getElementById(id);
+const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const instalada = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const soporta = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const deB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const msg = (t, cls) => { const e = $('estado'); e.textContent = t; e.className = 'estado ' + (cls || ''); };
+
+async function registro() { const r = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; return r; }
+async function suscripcion() { if (!soporta) return null; const r = await navigator.serviceWorker.getRegistration(); return r ? r.pushManager.getSubscription() : null; }
+
+async function pintar() {
+  $('paso-iphone').classList.toggle('oculto', !(esIOS && !instalada));
+  if (esIOS && !instalada) { $('paso-activar').classList.add('oculto'); msg(''); return; }
+  $('paso-activar').classList.remove('oculto');
+  if (!soporta) { $('b-activar').classList.add('oculto'); msg('Este navegador no permite avisos. Prueba con Chrome (Android) o con la web instalada en iPhone (iOS 16.4 o más).', 'mal'); return; }
+  const sub = await suscripcion(), perm = Notification.permission;
+  $('b-activar').classList.toggle('oculto', !!sub); $('b-prueba').classList.toggle('oculto', !sub); $('b-quitar').classList.toggle('oculto', !sub);
+  if (sub) msg('Avisos activados en este móvil. Toca «Enviarme un aviso de prueba».', 'ok');
+  else if (perm === 'denied') { $('b-activar').classList.add('oculto'); msg('Los avisos están bloqueados para esta web. Actívalos en Ajustes → Notificaciones → CNA (iPhone) o en los ajustes del sitio (Android).', 'mal'); }
+  else msg('Los avisos todavía no están activados.');
+}
+
+$('b-activar').onclick = async () => {
+  try {
+    $('b-activar').disabled = true; msg('Un momento…');
+    const reg = await registro();
+    const perm = await Notification.requestPermission();      // se pide al tocar el botón (iOS lo exige)
+    if (perm !== 'granted') { msg('No se han permitido los avisos.', 'mal'); $('b-activar').disabled = false; return pintar(); }
+    await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: deB64u(CLAVE_PUBLICA)});
+    msg('¡Listo! Avisos activados.', 'ok');
+  } catch (e) { msg('No se pudo activar: ' + (e && e.message || e), 'mal'); }
+  $('b-activar').disabled = false; pintar();
+};
+
+$('b-prueba').onclick = async () => {
+  try {
+    const sub = await suscripcion(); if (!sub) return pintar();
+    $('b-prueba').disabled = true; msg('Enviando el aviso de prueba…');
+    const r = await fetch(PROXY + '/?push=prueba', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({endpoint: sub.endpoint})});
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) msg('Aviso enviado. Debería aparecer en unos segundos (si estás en esta página, bloquea el móvil o ve a la pantalla de inicio para verlo).', 'ok');
+    else if (j.caducada) { msg('Este móvil ya no está registrado. Desactiva y vuelve a activar los avisos.', 'mal'); }
+    else msg('No se pudo enviar el aviso (' + (j.error || r.status) + ').', 'mal');
+  } catch (e) { msg('Error al enviar: ' + (e && e.message || e), 'mal'); }
+  $('b-prueba').disabled = false;
+};
+
+$('b-quitar').onclick = async () => {
+  try { const sub = await suscripcion(); if (sub) await sub.unsubscribe(); msg('Avisos desactivados.'); } catch (e) { msg('No se pudo desactivar: ' + (e && e.message || e), 'mal'); }
+  pintar();
+};
+pintar();
+</script>
+</body>
+</html>

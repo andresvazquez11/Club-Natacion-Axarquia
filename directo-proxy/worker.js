@@ -10,6 +10,9 @@
    Además, con horario propio (wrangler.toml → [triggers]), lanza el proceso «Directo FAN» de GitHub: el horario de
    GitHub se salta muchas ejecuciones y en plena competición los resultados no llegaban. Necesita el secreto GH_TOKEN
    (token de GitHub con permiso «Actions: read and write» solo en este repositorio): npx wrangler secret put GH_TOKEN
+   - ?push=prueba (POST {endpoint}) → avisos en el móvil (notificaciones push). PRUEBA: manda un aviso de ensayo a ese móvil.
+     No guarda nada: ni teléfonos, ni nombres, ni la dirección del aviso (solo la usa para enviar). Firma con la clave privada VAPID
+     (secreto VAPID_PRIVADA: la clave privada en formato JWK; la pública está en avisos.html).
    - ?actualizar → actualización manual de la web con los datos de la RFEN (proceso «Actualizar informe temporada»),
      desde el botón discreto de la web («Actualizado …»). Pide la clave en la cabecera X-Clave (secreto ACTUALIZAR_CLAVE:
      npx wrangler secret put ACTUALIZAR_CLAVE). GET = estado de la última actualización; POST = lanzarla (si no hay otra en marcha). */
@@ -24,6 +27,29 @@ const EVENTO_OK = /^\/index\.php\/natacion\/[a-z0-9\-]+(\/[a-z0-9\-]+)*\/eventod
 const WEB_RE = /href="(https?:\/\/(?:www\.)?fanatacion\.es\/resultados\/[A-Za-z0-9_\-\/.]+)"/;
 const WEBS_CLUB = ['https://andresvazquez11.github.io', 'http://localhost:8771', 'http://localhost:8772'];
 const UA = 'Mozilla/5.0 (CN Axarquia directo)';
+
+// ── Avisos en el móvil (Web Push, RFC 8030 + VAPID RFC 8292). Sin texto dentro del aviso: el móvil muestra el suyo (sw.js) ──
+const VAPID_PUBLICA = 'BPl_pxlSKWX3FjsvxymbTjrom6OvIyGI46LaXLiIddg8OSp140itQTqFglqICNyeGB-3PVKj7JiLdJq2tGXHTso';
+const WEB_CLUB = 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/';
+// solo se envía a los servicios de avisos de los navegadores (así nadie puede usar el Worker para llamar a otras direcciones)
+const PUSH_OK = h => h === 'web.push.apple.com' || h === 'fcm.googleapis.com' || h === 'updates.push.services.mozilla.com' || h.endsWith('.notify.windows.com');
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function firmaVapid(env, endpoint) {
+  const enc = new TextEncoder();
+  const cab = b64u(enc.encode(JSON.stringify({typ: 'JWT', alg: 'ES256'})));
+  const cuerpo = b64u(enc.encode(JSON.stringify({aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: WEB_CLUB})));
+  const clave = await crypto.subtle.importKey('jwk', JSON.parse(env.VAPID_PRIVADA), {name: 'ECDSA', namedCurve: 'P-256'}, false, ['sign']);
+  const firma = await crypto.subtle.sign({name: 'ECDSA', hash: 'SHA-256'}, clave, enc.encode(`${cab}.${cuerpo}`));
+  return `vapid t=${cab}.${cuerpo}.${b64u(firma)}, k=${VAPID_PUBLICA}`;
+}
+// → {ok} | {caducada: true} (el móvil ya no está registrado) | {error}
+async function enviarAviso(env, endpoint) {
+  let u; try { u = new URL(endpoint); } catch (e) { return {error: 'dirección no válida'}; }
+  if (u.protocol !== 'https:' || !PUSH_OK(u.hostname)) return {error: 'servicio de avisos no permitido'};
+  const r = await fetch(endpoint, {method: 'POST', headers: {'Authorization': await firmaVapid(env, endpoint), 'TTL': '120', 'Urgency': 'high', 'Content-Length': '0'}});
+  if (r.status === 404 || r.status === 410) return {caducada: true};
+  return r.ok ? {ok: true} : {error: `el servicio de avisos respondió ${r.status}`};
+}
 
 // La web de la FAN pide una galleta que pone con JavaScript y recarga a los 3 s: se imita (como pipeline/fan_directo.py)
 async function paginaFan(url) {
@@ -78,9 +104,18 @@ export default {
   async fetch(req, env, ctx) {
     const origen = req.headers.get('Origin') || '';
     const cors = {'Access-Control-Allow-Origin': WEBS_CLUB.includes(origen) ? origen : WEBS_CLUB[0], 'Vary': 'Origin'};
-    if (req.method === 'OPTIONS') return new Response(null, {headers: {...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Clave'}});
+    if (req.method === 'OPTIONS') return new Response(null, {headers: {...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Clave, Content-Type'}});
     const q = new URL(req.url).searchParams;
 
+    if (q.get('push') === 'prueba') {
+      const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
+      if (!env.VAPID_PRIVADA) return json({error: 'Los avisos no están configurados.'}, 503);
+      if (!WEBS_CLUB.includes(origen)) return json({error: 'Solo desde la web del club.'}, 403);
+      if (req.method !== 'POST') return json({error: 'Método no permitido.'}, 405);
+      let cuerpo; try { cuerpo = await req.json(); } catch (e) { return json({error: 'Petición no válida.'}, 400); }
+      const r = await enviarAviso(env, String((cuerpo || {}).endpoint || ''));
+      return json(r, r.ok ? 200 : r.caducada ? 410 : 400);
+    }
     if (q.has('actualizar')) {
       const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
       if (!env.GH_TOKEN || !env.ACTUALIZAR_CLAVE) return json({error: 'La actualización manual no está configurada.'}, 503);
