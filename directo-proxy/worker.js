@@ -42,11 +42,39 @@ async function firmaVapid(env, endpoint) {
   const firma = await crypto.subtle.sign({name: 'ECDSA', hash: 'SHA-256'}, clave, enc.encode(`${cab}.${cuerpo}`));
   return `vapid t=${cab}.${cuerpo}.${b64u(firma)}, k=${VAPID_PUBLICA}`;
 }
+const deB64u = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const unir = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+async function hkdf(salt, ikm, info, bytes) {
+  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name: 'HKDF', hash: 'SHA-256', salt, info}, k, bytes * 8));
+}
+// Texto del aviso cifrado para ese móvil (RFC 8291, aes128gcm): solo el móvil puede leerlo; el servicio de avisos del navegador no ve nada
+async function cifrarAviso(sub, texto) {
+  const enc = new TextEncoder(), uaPub = deB64u(sub.keys.p256dh), auth = deB64u(sub.keys.auth);
+  const par = await crypto.subtle.generateKey({name: 'ECDH', namedCurve: 'P-256'}, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', par.publicKey));
+  const ua = await crypto.subtle.importKey('raw', uaPub, {name: 'ECDH', namedCurve: 'P-256'}, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({name: 'ECDH', public: ua}, par.privateKey, 256));
+  const ikm = await hkdf(auth, ecdh, unir(enc.encode('WebPush: info\0'), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode('Content-Encoding: aes128gcm\0'), 16), nonce = await hkdf(salt, ikm, enc.encode('Content-Encoding: nonce\0'), 12);
+  const clave = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const cif = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv: nonce}, clave, unir(enc.encode(texto), new Uint8Array([2]))));
+  return unir(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, cif);
+}
+// sub = {endpoint, keys: {p256dh, auth}}; mensaje = {titulo, cuerpo, url, tag} (opcional: sin él, el aviso lleva el texto de prueba del móvil)
 // → {ok} | {caducada: true} (el móvil ya no está registrado) | {error}
-async function enviarAviso(env, endpoint) {
+async function enviarAviso(env, sub, mensaje) {
+  const endpoint = String((sub && sub.endpoint) || '');
   let u; try { u = new URL(endpoint); } catch (e) { return {error: 'dirección no válida'}; }
   if (u.protocol !== 'https:' || !PUSH_OK(u.hostname)) return {error: 'servicio de avisos no permitido'};
-  const r = await fetch(endpoint, {method: 'POST', headers: {'Authorization': await firmaVapid(env, endpoint), 'TTL': '120', 'Urgency': 'high', 'Content-Length': '0'}});
+  const cabeceras = {'Authorization': await firmaVapid(env, endpoint), 'TTL': '120', 'Urgency': 'high'};
+  let cuerpo;
+  if (mensaje && sub.keys && sub.keys.p256dh && sub.keys.auth) {
+    try { cuerpo = await cifrarAviso(sub, JSON.stringify(mensaje)); } catch (e) { return {error: 'claves del móvil no válidas'}; }
+    Object.assign(cabeceras, {'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream'});
+  } else cabeceras['Content-Length'] = '0';
+  const r = await fetch(endpoint, {method: 'POST', headers: cabeceras, body: cuerpo});
   if (r.status === 404 || r.status === 410) return {caducada: true};
   return r.ok ? {ok: true} : {error: `el servicio de avisos respondió ${r.status}`};
 }
@@ -107,14 +135,30 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, {headers: {...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'X-Clave, Content-Type'}});
     const q = new URL(req.url).searchParams;
 
-    if (q.get('push') === 'prueba') {
+    if (q.get('push') === 'prueba' || q.get('push') === 'simular') {
       const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
       if (!env.VAPID_PRIVADA) return json({error: 'Los avisos no están configurados.'}, 503);
       if (!WEBS_CLUB.includes(origen)) return json({error: 'Solo desde la web del club.'}, 403);
       if (req.method !== 'POST') return json({error: 'Método no permitido.'}, 405);
       let cuerpo; try { cuerpo = await req.json(); } catch (e) { return json({error: 'Petición no válida.'}, 400); }
-      const r = await enviarAviso(env, String((cuerpo || {}).endpoint || ''));
-      return json(r, r.ok ? 200 : r.caducada ? 410 : 400);
+      cuerpo = cuerpo || {};
+      const sub = cuerpo.sub || {endpoint: cuerpo.endpoint};
+      const limpio = m => ({titulo: String(m.titulo || 'C.N. Axarquía').slice(0, 80), cuerpo: String(m.cuerpo || '').slice(0, 300), url: String(m.url || 'club.html').slice(0, 200), tag: String(m.tag || 'cna').slice(0, 40)});
+      if (q.get('push') === 'prueba') {
+        const r = await enviarAviso(env, sub, cuerpo.mensaje ? limpio(cuerpo.mensaje) : null);
+        return json(r, r.ok ? 200 : r.caducada ? 410 : 400);
+      }
+      // simulacro: hasta 5 avisos con su espera (en segundos, el conjunto no pasa de 28 s: es lo que deja esperar Cloudflare tras responder)
+      const lista = (Array.isArray(cuerpo.mensajes) ? cuerpo.mensajes : []).slice(0, 5).map(m => ({m: limpio(m), espera: Math.max(0, Math.min(28, Number(m.espera) || 0))})).sort((a, b) => a.espera - b.espera);
+      if (!lista.length) return json({error: 'Sin avisos que enviar.'}, 400);
+      ctx.waitUntil((async () => {
+        let t0 = 0;
+        for (const {m, espera} of lista) {
+          if (espera > t0) { await new Promise(ok => setTimeout(ok, (espera - t0) * 1000)); t0 = espera; }
+          const r = await enviarAviso(env, sub, m); if (!r.ok) { console.log('aviso no enviado', JSON.stringify(r)); if (r.caducada) break; }
+        }
+      })());
+      return json({ok: true, avisos: lista.length}, 202);
     }
     if (q.has('actualizar')) {
       const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});

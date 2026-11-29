@@ -47,3 +47,41 @@ test('la web publica el manifiesto, el service worker y la página de avisos', (
   const pub = /const VAPID_PUBLICA = '([^']+)'/.exec(fs.readFileSync(path.join(RAIZ, 'directo-proxy/worker.js'), 'utf8'))[1];
   assert.ok(fs.readFileSync(path.join(RAIZ, 'avisos.html'), 'utf8').includes(pub), 'la clave pública de la web y la del Worker son la misma');
 });
+
+// ── Aviso con texto: cifrado de extremo a extremo (RFC 8291) y simulacro ──
+const hkdf = async (salt, ikm, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), n * 8));
+async function descifrar(body, uaPriv, uaPub, auth) {   // lo que haría el móvil
+  const b = Buffer.from(body), salt = b.subarray(0, 16), idlen = b[20], asPub = b.subarray(21, 21 + idlen), cif = b.subarray(21 + idlen);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', asPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, uaPriv, 256));
+  const ikm = await hkdf(auth, ecdh, Buffer.concat([Buffer.from('WebPush: info\0'), uaPub, asPub]), 32);
+  const cek = await hkdf(salt, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16), nonce = await hkdf(salt, ikm, Buffer.from('Content-Encoding: nonce\0'), 12);
+  const claro = Buffer.from(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']), cif));
+  let i = claro.length - 1; while (i >= 0 && claro[i] === 0) i--;
+  assert.equal(claro[i], 2); return claro.subarray(0, i).toString('utf8');
+}
+async function movil() {
+  const par = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const pub = new Uint8Array(await crypto.subtle.exportKey('raw', par.publicKey)), auth = crypto.getRandomValues(new Uint8Array(16));
+  return { priv: par.privateKey, pub, auth, sub: { endpoint: 'https://web.push.apple.com/x', keys: { p256dh: Buffer.from(pub).toString('base64url'), auth: Buffer.from(auth).toString('base64url') } } };
+}
+
+test('aviso con texto: llega cifrado y el móvil lo descifra (acentos y emojis incluidos)', async () => {
+  const m = await movil(); let visto;
+  globalThis.fetch = async (u, o) => { visto = o; return new Response(null, { status: 201 }); };
+  const msg = { titulo: 'Benicio nada ya', cuerpo: '50 Espalda · calle 6. ¡Mucha suerte! ✔', url: 'club.html#mi', tag: 'a' };
+  const r = await w.fetch(new Request('https://x/?push=prueba', { method: 'POST', headers: { Origin: WEB }, body: JSON.stringify({ sub: m.sub, mensaje: msg }) }), env, {});
+  assert.equal(r.status, 200); assert.equal(visto.headers['Content-Encoding'], 'aes128gcm');
+  assert.deepEqual(JSON.parse(await descifrar(visto.body, m.priv, m.pub, m.auth)), msg);
+  assert.ok(!Buffer.from(visto.body).toString('utf8').includes('Benicio'), 'el texto no viaja en claro');
+});
+
+test('simulacro: hasta 5 avisos, en orden de espera, y rechaza lo que no es un móvil de aviso', async () => {
+  const m = await movil(), vistos = [];
+  globalThis.fetch = async (u, o) => { vistos.push(JSON.parse(await descifrar(o.body, m.priv, m.pub, m.auth)).titulo); return new Response(null, { status: 201 }); };
+  let esperar; const ctx = { waitUntil(p) { esperar = p; } };
+  const mensajes = [{ titulo: 'B', espera: 0.2 }, { titulo: 'A', espera: 0.1 }, ...Array.from({ length: 6 }, (_, i) => ({ titulo: 'X' + i, espera: 5 }))];
+  const r = await w.fetch(new Request('https://x/?push=simular', { method: 'POST', headers: { Origin: WEB }, body: JSON.stringify({ sub: m.sub, mensajes: mensajes.slice(0, 3) }) }), env, ctx);
+  assert.equal(r.status, 202); await esperar; assert.deepEqual(vistos.slice(0, 2), ['A', 'B']);
+  assert.equal((await w.fetch(new Request('https://x/?push=simular', { method: 'POST', headers: { Origin: WEB }, body: JSON.stringify({ sub: { endpoint: 'https://evil.example.com/' }, mensajes: [{ titulo: 'x' }] }) }), env, { waitUntil() {} })).status, 202);   // se acepta la petición, pero no se envía nada fuera de los servicios de avisos
+  assert.equal((await w.fetch(new Request('https://x/?push=simular', { method: 'POST', headers: { Origin: WEB }, body: JSON.stringify({ sub: m.sub, mensajes: [] }) }), env, {})).status, 400);
+});

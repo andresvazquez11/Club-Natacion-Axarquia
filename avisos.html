@@ -65,6 +65,20 @@ small{color:var(--ink2)}
     <div class="estado" id="estado">Comprobando…</div>
   </div>
 
+  <div class="card oculto" id="paso-simulacro">
+    <h2>Simulacro de una competición</h2>
+    <p>Mira cómo serían los avisos de una competición real. Pulsa el botón y <b>bloquea el móvil</b>: en unos segundos llegarán 4 avisos seguidos:</p>
+    <ol>
+      <li>Antes de nadar («faltan 2 series»).</li>
+      <li>Cuando sale a nadar.</li>
+      <li>El resultado de la prueba.</li>
+      <li>El resumen de la jornada para la familia.</li>
+    </ol>
+    <p class="muted">Usa datos reales de Benicio del 28 de noviembre. En una competición de verdad irían separados por minutos, no por segundos. Cada aviso empieza por «Simulacro».</p>
+    <button id="b-simulacro" type="button">Empezar el simulacro</button>
+    <div class="estado" id="estado-sim">Listo para empezar.</div>
+  </div>
+
   <p class="muted"><a href="club.html">‹ Volver a la web del club</a></p>
 </main>
 <script>
@@ -87,6 +101,7 @@ async function pintar() {
   if (!soporta) { $('b-activar').classList.add('oculto'); msg('Este navegador no permite avisos. Prueba con Chrome (Android) o con la web instalada en iPhone (iOS 16.4 o más).', 'mal'); return; }
   const sub = await suscripcion(), perm = Notification.permission;
   $('b-activar').classList.toggle('oculto', !!sub); $('b-prueba').classList.toggle('oculto', !sub); $('b-quitar').classList.toggle('oculto', !sub);
+  $('paso-simulacro').classList.toggle('oculto', !sub);
   if (sub) msg('Avisos activados en este móvil. Toca «Enviarme un aviso de prueba».', 'ok');
   else if (perm === 'denied') { $('b-activar').classList.add('oculto'); msg('Los avisos están bloqueados para esta web. Actívalos en Ajustes → Notificaciones → CNA (iPhone) o en los ajustes del sitio (Android).', 'mal'); }
   else msg('Los avisos todavía no están activados.');
@@ -108,7 +123,7 @@ $('b-prueba').onclick = async () => {
   try {
     const sub = await suscripcion(); if (!sub) return pintar();
     $('b-prueba').disabled = true; msg('Enviando el aviso de prueba…');
-    const r = await fetch(PROXY + '/?push=prueba', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({endpoint: sub.endpoint})});
+    const r = await fetch(PROXY + '/?push=prueba', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sub: sub.toJSON()})});
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok) msg('Aviso enviado. Debería aparecer en unos segundos (si estás en esta página, bloquea el móvil o ve a la pantalla de inicio para verlo).', 'ok');
     else if (j.caducada) { msg('Este móvil ya no está registrado. Desactiva y vuelve a activar los avisos.', 'mal'); }
@@ -120,6 +135,26 @@ $('b-prueba').onclick = async () => {
 $('b-quitar').onclick = async () => {
   try { const sub = await suscripcion(); if (sub) await sub.unsubscribe(); msg('Avisos desactivados.'); } catch (e) { msg('No se pudo desactivar: ' + (e && e.message || e), 'mal'); }
   pintar();
+};
+
+// Simulacro con datos reales de Benicio (2ª Jornada Liga Prebenjamín – Benjamín – Alevín, Torre del Mar, 28-nov-2026)
+const SIMULACRO = [
+  {espera: 8,  titulo: 'Simulacro · Benicio nada pronto', cuerpo: '100 Braza · serie 2 de 5, calle 7. Faltan 2 series.', tag: 'sim1'},
+  {espera: 14, titulo: 'Simulacro · Benicio sale ahora', cuerpo: '100 Braza · calle 7. ¡Mucha suerte!', tag: 'sim2'},
+  {espera: 20, titulo: 'Simulacro · Resultado de Benicio', cuerpo: '100 Braza: 1:48.14 · 28º de 34 en la clasificación · 4º en su serie · primera vez en esta prueba.', tag: 'sim3', url: 'club.html#nadador/6200218/resultados'},
+  {espera: 26, titulo: 'Simulacro · Resumen de la jornada', cuerpo: 'Benicio estrenó 100 Braza y 50 Espalda en competición: ya hay una primera marca de referencia para ir mejorando. ¡Primer puesto entre los nacidos en su año en 50 Espalda: 1º de 7!', tag: 'sim4', url: 'club.html#nadador/6200218/resultados'},
+];
+$('b-simulacro').onclick = async () => {
+  const e = $('estado-sim');
+  try {
+    const sub = await suscripcion(); if (!sub) return pintar();
+    $('b-simulacro').disabled = true; e.className = 'estado'; e.textContent = 'Empezando…';
+    const r = await fetch(PROXY + '/?push=simular', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sub: sub.toJSON(), mensajes: SIMULACRO})});
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) { e.className = 'estado ok'; e.textContent = 'Simulacro en marcha: bloquea el móvil. El primer aviso llega en unos 8 segundos y el último a los 26.'; setTimeout(() => { $('b-simulacro').disabled = false; }, 30000); return; }
+    e.className = 'estado mal'; e.textContent = j.caducada ? 'Este móvil ya no está registrado. Desactiva y vuelve a activar los avisos.' : 'No se pudo empezar (' + (j.error || r.status) + ').';
+  } catch (x) { e.className = 'estado mal'; e.textContent = 'Error: ' + (x && x.message || x); }
+  $('b-simulacro').disabled = false;
 };
 pintar();
 </script>
