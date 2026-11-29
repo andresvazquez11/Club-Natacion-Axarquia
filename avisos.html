@@ -69,6 +69,8 @@ details summary{cursor:pointer;color:var(--acc);padding:8px 0;font-weight:700}
       <label class="op"><input type="checkbox" id="t-antes" checked><span><b>Antes de nadar</b><small>«Faltan 2 series» y «sale ahora», con la serie y la calle.</small></span></label>
       <label class="op"><input type="checkbox" id="t-res" checked><span><b>Resultado de cada prueba</b><small>El tiempo y el puesto en cuanto se publican.</small></span></label>
       <label class="op"><input type="checkbox" id="t-resumen" checked><span><b>Resumen de la jornada</b><small>Cuando termina todas sus pruebas.</small></span></label>
+      <label class="op"><input type="checkbox" id="t-series" checked><span><b>Series y horarios publicados</b><small>Cuando la federación los publica (suelen salir el jueves): sus pruebas, día, hora, serie y calle.</small></span></label>
+      <label class="op"><input type="checkbox" id="t-semana" checked><span><b>Competiciones de la semana</b><small>El lunes de la semana de una competición: cuál es, cuándo y dónde.</small></span></label>
       <label class="op"><input type="checkbox" id="t-club" checked><span><b>Avisos del club</b><small>Por ejemplo, que la semana que viene hay competición.</small></span></label>
     </div>
     <p id="p-activar" class="muted">Al activarlos, el móvil te preguntará si permites notificaciones: toca <b>Permitir</b>.</p>
@@ -96,7 +98,8 @@ details summary{cursor:pointer;color:var(--acc);padding:8px 0;font-weight:700}
 <script>
 const PROXY = 'https://cna-directo.andrescovidelpi.workers.dev';
 const CLAVE_PUBLICA = 'BPl_pxlSKWX3FjsvxymbTjrom6OvIyGI46LaXLiIddg8OSp140itQTqFglqICNyeGB-3PVKj7JiLdJq2tGXHTso';   // VAPID (pública)
-const LS = 'cna_avisos';   // en este móvil: {ids: [...], nombres: {id: nombre}}
+const LS = 'cna_avisos';   // en este móvil: {ids: [...], nombres: {id: nombre}, cats: {id: 'ALE'}}
+const TIPOS = ['antes', 'res', 'resumen', 'series', 'semana', 'club'];   // todos activados por defecto
 const $ = id => document.getElementById(id);
 const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const instalada = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
@@ -104,10 +107,10 @@ const soporta = 'serviceWorker' in navigator && 'PushManager' in window && 'Noti
 const deB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const msg = (t, cls) => { const e = $('estado'); e.textContent = t; e.className = 'estado ' + (cls || ''); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const leer = () => { try { return JSON.parse(localStorage.getItem(LS)) || {ids: [], nombres: {}}; } catch (e) { return {ids: [], nombres: {}}; } };
+const leer = () => { try { const o = JSON.parse(localStorage.getItem(LS)) || {}; return {ids: o.ids || [], nombres: o.nombres || {}, cats: o.cats || {}}; } catch (e) { return {ids: [], nombres: {}, cats: {}}; } };
 const guardar = o => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { /* sin almacenamiento: no pasa nada */ } };
 
-// nadadores que llegan desde la ficha: ?n=6200218:Benicio,6200261:Mario
+// nadadores que llegan desde la ficha: ?n=6200218:Benicio:ALE,6200261:Mario:BEN  (id:nombre:categoría)
 const nuevos = (new URLSearchParams(location.search).get('n') || '').split(',').map(x => x.split(':')).filter(x => /^\d{3,12}$/.test(x[0]));
 let estadoServidor = null;
 
@@ -117,11 +120,11 @@ async function llamar(accion, cuerpo) {
   const r = await fetch(PROXY + '/?push=' + accion, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo)});
   return Object.assign({http: r.status}, await r.json().catch(() => ({})));
 }
-const eleccion = () => ({ids: [...document.querySelectorAll('#lista-nadadores input:checked')].map(x => x.value), tipos: {antes: $('t-antes').checked, res: $('t-res').checked, resumen: $('t-resumen').checked, club: $('t-club').checked}});
+const eleccion = () => ({ids: [...document.querySelectorAll('#lista-nadadores input:checked')].map(x => x.value), tipos: TIPOS.reduce((o, k) => (o[k] = $('t-' + k).checked, o), {})});
 
 function pintarNadadores(marcados) {
-  const L = leer(); nuevos.forEach(([id, n]) => { L.nombres[id] = n || L.nombres[id] || 'nadador'; if (!L.ids.includes(id) && !(estadoServidor && estadoServidor.activo)) L.ids.push(id); });
-  guardar({ids: L.ids, nombres: L.nombres});
+  const L = leer(); nuevos.forEach(([id, n, c]) => { L.nombres[id] = n || L.nombres[id] || 'nadador'; if (c) L.cats[id] = c; if (!L.ids.includes(id) && !(estadoServidor && estadoServidor.activo)) L.ids.push(id); });
+  guardar(L);
   const todos = [...new Set([...Object.keys(L.nombres)])];
   const sel = marcados || L.ids;
   $('lista-nadadores').innerHTML = todos.length ? todos.map(id => `<label class="op"><input type="checkbox" value="${esc(id)}" ${sel.includes(id) ? 'checked' : ''}><span><b>${esc(L.nombres[id])}</b><small>Avisos de este nadador</small></span></label>`).join('')
@@ -136,7 +139,7 @@ async function pintar() {
   const sub = await suscripcion(), perm = Notification.permission;
   estadoServidor = sub ? await llamar('estado', {endpoint: sub.endpoint}).catch(() => null) : null;
   const activo = !!(sub && estadoServidor && estadoServidor.activo);
-  if (activo) { const t = estadoServidor.tipos || {}; ['antes', 'res', 'resumen', 'club'].forEach(k => { $('t-' + k).checked = t[k] !== false; }); }
+  if (activo) { const t = estadoServidor.tipos || {}; TIPOS.forEach(k => { $('t-' + k).checked = t[k] !== false; }); }
   pintarNadadores(activo ? estadoServidor.ids : null);
   $('b-activar').classList.toggle('oculto', activo); $('b-guardar').classList.toggle('oculto', !activo); $('b-quitar').classList.toggle('oculto', !activo);
   $('prueba').classList.toggle('oculto', !sub);
@@ -148,7 +151,8 @@ async function pintar() {
 
 async function enviarElecciones(sub) {
   const e = eleccion(), L = leer(); L.ids = e.ids; guardar(L);
-  const r = await llamar('alta', {sub: sub.toJSON(), ids: e.ids, tipos: e.tipos});
+  const cats = [...new Set(e.ids.map(id => L.cats[id]).filter(Boolean))];   // categorías de los nadadores que sigue (para los avisos de competición por categoría)
+  const r = await llamar('alta', {sub: sub.toJSON(), ids: e.ids, cats, tipos: e.tipos});
   if (!r.ok) throw new Error(r.error || ('error ' + r.http));
 }
 
@@ -172,7 +176,7 @@ $('b-guardar').onclick = async () => {
 };
 
 $('b-quitar').onclick = async () => {
-  try { const sub = await suscripcion(); if (sub) { await llamar('baja', {endpoint: sub.endpoint}); await sub.unsubscribe(); } guardar({ids: [], nombres: leer().nombres}); msg('Avisos desactivados.'); }
+  try { const sub = await suscripcion(); if (sub) { await llamar('baja', {endpoint: sub.endpoint}); await sub.unsubscribe(); } guardar(Object.assign(leer(), {ids: []})); msg('Avisos desactivados.'); }
   catch (e) { msg('No se pudo desactivar: ' + (e && e.message || e), 'mal'); }
   pintar();
 };

@@ -4,18 +4,24 @@ Mira directo.json (series y resultados de las competiciones EN CURSO) y decide q
   - «antes»   : faltan 3 series o menos para que nade un nadador del club («Benicio nada pronto») y «sale ahora».
   - «res»     : el resultado de cada prueba en cuanto se publica.
   - «resumen» : cuando el nadador ha terminado todas sus pruebas de esa competición.
+  - «semana»  : el lunes de la semana de una competición: «Esta semana hay competición: nombre · fechas · lugar» (a las categorías a las que va).
+  - «series»  : cuando la FAN publica las series y los horarios (suelen salir el jueves): sus pruebas, día, hora, serie y calle.
 Cada aviso se manda una sola vez (avisos_estado.json guarda lo ya enviado) y solo a los móviles que siguen a ese nadador y quieren ese tipo
 (lo decide el intermediario: directo-proxy/worker.js → ?push=enviar). Fuera de las competiciones en curso no se avisa nada.
 Las horas de la FAN son aproximadas, así que «faltan N series» se calcula con las series ya nadadas, no con la hora.
 
 Uso: python pipeline/avisos.py [--directo directo.json] [--estado avisos_estado.json] [--simular]
 Necesita la variable AVISOS_CLAVE (la misma que el secreto del Worker). Sin ella no envía nada: solo enseña lo que enviaría."""
-import argparse, copy, json, os, sys, urllib.request
-from datetime import date
+import argparse, copy, json, os, re, sys, urllib.request
+from datetime import date, datetime, timedelta
 
 PROXY = 'https://cna-directo.andrescovidelpi.workers.dev'
 UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 CNA-avisos'
 ESTADOS = {'DSQ': 'descalificado', 'DNS': 'no presentado', 'DNF': 'no terminó', 'SICK': 'baja', 'WDR': 'retirado', 'EXH': 'exhibición'}
+DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+HORAS_AVISO = range(9, 21)     # los avisos de la semana y de las series solo se mandan de día (hora de Madrid)
+DIAS_SERIES = 5                # se avisan las series de las competiciones que empiezan en 5 días o menos
+CATEGORIAS = [('PRE', r'prebenjam'), ('BEN', r'benjam'), ('ALE', r'alev'), ('INF', r'infantil'), ('JUN', r'j[uú]nior')]
 CERCA = 3            # se avisa cuando faltan CERCA series o menos (margen: el proceso tarda unos minutos en leer la FAN)
 
 
@@ -46,7 +52,21 @@ def n_series(p):
     return len({f['serie'] for f in p.get('filas', []) if f.get('serie')})
 
 
-def calcular(directo, estado, hoy):
+def cats_de(titulo):
+    """Categorías a las que va una competición según su nombre (como en la web); vacío = todas. «Absoluto» incluye infantil y júnior."""
+    t = str(titulo or '').lower()
+    cs = [k for k, rx in CATEGORIAS if re.search(rx, t)]
+    if 'absolut' in t:
+        cs += [k for k in ('ABS', 'JUN', 'INF') if k not in cs]
+    return cs
+
+
+def fechas_txt(desde, hasta):
+    d, h = date.fromisoformat(desde), date.fromisoformat(hasta or desde)
+    return f'{DIAS[d.weekday()]} {d.day}/{d.month}' if d == h else f'del {d.day}/{d.month} al {h.day}/{h.month}'
+
+
+def calcular(directo, estado, hoy, hora=12):
     """→ (mensajes, estado nuevo). mensajes = [{tipo, ids, titulo, cuerpo, url, tag}]. Solo competiciones en curso hoy."""
     nuevo = copy.deepcopy(estado or {})
     nuevo.setdefault('enviados', [])
@@ -66,6 +86,40 @@ def calcular(directo, estado, hoy):
         nuevo['enviados'].append(clave)
         if not silencioso:
             msgs.append(m)
+
+    hoy_d = date.fromisoformat(hoy)
+    for c in directo.get('competiciones', []):
+        if c.get('estado') != 'proxima' or hora not in HORAS_AVISO or not c.get('desde'):
+            continue
+        cid, desde = c['id'], date.fromisoformat(c['desde'])
+        if desde <= hoy_d:
+            continue
+        cats = cats_de(c.get('titulo'))
+        lugar = c.get('lugar') or (c.get('lenex') or {}).get('lugar') or ''
+        url = f'club.html#directo?c={cid}' if c.get('lenex') else 'club.html#directo?t=proximas'
+        # «esta semana»: el lunes (o la primera pasada de esa semana) de la semana en que empieza
+        if desde - timedelta(days=desde.weekday()) == hoy_d - timedelta(days=hoy_d.weekday()):
+            marcar(f'w|{cid}', False, {'tipo': 'semana', 'cats': cats, 'titulo': 'Esta semana hay competición', 'url': url, 'tag': f'sem{cid}',
+                   'cuerpo': f"{c.get('titulo')} · {fechas_txt(c['desde'], c.get('hasta'))}" + (f' · {lugar}' if lugar else '') + '.'})
+        # series y horarios publicados: personal para cada nadador del club que sale en las series; general si hay documento pero no salen
+        if (desde - hoy_d).days <= DIAS_SERIES:
+            personales = {}
+            for p in (c.get('lenex') or {}).get('pruebas', []):
+                for f in p.get('filas', []):
+                    if es_nuestro(f) and f.get('serie') is not None:
+                        personales.setdefault(str(f['rfen']), []).append((p.get('fecha') or '', p.get('hora') or '', p.get('num') or 0, p, f))
+            for rf, items in personales.items():
+                items.sort(key=lambda x: x[:3])
+                def uno(x):
+                    d = date.fromisoformat(x[0]) if x[0] else None
+                    return f"{DIAS[d.weekday()][:3] + ' ' if d else ''}{x[1]} {x[3]['nombre']} (serie {x[4]['serie']}, calle {x[4].get('calle')})".replace('  ', ' ')
+                resto = len(items) - 3
+                cuerpo = '; '.join(uno(x) for x in items[:3]) + (f' y {resto} más' if resto > 0 else '') + '.'
+                marcar(f'sr|{cid}|{rf}', False, {'tipo': 'series', 'ids': [rf], 'titulo': f"{nombre_corto(items[0][4].get('n'))}: series y horarios", 'cuerpo': cuerpo,
+                       'url': f'club.html#directo?c={cid}&n={rf}', 'tag': f'ser{cid}{rf}'})
+            if not personales and any(re.search(r'serie|horario', d.get('t', ''), re.I) for d in c.get('docs', [])):
+                marcar(f'sg|{cid}', False, {'tipo': 'series', 'cats': cats, 'titulo': 'Ya están las series y horarios', 'cuerpo': f"{c.get('titulo')} · {fechas_txt(c['desde'], c.get('hasta'))}. Toca para verlos.",
+                       'url': url, 'tag': f'serg{cid}'})
 
     for c in directo.get('competiciones', []):
         L = c.get('lenex')
@@ -116,6 +170,10 @@ def calcular(directo, estado, hoy):
     for k in [k for k, v in nuevo['comps'].items() if (date.fromisoformat(hoy) - date.fromisoformat(v)).days > 10]:
         del nuevo['comps'][k]
         nuevo['enviados'] = [e for e in nuevo['enviados'] if e.split('|')[1] != k]
+    # las claves de «esta semana» y de series de competiciones que ya no salen en directo.json se olvidan
+    actuales = {str(c['id']) for c in directo.get('competiciones', [])}
+    if actuales:
+        nuevo['enviados'] = [e for e in nuevo['enviados'] if e.split('|')[1] in actuales]
     return msgs, nuevo
 
 
@@ -135,7 +193,7 @@ def main():
     a = ap.parse_args()
     directo = json.load(open(a.directo, encoding='utf-8'))
     estado = json.load(open(a.estado, encoding='utf-8')) if os.path.exists(a.estado) else {}
-    msgs, nuevo = calcular(directo, estado, date.today().isoformat())
+    msgs, nuevo = calcular(directo, estado, date.today().isoformat(), datetime.now().hour)
     for m in msgs:
         print(f"· [{m['tipo']}] {m['titulo']}: {m['cuerpo']}")
     clave = os.environ.get('AVISOS_CLAVE')

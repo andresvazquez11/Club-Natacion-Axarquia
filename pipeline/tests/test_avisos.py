@@ -59,5 +59,45 @@ class TestAvisos(unittest.TestCase):
         _, est = A.calcular({'competiciones': []}, {'comps': {'1': '2026-01-01'}, 'enviados': ['r|1|p|1']}, '2026-11-28'); self.assertEqual((est['comps'], est['enviados']), ({}, []))
 
 
+def proxima(cid, titulo, desde, hasta=None, lenex=None, docs=(), lugar=''):
+    return {'id': cid, 'titulo': titulo, 'desde': desde, 'hasta': hasta or desde, 'estado': 'proxima', 'lugar': lugar, 'docs': list(docs), 'lenex': lenex}
+
+
+class TestSemanaYSeries(unittest.TestCase):
+    def test_categorias_por_el_nombre(self):
+        self.assertEqual(A.cats_de('3ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga'), ['PRE', 'BEN', 'ALE'])
+        self.assertEqual(A.cats_de('XLII Campeonato Andalucía Infantil - Júnior invierno'), ['INF', 'JUN'])
+        self.assertEqual(A.cats_de('XLI Campeonato Andalucía Absoluto invierno Open'), ['ABS', 'JUN', 'INF'])
+        self.assertEqual(A.cats_de('II Campeonato FAN invierno P50'), [])
+
+    def test_esta_semana_hay_competicion_se_avisa_una_vez_y_solo_de_dia(self):
+        d = {'competiciones': [proxima(5, '3ª Jornada Liga Alevín – Zona oriental', '2026-12-19', lugar='Granada'), proxima(6, 'Campeonato lejano', '2027-02-05')]}
+        m, est = A.calcular(d, {}, '2026-12-14', 10)           # lunes de la semana de la competición (sábado 19)
+        self.assertEqual(len(m), 1); x = m[0]
+        self.assertEqual((x['tipo'], x['cats'], x['titulo']), ('semana', ['ALE'], 'Esta semana hay competición'))
+        self.assertEqual(x['cuerpo'], '3ª Jornada Liga Alevín – Zona oriental · sábado 19/12 · Granada.')
+        self.assertEqual(A.calcular(d, est, '2026-12-15', 11)[0], [])                                  # no se repite
+        self.assertEqual(A.calcular(d, {}, '2026-12-14', 7)[0], [])                                    # de madrugada no
+        self.assertEqual(A.calcular(d, {}, '2026-12-07', 10)[0], [])                                   # la semana anterior todavía no
+
+    def test_series_y_horarios_personal_con_prueba_dia_hora_serie_y_calle(self):
+        pr = [dict(prueba('a', 1, '100 Braza', [fila(2, 7, 'BENICIO X', '6200218')], hora='10:30'), fecha='2026-12-19'),
+              dict(prueba('b', 9, '50 Espalda', [fila(1, 6, 'BENICIO X', '6200218')], hora='12:10'), fecha='2026-12-19')]
+        d = {'competiciones': [proxima(5, 'Liga Alevín', '2026-12-19', lenex={'pruebas': pr, 'lugar': 'Granada'}, docs=[{'t': 'Series'}])]}
+        m, est = A.calcular(d, {'comps': {}}, '2026-12-17', 12)     # jueves
+        ser = [x for x in m if x['tipo'] == 'series']
+        self.assertEqual(len(ser), 1); self.assertEqual(ser[0]['ids'], ['6200218'])
+        self.assertEqual(ser[0]['cuerpo'], 'sáb 10:30 100 Braza (serie 2, calle 7); sáb 12:10 50 Espalda (serie 1, calle 6).')
+        self.assertEqual(ser[0]['url'], 'club.html#directo?c=5&n=6200218')
+        self.assertEqual([x for x in A.calcular(d, est, '2026-12-18', 12)[0] if x['tipo'] == 'series'], [])
+
+    def test_series_generales_si_hay_documento_pero_no_salen_nadadores_del_club(self):
+        d = {'competiciones': [proxima(7, 'Campeonato Andalucía Alevín invierno', '2027-01-29', '2027-01-31', docs=[{'t': 'Horario'}])]}
+        m, _ = A.calcular(d, {}, '2027-01-27', 12)
+        ser = [x for x in m if x['tipo'] == 'series']
+        self.assertEqual(len(ser), 1); self.assertNotIn('ids', ser[0]); self.assertEqual(ser[0]['cats'], ['ALE'])
+        self.assertEqual(A.calcular(d, {}, '2027-01-20', 12)[0], [x for x in A.calcular(d, {}, '2027-01-20', 12)[0] if x['tipo'] != 'series'])   # a más de 5 días, aún no
+
+
 if __name__ == '__main__':
     unittest.main()

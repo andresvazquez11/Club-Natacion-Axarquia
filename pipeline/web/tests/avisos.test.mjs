@@ -41,7 +41,7 @@ test('aviso de prueba: un móvil que ya no está registrado se indica (410)', as
 });
 
 test('la web publica el manifiesto, el service worker y la página de avisos', () => {
-  for (const f of ['manifest.webmanifest', 'sw.js', 'avisos.html', 'icono-180.png', 'icono-192.png', 'icono-512.png']) assert.ok(fs.existsSync(path.join(RAIZ, f)), f);
+  for (const f of ['manifest.webmanifest', 'sw.js', 'avisos.html', 'avisar.html', 'icono-180.png', 'icono-192.png', 'icono-512.png']) assert.ok(fs.existsSync(path.join(RAIZ, f)), f);
   const man = JSON.parse(fs.readFileSync(path.join(RAIZ, 'manifest.webmanifest'), 'utf8'));
   assert.equal(man.display, 'standalone');
   const pub = /const VAPID_PUBLICA = '([^']+)'/.exec(fs.readFileSync(path.join(RAIZ, 'directo-proxy/worker.js'), 'utf8'))[1];
@@ -101,9 +101,9 @@ test('avisos: alta, estado y baja guardan solo la dirección anónima y las elec
   const e = envKV(), m = await movil();
   let r = await w.fetch(post('alta', { sub: m.sub, ids: ['6200218', 'x', '12'], tipos: { res: false } }), e, {});
   assert.equal(r.status, 200); const a = await r.json();
-  assert.deepEqual(a.ids, ['6200218']); assert.deepEqual(a.tipos, { antes: true, res: false, resumen: true, club: true });
+  assert.deepEqual(a.ids, ['6200218']); assert.deepEqual(a.tipos, { antes: true, res: false, resumen: true, series: true, semana: true, club: true });
   assert.equal(e.AVISOS.m.size, 1);
-  const guardado = JSON.parse([...e.AVISOS.m.values()][0]); assert.deepEqual(Object.keys(guardado).sort(), ['ids', 'sub', 't', 'tipos']);   // nada de nombres ni teléfonos
+  const guardado = JSON.parse([...e.AVISOS.m.values()][0]); assert.deepEqual(Object.keys(guardado).sort(), ['cats', 'ids', 'sub', 't', 'tipos']);   // nada de nombres ni teléfonos
   r = await w.fetch(post('estado', { endpoint: m.sub.endpoint }), e, {}); assert.deepEqual((await r.json()).ids, ['6200218']);
   assert.equal((await w.fetch(post('alta', { sub: m.sub, ids: [] }, { origen: 'https://otra.web' }), e, {})).status, 403);
   assert.equal((await w.fetch(post('alta', { sub: { endpoint: 'https://evil.example.com/x', keys: { p256dh: 'a', auth: 'b' } } }), e, {})).status, 400);
@@ -131,4 +131,19 @@ test('avisos: un móvil dado de baja por el navegador (410) se borra solo', asyn
   globalThis.fetch = async () => new Response(null, { status: 410 });
   const j = await (await w.fetch(post('enviar', { mensajes: [{ tipo: 'antes', ids: ['111'], titulo: 'x' }] }, { origen: '', clave: 'clave-de-prueba' }), e, {})).json();
   assert.equal(j.borrados, 1); assert.equal(e.AVISOS.m.size, 0);
+});
+
+test('avisos: «esta semana», series generales y avisos del club van por categoría; los personales, por nadador', async () => {
+  const e = envKV(), A = await movil(), B = await movil(), C = await movil(), D = await movil(), recibidos = [];
+  const alta = (m, host, o) => w.fetch(post('alta', Object.assign({ sub: Object.assign({}, m.sub, { endpoint: 'https://web.push.apple.com/' + host }) }, o)), e, {});
+  await alta(A, 'alevin', { ids: ['111'], cats: ['ALE'] });
+  await alta(B, 'infantil', { ids: ['222'], cats: ['INF'] });
+  await alta(C, 'sin', { ids: [], cats: [] });
+  await alta(D, 'sinsemana', { ids: ['111'], cats: ['ALE'], tipos: { semana: false } });
+  globalThis.fetch = async (u) => { recibidos.push(u.split('/').pop()); return new Response(null, { status: 201 }); };
+  const enviar = async mensajes => { recibidos.length = 0; await w.fetch(post('enviar', { mensajes }, { origen: '', clave: 'clave-de-prueba' }), e, {}); return [...recibidos].sort(); };
+  assert.deepEqual(await enviar([{ tipo: 'semana', cats: ['ALE'], titulo: 'Esta semana hay competición' }]), ['alevin']);           // solo Alevín (D la quitó; C no sigue a nadie)
+  assert.deepEqual(await enviar([{ tipo: 'semana', cats: [], titulo: 'Todas las categorías' }]), ['alevin', 'infantil', 'sin']);   // sin categorías: a todos los que lo quieren
+  assert.deepEqual(await enviar([{ tipo: 'club', cats: ['INF'], titulo: 'Club' }]), ['infantil', 'sin']);   // el aviso del club por categoría llega también a quien aún no sigue a nadie
+  assert.deepEqual(await enviar([{ tipo: 'series', ids: ['111'], titulo: 'Series' }]), ['alevin', 'sinsemana']);                // personal: quien sigue al 111
 });

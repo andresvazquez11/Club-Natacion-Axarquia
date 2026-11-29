@@ -341,7 +341,7 @@ function avisosCardHTML(s) {
   const mio = (BEN && String(BEN.id) === String(s.id)) || (typeof familiaIds === 'function' && familiaIds().includes(String(s.id)));
   if (!mio) return '';
   let L = {ids: []}; try { L = JSON.parse(localStorage.getItem('cna_avisos')) || L; } catch (e) { /* sin almacenamiento */ }
-  const nombre = String(s.n).split(' ')[0], href = `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}`, on = (L.ids || []).includes(String(s.id));
+  const nombre = String(s.n).split(' ')[0], href = `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}:${encodeURIComponent(s.cat || '')}`, on = (L.ids || []).includes(String(s.id));
   return on
     ? `<div class="card avisos-card on"><div class="avisos-l">${ico('crono')}<span><b>Avisos activados</b> para ${esc(nombre)}</span><a class="mas" href="${href}">Gestionar ›</a></div></div>`
     : `<div class="card avisos-card"><div class="h">${ico('crono')}Avisos en el móvil</div>
