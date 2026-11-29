@@ -105,7 +105,7 @@ function marcarContador() {
    (y cada vez que una pantalla añade contenido después, p. ej. el directo), y se arreglan los nombres antiguos de competiciones. */
 const LENGUAJE_FAMILIAS = [
   [/\bCto\. de (España|Andalucía)/g, 'Campeonato de $1'], [/\bCto\. (España|Andalucía)/g, 'Campeonato de $1'], [/\bCtos?\.(?=\s|$)/g, 'Campeonato'],
-  [/\bpts\b/g, 'puntos'], [/\ben el top-(\d+)/gi, 'entre los $1 primeros'], [/\bel top-(\d+)/gi, 'los $1 primeros'], [/\btop-(\d+)\b/gi, '$1 primeros'],
+  [/\bpts\b/g, 'puntos'], [/\ben el top-(\d+)/gi, 'entre los $1 primeros'], [/\bel top-(\d+)/gi, 'los $1 primeros'], [/\btop-(\d+)\b/gi, 'Top $1'],
   // nombres de competiciones antiguas tal como los da la RFEN («Xxxvi Campeonato Andalucia Benjamin…» → «XXXVI Campeonato Andalucía Benjamín…»)
   [/\b([IVXLCDM][ivxlcdm]{1,6})(?= (?:Campeonato|Trofeo|Copa|Memorial|Torneo|Open|Liga|Desafio|Desafío|Jornada)\b)/g, (m, r) => !/^(Mix|Mil|Mid|Dim|Mi|Di|Li|Vi)$/i.test(r) && /^(?=[IVXLCDM])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(r.toUpperCase()) ? r.toUpperCase() : m],
   [/\bAndalucia\b/g, 'Andalucía'], [/\bPrebenjamin\b/g, 'Prebenjamín'], [/\bAlevin\b/g, 'Alevín'], [/\bMalaga\b/g, 'Málaga'], [/\bCordoba\b/g, 'Córdoba'], [/\bNatacion\b/g, 'Natación'],

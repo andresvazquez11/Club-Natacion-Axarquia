@@ -33,4 +33,6 @@ test('calendario (.ics) de la próxima competición y resumen de la temporada', 
   const t = JSON.parse(T);
   assert.equal(t.ini, '2026-09-01'); assert.equal(t.comps, 2); assert.equal(t.carreras, 2); assert.equal(t.mejoras[0].antes, 3400); assert.equal(t.mejoras[0].ahora, 3250);
   const h = evalIn(ctx2, 'temporadaCardHTML(__s2)'); assert.ok(h.includes('data-temporada="5"'));
+  const ics = decodeURIComponent(evalIn(ctx2, 'dirIcsUri(__c, null, [])'));
+  assert.ok(ics.includes('UID:cna-3186-club@cna-axarquia') && !ics.includes('DESCRIPTION'), 'sin nadador también funciona');
 });

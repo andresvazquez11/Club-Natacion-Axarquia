@@ -226,7 +226,7 @@ function parcCarreras(P, s, ev) {
   const dist = parseInt(ev, 10);
   let C = ((P.n || {})[String(s.id)] || []).filter(x => x[2] === ev).map(x => {
     const c = (P.c || {})[String(x[0])] || [], r = gParcCarrera(x[5], dist), gr = x[9] && gParcCarrera(x[9][1], dist);
-    return r && {nom: `${dfmt(x[1])} · ${c[0] || 'Competición'}`, corto: `${x[1].slice(8)}/${x[1].slice(5, 7)}`, sp: r.sp, paso: r.paso, t: x[4], pool: c[3],
+    return r && {comp: String(x[0]), nom: `${dfmt(x[1])} · ${c[0] || 'Competición'}`, corto: `${x[1].slice(8)}/${x[1].slice(5, 7)}`, sp: r.sp, paso: r.paso, t: x[4], pool: c[3],
       kpis: [x[8] ? ['Frente a su inscripción', gDif(x[4] - x[8]), `inscrito con ${fmt(x[8])}`, x[4] <= x[8] ? 'good' : 'bad'] : null,
         x[6] ? ['Puesto', `${x[6]}º`, x[7] ? `serie ${x[7]}` : ''] : null],
       alt: gr && gr.sp.length === r.sp.length ? {nom: `Ganador de su serie (${x[9][0]}, ${fmt(x[9][1][x[9][1].length - 1])})`, sp: gr.sp} : null};
@@ -234,7 +234,7 @@ function parcCarreras(P, s, ev) {
   if (C.length) C = C.filter(x => x.pool === C[C.length - 1].pool);
   return C;
 }
-function pintarParcFicha(app, s, ev) {
+function pintarParcFicha(app, s, ev, comp) {
   const host = app.querySelector('[data-parc-host]'); if (!host) return;
   cargarParciales().then(P => {
     if (!host.isConnected) return;
@@ -242,9 +242,10 @@ function pintarParcFicha(app, s, ev) {
     host.className = 'card'; host.style.margin = '0 0 12px';
     host.innerHTML = `<h3>${ico('crono')}Parciales de sus carreras <span class="muted small">· piscina de ${esc(C[0].pool || '')} · ${C.length} carrera${C.length > 1 ? 's' : ''}</span>${glos('parcial')}</h3>
       <div data-parc-panel></div><p class="tiny muted" style="margin-top:6px">Parciales publicados por la Federación Andaluza en sus competiciones (se guardan desde la temporada 26-27).</p>`;
-    gParcPanel(host.querySelector('[data-parc-panel]'), C);
+    gParcPanel(host.querySelector('[data-parc-panel]'), C, {i0: comp ? C.findIndex(x => x.comp === String(comp)) : -1});
     carPintarFicha(host, s, ev);
-    if (typeof carCompararFicha === 'function') carCompararFicha(host, s, ev);
+    if (typeof carCompararFicha === 'function') carCompararFicha(host, s, ev, comp);
+    if (comp) setTimeout(() => host.scrollIntoView({block: 'start'}), 200);      // llega desde una competición: directo a esa carrera
   });
 }
 /* Resumen: su última carrera con parciales (de la prueba que sea) */
@@ -458,27 +459,50 @@ function tabMinimas(s) {
 
 /* Clasificación real para el Campeonato de Andalucía Alevín (circulares FAN): suma de puntos AQUA de 4 pruebas,
    ranking territorial por año de nacimiento, entran los 120 primeros. Datos en historial.json. */
+/* Marcas de la FAN (resultados provisionales de las competiciones ya nadadas) que la RFEN aún no tiene: las competiciones guardadas (carreras/<id>.json)
+   y el directo. Devuelve, por cada prueba de la clasificación, su mejor marca desde «desde»: {cs, pool, fecha, comp, pts} (puntos AQUA) o null. */
+async function marcasFanClasif(s, pruebas, desde) {
+  const mejor = pruebas.map(() => null), g = s.g, id = String(s.id);
+  const puntos = (ev, pool, cs) => { const w = (((DATA.wr || {})[g] || {})[ev] || {})[pool]; return w && cs > 0 ? Math.round(1000 * Math.pow(w / cs, 3)) : 0; };
+  const mira = (ev, pool, cs, fecha, comp) => { const i = pruebas.indexOf(ev); if (i < 0 || !pool || !cs || fecha < desde) return;
+    const p = puntos(ev, pool, cs); if (p && (!mejor[i] || p > mejor[i].pts)) mejor[i] = {cs, pool, fecha, comp, pts: p}; };
+  try {
+    if (typeof carIndice === 'function') for (const x of carLista(await carIndice())) { if (String(x[2]) < desde) continue;
+      const c = await carCompeticion(x[0]); if (!c) continue;
+      c.pruebas.forEach(p => p.filas.forEach(f => { if (String(f[9]) === id && f[5] && !f[8]) mira(p.nombre, c.piscina, f[5], c.fecha, c.titulo); })); }
+    if (typeof dirCargar === 'function') { const d = await dirCargar(false);
+      ((d || {}).competiciones || []).forEach(c => { const L = c.lenex; if (!L || !L.pruebas) return; const pool = {'25 m': '25m', '50 m': '50m'}[L.piscina];
+        L.pruebas.forEach(p => p.filas.forEach(f => { if (f.rfen && String(f.rfen) === id && f.t && !f.estado && /^\d+ /.test(p.nombre)) mira(p.nombre, pool, f.t, c.desde, c.titulo); })); }); }
+  } catch (e) { /* sin marcas de la FAN: se queda la clasificación de la RFEN */ }
+  return mejor;
+}
 function pintarClasif(s) {
   const host = document.getElementById('clasif-host'); if (!host) return;
-  cargarHistorial().then(H => {
+  cargarHistorial().then(async H => {
+    if (!document.body.contains(host)) return;
+    const fan = {}; for (const [k, C] of Object.entries(H.clasif || {})) fan[k] = await marcasFanClasif(s, C.pruebas, C.desde);
     if (!document.body.contains(host)) return;
     const amb = `${s.g}|${s.y}`;
-    host.innerHTML = Object.values(H.clasif || {}).map(C => {
-      const A = C.amb[amb], ev = C.pruebas;
+    host.innerHTML = Object.entries(H.clasif || {}).map(([clave, C]) => {
+      const A = C.amb[amb], ev = C.pruebas, FAN = fan[clave] || [];
       const cab = `<h3>${C.nombre} <span class="muted small">· circular FAN ${C.circular}</span></h3>
         <p class="small muted" style="margin-bottom:10px">Entran los <b>${C.corte} mejores de Andalucía nacidos en ${s.y}</b> en la <b>suma de puntos AQUA</b> de ${ev.join(', ')} (marcas desde el ${dfmt(C.desde)}).</p>`;
       if (!A) return `<div class="card" style="margin-bottom:12px">${cab}<p class="empty">${s.y === 2014 && C.pruebas.includes('200 Libre') ? 'Los nacidos en 2014 entran por mínimas en este campeonato.' : 'Todavía no hay marcas válidas de su año para este campeonato.'}</p></div>`;
-      const me = A.club[String(s.id)];
+      let me = A.club[String(s.id)];
+      // marcas provisionales de la FAN que la RFEN aún no publica: suman si valen más puntos que lo que ya tiene en esa prueba
+      const prov = ev.map((e, i) => FAN[i] && FAN[i].pts > (me && me.ev[i] || 0) ? FAN[i] : null);
+      const hayProv = prov.some(Boolean);
+      if (hayProv) { const evP = ev.map((e, i) => prov[i] ? prov[i].pts : (me && me.ev[i]) || 0); me = Object.assign({}, me || {pos: null}, {ev: evP, pts: evP.reduce((a, b) => a + b, 0), prov: true}); }
       const falta = me && A.corte !== null && me.pts < A.corte ? A.corte - me.pts : 0;
       const estado = !me ? `<div class="note">${nombreCorto(s)} todavía <b>no tiene ninguna marca válida</b> en estas pruebas desde el ${dfmt(C.desde)}.</div>`
         : `<div class="kpis" style="margin-bottom:10px">
-            <div class="kpi hl"><b>${me.pos}º</b><span>de ${A.n} andaluces nacidos en ${s.y}</span></div>
-            <div class="kpi"><b>${me.pts}</b><span>puntos AQUA (suma)</span></div>
-            <div class="kpi"><b class="${me.pos <= C.corte ? 'good' : 'bad'}">${me.pos <= C.corte ? '✓ Dentro' : 'Fuera'}</b><span>${A.corte !== null ? `corte (${C.corte}º): ${A.corte} pts` : `hay menos de ${C.corte} nadadores: entran todos`}</span></div>
+            <div class="kpi hl"><b>${me.prov ? '—' : me.pos + 'º'}</b><span>${me.prov ? 'puesto: lo recalcula la RFEN con su marca nueva' : `de ${A.n} andaluces nacidos en ${s.y}`}</span></div>
+            <div class="kpi"><b>${me.pts}</b><span>puntos AQUA (suma)${me.prov ? ', con marcas provisionales' : ''}</span></div>
+            <div class="kpi"><b class="${(me.prov ? (A.corte === null || me.pts >= A.corte) : me.pos <= C.corte) ? 'good' : 'bad'}">${(me.prov ? (A.corte === null || me.pts >= A.corte) : me.pos <= C.corte) ? '✓ Dentro' : 'Fuera'}</b><span>${A.corte !== null ? `corte (${C.corte}º): ${A.corte} pts` : `hay menos de ${C.corte} nadadores: entran todos`}</span></div>
             <div class="kpi"><b>${falta ? '+' + falta : '—'}</b><span>${falta ? 'puntos que le faltan' : me.pos <= C.corte && A.corte !== null ? `margen: ${me.pts - A.corte} pts` : ''}</span></div></div>
           <table class="rt cards"><tr><th>Prueba</th><th class="num">Sus puntos</th><th>Comentario</th></tr>
           ${ev.map((e, i) => `<tr><td class="t" data-l=""><b>${e}</b></td><td class="num" data-l="Puntos">${me.ev[i] || '<span class="bad">0</span>'}</td>
-            <td data-l="" style="white-space:normal">${me.ev[i] ? '' : `<span class="bad">Sin marca válida: suma 0. Nadarla le daría puntos.</span>`}</td></tr>`).join('')}</table>`;
+            <td data-l="" style="white-space:normal">${prov[i] ? `<span class="good">Marca provisional de la FAN: ${fmt(prov[i].cs)} (${prov[i].pool.replace('m', ' m')}, ${dfmt(prov[i].fecha)}). La RFEN la publicará en su actualización semanal.</span>` : me.ev[i] ? '' : `<span class="bad">Sin marca válida: suma 0. Nadarla le daría puntos.</span>`}</td></tr>`).join('')}</table>`;
       return `<div class="card" style="margin-bottom:12px">${cab}${estado}
         <details style="margin-top:10px"><summary class="small sun" style="cursor:pointer">Ver los 10 primeros de Andalucía</summary>
         <table class="rt" style="margin-top:8px">${A.top.map(r => `<tr><td>${posB(r[0])}</td><td><b>${esc(r[1])}</b><div class="tiny muted">${club(r[2])}</div></td><td class="num"><b>${r[3]}</b> pts</td></tr>`).join('')}</table></details></div>`;
@@ -649,9 +673,9 @@ function progresoHTML(s) {
 /* Resumen (Familias): la última competición en pequeño; cada carrera con su detalle está en la pestaña Resultados */
 function famUltimaResumen(s) {
   const u = competicionesDe(s)[0]; if (!u) return '';
-  return `<div class="card"><div class="h">${ico('carriles')}Su última competición</div>
-      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div><p class="small" style="margin:8px 2px">${esc(famFraseJornada(u))}</p>
-      <div class="fam-minis">${u.filas.map(f => `<span class="fam-mini"><b>${esc(f.e)}</b> ${fmt(f.t)}${f.pb ? ' <i class="good">★</i>' : ''}</span>`).join('')}</div>
+  return `<div class="card" id="res-ultima" data-ult-fecha="${esc(u.fecha || u.desde || '')}"><div class="h">${ico('carriles')}Su última competición</div>
+      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div><p class="small" style="margin:8px 2px" data-ult-frase>${esc(famFraseJornada(u))}</p>
+      <div class="fam-minis" data-ult-minis>${u.filas.map(f => `<span class="fam-mini"><b>${esc(f.e)}</b> ${fmt(f.t)}${f.pb ? ' <i class="good">★</i>' : ''}</span>`).join('')}</div>
       <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver cada prueba: puesto, foto finish y compartir ›</a></div></div>`;
 }
 /* Pestañas de la ficha, siempre arriba: Resumen + los accesos de este nadador (antes eran botones pequeños a mitad de página) */
@@ -805,7 +829,7 @@ function vistaSub(app, s, sub, p) {
   onChips(app, 'rev', v => keep({rev: v}));
   app.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => keep({ev: p.ev === b.dataset.pr ? '' : b.dataset.pr}));
   if (sub === 'entrenos') pintarEntrenosNadador(app, s, p);
-  if (sub === 'marcas' && p.ev) pintarParcFicha(app, s, p.ev);
+  if (sub === 'marcas' && p.ev) pintarParcFicha(app, s, p.ev, p.c);
   if (sub === 'resultados') pintarOficial(app, s);
   if (sub === 'resultados' && typeof carRelevosFicha === 'function') carRelevosFicha(app, s);
   if (s.ev.length) {

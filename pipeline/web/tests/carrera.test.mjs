@@ -152,3 +152,13 @@ test('relevos con parciales: su posta tramo a tramo frente a cualquier nadador y
   assert.ok(h2.includes('2ª posta termina') && h2.includes('Su equipo termina'));
   assert.ok(!h2.includes('Análisis de la carrera'));
 });
+
+test('comparar: el rival elegido sale siempre en la gráfica de líneas (aunque sea el 15º) y el selector tiene grupos y buscador', () => {
+  const mk = (n, rf, t, club = 'X') => ({ n, club, t, acu: [t / 2, t], dist: 100, rfen: rf, puesto: null });
+  const todos = [mk('Benicio', '1', 6000, 'CNA'), ...Array.from({ length: 14 }, (_, i) => mk('Rival' + i, 'r' + i, 5000 + i * 50, i === 12 ? 'CNA' : 'Club'))];
+  ctx.__q = { todos };
+  const h = evalIn(ctx, "carCompararHTML(__q, '1', 13)");   // el 14º más rápido
+  assert.ok(h.includes('Rival13'), 'aparece el rival elegido');
+  assert.equal((h.match(/class="ent-cl on"/g) || []).length, 2, 'dos líneas destacadas: el nadador y su rival');
+  assert.ok(h.includes('data-cc-q') && h.includes('Los 5 primeros') && h.includes('Compañeros del CNA') && h.includes('Todos los demás'));
+});

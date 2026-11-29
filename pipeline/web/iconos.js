@@ -3,6 +3,8 @@
 const ICONOS = (() => {
   const dibujos = {
     'nadador': '<circle cx="17" cy="6" r="2"/><path d="M3 13l5-3 3 2 4-3"/><path d="M2 18c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/>',
+    'ubicacion': '<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    'calendario': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     'crono': '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M10 2h4M12 2v3"/>',
     'tendencia': '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     'barras': '<path d="M4 20V12h4v8M10 20V6h4v14M16 20v-5h4v5"/>',

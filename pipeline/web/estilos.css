@@ -1275,9 +1275,9 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .dir-clubes-d .rt{margin-top:6px}
 
 /* Calendario: casillas estrechas (móvil) = etiqueta mínima; con sitio (≥700 px) = nombre y lugar. Días siguientes de una competición: solo barra */
-.cal-e .cal-l,.cal-e .cal-lug{display:none}
+.cal-e .cal-c{display:none}
 .cal-e.cont{height:8px;padding:0;border-left:0;border-radius:4px}
-@media (min-width:700px){.cal-e .cal-c{display:none}.cal-e .cal-l,.cal-e .cal-lug{display:block}.cal-e.cont{height:10px}}
+@media (min-width:700px){.cal-e.cont{height:10px}}
 /* Agenda del mes: una fila por competición con el color de su categoría, fecha, nombre, lugar y cuánto falta */
 .cal-agenda{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
 .cal-ag{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;background:var(--surf);border:1px solid var(--surf-bd);border-left:6px solid var(--c);text-decoration:none;color:var(--ink)}
@@ -1288,7 +1288,6 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .cal-ag-t small{font-size:.75rem;color:var(--ink2)}
 .cal-ag-c{flex-shrink:0;font-size:.75rem;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--c);color:#fff;white-space:nowrap}
 .cal-ag-c.ok{background:transparent;color:var(--ink2);border:1px solid var(--ln);font-weight:600}
-.cal-e .cal-c{font-size:9.5px;white-space:nowrap;word-break:normal;display:block;-webkit-line-clamp:unset}
 .cal-e .cal-f{font-size:8.5px;white-space:nowrap}
 
 /* Dónde, cuándo y piscina de cada competición */
@@ -1375,3 +1374,26 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 /* «Se está nadando»: aviso fijo arriba de las sesiones, con punto rojo */
 .dir-ahora{display:flex;align-items:flex-start;gap:10px;border:2px solid #e5484d;font-size:.9rem}
 .dir-ahora .dir-punto{margin-top:6px;flex:none}
+
+/* Botones con icono y borde amarillo (Cómo llegar, Añadir al calendario) */
+.btn-ama{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--surf);border:2px solid var(--sun,#ffd400);color:var(--ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--shadow)}
+.btn-ama .ico{width:18px;height:18px;color:var(--sun,#ffd400);flex:none}
+.btn-ama:hover{background:color-mix(in srgb,var(--sun,#ffd400) 16%,var(--surf))}
+
+/* Buscador del desplegable de comparar */
+.cc-pick{display:flex;flex-direction:column;gap:6px;margin:2px 0 8px}
+.cc-q{width:100%}
+.cc-pick select{width:100%;margin:0}
+
+/* Casillas del calendario: nombre de la competición (hasta 4 líneas) y lugar, también en el móvil */
+.cal-e .cal-l{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;font-size:8px;line-height:1.15;overflow-wrap:anywhere;hyphens:none}
+.cal-e .cal-lug{display:block;font-size:8px;white-space:normal;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:2;display:-webkit-box;-webkit-box-orient:vertical}
+@media (min-width:700px){.cal-e .cal-l{font-size:11px;-webkit-line-clamp:3}.cal-e .cal-lug{font-size:10px}}
+
+/* Tarjeta de la lista de competiciones: toda la cabecera abre la competición */
+.dir-c{position:relative}
+.dir-c-abrir{position:absolute;left:0;top:0;right:0;height:84px;z-index:1;border-radius:12px 12px 0 0}
+
+/* Filas de nadador pulsables en las competiciones */
+.dir-t tr[data-nad]{cursor:pointer}
+.dir-t tr[data-nad]:hover td{background:color-mix(in srgb,var(--sun,#ffd400) 12%,transparent)}

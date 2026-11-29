@@ -126,7 +126,7 @@ function gParcCarrera(acu, dist) {
    en orden de fecha; empieza en la última. */
 function gParcPanel(host, C, o = {}) {
   if (!host || !C.length) return;
-  let i = C.length - 1, vista = 'barras', ant = true;
+  let i = o.i0 >= 0 ? o.i0 : C.length - 1, vista = 'barras', ant = true;
   const pintar = () => {
     tipOcultar();
     const x = C[i], mismos = C.filter(y => y.sp.length === x.sp.length && y.paso === x.paso);

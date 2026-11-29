@@ -440,22 +440,22 @@ function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
       <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : ''}">${carSg(d)}</b></span></div>`; }).join('');
   const dest = op.sinDest ? [] : carDestacados(q.todos);
   return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>
-    <select id="cc-sel" ${op.attr || 'data-cc-sel'}>${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}>${n.etq || (n.puesto ? n.puesto + 'º · ' : '')}${esc(n.n)} · ${esc(n.club)} · ${fmt(n.t)}</option>`).join('')}</select>
+${ccSelectHTML(riv, R, op.attr || 'data-cc-sel', yo)}
     <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}
     ${carTresGraficas(yo, R, a, b, paso, nom)}
-    <h4 class="cc-t">Todos los nadadores, tramo a tramo</h4>${typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, ...riv.slice(0, 9)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R, etq: n === yo || n === R})), '', paso) + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>' : ''}
+    <h4 class="cc-t">Todos los nadadores, tramo a tramo</h4>${typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, R, ...riv.filter(n => n !== R).slice(0, 8)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R, etq: n === yo || n === R})), '', paso) + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>' : ''}
     <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R)).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
     ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}` : ''}</div>`;
 }
 /* Ficha del nadador: tarjeta «Comparar sus parciales con otros nadadores» de las competiciones guardadas (ev = prueba) */
-async function carCompararFicha(host, s, ev) {
+async function carCompararFicha(host, s, ev, comp) {
   if (typeof fmt !== 'function') return;
   const lista = carLista(await carIndice()); if (!lista.length || !host.isConnected) return;
   const out = [];
   for (const x of lista) { const c = await carCompeticion(x[0]); if (!c) continue;
     carPruebas(c).filter(q => q.p.nombre === ev && q.todos.some(n => n.rfen === String(s.id) && n.acu.length > 1)).forEach(q => out.push({c, q})); }
   if (!host.isConnected || !out.length) return;
-  let ci = 0, ri = 0;
+  let ci = Math.max(0, comp ? out.findIndex(x => String(x.c.id) === String(comp)) : 0), ri = 0;
   const caja = document.createElement('div'); caja.className = 'card'; caja.style.margin = '0 0 12px';
   const pinta = () => { const o = out[ci];
     caja.innerHTML = `<h3>${ico('balanza')}Comparar con otros nadadores</h3>${out.length > 1 ? `<div class="chips sub">${out.map((x, i) => `<button type="button" class="chip${i === ci ? ' on' : ''}" data-cc-c="${i}">${esc(dfmt(x.c.fecha).slice(0, 5))}</button>`).join('')}</div>` : ''}
@@ -520,7 +520,7 @@ function relHTML(R, s, ei, rival, rn) {
   const filas = mio[4].map((r, i) => { const d = r[3] - T[4][i][3], w = Math.abs(d) / mx * 50, yo = i === k;
     return `<div class="cc-f${yo ? ' cc-yo' : ''}"><span class="cc-m">${i + 1}ª</span><span>${esc(nom(r))}<br><b>${fmt(r[3])}</b></span><span>${esc(nom(T[4][i]))}<br><b>${fmt(T[4][i][3])}</b></span>
       <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : ''}">${carSg(d)}</b></span></div>`; }).join('');
-  const lineas = typeof gConstancia === 'function' ? [mio, ...otros.slice(0, 8)].map((e, j) => ({k: j, nombre: carClubCorto(e[0]), sp: e[4].map(r => r[3]), col: e === mio ? 'var(--hl)' : e === T ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: e === mio || e === T, etq: e === mio || e === T})) : [];
+  const lineas = typeof gConstancia === 'function' ? [mio, T, ...otros.filter(e => e !== T).slice(0, 7)].map((e, j) => ({k: j, nombre: carClubCorto(e[0]), sp: e[4].map(r => r[3]), col: e === mio ? 'var(--hl)' : e === T ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: e === mio || e === T, etq: e === mio || e === T})) : [];
   const dest = relDestacados(eqs);
   return cab + `<label class="tiny muted" for="cc-rel-eq" style="display:block;margin-top:8px">Comparar con</label>
     <select id="cc-rel-eq" data-rel-eq>${otros.map((e, i) => `<option value="${i}"${e === T ? ' selected' : ''}>${e[2] ? e[2] + 'º · ' : ''}${esc(carClubCorto(e[0]))} · ${fmt(e[1])}</option>`).join('')}</select>
@@ -601,7 +601,7 @@ function relGraficaTramos(R, mio, T) {
   const eqs = R.rel.equipos.filter(e => relOk(e) && e[4].every(r => Array.isArray(r[4]) && r[4].length > 1)); if (!eqs.includes(mio)) return '';
   const lap = relPaso(R.rel.nombre) / mio[4][0][4].length;
   const L = eqs.filter(e => e[4].every(r => r[4].length === mio[4][0][4].length));
-  const orden = [mio, ...L.filter(e => e !== mio).sort((a, b) => a[1] - b[1]).slice(0, 8)];
+  const orden = [mio, ...(T && L.includes(T) && T !== mio ? [T] : []), ...L.filter(e => e !== mio && e !== T).sort((a, b) => a[1] - b[1]).slice(0, 7)];
   return `<h4 class="cc-t">Todos los equipos, tramo a tramo</h4>${gConstancia(orden.map((e, j) => ({k: j, nombre: carClubCorto(e[0]), sp: e[4].flatMap(r => r[4]), col: e === mio ? 'var(--hl)' : e === T ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: e === mio || e === T, etq: e === mio || e === T})), '', lap).replace(/(<text [^>]*class="ent-tx">)(\d+) m<\/text>/g, (m, t, x) => { const q = Math.round(x / lap), n = mio[4][0][4].length; return q % n === 0 ? `${t}${q / n}ª</text>` : `${t}</text>`; })}
     <p class="tiny muted" style="margin:4px 0 0">Cada punto es un tramo de ${lap} m; se ven las ${mio[4].length} postas seguidas. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>`;
 }
@@ -612,4 +612,56 @@ function carTresGraficas(yo, R, a, b, paso, nom) {
   const nm = n => (n.n || '').trim();
   return `<h4 class="cc-t">${esc(nom(yo))} y ${esc(nom(R))}, tramo a tramo</h4>${gBarrasParc({sp: a, paso, nom: nm(yo), prev: {nom: nm(R), sp: b}, aria: `Tiempo de cada ${paso} m de ${nm(yo)} y de ${nm(R)}`})}
     <p class="tiny muted" style="margin:2px 0 0">Cada barra es lo que tardó en ese tramo (más baja = más rápida).</p>`;
+}
+
+/* Selector de con quién comparar: buscador (por nombre o club) y grupos: los 5 primeros de la prueba, los compañeros del club y el resto */
+const ccNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function ccOpciones(riv, R, yo) {
+  const et = (n, i) => `${n.etq || (n.puesto ? n.puesto + 'º · ' : '')}${esc(n.n)} · ${esc(n.club)} · ${fmt(n.t)}`;
+  const idx = n => riv.indexOf(n), op = n => `<option value="${idx(n)}"${n === R ? ' selected' : ''}>${et(n)}</option>`;
+  const top = riv.slice(0, 5), cna = riv.filter(n => n.club === 'CNA' && !top.includes(n)), resto = riv.filter(n => !top.includes(n) && !cna.includes(n));
+  return [['Los 5 primeros', top], ['Compañeros del CNA', cna], ['Todos los demás', resto]].filter(g => g[1].length).map(([t, L]) => `<optgroup label="${esc(t)}">${L.map(op).join('')}</optgroup>`).join('');
+}
+function ccSelectHTML(riv, R, attr, yo) {
+  const mas = riv.length > 8;
+  return `<div class="cc-pick">${mas ? `<input type="search" class="cc-q" data-cc-q placeholder="Buscar nadador o club…" aria-label="Buscar nadador o club" autocomplete="off">` : ''}
+    <select id="cc-sel" ${attr} data-cc-n="${riv.length}">${ccOpciones(riv, R, yo)}</select>${mas ? `<small class="tiny muted" data-cc-cuenta>${riv.length} nadadores</small>` : ''}</div>`;
+}
+/* Al escribir en el buscador se filtran las opciones del desplegable (se vuelven a pintar: iPhone no oculta opciones sueltas) */
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('input', e => {
+  const q = e.target.closest && e.target.closest('[data-cc-q]'); if (!q) return;
+  const sel = q.parentElement.querySelector('select'); if (!sel) return;
+  if (!sel._todas) sel._todas = [...sel.querySelectorAll('optgroup')].map(g => [g.label, [...g.querySelectorAll('option')].map(o => [o.value, o.textContent, o.selected])]);
+  const t = ccNorm(q.value).trim(), actual = sel.value; let n = 0;
+  sel.innerHTML = sel._todas.map(([lab, L]) => { const M = L.filter(([v, tx]) => !t || ccNorm(tx).includes(t)); n += M.length;
+    return M.length ? `<optgroup label="${esc(lab)}">${M.map(([v, tx]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${esc(tx).replace(/&amp;/g, '&')}</option>`).join('')}</optgroup>` : ''; }).join('') || '<option value="">Sin resultados</option>';
+  const c = q.parentElement.querySelector('[data-cc-cuenta]'); if (c) c.textContent = `${n} nadador${n === 1 ? '' : 'es'}`;
+});
+
+/* Ventana con la carrera de un nadador de otro club (o sin ficha): su tiempo, sus tramos y la comparación con otros nadadores de la prueba */
+async function carAbrirCarreraDe(comp, prueba, quien) {
+  const c = await carCompletaComp(document.body, comp); if (!c) return;
+  const q = carPruebas(c).find(x => (x.p.sesion || '') === (prueba.sesion || '') && x.p.num === prueba.num); if (!q) return;
+  const yo = q.todos.find(n => n.nombre === quien.nombre && n.club === carClubCorto(quien.club || '')) || q.todos.find(n => n.nombre === quien.nombre);
+  if (!yo) return;
+  yo.rfen = '@yo';
+  const sp = gParcCarrera(yo.acu, q.dist);
+  abrirVentana(() => {
+    const box = document.querySelector('#modal .box');
+    box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button>
+      <h1 style="font-size:1.2rem;font-weight:900">${esc(yo.nombre)}</h1><p class="muted small" style="margin:2px 0 10px">${esc(quien.club || '')} · ${esc(q.titulo)} · ${esc(c.titulo)} · ${esc(dfmt(c.fecha))}</p>
+      <div data-cb></div>`;
+    const cuerpo = box.querySelector('[data-cb]'); let ri = null;
+    const pinta = () => {
+      cuerpo.innerHTML = `${sp ? '<div data-cb-panel></div>' : '<p class="tiny muted">Esta carrera no tiene tiempos por tramo publicados.</p>'}${sp ? carCompararHTML({todos: q.todos}, '@yo', ri, {attr: 'data-cb-sel'}) : ''}`;
+      if (sp && typeof gParcPanel === 'function') {
+        const ganador = q.todos.filter(n => n.serie === yo.serie && n !== yo).sort((a, b) => a.t - b.t)[0], gr = ganador && gParcCarrera(ganador.acu, q.dist);
+        gParcPanel(cuerpo.querySelector('[data-cb-panel]'), [{nom: q.titulo, corto: dfmt(c.fecha).slice(0, 5), sp: sp.sp, paso: sp.paso, t: yo.t, pool: c.piscina,
+          kpis: [yo.puesto ? ['Puesto', `${yo.puesto}º`, yo.serie ? `serie ${yo.serie}` : ''] : null].filter(Boolean),
+          alt: gr && gr.sp.length === sp.sp.length ? {nom: `Ganador de su serie (${ganador.n}, ${fmt(ganador.t)})`, sp: gr.sp} : null}]);
+      }
+    };
+    cuerpo.onchange = e => { if (e.target.matches('[data-cb-sel]')) { ri = Number(e.target.value); pinta(); } };
+    pinta(); abrirModal();
+  });
 }
