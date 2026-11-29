@@ -328,7 +328,7 @@ function clubHistoria(app, p, head) {
 
 /* ── Club (inicio): portada, el club en números, esta semana, accesos y el resto de bloques de la antigua pantalla de inicio ── */
 /* Vista Completa de la portada del Club: índice fijo para saltar a cada bloque */
-const clubIndiceHTML = () => `<nav class="tabs ficha-tabs club-indice" aria-label="Bloques de la portada">${[['club-comp', 'Competiciones'], ['club-nums', 'El club en números'], ['club-ult', 'Lo último'], ['club-cats', 'Categorías'], ['club-ctos', 'Campeonatos'], ['club-clubes', 'Clubes']]
+const clubIndiceHTML = () => `<nav class="tabs ficha-tabs club-indice" aria-label="En esta página"><span class="club-indice-l">En esta página</span>${[['club-comp', 'Competiciones'], ['club-nums', 'El club en números'], ['club-ult', 'Lo último']]
   .map(([id, l]) => `<a href="#club" data-ancla="${id}">${l}</a>`).join('')}</nav>`;
 function clubInicio(app) {
   const k = kpisClub(DATA.swimmers), K = (DATA.comparativa || {}).kpi || {};
@@ -360,9 +360,9 @@ function clubInicio(app) {
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
     ${vistaSegHTML()}
-    ${vistaFamilias() ? '' : clubIndiceHTML()}
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
     <div class="accesos dos">${accesos}</div>
+    ${vistaFamilias() ? '' : clubIndiceHTML()}
     <div class="card cc" id="club-comp" style="margin-top:12px"><div class="h">${ico('copa')}Competiciones</div><p class="empty">Buscando competiciones…</p></div>
     ${vistaFamilias() ? '' : `
     <div class="card" id="club-nums" style="margin-top:12px"><div class="h">${ico('grupo')}El club en números</div>

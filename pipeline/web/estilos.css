@@ -1219,3 +1219,7 @@ html.acuatico .fbar-c{background:#ffd400;color:#05365f}
 .fbar-ayuda{margin:4px 0 2px;font-size:.85rem;color:var(--ink2)}
 .fbar-ok{margin-top:4px;width:100%;background:var(--link);color:#fff;border-color:var(--link);font-weight:800;min-height:44px}
 html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
+
+/* «En esta página»: atajos (vista Completa) bajo las tarjetas del Club */
+.club-indice{margin-top:10px;align-items:center}
+.club-indice-l{flex-shrink:0;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lab);padding:0 4px 0 2px}
