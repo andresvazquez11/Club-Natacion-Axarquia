@@ -13,9 +13,18 @@ test('lenguajeTexto: siglas de la federación en palabras normales (vista Famili
   assert.equal(t('Ver todas sus marcas'), 'Ver todas sus marcas');   // lo demás no se toca
 });
 
-test('GLOSARIO: incluye los términos nuevos y la vista por defecto es Familias', () => {
+test('GLOSARIO: incluye los términos nuevos y la vista es siempre la completa (sin interruptor)', () => {
   assert.deepEqual(['cto', 'top', 'presencias', 'inscripcion', 'serie', 'piscina', 'pb'].filter(k => !evalIn(ctx, `GLOSARIO.${k}`)), []);
-  assert.equal(evalIn(ctx, 'vistaFamilias()'), true);
+  assert.equal(evalIn(ctx, 'vistaFamilias()'), false);
+});
+
+test('nombres antiguos de competiciones: números romanos en mayúscula y tildes, sin tocar nombres de nadadores', () => {
+  assert.equal(t('Xxxvi Campeonato Andalucia Benjamin Zona Oriental'), 'XXXVI Campeonato Andalucía Benjamín Zona Oriental');
+  assert.equal(t('Lxix Campeonato de España Absoluto'), 'LXIX Campeonato de España Absoluto');
+  assert.equal(t('Xv Trofeo Ciudad De Cordoba'), 'XV Trofeo Ciudad De Córdoba');
+  assert.equal(t('Final Liga Provincial Prebenjamin-Benjamin-Alevin Malaga'), 'Final Liga Provincial Prebenjamín-Benjamín-Alevín Málaga');
+  assert.equal(t('Benjamin Lehrner-Cacciamani'), 'Benjamin Lehrner-Cacciamani');
+  assert.equal(t('Mix Open Cup'), 'Mix Open Cup');
 });
 
 test('compartirTexto: solo el enlace a la web (todos los datos van dentro de las imágenes)', () => {

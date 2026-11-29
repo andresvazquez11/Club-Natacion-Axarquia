@@ -337,16 +337,21 @@ function compartirVentana(o, blobs, texto) {
 
 /* Tarjeta «Avisos en el móvil» en el Resumen de MI nadador (o de los de la familia): lleva a la página donde se activan los avisos de ese nadador
    y, una vez activados, avisa de que lo están. Las elecciones se guardan en este móvil (cna_avisos) y en el intermediario (solo la dirección anónima). */
-function avisosCardHTML(s) {
+/* Sin activar: tarjeta compacta (una línea y el botón) arriba del Resumen. Activados: una línea mínima al final del Resumen. */
+function avisosEstado(s) {
   const mio = (BEN && String(BEN.id) === String(s.id)) || (typeof familiaIds === 'function' && familiaIds().includes(String(s.id)));
-  if (!mio) return '';
+  if (!mio) return null;
   let L = {ids: []}; try { L = JSON.parse(localStorage.getItem('cna_avisos')) || L; } catch (e) { /* sin almacenamiento */ }
-  const nombre = String(s.n).split(' ')[0], href = `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}:${encodeURIComponent(s.cat || '')}`, on = (L.ids || []).includes(String(s.id));
-  return on
-    ? `<div class="card avisos-card on"><div class="avisos-l">${ico('crono')}<span><b>Avisos activados</b> para ${esc(nombre)}</span><a class="mas" href="${href}">Gestionar ›</a></div></div>`
-    : `<div class="card avisos-card"><div class="h">${ico('crono')}Avisos en el móvil</div>
-      <p class="small" style="margin:0 0 8px">Recibe un aviso cuando nade ${esc(nombre)}, su resultado de cada prueba y el resumen de la jornada. Sin dar teléfono ni correo.</p>
-      <a class="btn" href="${href}">Activar avisos</a></div>`;
+  const nombre = String(s.n).split(' ')[0];
+  return {nombre, href: `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}:${encodeURIComponent(s.cat || '')}`, on: (L.ids || []).includes(String(s.id))};
+}
+function avisosCardHTML(s) {      // arriba: solo si aún no los ha activado
+  const e = avisosEstado(s); if (!e || e.on) return '';
+  return `<div class="card avisos-card"><div class="avisos-l">${ico('crono')}<span><b>Avisos en el móvil</b><small>Cuando nade ${esc(e.nombre)}, su resultado y el resumen de la jornada. Sin dar teléfono ni correo.</small></span><a class="btn" href="${e.href}">Activar</a></div></div>`;
+}
+function avisosPieHTML(s) {      // abajo: una línea mínima cuando ya están activados
+  const e = avisosEstado(s); if (!e || !e.on) return '';
+  return `<p class="avisos-min">${ico('crono')}Avisos activados para ${esc(e.nombre)} · <a href="${e.href}">Gestionar</a></p>`;
 }
 
 /* ── Frases ── */

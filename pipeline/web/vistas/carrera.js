@@ -443,7 +443,7 @@ function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
     <select id="cc-sel" ${op.attr || 'data-cc-sel'}>${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}>${n.etq || (n.puesto ? n.puesto + 'º · ' : '')}${esc(n.n)} · ${esc(n.club)} · ${fmt(n.t)}</option>`).join('')}</select>
     <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}
     ${carTresGraficas(yo, R, a, b, paso, nom)}
-    <h4 class="cc-t">Todos los nadadores, tramo a tramo</h4>${typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, ...riv.slice(0, 9)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R, etq: n === yo || n === R})), '', paso) + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido.</p>' : ''}
+    <h4 class="cc-t">Todos los nadadores, tramo a tramo</h4>${typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, ...riv.slice(0, 9)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R, etq: n === yo || n === R})), '', paso) + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>' : ''}
     <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R)).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
     ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}` : ''}</div>`;
 }
@@ -525,7 +525,7 @@ function relHTML(R, s, ei, rival, rn) {
   return cab + `<label class="tiny muted" for="cc-rel-eq" style="display:block;margin-top:8px">Comparar con</label>
     <select id="cc-rel-eq" data-rel-eq>${otros.map((e, i) => `<option value="${i}"${e === T ? ' selected' : ''}>${e[2] ? e[2] + 'º · ' : ''}${esc(carClubCorto(e[0]))} · ${fmt(e[1])}</option>`).join('')}</select>
     <div class="cc-f cc-h"><span>Posta</span><span>${esc(carClubCorto(mio[0]))}</span><span>${esc(carClubCorto(T[0]))}</span><span>Diferencia</span></div>${filas}
-    ${lineas.length > 1 ? `<h4 class="cc-t">Todos los equipos, posta a posta</h4>${gConstancia(lineas, '', paso || 50).replace(/(\d+) m<\/text>/g, (m, x) => `${Math.round(x / (paso || 50))}ª</text>`)}<p class="tiny muted" style="margin:4px 0 0">En amarillo, su equipo; destacado, el equipo con el que se compara. Más bajo = posta más rápida.</p>` : ''}
+    ${lineas.length > 1 ? `<h4 class="cc-t">Todos los equipos, posta a posta</h4>${gConstancia(lineas, '', paso || 50).replace(/(\d+) m<\/text>/g, (m, x) => `${Math.round(x / (paso || 50))}ª</text>`)}<p class="tiny muted" style="margin:4px 0 0">En amarillo, su equipo; destacado, el equipo con el que se compara. Más bajo = posta más rápida. Toca un punto para ver su tiempo.</p>` : ''}
     ${relGraficaTramos(R, mio, T)}
     ${relNadadores(R, mio, s)}
     ${relParciales(R, mio, k, s, T, rn) || `${relContraNadador(R, mio, k, s, T, rn)}
@@ -603,7 +603,7 @@ function relGraficaTramos(R, mio, T) {
   const L = eqs.filter(e => e[4].every(r => r[4].length === mio[4][0][4].length));
   const orden = [mio, ...L.filter(e => e !== mio).sort((a, b) => a[1] - b[1]).slice(0, 8)];
   return `<h4 class="cc-t">Todos los equipos, tramo a tramo</h4>${gConstancia(orden.map((e, j) => ({k: j, nombre: carClubCorto(e[0]), sp: e[4].flatMap(r => r[4]), col: e === mio ? 'var(--hl)' : e === T ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: e === mio || e === T, etq: e === mio || e === T})), '', lap).replace(/(<text [^>]*class="ent-tx">)(\d+) m<\/text>/g, (m, t, x) => { const q = Math.round(x / lap), n = mio[4][0][4].length; return q % n === 0 ? `${t}${q / n}ª</text>` : `${t}</text>`; })}
-    <p class="tiny muted" style="margin:4px 0 0">Cada punto es un tramo de ${lap} m; se ven las ${mio[4].length} postas seguidas. Más bajo = tramo más rápido.</p>`;
+    <p class="tiny muted" style="margin:4px 0 0">Cada punto es un tramo de ${lap} m; se ven las ${mio[4].length} postas seguidas. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>`;
 }
 
 /* La gráfica de la comparación: los dos nadadores juntos, tramo a tramo (la del nadador solo ya está en su resumen) */

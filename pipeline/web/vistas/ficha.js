@@ -354,7 +354,7 @@ function subClub(s) {
   const filas = s.ev.map(e => { const t = textoClub(e, s), m = mejorClub(s, e) || {cs: e.cs, pool: e.pool};
     return `<a class="fila club-e" href="${clubHref(s, e)}">${franja(e.e)}<span><b>${e.e}</b><b class="club-t">${fmt(m.cs)}</b> <span class="of">${m.pool}</span>
       ${t.hoy || t.hi ? `${t.hoy ? `<span class="rel-e">${t.hoy}</span>` : ''}${t.hi ? `<span class="rel-e">${t.hi}</span>` : ''}` : '<span class="rel-e muted">Sin datos del club para esta prueba</span>'}</span><span class="dcha">›</span></a>`; }).join('');
-  return bloque('grupo', 'En el club', `<div class="lista">${filas}</div>
+  return bloque('grupo', 'Su puesto entre los del CNA', `<div class="lista">${filas}</div>
     <p class="tiny muted" style="margin-top:8px">Pulsa una prueba para ver el ranking del club completo · histórico desde la temporada 13-14 · piscinas de 25 y 50 m juntas</p>`,
     `Cómo está ${nombreCorto(s)} entre los nadadores del CNA de su mismo sexo.`) + convNota();
 }
@@ -672,18 +672,26 @@ function resumenFamiliasHTML(s, cat) {
     ${comoVaHTML(s)}
     <div id="res-prox"></div>
     ${insigniasCard(s)}
+    ${avisosPieHTML(s)}
     <div class="card fam-mas"><div class="h">${ico('barras')}¿Quieres más datos?</div><p class="small" style="margin:0 0 8px">Rankings de España y Andalucía, puntos, relevos, parciales y comparar con compañeros están en la vista Completa.</p>
       <button type="button" class="btn ghost" data-vista="completa">Ver la vista Completa</button></div>
     ${s.benicio && ESTRELLA_ELEGIBLE ? `<p class="tiny muted" style="text-align:center;margin-top:10px"><button type="button" class="ent-x-link" data-quitar>Dejar de seguir a ${esc(String(s.n).split(' ')[0])} en este dispositivo</button></p>` : ''}`;
 }
 /* Pestañas de la ficha, siempre arriba: Resumen + los accesos de este nadador (antes eran botones pequeños a mitad de página) */
 const FAM_TABS = [['resumen', 'Resumen'], ['resultados', 'Resultados'], ['marcas', 'Marcas'], ['progreso', 'Progreso']];
-const vistaSegHTML = () => `<div class="vista-row"><span>Vista</span><div class="seg" role="group" aria-label="Tipo de vista">${[['familias', 'Familias'], ['completa', 'Completa']]
-  .map(([v, l]) => `<button type="button" data-vista="${v}" class="${(vistaFamilias() ? 'familias' : 'completa') === v ? 'on' : ''}" aria-pressed="${(vistaFamilias() ? 'familias' : 'completa') === v}">${l}</button>`).join('')}</div><button type="button" class="glos-b" data-glosario>Glosario</button></div>`;
+/* Pestañas de la ficha: 6 principales; las que son «variantes» de una van como pastillas debajo:
+   Rankings → su puesto · en el club · comparar; Objetivos → Cto. de España · Cto. de Andalucía · relevos */
+const FICHA_GRUPOS = [['resumen', 'Resumen', ['resumen']], ['resultados', 'Resultados', ['resultados']], ['marcas', 'Marcas', ['marcas']], ['evolucion', 'Temporadas', ['evolucion']],
+  ['ranking', 'Rankings', ['ranking', 'club', 'comparar']], ['objetivos', 'Objetivos', ['espana', 'andalucia', 'relevos']], ['entrenos', 'Entrenamientos', ['entrenos']]];
+const FICHA_SUBNOM = {ranking: 'Su puesto', club: 'En el club', comparar: 'Comparar', espana: 'Cto. de España', andalucia: 'Cto. de Andalucía', relevos: 'Relevos'};
 function fichaTabsHTML(s, sub) {
-  const L = vistaFamilias() && FAM_TABS.some(t => t[0] === sub) ? FAM_TABS : [['resumen', 'Resumen'], ['resultados', 'Resultados']].concat(accesosDe(s).map(a => [a[0], a[1]]));
-  return vistaSegHTML() + `<nav class="tabs ficha-tabs" aria-label="Secciones de ${esc(String(s.n).split(' ')[0])}">${L.map(([k, l]) =>
-    `<a href="${k === 'comparar' ? '#comparar?ids=' + s.id : fichaHref(s, k)}" class="${k === sub ? 'on' : ''}"${k === sub ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
+  const hay = new Set(['resumen', 'resultados'].concat(accesosDe(s).map(a => a[0])));
+  const href = k => k === 'comparar' ? '#comparar?ids=' + s.id : fichaHref(s, k);
+  const G = FICHA_GRUPOS.map(([k, l, subs]) => [k, l, subs.filter(x => hay.has(x))]).filter(g => g[2].length);
+  const act = G.find(g => g[2].includes(sub)) || G[0];
+  const tabs = G.map(([k, l, subs]) => `<a href="${href(subs[0])}" class="${k === act[0] ? 'on' : ''}"${k === act[0] ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('');
+  const pastillas = act[2].length > 1 ? `<nav class="tabs ficha-sub" aria-label="${esc(act[1])}">${act[2].map(x => `<a href="${href(x)}" class="${x === sub ? 'on' : ''}"${x === sub ? ' aria-current="page"' : ''}>${esc(FICHA_SUBNOM[x] || x)}</a>`).join('')}</nav>` : '';
+  return `<nav class="tabs ficha-tabs" aria-label="Secciones de ${esc(String(s.n).split(' ')[0])}">${tabs}</nav>${pastillas}`;
 }
 /* «Cómo va»: una frase con su mayor mejora del último año */
 function comoVaHTML(s) {
@@ -743,6 +751,7 @@ function resumenHTML(s, cat) {
     <div class="card"><div class="h">${ico('carriles')}Últimas competiciones</div><div class="lista">${comps}${filaPod}</div>
       <a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
     ${insigniasCard(s)}
+    ${avisosPieHTML(s)}
     ${s.benicio && ESTRELLA_ELEGIBLE ? `<p class="tiny muted" style="text-align:center;margin-top:10px"><button type="button" class="ent-x-link" data-quitar>Dejar de seguir a ${esc(String(s.n).split(' ')[0])} en este dispositivo</button></p>` : ''}
     </div>`;
 }

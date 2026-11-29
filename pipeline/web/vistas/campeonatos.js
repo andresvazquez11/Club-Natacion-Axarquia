@@ -29,6 +29,7 @@ function vistaCampeonatos(app, p) {
     <div class="portada" style="--foto:url(img/campeonatos.jpg)">
       <div class="portada-tit"><div class="portada-txt"><small>Club Natación Axarquía</small><h1>Campeonatos</h1><p>Top-10 en Andalucía y España</p></div></div>
     </div>
+    ${rankingsNavHTML('campeonatos')}
     <div class="note">Top-10 del club en Campeonatos de España y de Andalucía (incluidas las fases de zona). El puesto es entre los nacidos en su mismo año. Pulsa una línea para desplegarla y ver toda esa competición del nadador.</div>
     <div class="flt"><span class="flt-l">Campeonato</span>${chipsHTML('lv', [['all', 'Todos', cuentaC({lv: 'all'})], ['es', nivelHTML('es') + ' España', cuentaC({lv: 'es'})], ['an', nivelHTML('an') + ' Andalucía', cuentaC({lv: 'an'})]], lv)}</div>
     <div class="grid g2" style="gap:6px 12px">

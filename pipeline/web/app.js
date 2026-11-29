@@ -100,17 +100,21 @@ function marcarContador() {
   document.body.appendChild(a); setTimeout(() => a.remove(), 4000);
 }
 
-/* ── Lenguaje de la vista Familias ──
-   Las pantallas están escritas con los términos de la federación (Cto., pts, top-10…). En la vista Familias se cambian por palabras
-   normales al pintar (y cada vez que una pantalla añade contenido después, p. ej. el directo). La vista Completa no se toca. */
+/* ── Lenguaje sencillo ──
+   Las pantallas están escritas con los términos de la federación (Cto., pts, top-10…). Se cambian por palabras normales al pintar
+   (y cada vez que una pantalla añade contenido después, p. ej. el directo), y se arreglan los nombres antiguos de competiciones. */
 const LENGUAJE_FAMILIAS = [
   [/\bCto\. de (España|Andalucía)/g, 'Campeonato de $1'], [/\bCto\. (España|Andalucía)/g, 'Campeonato de $1'], [/\bCtos?\.(?=\s|$)/g, 'Campeonato'],
   [/\bpts\b/g, 'puntos'], [/\ben el top-(\d+)/gi, 'entre los $1 primeros'], [/\bel top-(\d+)/gi, 'los $1 primeros'], [/\btop-(\d+)\b/gi, '$1 primeros'],
+  // nombres de competiciones antiguas tal como los da la RFEN («Xxxvi Campeonato Andalucia Benjamin…» → «XXXVI Campeonato Andalucía Benjamín…»)
+  [/\b([IVXLCDM][ivxlcdm]{1,6})(?= (?:Campeonato|Trofeo|Copa|Memorial|Torneo|Open|Liga|Desafio|Desafío|Jornada)\b)/g, (m, r) => !/^(Mix|Mil|Mid|Dim|Mi|Di|Li|Vi)$/i.test(r) && /^(?=[IVXLCDM])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(r.toUpperCase()) ? r.toUpperCase() : m],
+  [/\bAndalucia\b/g, 'Andalucía'], [/\bPrebenjamin\b/g, 'Prebenjamín'], [/\bAlevin\b/g, 'Alevín'], [/\bMalaga\b/g, 'Málaga'], [/\bCordoba\b/g, 'Córdoba'], [/\bNatacion\b/g, 'Natación'],
+  [/(?<=Prebenjam[ií]n-|Andalucía |Andalucia )Benjamin\b(?=[ -]|$)/g, 'Benjamín'],
   [/Frente a su inscripción/g, 'Respecto a su inscripción'], [/\bTodas juntas\b/g, 'Todas (equivalente en 25 m)'], [/\bparciales\b/g, 'tiempos por tramo'], [/\bParciales\b/g, 'Tiempos por tramo'],
 ];
 const lenguajeTexto = t => LENGUAJE_FAMILIAS.reduce((x, [a, b]) => x.replace(a, b), t);
 function lenguajeAplicar(raiz) {
-  if (!vistaFamilias() || !raiz) return;
+  if (!raiz) return;      // el lenguaje sencillo («puntos», «tiempos por tramo»…) vale para todos
   const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {acceptNode: n => /[A-Za-zÁÉÍÓÚáéíóú]/.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT});
   const L = []; for (let n = w.nextNode(); n; n = w.nextNode()) L.push(n);
   L.forEach(n => { const v = lenguajeTexto(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
@@ -169,8 +173,8 @@ function route() {
   const cmpId = sec === 'comparar' ? (params.ids || '').split(',')[0] : null;
   const navSec = sec === 'elegir' ? 'nadador'
     : sec === 'nadador' ? (BEN && r.id === String(BEN.id) ? 'nadador' : (volverA || '').startsWith('#rankings') ? 'rankings' : 'club')
-    : sec === 'comparar' ? (BEN && cmpId === String(BEN.id) ? 'nadador' : 'club') : sec === 'campeonatos' ? 'club' : sec;
-  const ne = document.getElementById('nav-ent'); if (ne) ne.hidden = vistaFamilias();   // «Entrenador» solo en la vista Completa
+    : sec === 'comparar' ? (BEN && cmpId === String(BEN.id) ? 'nadador' : (cmpId ? 'club' : 'rankings')) : sec === 'campeonatos' ? 'rankings' : sec;
+  const ne = document.getElementById('nav-ent'); if (ne) ne.hidden = !(esEntrenadorLocal() || sec === 'entrenamientos');   // «Entrenador» solo para quien ya entró como entrenador
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.sec === navSec));
   // al cambiar de sección o de nadador se sube arriba; al cambiar un filtro se mantiene la posición
   // al volver a una pantalla ya vista se recupera su altura; si es nueva, se empieza arriba
@@ -197,12 +201,10 @@ function arrancar() {
   document.addEventListener('click', e => { if (e.target.closest('[data-actualizar]')) abrirActualizar(); });
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
-    const b = e.target.closest('[data-vista]'); if (b) fijarVista(b.dataset.vista);                 // interruptor Familias | Completa
     if (e.target.closest('[data-glosario]')) abrirGlosario();
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
     const an = e.target.closest('[data-ancla]'); if (an) { e.preventDefault(); const el = document.getElementById(an.dataset.ancla); if (el) irAElemento(el); }
     if (e.target.closest('[data-primera-ok]')) { try { localStorage.setItem(PRIMERA_LS, '1'); } catch (x) {} route(); }
-    if (e.target.closest('[data-entrenador]')) { VISTA = 'completa'; try { localStorage.setItem(VISTA_LS, VISTA); } catch (x) {} }   // el enlace lleva a #entrenamientos, que está en la vista Completa
   });
   lenguajeFamilias();
   if ('serviceWorker' in navigator) {
