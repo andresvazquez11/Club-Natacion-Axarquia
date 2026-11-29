@@ -619,16 +619,15 @@ const dirPasadas = d => { const ids = new Set(((d && d.competiciones) || []).map
     lugar: v.lugar || dirLugarPorMarcas(v.desde, v.hasta), instalacion: v.instalacion || '', inicio: v.inicio || '', fin: v.fin || '', web: v.web || null, docs: v.docs || [], clubes: v.url ? v : null})); };
 /* ¿Compitió este nadador en esa competición ya terminada? (por las fechas de sus marcas) */
 const dirCompitio = (s, c) => competicionesDe(s).some(u => u.fecha >= c.desde && u.desde <= (c.hasta || c.desde));
-/* Dónde y cuándo, con todo lo que la federación publica de esa competición: instalación y localización, día y hora de inicio y fin, y la piscina
-   (de la lectura de resultados cuando la hay; si no, se dice que aún no está publicada). Para las familias es lo más importante de la tarjeta. */
+/* Dónde y cuándo, con todo lo que la federación publica de esa competición: instalación y localización, día y hora de inicio y fin.
+   Para las familias es lo más importante de la tarjeta. (El tamaño de la piscina no se muestra: la federación no lo publica.) */
 const DIR_DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const dirDiaHora = iso => { const d = new Date(String(iso).slice(0, 10) + 'T00:00:00'), h = String(iso).slice(11, 16); return `${DIR_DIAS[d.getDay()]} ${d.getDate()} ${MES[d.getMonth()]}${h ? ' · ' + h : ''}`; };
 function dirDondeCuando(c) {
   const lug = lugarC(c) || c.lugar || '', sitio = [c.instalacion, lug].filter((x, i, L) => x && L.indexOf(x) === i);
   const cuando = c.inicio && c.inicio.length > 10 ? `${dirDiaHora(c.inicio)} → ${dirDiaHora(c.fin || c.inicio)}` : '';
-  const pis = c.lenex && c.lenex.piscina ? `piscina de ${c.lenex.piscina}` : c.estado !== 'terminada' && !c.archivo ? 'la federación aún no ha publicado el tamaño de la piscina' : '';
   const fila = (t, v) => v ? `<div class="dir-i"><b>${t}</b><span>${v}</span></div>` : '';
-  const html = fila('Dónde', sitio.length ? sitio.map(esc).join(' · ') : '') + fila('Cuándo', esc(cuando)) + fila('Piscina', esc(pis));
+  const html = fila('Dónde', sitio.length ? sitio.map(esc).join(' · ') : '') + fila('Cuándo', esc(cuando));
   return html ? `<div class="dir-info">${html}</div>` : '';
 }
 function dirTarjeta(c) {
@@ -641,7 +640,7 @@ function dirTarjeta(c) {
       <div class="h">${c.estado === 'en_curso' ? '<span class="dir-punto"></span>EN DIRECTO · ' : ''}${esc(c.titulo)}</div>
       <div class="dir-cats">${dirCatEtiquetas(c.titulo).map(l => { const k = (DIR_CATS.find(x => x[1] === l) || [])[0], propia = k && (mias.has(k) || (k === 'ABS' && ['INF', 'JUN', 'ABS'].some(x => mias.has(x)))); return `<span class="dir-cat${propia ? ' mia' : ''}">${esc(l)}</span>`; }).join('')}${cuando ? `<span class="dir-cuando">${esc(cuando)}</span>` : ''}</div></div></div>
     ${c.alMomento ? `<div class="tiny muted" data-alm="${Number(c.id)}">${dirAlMomentoTxt(c)}</div>` : ''}
-    <div class="tiny muted">${dirFechas(c)} · ${esc(c.ambito)}${c.instalacion || c.inicio ? '' : `${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}${c.lenex && c.lenex.piscina ? ` · piscina de ${esc(c.lenex.piscina)}` : ''}`}</div>
+    <div class="tiny muted">${dirFechas(c)} · ${esc(c.ambito)}${c.instalacion || c.inicio ? '' : lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</div>
     ${c.instalacion || c.inicio ? dirDondeCuando(c) : ''}
     ${c.archivo ? '<p class="small muted" style="margin:6px 0">Competición terminada. Las series y los resultados completos están en la web de la federación; los tiempos de cada nadador del club, en su ficha.</p>' : nos.length ? `<p class="small" style="margin:6px 0">${nos.length} ${nos.length === 1 ? 'participación' : 'participaciones'} del club${hechas ? ` · ${hechas} con resultado` : dirDePdf(c) ? ' · series publicadas, aún sin resultados' : ''}</p>`
       : c.lenex ? '<p class="small muted" style="margin:6px 0">Sin nadadores del club.</p>'
