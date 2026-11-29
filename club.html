@@ -6636,7 +6636,7 @@ function primeraVisitaHTML() {
 
 /* ── Rankings: «Tu nadador» ── */
 function rkTuNadadorHTML(rows, lv, ev, sc) {
-  const ids = [BEN, ...familiaIds().map(id => SW[id])].filter(Boolean);
+  const ids = [BEN, ...familiaIds().map(id => SW[id])].filter((s, i, L) => s && L.findIndex(o => o && o.id === s.id) === i);   // sin repetir (el nadador de la estrella también está en la familia)
   const mios = ids.map(s => { const k = rows.findIndex(x => x[7] && String(x[10]) === String(s.id)); return k < 0 ? null : {s, x: rows[k]}; }).filter(Boolean);
   if (!mios.length) return '';
   return `<div class="card tu-nad"><div class="h">${ico('nadador')}Tu nadador en este ranking</div>${mios.map(({s, x}) =>
