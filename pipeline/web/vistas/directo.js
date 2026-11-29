@@ -373,7 +373,7 @@ function dirCatsDe(titulo) {
   if (/infantil/.test(t)) c.add('INF');
   if (/junior/.test(t)) c.add('JUN');
   if (/absolut/.test(t)) ['INF', 'JUN', 'ABS'].forEach(x => c.add(x));
-  if (!c.size && /clubes/.test(t) && /andaluc/.test(t)) ['INF', 'JUN', 'ABS'].forEach(x => c.add(x));   // el Campeonato de Andalucía de clubes (jornadas y final) es de infantil en adelante: los alevines no nadan
+  if (!c.size && (/clubes/.test(t) && /andaluc/.test(t) || /campeonato fan/.test(t))) ['INF', 'JUN', 'ABS'].forEach(x => c.add(x));   // clubes y Campeonatos FAN (P50/P25): de infantil en adelante   // el Campeonato de Andalucía de clubes (jornadas y final) es de infantil en adelante: los alevines no nadan
   return c.size ? c : null;
 }
 /* ¿Puede ser una competición de este nadador? (por su categoría; si el nombre no lo dice, sí) */
@@ -578,7 +578,7 @@ function dirCatEtiquetas(titulo) {
   if (/infantil/.test(t)) L.push('Infantil');
   if (/junior/.test(t)) L.push('Junior');
   if (/absolut/.test(t)) L.push('Absoluto');
-  if (!L.length && /clubes/.test(t) && /andaluc/.test(t)) return ['Infantil', 'Junior', 'Absoluto'];
+  if (!L.length && (/clubes/.test(t) && /andaluc/.test(t) || /campeonato fan/.test(t))) return ['Infantil', 'Junior', 'Absoluto'];
   return L.length ? L : ['Todas las categorías'];
 }
 /* ¿Es una competición de esta categoría? (clave vacía = todas; si el nombre no dice categoría, vale para todas) */

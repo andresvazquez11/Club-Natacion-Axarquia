@@ -74,7 +74,8 @@ class TestSemanaYSeries(unittest.TestCase):
         self.assertEqual(A.cats_de('3ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga'), ['PRE', 'BEN', 'ALE'])
         self.assertEqual(A.cats_de('XLII Campeonato Andalucía Infantil - Júnior invierno'), ['INF', 'JUN'])
         self.assertEqual(A.cats_de('XLI Campeonato Andalucía Absoluto invierno Open'), ['ABS', 'JUN', 'INF'])
-        self.assertEqual(A.cats_de('II Campeonato FAN invierno P50'), [])
+        self.assertEqual(A.cats_de('II Campeonato FAN invierno P50'), ['INF', 'JUN', 'ABS'])
+        self.assertEqual(A.cats_de('Trofeo Ciudad de Málaga'), [])
         self.assertEqual(A.cats_de('2ª Jornada Campeonato Andalucía clubes - Málaga'), ['INF', 'JUN', 'ABS'])
 
     def test_esta_semana_hay_competicion_se_avisa_una_vez_y_solo_de_dia(self):

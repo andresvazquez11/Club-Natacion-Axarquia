@@ -11,8 +11,9 @@ test('categorías: el Campeonato de Andalucía de clubes es de infantil en adela
   assert.equal(cats('2ª Jornada Campeonato Andalucía clubes - Málaga'), 'ABS,INF,JUN');
   assert.equal(cats('Final Campeonato Andalucía clubes 26-27'), 'ABS,INF,JUN');
   assert.equal(cats('3ª Jornada Liga Alevín – Zona oriental'), 'ALE');
-  assert.equal(cats('II Campeonato FAN invierno P50'), '');           // sin categoría en el nombre: vale para todas
-  for (const [t, esperado] of [['2ª Jornada Campeonato Andalucía clubes - Málaga', false], ['3ª Jornada Liga Alevín – Zona oriental', true], ['II Campeonato FAN invierno P50', true]]) {
+  assert.equal(cats('II Campeonato FAN invierno P50'), 'ABS,INF,JUN');   // los Campeonatos FAN (P50/P25) son de infantil en adelante
+  assert.equal(cats('Trofeo Ciudad de Málaga'), '');                    // sin categoría en el nombre: vale para todas
+  for (const [t, esperado] of [['2ª Jornada Campeonato Andalucía clubes - Málaga', false], ['3ª Jornada Liga Alevín – Zona oriental', true], ['Trofeo Ciudad de Málaga', true], ['II Campeonato FAN invierno P50', false]]) {
     ctx.__c = { titulo: t }; assert.equal(evalIn(ctx, "dirCompDeCat(__c, 'ALE')"), esperado, t);
   }
 });
@@ -47,4 +48,16 @@ test('dónde y cuándo: todo lo que publica la federación (sin hablar de la pis
   ctx.__c = Object.assign({}, c, { lenex: { piscina: '25 m', pruebas: [] } }); assert.ok(!/piscina/i.test(evalIn(ctx, 'dirDondeCuando(__c)')));
   ctx.__c = Object.assign({}, c, { instalacion: 'A designar', lugar: 'A designar' }); assert.equal((evalIn(ctx, 'dirDondeCuando(__c)').match(/A designar/g) || []).length, 1);   // sin repetir
   ctx.__c = Object.assign({}, c, { inicio: '', fin: '' }); assert.ok(!/Cuándo/.test(evalIn(ctx, 'dirDondeCuando(__c)')));   // sin horas publicadas, no se inventa el «cuándo»
+});
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+test('Alevín (calendario del entrenador): las próximas son exactamente las que le tocan', () => {
+  const d = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../directo.json'), 'utf8'));
+  const prox = d.competiciones.filter(c => c.desde >= '2026-12-01' && (ctx.__c = c) && evalIn(ctx, "dirCompDeCat(__c, 'ALE')"));
+  assert.deepEqual(prox.map(c => c.desde), ['2026-12-19', '2027-01-29', '2027-02-27', '2027-04-10', '2027-05-15', '2027-05-29', '2027-06-18', '2027-07-08'],
+    prox.map(c => c.desde + ' ' + c.titulo).join(' | '));
+  // 19/12 3ª Liga zonal (Granada) · 29-31/1 Andalucía Alevín invierno (Cádiz) · 27/2, 10/4 y 29/5 Liga y Final (Torre del Mar) · 15/5 6ª Liga zonal (Granada) · 18-20/6 Andalucía Alevín verano (Sevilla) · 8-11/7 España
 });
