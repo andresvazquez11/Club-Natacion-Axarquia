@@ -9,6 +9,12 @@ DTSTART;VALUE=DATE:20261219
 DTEND;VALUE=DATE:20261220
 SUMMARY:3ª Jornada Liga Alevín – Zona oriental
 LOCATION:Piscina Municipal de Las Gabias\, Las Gabias (Granada)
-DESCRIPTION:Zonal
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Piscina%20Municipal%20de%20Las%20Gabias%2C%20Las%20Gabias%20%28Gr
+ anada%29\nSeries\, horarios y resultados en la web del club: https://
+ andresvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=
+ 3144\nZonal
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3144
 END:VEVENT
 END:VCALENDAR

@@ -9,6 +9,11 @@ DTSTART;VALUE=DATE:20270710
 DTEND;VALUE=DATE:20270711
 SUMMARY:VII Desafío Prebenjamín - Zona Occidental
 LOCATION:A designar\, A designar
-DESCRIPTION:Andalucía
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=A%20designar%2C%20A%20designar\nSeries\, horarios y resultados en
+  la web del club: https://andresvazquez11.github.io/Club-Natacion-Axa
+ rquia/club.html#directo?c=3194\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3194
 END:VEVENT
 END:VCALENDAR

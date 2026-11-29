@@ -9,6 +9,11 @@ DTSTART:20270318T080000
 DTEND:20270320T180000
 SUMMARY:XLI Campeonato Andalucía Absoluto invierno Open
 LOCATION:Inacua Málaga\, Málaga
-DESCRIPTION:Andalucía
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Inacua%20M%C3%A1laga%2C%20M%C3%A1laga\nSeries\, horarios y result
+ ados en la web del club: https://andresvazquez11.github.io/Club-Natac
+ ion-Axarquia/club.html#directo?c=3189\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3189
 END:VEVENT
 END:VCALENDAR

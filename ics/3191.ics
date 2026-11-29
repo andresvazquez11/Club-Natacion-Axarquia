@@ -9,6 +9,12 @@ DTSTART:20270618T080000
 DTEND:20270620T180000
 SUMMARY:XLI Campeonato Andalucía Alevín verano
 LOCATION:Piscina Municipal Los Montecillos\, Dos Hermanas (Sevilla)
-DESCRIPTION:Andalucía
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Piscina%20Municipal%20Los%20Montecillos%2C%20Dos%20Hermanas%20%28
+ Sevilla%29\nSeries\, horarios y resultados en la web del club: https:
+ //andresvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?
+ c=3191\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3191
 END:VEVENT
 END:VCALENDAR

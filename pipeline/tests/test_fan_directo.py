@@ -331,6 +331,10 @@ class CalendarioIcs(unittest.TestCase):
         t = F.ics_de(c)
         self.assertIn('DTSTART:20261210T080000', t); self.assertIn('DTEND:20261213T180000', t)
         self.assertIn('SUMMARY:XLII Campeonato\\, Cádiz', t); self.assertIn('LOCATION:Complejo Ciudad de Cádiz\\, Cádiz', t); self.assertTrue(t.endswith('END:VCALENDAR\r\n'))
+        plano = t.replace('\r\n ', '')
+        self.assertIn('maps/search/?api=1&query=Complejo%20Ciudad%20de%20C%C3%A1diz%2C%20C%C3%A1diz', plano)
+        self.assertIn('URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3186', plano)
+        self.assertTrue(all(len(x.encode('utf-8')) <= 75 for x in t.split('\r\n')), 'líneas de 75 bytes como máximo')
         dia = F.ics_de({'id': 1, 'titulo': 'X', 'desde': '2026-12-19', 'hasta': '2026-12-19', 'estado': 'proxima'})
         self.assertIn('DTSTART;VALUE=DATE:20261219', dia); self.assertIn('DTEND;VALUE=DATE:20261220', dia)
         with tempfile.TemporaryDirectory() as tmp:

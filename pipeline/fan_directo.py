@@ -14,6 +14,7 @@ Uso: python pipeline/fan_directo.py [--salida directo.json] [--nadadores cronome
 import argparse, html, io, json, os, re, sys, time, unicodedata, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
+from urllib.parse import quote
 
 FAN = 'https://www.fan.es'
 CALENDARIOS = [   # (ruta, categoría de JEvents, ámbito)
@@ -983,9 +984,25 @@ def _ics_txt(t):
     return str(t or '').replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\n', '\\n')
 
 
+WEB_CNA = 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html'
+
+
+def _ics_plegar(linea, ancho=70):
+    """Las líneas de un .ics no deben pasar de 75 bytes: las largas se parten con CRLF y un espacio"""
+    out, b = [], linea.encode('utf-8')
+    while len(b) > ancho:
+        corte = ancho
+        while corte > 0 and (b[corte] & 0xC0) == 0x80:      # no partir un carácter de varios bytes
+            corte -= 1
+        out.append(b[:corte].decode('utf-8')); b = b[corte:]; ancho = 69
+    out.append(b.decode('utf-8'))
+    return '\r\n '.join(out)
+
+
 def ics_de(c):
     """Competición → evento de calendario (.ics). Se sirve como archivo de la web: el iPhone abre «Añadir al calendario» solo con enlaces a un
-    archivo real (los datos incrustados en el enlace no los abre). Hora local flotante; sin hora, evento de día completo."""
+    archivo real (los datos incrustados en el enlace no los abre). Hora local flotante; sin hora, evento de día completo.
+    Lleva la ubicación (instalación y localidad), un enlace de «Cómo llegar» (mapa) y el enlace a la competición en nuestra página."""
     ini, fin = c.get('inicio') or '', c.get('fin') or ''
     if len(ini) > 10:
         if len(fin) <= 10:
@@ -995,15 +1012,19 @@ def ics_de(c):
         h = date.fromisoformat(c.get('hasta') or c['desde']) + timedelta(days=1)
         t = [f"DTSTART;VALUE=DATE:{c['desde'].replace('-', '')}", f"DTEND;VALUE=DATE:{h.strftime('%Y%m%d')}"]
     donde = ', '.join(x for x in [c.get('instalacion'), c.get('lugar')] if x)
-    desc = ' · '.join(x for x in [c.get('ambito'), c.get('web') and f"Series y resultados: {c['web']}"] if x)
+    enlace = f"{WEB_CNA}#directo?c={c['id']}"
+    partes = []
+    if donde:
+        partes.append('Cómo llegar: https://www.google.com/maps/search/?api=1&query=' + quote(donde))
+    partes.append(f"Series, horarios y resultados en la web del club: {enlace}")
+    if c.get('ambito'):
+        partes.append(c['ambito'])
     L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//C.N. Axarquia//estadisticas//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', f"UID:cna-{c['id']}@cna-axarquia",
          'DTSTAMP:20260101T000000Z', *t, f"SUMMARY:{_ics_txt(c.get('titulo'))}"]
     if donde:
         L.append(f"LOCATION:{_ics_txt(donde)}")
-    if desc:
-        L.append(f"DESCRIPTION:{_ics_txt(desc)}")
-    L += ['END:VEVENT', 'END:VCALENDAR']
-    return '\r\n'.join(L) + '\r\n'
+    L += [f"DESCRIPTION:{_ics_txt(chr(10).join(partes))}", f"URL:{enlace}", 'END:VEVENT', 'END:VCALENDAR']
+    return '\r\n'.join(_ics_plegar(x) for x in L) + '\r\n'
 
 
 def escribir_ics(d, carpeta):

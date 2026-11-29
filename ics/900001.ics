@@ -7,8 +7,14 @@ UID:cna-900001@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270227
 DTEND;VALUE=DATE:20270228
-SUMMARY:4ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga
+SUMMARY:4ª Jornada Liga Prebenjamín – Benjamín – Alevín - Mál
+ aga
 LOCATION:Torre del Mar (Vélez - Málaga)
-DESCRIPTION:Málaga
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Torre%20del%20Mar%20%28V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, 
+ horarios y resultados en la web del club: https://andresvazquez11.git
+ hub.io/Club-Natacion-Axarquia/club.html#directo?c=900001\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900001
 END:VEVENT
 END:VCALENDAR

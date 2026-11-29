@@ -9,6 +9,11 @@ DTSTART;VALUE=DATE:20270703
 DTEND;VALUE=DATE:20270704
 SUMMARY:Final Campeonato Andalucía clubes 26-27
 LOCATION:A designar\, A designar
-DESCRIPTION:Andalucía
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=A%20designar%2C%20A%20designar\nSeries\, horarios y resultados en
+  la web del club: https://andresvazquez11.github.io/Club-Natacion-Axa
+ rquia/club.html#directo?c=3198\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3198
 END:VEVENT
 END:VCALENDAR

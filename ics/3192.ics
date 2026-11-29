@@ -9,6 +9,12 @@ DTSTART:20270625T080000
 DTEND:20270627T180000
 SUMMARY:XXI Campeonato Andalucía Infantil verano
 LOCATION:Piscina Virgen del Carmen\, Torremolinos (Málaga)
-DESCRIPTION:Andalucía
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Piscina%20Virgen%20del%20Carmen%2C%20Torremolinos%20%28M%C3%A1lag
+ a%29\nSeries\, horarios y resultados en la web del club: https://andr
+ esvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3192
+ \nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3192
 END:VEVENT
 END:VCALENDAR

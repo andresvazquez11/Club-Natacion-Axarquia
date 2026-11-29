@@ -7,8 +7,15 @@ UID:cna-3195@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART:20270717T080000
 DTEND:20270718T180000
-SUMMARY:Final XXXVII Campeonato Andalucía Benjamín verano - Zona oriental
+SUMMARY:Final XXXVII Campeonato Andalucía Benjamín verano - Zona ori
+ ental
 LOCATION:Piscina Virgen del Carmen\, Torremolinos (Málaga)
-DESCRIPTION:Andalucía
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Piscina%20Virgen%20del%20Carmen%2C%20Torremolinos%20%28M%C3%A1lag
+ a%29\nSeries\, horarios y resultados en la web del club: https://andr
+ esvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3195
+ \nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3195
 END:VEVENT
 END:VCALENDAR

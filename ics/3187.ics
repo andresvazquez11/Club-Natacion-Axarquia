@@ -9,6 +9,12 @@ DTSTART:20270129T080000
 DTEND:20270131T180000
 SUMMARY:XXXV Campeonato Andalucía Alevín invierno
 LOCATION:Complejo Deportivo Ciudad de Cádiz\, Cádiz
-DESCRIPTION:Andalucía
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Complejo%20Deportivo%20Ciudad%20de%20C%C3%A1diz%2C%20C%C3%A1diz\n
+ Series\, horarios y resultados en la web del club: https://andresvazq
+ uez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3187\nAnda
+ lucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3187
 END:VEVENT
 END:VCALENDAR
