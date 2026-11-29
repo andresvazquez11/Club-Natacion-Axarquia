@@ -564,7 +564,7 @@ const famCompartir = (s, c) => ({preparar: () => famCargarDetalles(s), armar: ()
       b: [oficial, d.serie && d.enSerie ? `${d.enSerie}º en su serie` : ''].filter(Boolean).join(' · '), c: famVsMejor(f), ok: !!f.pb}; });
   const lugar = lugarDe(c.comp, c.desde, c.fecha) || (c.filas.map(f => FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`)).find(d => d && d.lugar) || {}).lugar || (lugGenerico(c.lugar) ? '' : c.lugar) || '';
   return {enlace: `${COMPARTIR_WEB}#nadador/${s.id}/resultados`, titulo: s.n, comp: String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, ''), donde: [lugar, famRango(c)].filter(Boolean).join(' · '), piscina: c.filas[0] ? piscinaTxt(c.filas[0].pool) : '',
-    resumen: famFraseJornada(c), filas,
+    resumen: famResumenCalido(s, c).join(' ') || famFraseJornada(c), resumenP: famResumenCalido(s, c), filas,
     carreras: c.filas.map((f, i) => { const d = FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`); return d && d.raw ? Object.assign(compartirCarreraDe(d.raw.p, d.raw.f, {txt: famVsMejor(f), ok: !!f.pb}), {i}) : null; }).filter(Boolean)};
 }});
 function famCompHTML(s, c, abierta) {

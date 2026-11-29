@@ -16,7 +16,7 @@ test('mejora en todas las pruebas: titular, lo mejor y la temporada frente a la 
   assert.ok(L.some(x => /Lo mejor: 50 Libre/.test(x) && /0,23 s menos/.test(x)));
   assert.ok(L.some(x => /Primer puesto/.test(x) && /1º de 7/.test(x)));
   assert.ok(L.some(x => /En lo que va de temporada suma 2 mejores marcas/.test(x)));
-  assert.ok(L.some(x => /Frente a la temporada pasada, ya supera su mejor marca de entonces en 1 de 1 prueba\./.test(x)));
+  assert.ok(L.some(x => /Frente a la temporada pasada: 50 Libre \(25 m\) 33\.27 en vez de 34\.00, −0,73 s\./.test(x)), L.join(' | '));
 });
 
 test('estreno de verdad solo sin marcas anteriores; si la nadó en la otra piscina no es un estreno', () => {
