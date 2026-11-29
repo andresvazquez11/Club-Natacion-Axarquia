@@ -1371,6 +1371,19 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 /* Pestañas de la ficha: las 6 caben a la vista (3 + 3) en el móvil, sin tener que deslizar */
 @media (max-width:640px){.ficha-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}.ficha-tabs a{text-align:center;padding-left:6px;padding-right:6px}}
 
+/* Programa en orden de la competición, con las pruebas de tu nadador marcadas */
+.dir-prog-aviso{margin:6px 0;font-size:.9rem}
+.dir-p-mia{border-left:4px solid var(--sun,#ffd400)}
+.dir-p-mia .dir-hora b{color:var(--sun,#ffd400)}
+
+/* Próxima competición del Resumen */
+.dir-prox-f{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--surf-bd,rgba(128,128,128,.25));font-size:.9rem}
+.dir-prox-f b{min-width:46px;color:var(--sun,#ffd400)}
+.dir-prox-acc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.dir-prox-acc .btn{flex:1 1 auto;text-align:center}
+.dir-docs{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.dir-docs a{font-size:.88rem}
+
 </style>
 </head>
 <body>
@@ -3244,10 +3257,12 @@ function insignias(s) {
   return B;
 }
 function insigniasCard(s) {
-  const B = insignias(s), ok = B.filter(b => b[3]);
+  const B = insignias(s), ok = B.filter(b => b[3]), faltan = B.filter(b => !b[3]);
+  const chip = ([i, t, d, on]) => `<button class="badge ${on ? 'on' : ''}" title="${esc(d)}" aria-haspopup="dialog"><span>${icoDe(i)}</span><small>${t}</small></button>`;
   return `<div class="card"><div class="h">${ico('medalla')}Insignias <span class="h-n">· ${ok.length} de ${B.length}</span></div>
-    <div class="badges">${[...ok, ...B.filter(b => !b[3])].map(([i, t, d, on]) => `<button class="badge ${on ? 'on' : ''}" title="${esc(d)}" aria-haspopup="dialog"><span>${icoDe(i)}</span><small>${t}</small></button>`).join('')}</div>
-    <p class="tiny muted" style="margin-top:8px">En gris, las que le quedan por conseguir. Toca una insignia para ver qué es y cómo se consigue.</p></div>`;
+    ${ok.length ? `<div class="badges">${ok.map(chip).join('')}</div>` : '<p class="small muted" style="margin:0">Todavía no tiene ninguna: aquí irán apareciendo.</p>'}
+    ${faltan.length ? `<details class="dir-mas insig-faltan"><summary>Las ${faltan.length} que le faltan por conseguir</summary><div class="badges" style="margin-top:8px">${faltan.map(chip).join('')}</div></details>` : ''}
+    <p class="tiny muted" style="margin-top:8px">Toca una insignia para ver qué es y cómo se consigue.</p></div>`;
 }
 
 /* ── contenido de las sub-pantallas (cada bloque va sobre una tarjeta: nunca texto suelto sobre el agua) ── */
@@ -3763,20 +3778,13 @@ function progresoHTML(s) {
     <div class="card fam-mas"><p class="small" style="margin:0 0 8px">Para ver rankings, puntos o comparar con compañeros, usa la vista Completa.</p><button type="button" class="btn ghost" data-vista="completa">Ver la vista Completa</button></div>`;
 }
 /* «Su última competición»: fecha, frase de la jornada, cada carrera y compartir (Resumen de Familias y de Completa) */
-function famUltimaCard(s) {
-  const u = competicionesDe(s)[0]; if (!u) return '';
-  return `<div class="card"><div class="h">${ico('carriles')}Su última competición</div>
-      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div>${famCalidoHTML(s, u)}
-      ${u.filas.map(f => famFilaResultado(f, s)).join('')}
-      <div class="fam-botones">${compartirBtn(famCompartir(s, u))}<a class="mas" href="${fichaHref(s, 'resultados')}">Ver todos sus resultados ›</a></div></div>`;
-}
 /* Resumen (Familias): la última competición en pequeño; cada carrera con su detalle está en la pestaña Resultados */
 function famUltimaResumen(s) {
   const u = competicionesDe(s)[0]; if (!u) return '';
   return `<div class="card"><div class="h">${ico('carriles')}Su última competición</div>
-      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div>${famCalidoHTML(s, u)}
+      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div><p class="small" style="margin:8px 2px">${esc(famFraseJornada(u))}</p>
       <div class="fam-minis">${u.filas.map(f => `<span class="fam-mini"><b>${esc(f.e)}</b> ${fmt(f.t)}${f.pb ? ' <i class="good">★</i>' : ''}</span>`).join('')}</div>
-      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver cada carrera: puesto, foto finish y serie ›</a>${compartirBtn(famCompartir(s, u))}</div></div>`;
+      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver cada prueba: puesto, foto finish y compartir ›</a></div></div>`;
 }
 /* Pestañas de la ficha, siempre arriba: Resumen + los accesos de este nadador (antes eran botones pequeños a mitad de página) */
 /* Pestañas de la ficha: 6 principales; las que son «variantes» de una van como pastillas debajo:
@@ -3831,7 +3839,9 @@ function resumenHTML(s, cat) {
     ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
     ${familiaHTML(s)}
-    ${famUltimaCard(s)}
+    <div id="res-prox-top"></div>
+    ${famUltimaResumen(s)}
+    ${temporadaCardHTML(s)}
     ${logrosHTML(s)}
     <div class="resumen">
     ${mejorMomentoHTML(s)}
@@ -3841,7 +3851,6 @@ function resumenHTML(s, cat) {
       <div id="res-evo-c">${resEvoHTML(s, evIni)}</div>
       <a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
     ${comoVaHTML(s)}
-    <div id="res-prox"></div>
     <div id="res-ult"></div>
     <div class="card"><div class="lista"><button class="fila" data-kd="top3">${ico('tendencia')}<span>Suma de sus 3 mejores pruebas: <b>${s.top3} pts</b>${glos('pts')}</span><span class="dcha">›</span></button></div></div>
     ${destaca.length ? `<div class="card"><div class="h">${ico('medalla')}Dónde destaca</div><div class="lista">${filasFrase(destaca)}</div></div>` : ''}
@@ -6732,7 +6741,7 @@ function compartirImagen(o) {
       x.fillStyle = '#ffd400'; x.fillRect(0, 0, W, 176);
       if (logo) x.drawImage(logo, 48, 40, 96, 96);
       x.fillStyle = '#05223b'; x.font = F('800', 28); x.fillText('C.N. AXARQUÍA · NATACIÓN', logo ? 168 : 56, 82);
-      x.font = F('800', 52); x.fillText('RESUMEN DE LA COMPETICIÓN', logo ? 168 : 56, 138);
+      x.font = F('800', 52); x.fillText(o.cabecera || 'RESUMEN DE LA COMPETICIÓN', logo ? 168 : 56, 138);
       let y = 250;
       x.fillStyle = '#fff'; x.font = F('800', 68); x.fillText(compartirAjuste(x, o.titulo, W - 112), 56, y); y += 50;
       x.fillStyle = '#eaf6ff'; x.font = F('700', 36);
@@ -7110,17 +7119,40 @@ function famTablaParciales(sp, paso) {
   return `<div class="tw" style="margin-top:8px"><table class="rt"><tr><th>Tramo</th><th class="num">Tiempo del tramo</th><th class="num">Acumulado</th></tr>${filas}</table></div>`;
 }
 
-/* ── Próxima competición (Resumen de la ficha) ── */
+/* ── Próxima competición (arriba del Resumen de la ficha) ──
+   Qué día y a qué hora, dónde (con «Cómo llegar»), qué nada su hijo y a qué hora/serie/calle cuando salen las series, los documentos de la
+   federación (horario, instrucciones, alojamiento) y «Añadir al calendario». */
+const icsTxt = t => String(t || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
+function dirIcsUri(c, s, suyas) {
+  const num = t => String(t).replace(/[-:]/g, '').slice(0, 13) + '00';          // 2026-12-10T08:00 → 20261210T080000
+  const dia = t => String(t).slice(0, 10).replace(/-/g, '');
+  const mas = (iso, dias) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10).replace(/-/g, ''); };
+  const t = c.inicio && c.inicio.length > 10 ? [`DTSTART:${num(c.inicio)}`, `DTEND:${num(c.fin && c.fin.length > 10 ? c.fin : c.inicio.slice(0, 11) + String(Math.min(23, Number(c.inicio.slice(11, 13)) + 4)).padStart(2, '0') + c.inicio.slice(13))}`]
+    : [`DTSTART;VALUE=DATE:${dia(c.desde)}`, `DTEND;VALUE=DATE:${mas(c.hasta || c.desde, 1)}`];
+  const donde = [c.instalacion, c.lugar].filter(Boolean).join(', ');
+  const prog = suyas.map(x => `${x.p.hora || ''} ${x.p.nombre}${x.posSerie ? ' · serie ' + x.posSerie + (x.f && x.f.calle ? ' calle ' + x.f.calle : '') : ''}`.trim()).join('; ');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//C.N. Axarquia//estadisticas//ES', 'BEGIN:VEVENT', `UID:cna-${c.id}-${s.id}@cna-axarquia`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, ...t, `SUMMARY:${icsTxt(c.titulo)}`, ...(donde ? [`LOCATION:${icsTxt(donde)}`] : []),
+    ...(prog ? [`DESCRIPTION:${icsTxt(String(s.n).split(' ')[0] + ' nada: ' + prog)}`] : []), 'END:VEVENT', 'END:VCALENDAR'];
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(L.join('\r\n'));
+}
 function dirProximaHTML(d, s) {
   const hoy = dirHoy(), L = (d.competiciones || []).filter(c => (c.estado === 'proxima' || c.estado === 'en_curso') && (c.hasta || c.desde) >= hoy && dirCompDeCat(c, s.cat))
     .sort((a, b) => a.desde.localeCompare(b.desde));
   const c = L[0]; if (!c) return '';
-  const suyas = c.lenex ? dirSusPruebas(c, String(s.id)) : [];
-  return `<div class="card"><div class="h">${ico('carriles')}Próxima competición</div>
-    <div class="dir-c-top">${dirFechaTile(c)}<div class="dir-c-tit"><b>${esc(c.titulo)}</b><div class="dir-cats">${dirCatEtiquetas(c.titulo).map(l => `<span class="dir-cat">${esc(l)}</span>`).join('')}<span class="dir-cuando">${esc(ccFalta(c))}</span></div>
-      <div class="tiny muted" style="margin-top:6px">${esc(c.ambito || '')}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</div></div></div>
-    ${suyas.length ? `<p class="small" style="margin:8px 0 0">${esc(String(s.n).split(' ')[0])} nada ${suyas.length} prueba${suyas.length === 1 ? '' : 's'}: ${suyas.slice(0, 4).map(x => esc(x.p.nombre)).join(', ')}.</p><a class="btn dir-btn-mio" href="#directo?c=${Number(c.id)}&n=${Number(s.id)}">Ver sus horas y calles ›</a>`
-      : '<p class="tiny muted" style="margin:8px 0 0">Cuando la federación publique las series verás aquí a qué hora y en qué calle nada.</p>'}
+  const suyas = c.lenex ? dirSusPruebas(c, String(s.id)) : [], nombre = esc(String(s.n).split(' ')[0]);
+  const lugar = [c.instalacion, lugarC(c) || c.lugar].filter((x, i, A) => x && A.indexOf(x) === i).join(', ');
+  const mapa = lugar ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}` : '';
+  const docs = (c.docs || []).filter(x => x && dirUrlOk(x.url));
+  const prog = suyas.map(x => `<div class="dir-prox-f"><b>${esc(x.p.hora || '--:--')}</b><span>${esc(x.p.nombre)}${dirSuPosta(x.f, String(s.id)) ? ' (relevo)' : ''}${x.posSerie ? ` · serie ${x.posSerie} de ${x.series}` : ''}${x.f && x.f.calle ? ` · calle ${x.f.calle}` : ''}</span></div>`).join('');
+  return `<div class="card dir-prox"><div class="h">${ico('carriles')}Próxima competición</div>
+    <div class="dir-c-top">${dirFechaTile(c)}<div class="dir-c-tit"><b>${esc(c.titulo)}</b><div class="dir-cats">${dirCatEtiquetas(c.titulo).map(l => `<span class="dir-cat">${esc(l)}</span>`).join('')}<span class="dir-cuando">${esc(ccFalta(c))}</span></div></div></div>
+    ${dirDondeCuando(c)}
+    ${suyas.length ? `<div class="ent-sel">${nombre} nada ${suyas.length} prueba${suyas.length === 1 ? '' : 's'}</div>${prog}`
+      : `<p class="tiny muted" style="margin:8px 0 0">Cuando la federación publique las series verás aquí a qué hora y en qué calle nada ${nombre}. Te avisamos al móvil si activas los avisos.</p>`}
+    <div class="dir-prox-acc">${mapa ? `<a class="btn ghost" href="${mapa}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}<a class="btn ghost" href="${dirIcsUri(c, s, suyas)}" download="competicion-${Number(c.id)}.ics">Añadir al calendario</a>
+      ${suyas.length ? `<a class="btn" href="#directo?c=${Number(c.id)}&n=${Number(s.id)}">Ver sus horas y rivales ›</a>` : ''}</div>
+    ${docs.length ? `<details class="dir-mas"><summary>Documentos de la federación (${docs.length})</summary><div class="dir-docs">${docs.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.t)} ›</a>`).join('')}</div></details>` : ''}
     <a class="mas" href="#directo?t=proximas">Ver todas las próximas competiciones ›</a></div>`;
 }
 
@@ -7147,6 +7179,61 @@ function rkTuNadadorHTML(rows, lv, ev, sc) {
   return `<div class="card tu-nad"><div class="h">${ico('nadador')}Tu nadador en este ranking</div>${mios.map(({s, x}) =>
     `<button type="button" class="fam-fila fam-b" data-rk-ir="${esc(String(s.id))}"><div class="fam-l"><b>${esc(s.n)}</b><small>${esc(ev)} · ${esc(x[9] || '')}</small></div><div class="fam-r"><b>${x[5]}º</b><small>${fmt(x[3])}</small></div></button>`).join('')}
     <p class="tiny muted" style="margin:6px 0 0">Toca para ir a su línea en la lista.</p></div>`;
+}
+
+/* ── Resumen de la temporada ──
+   Lo que ha hecho esta temporada (desde el 1 de septiembre): competiciones, carreras, mejores marcas, sus mayores mejoras frente a lo de antes
+   de la temporada, podios e insignias. Se ve en una ventana y se comparte como imagen (como el resumen de una competición). */
+function famTemporadaDatos(s) {
+  const [d, m, y] = String(DATA.fecha || '').split('/'), anio = Number(y) || new Date().getFullYear(), ini = `${Number(m) >= 9 ? anio : anio - 1}-09-01`;
+  const nombreTemp = `${ini.slice(0, 4)}-${String(Number(ini.slice(0, 4)) + 1).slice(2)}`;
+  const comps = competicionesDe(s).filter(c => c.fecha >= ini), filas = comps.flatMap(c => c.filas);
+  const mejoras = [];
+  (s.ev || []).forEach(e => {
+    const h = (e.h || []).filter(x => !x[8] && x[1] > 0); ['25m', '50m'].forEach(pool => {
+      const antes = h.filter(x => x[2] === pool && x[0] < ini), ahora = h.filter(x => x[2] === pool && x[0] >= ini);
+      if (!antes.length || !ahora.length) return;
+      const a = Math.min(...antes.map(x => x[1])), b = Math.min(...ahora.map(x => x[1]));
+      if (b < a) mejoras.push({e: e.e, pool, antes: a, ahora: b, bajada: a - b, rel: (a - b) / a}); }); });
+  mejoras.sort((a, b) => b.rel - a.rel);
+  const ins = typeof insignias === 'function' ? insignias(s) : [];
+  return {ini, nombreTemp, comps: comps.length, carreras: filas.length, pbs: filas.filter(f => f.pb).length, primeras: filas.filter(f => f.primera).length,
+    podios: filas.filter(f => f.puesto && f.puesto <= 3).length, victorias: filas.filter(f => f.puesto === 1).length, mejoras, insignias: ins.filter(b => b[3]).length, insigniasTotal: ins.length};
+}
+function famTemporadaFrases(s, T) {
+  const nombre = String(s.n).split(' ')[0], plural = (n, u, v) => `${n} ${n === 1 ? u : v}`;
+  const F = [`${nombre} ha nadado ${plural(T.carreras, 'carrera', 'carreras')} en ${plural(T.comps, 'competición', 'competiciones')} esta temporada.`];
+  if (T.mejoras.length) F.push(`Ha mejorado su marca en ${plural(T.mejoras.length, 'prueba', 'pruebas')}${T.mejoras[0] ? `; la mayor, ${T.mejoras[0].e}: ${famEs(famSeg(T.mejoras[0].bajada))} s menos que antes de la temporada` : ''}.`);
+  else if (T.pbs) F.push(`Ha batido ${plural(T.pbs, 'vez', 'veces')} su mejor marca personal.`);
+  if (T.podios) F.push(`${plural(T.podios, 'puesto', 'puestos')} de podio entre los nacidos en su año${T.victorias ? `, ${T.victorias} ${T.victorias === 1 ? 'victoria' : 'victorias'}` : ''}.`);
+  return F;
+}
+function famTemporadaObj(s) {
+  const T = famTemporadaDatos(s), F = famTemporadaFrases(s, T);
+  return {cabecera: 'RESUMEN DE LA TEMPORADA', titulo: s.n, comp: `Temporada ${T.nombreTemp}`, donde: 'C.N. Axarquía · Natación', resumenP: F,
+    filas: T.mejoras.slice(0, 4).map(m => ({l: m.e, t: fmt(m.ahora), a: `Piscina de ${m.pool.replace('m', ' m')}`, b: `Antes: ${fmt(m.antes)}`, c: `−${famEs(famSeg(m.bajada))} s`, ok: true})),
+    enlace: `${COMPARTIR_WEB}#nadador/${s.id}/resultados`};
+}
+function temporadaCardHTML(s) {
+  const T = famTemporadaDatos(s); if (!T.carreras) return '';
+  const k = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="card"><div class="h">${ico('tendencia')}Su temporada ${esc(T.nombreTemp)}</div>
+    <div class="kpis">${k(T.comps, T.comps === 1 ? 'competición' : 'competiciones')}${k(T.carreras, T.carreras === 1 ? 'carrera' : 'carreras')}${k(T.pbs + T.primeras, 'marcas nuevas ★')}</div>
+    <div class="fam-botones"><button type="button" class="btn" data-temporada="${Number(s.id)}">Ver y compartir su temporada ›</button></div></div>`;
+}
+function abrirTemporada(s) {
+  const T = famTemporadaDatos(s), F = famTemporadaFrases(s, T);
+  abrirVentana(() => {
+    const box = document.querySelector('#modal .box');
+    box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button>
+      <h1 style="font-size:1.2rem;font-weight:900">Temporada ${esc(T.nombreTemp)} · ${esc(String(s.n).split(' ')[0])}</h1>
+      ${F.map(t => `<p class="small" style="margin:6px 0">${esc(t)}</p>`).join('')}
+      <div class="kpis" style="margin:10px 0">${[[T.comps, 'competiciones'], [T.carreras, 'carreras'], [T.pbs, 'mejores marcas personales ★'], [T.podios, 'podios'], [`${T.insignias}/${T.insigniasTotal}`, 'insignias']].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      ${T.mejoras.length ? `<div class="ent-sel">Sus mayores mejoras de la temporada</div>${T.mejoras.slice(0, 6).map(m => `<div class="fam-fila"><div class="fam-l"><b>${esc(m.e)}</b><small>${fmt(m.antes)} → ${fmt(m.ahora)} · piscina de ${esc(m.pool.replace('m', ' m'))}</small></div><div class="fam-r"><b class="good">−${famEs(famSeg(m.bajada))} s</b></div></div>`).join('')}` : ''}
+      <div class="fam-botones" style="margin-top:12px">${compartirBtn({armar: () => famTemporadaObj(s)}, 'Compartir su temporada')}</div>
+      <p class="tiny muted" style="margin-top:8px">Cuenta desde el 1 de septiembre. «Mejora» = su mejor marca de la temporada frente a la mejor que tenía antes, en la misma piscina.</p>`;
+    abrirModal();
+  });
 }
 
 /* ── vistas/directo.js ── */
@@ -8035,6 +8122,27 @@ function dirDetalle(c, f) {
       <div class="dir-cuerpo" data-cuerpo="${esc(String(p.id || p.num))}"></div>
     </details>`;
   };
+  /* Programa en orden, solo lo que importa para quien lo ve en la piscina: en cada sesión en la que nada tu nadador, desde 3 pruebas antes de su
+     primera hasta 1 después de su última (nada de la mañana ni de lo que se nada cuando ya han terminado). El resto está en «Todas las pruebas». */
+  const programaHTML = (() => {
+    const ids = f.miosIds || []; if (!ids.length) return '';
+    const todas = dirFiltrar(c, {solo: false, cat: '', sx: '', ano: ''}), mia = p => ids.filter(id => p.filas.some(x => dirEsDe(x, id)));
+    const grupo = p => `${p.fecha || ''}|${p.sesion || ''}`, vistas = [];
+    [...new Set(todas.map(grupo))].forEach(g => {
+      const G = todas.filter(p => grupo(p) === g), ix = G.map((p, i) => mia(p).length ? i : -1).filter(i => i >= 0); if (!ix.length) return;
+      vistas.push({g, L: G.slice(Math.max(0, ix[0] - 3), Math.min(G.length, ix[ix.length - 1] + 2))});
+    });
+    if (!vistas.length) return '';
+    const todasV = vistas.flatMap(v => v.L), actual = todasV.find(p => dirMarcha(p).estado === 'en_marcha') || todasV.find(p => dirMarcha(p).estado !== 'hecha');
+    const suya = todasV.find(p => mia(p).length && dirMarcha(p).estado !== 'hecha');
+    const falta = actual && suya && actual !== suya ? todasV.indexOf(suya) - todasV.indexOf(actual) : 0;
+    const marca = ids.length === 1 && SW[ids[0]] ? SW[ids[0]].n.split(' ')[0] : 'tu nadador';
+    const aviso = actual && suya ? (actual === suya ? `<p class="dir-prog-aviso"><b>Ahora le toca a ${esc(marca)}:</b> ${esc(suya.nombre)}.</p>`
+      : `<p class="dir-prog-aviso"><b>Ahora:</b> ${esc(actual.nombre)} (prueba ${actual.num}). La siguiente de ${esc(marca)} es la ${suya.num}, ${esc(suya.nombre)}: faltan ${falta - 1 > 0 ? falta - 1 : 0} ${falta - 1 === 1 ? 'prueba' : 'pruebas'} antes.</p>`) : '';
+    const filas = vistas.map(v => `<div class="h h-sub dir-ses">${v.L[0].fecha && varios ? dfmt(v.L[0].fecha) + ' · ' : ''}${v.L[0].sesion ? (dirSesTexto(c) ? esc(v.L[0].sesion) : 'Sesión ' + esc(v.L[0].sesion)) : 'Pruebas'}</div>`
+      + v.L.map(p => fila(p).replace('class="card dir-p ', `class="card dir-p ${mia(p).length ? 'dir-p-mia ' : ''}`)).join('')).join('');
+    return `<div class="card dir-prog"><div class="h">${ico('crono')}Programa en orden</div>${aviso}<p class="tiny muted" style="margin:0 0 6px">Las pruebas de ${esc(marca)} van marcadas; desde un poco antes de la primera hasta un poco después de la última. El resto de la competición, más abajo.</p>${filas}</div>`;
+  })();
   // agrupadas por día y sesión, en orden de hora
   let ant = '', cuerpo = '';
   pruebas.forEach(p => { const g = `${p.fecha || ''}|${p.sesion || ''}`;
@@ -8046,6 +8154,7 @@ function dirDetalle(c, f) {
       ${nos.length ? `<p class="small" style="margin:6px 0 0">${del.length} nadadores del club · ${nos.length} participaciones</p>` : ''}</div>
     ${dirDePdf(c) ? DIR_AVISO_PDF : ''}
     ${c.clubes ? `<div class="card dir-clubes">${dirClubesLinea(c)}</div>` : ''}
+    ${programaHTML}
     ${f.miosHTML !== undefined && f.miosHTML !== '' ? f.miosHTML : dirMisNadadores(c)}
     ${dirSelector(c, '')}
     ${(lista => f.miosHTML ? `<details class="dir-mas dir-todas"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary><b>Todas las pruebas de la competición</b> (${L.pruebas.length})</summary>${lista}</details>` : lista)(`
@@ -8088,7 +8197,7 @@ function vistaDirecto(app, p) {
       // con nadador designado (el tuyo o los de tu familia): lo mismo que ve en su página (resumen, gráficas, comparación y relevos) arriba de todos los resultados
       const mios = [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i && dirSusPruebas(c, String(x.id)).length);
       const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3>${esc(x.n.split(' ')[0])} en esta competición</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
-      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML})) + pie;      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
+      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie;      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
       const ir = o => { const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '' : '&solo=0'}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}`; };
       onChips(host, 'dsolo', v => ir({solo: !!v}));
@@ -8177,31 +8286,12 @@ function dirBannerHoy(suyas, s, sinResultados) {
 async function pintarDirectoNadador(app, s) {
   const d = await dirCargar(false);
   await dirAlMomento(d);
-  if (!d || !app.isConnected || !app.querySelector('#res-prox, #res-hoy')) return;   // solo en el Resumen (si ya cambió de pantalla, no se pinta en otra)
+  if (!d || !app.isConnected || !app.querySelector('#res-prox-top, #res-hoy')) return;   // solo en el Resumen (si ya cambió de pantalla, no se pinta en otra)
   const id = String(s.id);
   // Las suyas (aparece en las series) y, del calendario sin series, solo las de su categoría
   const suyas = d.competiciones.map(c => ({c, filas: dirNuestras(c).filter(f => dirEsDe(f, id))}))
     .filter(x => x.filas.length || (x.c.estado !== 'terminada' && !x.c.lenex && dirEsDeSuCat(x.c, s)));
-  const prox = suyas.filter(x => x.c.estado !== 'terminada');
-  const rec = suyas.filter(x => x.c.estado === 'terminada' && x.filas.length);
-  if (!prox.length && !rec.length) return;
-  const nombre = esc(s.n.split(' ')[0]);
-  const linea = x => x.filas.length ? `<div class="dir-f"><b>${esc(x.c.titulo)}</b> <span class="tiny muted">${dirFechas(x.c)}</span>
-      <div class="tiny">${dirSusPruebas(x.c, id).map(y => { const posta = dirSuPosta(y.f, id);
-        return `${esc(y.p.nombre)}${posta ? ' (relevo)' : ''}${y.p.hora ? ` (${y.estado === 'hecha' ? esc(y.p.hora) : `<b class="dir-h-mio">${esc(y.p.hora)}</b>`})` : ''}: ${posta
-          ? `${posta}${y.f.t || y.f.estado ? ` · equipo ${dirTiempo(y.f)}${y.f.puesto ? ` (${y.f.puesto}º)` : ''}` : ''}`
-          : `serie ${y.posSerie}, calle ${y.f.calle}${y.f.t || y.f.estado ? ` · <b>${dirTiempo(y.f)}</b>${y.f.puesto ? ` (${y.f.puesto}º)` : ''}` : ''}`}`; }).join(' · ')}</div>
-      ${dirSusPruebas(x.c, id).map(y => dirCuentaHTML(x.c, y)).find(Boolean) || ''}
-      <div class="dir-f-acc"><a class="btn dir-btn-mio" href="#directo?c=${Number(x.c.id)}&n=${Number(id)}">${x.c.estado === 'terminada' ? `Ver resultados de ${nombre}: historial, parciales y foto finish` : `Seguir a ${nombre}: pruebas, horarios y rivales`}</a>
-        <a href="#directo?c=${Number(x.c.id)}&solo=0">Toda la competición</a></div></div>`
-    : `<div class="dir-f"><b><a href="#directo">${esc(x.c.titulo)}</a></b> <span class="tiny muted">${dirFechas(x.c)}</span>
-      <div class="tiny muted">En el calendario de la federación. Las series aún no están publicadas: cuando salgan verás aquí si nada, a qué hora y en qué calle.</div></div>`;
-  const conSeries = prox.filter(x => x.filas.length), calendario = prox.filter(x => !x.filas.length);
-  const html = `<div class="card dir-ficha"><div class="h">${ico('copa')}Competiciones${prox.some(x => x.c.estado === 'en_curso' && x.filas.length) ? ' <span class="dir-punto"></span>en directo' : ''}</div>
-    ${conSeries.length ? `<div class="ent-sel">Próximas de ${nombre}</div>${conSeries.map(linea).join('')}` : ''}
-    ${calendario.length ? `<details class="dir-mas"><summary>Próximas para ${esc((catOf(s.cat) || {}).label || 'su categoría')} (${calendario.length}) · series aún sin publicar</summary>${calendario.map(x => `<div class="dir-f"><b><a href="#directo">${esc(x.c.titulo)}</a></b> <span class="tiny muted">${dirFechas(x.c)}</span></div>`).join('')}<p class="tiny muted">Cuando la federación publique las series verás aquí si nada, a qué hora y en qué calle.</p></details>` : ''}
-    ${rec.length ? `<div class="ent-sel">Recientes</div>${rec.map(linea).join('')}` : ''}</div>`;
-  const slotProx = app.querySelector('#res-prox'); if (slotProx) slotProx.innerHTML = html;
+  const top = app.querySelector('#res-prox-top'); if (top) top.innerHTML = dirProximaHTML(d, s);   // próxima competición, con todo lo que un padre necesita
   const hoy = app.querySelector('#res-hoy'); if (hoy) hoy.innerHTML = dirBannerHoy(suyas, s);
   dirCuentaArrancar();
 }
@@ -8640,6 +8730,7 @@ function arrancar() {
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
     if (e.target.closest('[data-glosario]')) abrirGlosario();
+    const bt = e.target.closest('[data-temporada]'); if (bt && SW[bt.dataset.temporada]) abrirTemporada(SW[bt.dataset.temporada]);   // resumen de la temporada
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
     const an = e.target.closest('[data-ancla]'); if (an) { e.preventDefault(); const el = document.getElementById(an.dataset.ancla); if (el) irAElemento(el); }
     if (e.target.closest('[data-primera-ok]')) { try { localStorage.setItem(PRIMERA_LS, '1'); } catch (x) {} route(); }

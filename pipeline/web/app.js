@@ -202,6 +202,7 @@ function arrancar() {
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
     if (e.target.closest('[data-glosario]')) abrirGlosario();
+    const bt = e.target.closest('[data-temporada]'); if (bt && SW[bt.dataset.temporada]) abrirTemporada(SW[bt.dataset.temporada]);   // resumen de la temporada
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
     const an = e.target.closest('[data-ancla]'); if (an) { e.preventDefault(); const el = document.getElementById(an.dataset.ancla); if (el) irAElemento(el); }
     if (e.target.closest('[data-primera-ok]')) { try { localStorage.setItem(PRIMERA_LS, '1'); } catch (x) {} route(); }

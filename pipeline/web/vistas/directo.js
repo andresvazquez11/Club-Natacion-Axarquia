@@ -883,6 +883,27 @@ function dirDetalle(c, f) {
       <div class="dir-cuerpo" data-cuerpo="${esc(String(p.id || p.num))}"></div>
     </details>`;
   };
+  /* Programa en orden, solo lo que importa para quien lo ve en la piscina: en cada sesión en la que nada tu nadador, desde 3 pruebas antes de su
+     primera hasta 1 después de su última (nada de la mañana ni de lo que se nada cuando ya han terminado). El resto está en «Todas las pruebas». */
+  const programaHTML = (() => {
+    const ids = f.miosIds || []; if (!ids.length) return '';
+    const todas = dirFiltrar(c, {solo: false, cat: '', sx: '', ano: ''}), mia = p => ids.filter(id => p.filas.some(x => dirEsDe(x, id)));
+    const grupo = p => `${p.fecha || ''}|${p.sesion || ''}`, vistas = [];
+    [...new Set(todas.map(grupo))].forEach(g => {
+      const G = todas.filter(p => grupo(p) === g), ix = G.map((p, i) => mia(p).length ? i : -1).filter(i => i >= 0); if (!ix.length) return;
+      vistas.push({g, L: G.slice(Math.max(0, ix[0] - 3), Math.min(G.length, ix[ix.length - 1] + 2))});
+    });
+    if (!vistas.length) return '';
+    const todasV = vistas.flatMap(v => v.L), actual = todasV.find(p => dirMarcha(p).estado === 'en_marcha') || todasV.find(p => dirMarcha(p).estado !== 'hecha');
+    const suya = todasV.find(p => mia(p).length && dirMarcha(p).estado !== 'hecha');
+    const falta = actual && suya && actual !== suya ? todasV.indexOf(suya) - todasV.indexOf(actual) : 0;
+    const marca = ids.length === 1 && SW[ids[0]] ? SW[ids[0]].n.split(' ')[0] : 'tu nadador';
+    const aviso = actual && suya ? (actual === suya ? `<p class="dir-prog-aviso"><b>Ahora le toca a ${esc(marca)}:</b> ${esc(suya.nombre)}.</p>`
+      : `<p class="dir-prog-aviso"><b>Ahora:</b> ${esc(actual.nombre)} (prueba ${actual.num}). La siguiente de ${esc(marca)} es la ${suya.num}, ${esc(suya.nombre)}: faltan ${falta - 1 > 0 ? falta - 1 : 0} ${falta - 1 === 1 ? 'prueba' : 'pruebas'} antes.</p>`) : '';
+    const filas = vistas.map(v => `<div class="h h-sub dir-ses">${v.L[0].fecha && varios ? dfmt(v.L[0].fecha) + ' · ' : ''}${v.L[0].sesion ? (dirSesTexto(c) ? esc(v.L[0].sesion) : 'Sesión ' + esc(v.L[0].sesion)) : 'Pruebas'}</div>`
+      + v.L.map(p => fila(p).replace('class="card dir-p ', `class="card dir-p ${mia(p).length ? 'dir-p-mia ' : ''}`)).join('')).join('');
+    return `<div class="card dir-prog"><div class="h">${ico('crono')}Programa en orden</div>${aviso}<p class="tiny muted" style="margin:0 0 6px">Las pruebas de ${esc(marca)} van marcadas; desde un poco antes de la primera hasta un poco después de la última. El resto de la competición, más abajo.</p>${filas}</div>`;
+  })();
   // agrupadas por día y sesión, en orden de hora
   let ant = '', cuerpo = '';
   pruebas.forEach(p => { const g = `${p.fecha || ''}|${p.sesion || ''}`;
@@ -894,6 +915,7 @@ function dirDetalle(c, f) {
       ${nos.length ? `<p class="small" style="margin:6px 0 0">${del.length} nadadores del club · ${nos.length} participaciones</p>` : ''}</div>
     ${dirDePdf(c) ? DIR_AVISO_PDF : ''}
     ${c.clubes ? `<div class="card dir-clubes">${dirClubesLinea(c)}</div>` : ''}
+    ${programaHTML}
     ${f.miosHTML !== undefined && f.miosHTML !== '' ? f.miosHTML : dirMisNadadores(c)}
     ${dirSelector(c, '')}
     ${(lista => f.miosHTML ? `<details class="dir-mas dir-todas"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary><b>Todas las pruebas de la competición</b> (${L.pruebas.length})</summary>${lista}</details>` : lista)(`
@@ -936,7 +958,7 @@ function vistaDirecto(app, p) {
       // con nadador designado (el tuyo o los de tu familia): lo mismo que ve en su página (resumen, gráficas, comparación y relevos) arriba de todos los resultados
       const mios = [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i && dirSusPruebas(c, String(x.id)).length);
       const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3>${esc(x.n.split(' ')[0])} en esta competición</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
-      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML})) + pie;      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
+      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie;      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
       const ir = o => { const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '' : '&solo=0'}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}`; };
       onChips(host, 'dsolo', v => ir({solo: !!v}));
@@ -1025,31 +1047,12 @@ function dirBannerHoy(suyas, s, sinResultados) {
 async function pintarDirectoNadador(app, s) {
   const d = await dirCargar(false);
   await dirAlMomento(d);
-  if (!d || !app.isConnected || !app.querySelector('#res-prox, #res-hoy')) return;   // solo en el Resumen (si ya cambió de pantalla, no se pinta en otra)
+  if (!d || !app.isConnected || !app.querySelector('#res-prox-top, #res-hoy')) return;   // solo en el Resumen (si ya cambió de pantalla, no se pinta en otra)
   const id = String(s.id);
   // Las suyas (aparece en las series) y, del calendario sin series, solo las de su categoría
   const suyas = d.competiciones.map(c => ({c, filas: dirNuestras(c).filter(f => dirEsDe(f, id))}))
     .filter(x => x.filas.length || (x.c.estado !== 'terminada' && !x.c.lenex && dirEsDeSuCat(x.c, s)));
-  const prox = suyas.filter(x => x.c.estado !== 'terminada');
-  const rec = suyas.filter(x => x.c.estado === 'terminada' && x.filas.length);
-  if (!prox.length && !rec.length) return;
-  const nombre = esc(s.n.split(' ')[0]);
-  const linea = x => x.filas.length ? `<div class="dir-f"><b>${esc(x.c.titulo)}</b> <span class="tiny muted">${dirFechas(x.c)}</span>
-      <div class="tiny">${dirSusPruebas(x.c, id).map(y => { const posta = dirSuPosta(y.f, id);
-        return `${esc(y.p.nombre)}${posta ? ' (relevo)' : ''}${y.p.hora ? ` (${y.estado === 'hecha' ? esc(y.p.hora) : `<b class="dir-h-mio">${esc(y.p.hora)}</b>`})` : ''}: ${posta
-          ? `${posta}${y.f.t || y.f.estado ? ` · equipo ${dirTiempo(y.f)}${y.f.puesto ? ` (${y.f.puesto}º)` : ''}` : ''}`
-          : `serie ${y.posSerie}, calle ${y.f.calle}${y.f.t || y.f.estado ? ` · <b>${dirTiempo(y.f)}</b>${y.f.puesto ? ` (${y.f.puesto}º)` : ''}` : ''}`}`; }).join(' · ')}</div>
-      ${dirSusPruebas(x.c, id).map(y => dirCuentaHTML(x.c, y)).find(Boolean) || ''}
-      <div class="dir-f-acc"><a class="btn dir-btn-mio" href="#directo?c=${Number(x.c.id)}&n=${Number(id)}">${x.c.estado === 'terminada' ? `Ver resultados de ${nombre}: historial, parciales y foto finish` : `Seguir a ${nombre}: pruebas, horarios y rivales`}</a>
-        <a href="#directo?c=${Number(x.c.id)}&solo=0">Toda la competición</a></div></div>`
-    : `<div class="dir-f"><b><a href="#directo">${esc(x.c.titulo)}</a></b> <span class="tiny muted">${dirFechas(x.c)}</span>
-      <div class="tiny muted">En el calendario de la federación. Las series aún no están publicadas: cuando salgan verás aquí si nada, a qué hora y en qué calle.</div></div>`;
-  const conSeries = prox.filter(x => x.filas.length), calendario = prox.filter(x => !x.filas.length);
-  const html = `<div class="card dir-ficha"><div class="h">${ico('copa')}Competiciones${prox.some(x => x.c.estado === 'en_curso' && x.filas.length) ? ' <span class="dir-punto"></span>en directo' : ''}</div>
-    ${conSeries.length ? `<div class="ent-sel">Próximas de ${nombre}</div>${conSeries.map(linea).join('')}` : ''}
-    ${calendario.length ? `<details class="dir-mas"><summary>Próximas para ${esc((catOf(s.cat) || {}).label || 'su categoría')} (${calendario.length}) · series aún sin publicar</summary>${calendario.map(x => `<div class="dir-f"><b><a href="#directo">${esc(x.c.titulo)}</a></b> <span class="tiny muted">${dirFechas(x.c)}</span></div>`).join('')}<p class="tiny muted">Cuando la federación publique las series verás aquí si nada, a qué hora y en qué calle.</p></details>` : ''}
-    ${rec.length ? `<div class="ent-sel">Recientes</div>${rec.map(linea).join('')}` : ''}</div>`;
-  const slotProx = app.querySelector('#res-prox'); if (slotProx) slotProx.innerHTML = html;
+  const top = app.querySelector('#res-prox-top'); if (top) top.innerHTML = dirProximaHTML(d, s);   // próxima competición, con todo lo que un padre necesita
   const hoy = app.querySelector('#res-hoy'); if (hoy) hoy.innerHTML = dirBannerHoy(suyas, s);
   dirCuentaArrancar();
 }

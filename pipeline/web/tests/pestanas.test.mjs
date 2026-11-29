@@ -20,3 +20,17 @@ test('rankingsNavHTML: Rankings, Campeonatos y Comparar nadadores juntos', () =>
   const h = evalIn(ctx, "rankingsNavHTML('campeonatos')");
   assert.ok(h.includes('#rankings') && h.includes('#campeonatos') && h.includes('#comparar') && h.includes('aria-current="page">Campeonatos'));
 });
+
+test('calendario (.ics) de la próxima competición y resumen de la temporada', () => {
+  const ctx2 = cargar(['comunes.js', 'iconos.js', 'vistas/accesos.js', 'vistas/familias.js', 'vistas/ficha.js', 'vistas/directo.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] }, fecha: '29/11/2026' });
+  ctx2.__c = { id: 3186, titulo: 'XLII Campeonato, Cádiz', desde: '2026-12-10', hasta: '2026-12-13', instalacion: 'Complejo Ciudad de Cádiz', lugar: 'Cádiz', inicio: '2026-12-10T08:00', fin: '2026-12-13T18:00' };
+  ctx2.__s = { id: 5, n: 'Ana Pérez' };
+  const uri = decodeURIComponent(evalIn(ctx2, 'dirIcsUri(__c, __s, [])').replace('data:text/calendar;charset=utf-8,', ''));
+  assert.ok(uri.includes('BEGIN:VEVENT') && uri.includes('DTSTART:20261210T080000') && uri.includes('DTEND:20261213T180000'));
+  assert.ok(uri.includes('SUMMARY:XLII Campeonato\\, Cádiz') && uri.includes('LOCATION:Complejo Ciudad de Cádiz\\, Cádiz'));
+  ctx2.__s2 = { id: 5, n: 'Ana Pérez', ev: [{ e: '50 Libre', rk: { y: {} }, h: [['2026-05-01', 3400, '25m', 'Liga', 'X', 0, 1, 5, null], ['2026-10-10', 3300, '25m', 'Liga', 'X', 0, 2, 5, null], ['2026-11-10', 3250, '25m', 'Liga', 'X', 0, 1, 5, null]] }] };
+  const T = evalIn(ctx2, 'JSON.stringify(famTemporadaDatos(__s2))');
+  const t = JSON.parse(T);
+  assert.equal(t.ini, '2026-09-01'); assert.equal(t.comps, 2); assert.equal(t.carreras, 2); assert.equal(t.mejoras[0].antes, 3400); assert.equal(t.mejoras[0].ahora, 3250);
+  const h = evalIn(ctx2, 'temporadaCardHTML(__s2)'); assert.ok(h.includes('data-temporada="5"'));
+});

@@ -125,10 +125,12 @@ function insignias(s) {
   return B;
 }
 function insigniasCard(s) {
-  const B = insignias(s), ok = B.filter(b => b[3]);
+  const B = insignias(s), ok = B.filter(b => b[3]), faltan = B.filter(b => !b[3]);
+  const chip = ([i, t, d, on]) => `<button class="badge ${on ? 'on' : ''}" title="${esc(d)}" aria-haspopup="dialog"><span>${icoDe(i)}</span><small>${t}</small></button>`;
   return `<div class="card"><div class="h">${ico('medalla')}Insignias <span class="h-n">· ${ok.length} de ${B.length}</span></div>
-    <div class="badges">${[...ok, ...B.filter(b => !b[3])].map(([i, t, d, on]) => `<button class="badge ${on ? 'on' : ''}" title="${esc(d)}" aria-haspopup="dialog"><span>${icoDe(i)}</span><small>${t}</small></button>`).join('')}</div>
-    <p class="tiny muted" style="margin-top:8px">En gris, las que le quedan por conseguir. Toca una insignia para ver qué es y cómo se consigue.</p></div>`;
+    ${ok.length ? `<div class="badges">${ok.map(chip).join('')}</div>` : '<p class="small muted" style="margin:0">Todavía no tiene ninguna: aquí irán apareciendo.</p>'}
+    ${faltan.length ? `<details class="dir-mas insig-faltan"><summary>Las ${faltan.length} que le faltan por conseguir</summary><div class="badges" style="margin-top:8px">${faltan.map(chip).join('')}</div></details>` : ''}
+    <p class="tiny muted" style="margin-top:8px">Toca una insignia para ver qué es y cómo se consigue.</p></div>`;
 }
 
 /* ── contenido de las sub-pantallas (cada bloque va sobre una tarjeta: nunca texto suelto sobre el agua) ── */
@@ -644,20 +646,13 @@ function progresoHTML(s) {
     <div class="card fam-mas"><p class="small" style="margin:0 0 8px">Para ver rankings, puntos o comparar con compañeros, usa la vista Completa.</p><button type="button" class="btn ghost" data-vista="completa">Ver la vista Completa</button></div>`;
 }
 /* «Su última competición»: fecha, frase de la jornada, cada carrera y compartir (Resumen de Familias y de Completa) */
-function famUltimaCard(s) {
-  const u = competicionesDe(s)[0]; if (!u) return '';
-  return `<div class="card"><div class="h">${ico('carriles')}Su última competición</div>
-      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div>${famCalidoHTML(s, u)}
-      ${u.filas.map(f => famFilaResultado(f, s)).join('')}
-      <div class="fam-botones">${compartirBtn(famCompartir(s, u))}<a class="mas" href="${fichaHref(s, 'resultados')}">Ver todos sus resultados ›</a></div></div>`;
-}
 /* Resumen (Familias): la última competición en pequeño; cada carrera con su detalle está en la pestaña Resultados */
 function famUltimaResumen(s) {
   const u = competicionesDe(s)[0]; if (!u) return '';
   return `<div class="card"><div class="h">${ico('carriles')}Su última competición</div>
-      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div>${famCalidoHTML(s, u)}
+      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div><p class="small" style="margin:8px 2px">${esc(famFraseJornada(u))}</p>
       <div class="fam-minis">${u.filas.map(f => `<span class="fam-mini"><b>${esc(f.e)}</b> ${fmt(f.t)}${f.pb ? ' <i class="good">★</i>' : ''}</span>`).join('')}</div>
-      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver cada carrera: puesto, foto finish y serie ›</a>${compartirBtn(famCompartir(s, u))}</div></div>`;
+      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver cada prueba: puesto, foto finish y compartir ›</a></div></div>`;
 }
 /* Pestañas de la ficha, siempre arriba: Resumen + los accesos de este nadador (antes eran botones pequeños a mitad de página) */
 /* Pestañas de la ficha: 6 principales; las que son «variantes» de una van como pastillas debajo:
@@ -712,7 +707,9 @@ function resumenHTML(s, cat) {
     ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
     ${familiaHTML(s)}
-    ${famUltimaCard(s)}
+    <div id="res-prox-top"></div>
+    ${famUltimaResumen(s)}
+    ${temporadaCardHTML(s)}
     ${logrosHTML(s)}
     <div class="resumen">
     ${mejorMomentoHTML(s)}
@@ -722,7 +719,6 @@ function resumenHTML(s, cat) {
       <div id="res-evo-c">${resEvoHTML(s, evIni)}</div>
       <a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
     ${comoVaHTML(s)}
-    <div id="res-prox"></div>
     <div id="res-ult"></div>
     <div class="card"><div class="lista"><button class="fila" data-kd="top3">${ico('tendencia')}<span>Suma de sus 3 mejores pruebas: <b>${s.top3} pts</b>${glos('pts')}</span><span class="dcha">›</span></button></div></div>
     ${destaca.length ? `<div class="card"><div class="h">${ico('medalla')}Dónde destaca</div><div class="lista">${filasFrase(destaca)}</div></div>` : ''}

@@ -1358,3 +1358,16 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 
 /* Pestañas de la ficha: las 6 caben a la vista (3 + 3) en el móvil, sin tener que deslizar */
 @media (max-width:640px){.ficha-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}.ficha-tabs a{text-align:center;padding-left:6px;padding-right:6px}}
+
+/* Programa en orden de la competición, con las pruebas de tu nadador marcadas */
+.dir-prog-aviso{margin:6px 0;font-size:.9rem}
+.dir-p-mia{border-left:4px solid var(--sun,#ffd400)}
+.dir-p-mia .dir-hora b{color:var(--sun,#ffd400)}
+
+/* Próxima competición del Resumen */
+.dir-prox-f{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--surf-bd,rgba(128,128,128,.25));font-size:.9rem}
+.dir-prox-f b{min-width:46px;color:var(--sun,#ffd400)}
+.dir-prox-acc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.dir-prox-acc .btn{flex:1 1 auto;text-align:center}
+.dir-docs{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.dir-docs a{font-size:.88rem}
