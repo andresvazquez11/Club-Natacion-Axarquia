@@ -9,9 +9,18 @@ solicitudes pendientes que todavía no se avisaron: sin admin, sin aprobar, sin 
 """
 import json, os, sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pipeline'))
-from sitio import url_sitio      # dirección de la web (sitio.json)
-APP = url_sitio() + 'cronometro/'
+
+
+def _url_sitio():
+    """Dirección de la web: sitio.json de la raíz (el flujo solo descarga .github/scripts y sitio.json, no el resto del repositorio)."""
+    try:
+        u = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'sitio.json'), encoding='utf-8'))['url']
+    except Exception:
+        u = 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/'
+    return u if u.endswith('/') else u + '/'
+
+
+APP = _url_sitio() + 'cronometro/'
 
 
 def pendientes(docs):
