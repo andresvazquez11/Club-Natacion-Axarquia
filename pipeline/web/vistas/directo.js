@@ -528,6 +528,59 @@ function dirClasificacion(p, marcar, ano, rfen) {
   const anos = [...new Set(p.filas.map(f => f.nac || 0))].sort((a, b) => b - a).filter(y => !ano || y === Number(ano));
   return anos.map(y => `<div class="ent-sel">${y ? `Nacidos en ${y}` : 'Sin año'}</div>${dirTablaClasif(p.filas.filter(f => (f.nac || 0) === y).sort(dirOrdenClasif), marcar, dist, rfen, p.nombre)}`).join('');
 }
+/* ── Unificar la clasificación de una prueba ──
+   Por defecto se ve como siempre: por categoría o año de nacimiento y solo el grupo del nadador. Dos botones permiten verla de otra manera:
+   «Todos los años juntos» (una sola tabla, por tiempo) y «Todos los grupos juntos» (los demás grupos de la MISMA prueba, p. ej. FAN 1 y FAN 2:
+   sus tiempos, no solo el puesto «total»). La elección se mantiene mientras la web está abierta. */
+let DIR_UNIF = {anos: false, grupos: false};
+const DIR_CLASIF = new Map(); let DIR_CLASIF_N = 0;
+/* Otros grupos de la misma prueba (mismo nombre, sexo y categoría; «FAN 1» con «FAN 2»): los mismos que junta dirConjunta */
+function dirPares(c, p) {
+  const base = g => String(g || '').replace(/\s*\d+$/, '').trim();
+  if (!c || !c.lenex || !p.categoria || !/\d$/.test(p.sesion || '')) return [];
+  return c.lenex.pruebas.filter(q => q !== p && q.categoria && /\d$/.test(q.sesion || '') && q.sesion !== p.sesion && base(q.sesion) === base(p.sesion)
+    && q.nombre === p.nombre && q.sexo === p.sexo && dirNorm(q.categoria) === dirNorm(p.categoria));
+}
+/* Filas ordenadas por tiempo (los sin tiempo, al final) con el puesto recalculado entre las que se enseñan */
+function dirPorTiempo(filas) {
+  const ok = filas.filter(f => f.t && !f.estado).sort((a, b) => a.t - b.t), resto = filas.filter(f => !(f.t && !f.estado));
+  let pos = 0;
+  return [...ok.map((f, i) => { if (!i || ok[i - 1].t !== f.t) pos = i + 1; return Object.assign({}, f, {puesto: pos, conj: undefined}); }), ...resto.map(f => Object.assign({}, f, {puesto: null, conj: undefined}))];
+}
+function dirClasifHTML(c, p, rfen, marcar, ano, op) {
+  const pares = op.grupos ? dirPares(c, p) : [], dist = dirDist(p.nombre);
+  if (!op.anos && !pares.length) return dirAvisoConj(p) + dirClasificacion(p, marcar, ano, rfen);
+  const filas = [p, ...pares].flatMap(q => q.filas.map(f => pares.length ? Object.assign({}, f, {club: `${f.club || ''} · ${q.sesion}`}) : f)).filter(f => !ano || f.nac === Number(ano));
+  const con = L => L.filter(f => f.t && !f.estado).length;
+  if (op.anos) return `<div class="ent-sel">${pares.length ? 'Todos los grupos y todos los años' : 'Todos los años'} juntos <span class="of">${con(filas)} con tiempo</span></div>${dirTablaClasif(dirPorTiempo(filas), marcar, dist, rfen, p.nombre)}`;
+  // grupos juntos pero cada categoría (o año) en su tabla, ordenada por tiempo entre todos los grupos
+  const clave = f => p.filas.some(x => x.cat) ? (f.cat || '') : (f.nac || 0);
+  const grupos = [...new Set(filas.map(clave))].sort((a, b) => p.filas.some(x => x.cat) ? dirOrdenTramo(a) - dirOrdenTramo(b) : b - a);
+  return grupos.map(g => { const L = filas.filter(f => clave(f) === g);
+    return `<div class="ent-sel">${p.filas.some(x => x.cat) ? (g ? `Clasificación ${esc(g)}` : 'Sin clasificación') : (g ? `Nacidos en ${g}` : 'Sin año')} · ${esc([p, ...pares].map(q => q.sesion).join(' + '))} <span class="of">${con(L)} con tiempo</span></div>${dirTablaClasif(dirPorTiempo(L), marcar, dist, rfen, p.nombre)}`; }).join('');
+}
+function dirClasifInterior(id) {
+  const k = DIR_CLASIF.get(id); if (!k) return '';
+  const {c, p, rfen, marcar, ano} = k, pares = dirPares(c, p);
+  const varios = p.filas.some(f => f.cat) ? new Set(p.filas.map(f => f.cat || '')).size > 1 || new Set(p.filas.map(f => f.nac || 0)).size > 1 : new Set(p.filas.map(f => f.nac || 0)).size > 1;
+  const boton = (clave, v, txt) => `<button type="button" class="chip${DIR_UNIF[clave] === v ? ' on' : ''}" data-unif="${clave}:${v ? 1 : 0}">${txt}</button>`;
+  const ctl = [varios ? `<div class="chips sub dir-unif">${boton('anos', false, 'Por año')}${boton('anos', true, 'Todos los años juntos')}</div>` : '',
+    pares.length ? `<div class="chips sub dir-unif">${boton('grupos', false, 'Solo este grupo')}${boton('grupos', true, 'Todos los grupos juntos')}</div>` : ''].join('');
+  return ctl + dirClasifHTML(c, p, rfen, marcar, ano, {anos: varios && DIR_UNIF.anos, grupos: pares.length && DIR_UNIF.grupos});
+}
+/* La clasificación de una prueba con sus botones de unir; se vuelve a pintar sola al pulsarlos */
+function dirClasifBloque(c, p, rfen, marcar, ano) {
+  if (DIR_CLASIF.size > 400) DIR_CLASIF.clear();
+  const id = 'dc' + (++DIR_CLASIF_N); DIR_CLASIF.set(id, {c, p, rfen, marcar, ano});
+  return `<div class="dir-clasif" data-dc="${id}">${dirClasifInterior(id)}</div>`;
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-unif]'); if (!b) return;
+  const w = b.closest('[data-dc]'); if (!w) return;
+  const [clave, v] = b.dataset.unif.split(':'); DIR_UNIF[clave] = v === '1';
+  w.innerHTML = dirClasifInterior(w.dataset.dc);
+  document.querySelectorAll('[data-dc]').forEach(o => { if (o !== w) o.innerHTML = dirClasifInterior(o.dataset.dc); });   // las demás pruebas abiertas siguen la misma elección
+});
 // Aviso de la clasificación conjunta: con qué grupos se compara y si falta alguno por nadar
 const dirAvisoConj = p => !p.conjCon ? '' : `<div class="tiny dir-aviso-conj">«Total» = puesto entre ${p.conjCon.join(' y ')}${p.conjPend.length
   ? ` · <b>provisional: pendiente de finalizar ${p.conjPend.join(' y ')}</b>` : ' · definitivo'}</div>`;
@@ -558,7 +611,7 @@ function dirSeguirHTML(c, rfen) {
       ${x.estado === 'hecha' ? phHTML(s, c, x.p, x.f) : ''}
       ${x.estado === 'hecha' && s && x.f.t && !x.f.rel ? dirCompartirBtn(s, c, x) : ''}
       <details class="dir-mas"><summary>Con quién nada (su serie)</summary>${dirTablaFilas(x.rivales, f => dirEsDe(f, rfen), dirDist(x.p.nombre), rfen, x.p.nombre)}</details>
-      <details class="dir-mas"><summary>Toda la prueba (${x.p.filas.length} ${x.f.rel ? 'equipos' : 'nadadores'})${x.estado === 'hecha' ? ' · clasificación' : ''}</summary>${x.estado === 'hecha' ? dirAvisoConj(x.p) + dirClasificacion(x.p, f => dirEsDe(f, rfen), null, rfen) : series.map(n => `<div class="ent-sel">Serie ${n}</div>${dirTablaFilas(x.p.filas.filter(f => f.serie === n), f => dirEsDe(f, rfen), dirDist(x.p.nombre), rfen, x.p.nombre)}`).join('')}</details>
+      <details class="dir-mas"><summary>Toda la prueba (${x.p.filas.length} ${x.f.rel ? 'equipos' : 'nadadores'})${x.estado === 'hecha' ? ' · clasificación' : ''}</summary>${x.estado === 'hecha' ? dirClasifBloque(c, x.p, rfen, f => dirEsDe(f, rfen), null) : series.map(n => `<div class="ent-sel">Serie ${n}</div>${dirTablaFilas(x.p.filas.filter(f => f.serie === n), f => dirEsDe(f, rfen), dirDist(x.p.nombre), rfen, x.p.nombre)}`).join('')}</details>
     </div>`;
   };
   return cab + resumen + L.map(tarjeta).join('') + `<a class="btn" href="#directo?c=${Number(c.id)}&solo=0" style="margin-top:6px">Ver toda la competición</a>
@@ -813,7 +866,7 @@ function dirDetalle(c, f) {
   const varios = c.desde !== c.hasta;
   // El contenido de cada prueba (sus tablas) solo se monta al abrirla: con cientos de nadadores, dibujar todas a la vez eran ~14.000 elementos
   DIR_CUERPOS = new Map();
-  const cuerpoDe = (p, m, vivo) => () => m.estado === 'hecha' ? `${dirAvisoConj(p)}${dirClasificacion(p, () => false, f.ano)}${m.series.some(n => n) ? `<details class="dir-mas"><summary>Ver por series</summary>${dirSeries(p, m, vivo)}</details>` : ''}` : dirSeries(p, m, vivo);
+  const cuerpoDe = (p, m, vivo) => () => m.estado === 'hecha' ? `${dirClasifBloque(c, p, '', () => false, f.ano)}${m.series.some(n => n) ? `<details class="dir-mas"><summary>Ver por series</summary>${dirSeries(p, m, vivo)}</details>` : ''}` : dirSeries(p, m, vivo);
   const fila = p => {
     // nombres del club en la prueba: solo los de la categoría y el año elegidos
     const m = dirMarcha(p), club = p.filas.filter(x => x.rfen && (!f.cat || dirCatDeNac(x.nac) === f.cat) && (!f.ano || x.nac === Number(f.ano))), vivo = m.estado === 'en_marcha';

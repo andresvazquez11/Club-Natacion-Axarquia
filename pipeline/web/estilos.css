@@ -1296,3 +1296,8 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .dir-i{display:flex;gap:8px;font-size:.86rem;line-height:1.3}
 .dir-i b{flex:0 0 58px;color:var(--lab);font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
 .dir-i span{min-width:0}
+
+/* Unir años y grupos en la clasificación de una prueba */
+.dir-unif{margin:6px 0}
+.dir-clasif .ent-sel{margin-top:10px}
+.car-tiempos{margin-top:14px}

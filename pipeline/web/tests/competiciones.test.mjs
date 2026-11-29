@@ -61,3 +61,23 @@ test('Alevín (calendario del entrenador): las próximas son exactamente las que
     prox.map(c => c.desde + ' ' + c.titulo).join(' | '));
   // 19/12 3ª Liga zonal (Granada) · 29-31/1 Andalucía Alevín invierno (Cádiz) · 27/2, 10/4 y 29/5 Liga y Final (Torre del Mar) · 15/5 6ª Liga zonal (Granada) · 18-20/6 Andalucía Alevín verano (Sevilla) · 8-11/7 España
 });
+
+test('clasificación: por defecto como siempre; se pueden unir años y grupos (tiempos de FAN 1 y FAN 2 juntos)', () => {
+  const f = (n, club, nac, t, puesto) => ({ n, club, nac, t, puesto, estado: '', rfen: '' });
+  const mk = (sesion, filas) => ({ nombre: '100 Libre', sexo: 'M', categoria: 'Alevín', sesion, filas });
+  const A = mk('FAN 1', [f('Ana', 'CNA', 2015, 7000, 1), f('Beto', 'XYZ', 2014, 7300, 2)]);
+  const B = mk('FAN 2', [f('Cris', 'ABC', 2015, 7100, 1), f('Dani', 'CNA', 2014, 7500, 2)]);
+  ctx.__c = { lenex: { pruebas: [A, B] } }; ctx.__p = A;
+  assert.equal(evalIn(ctx, 'dirPares(__c, __p).length'), 1);
+  evalIn(ctx, 'DIR_UNIF = {anos: false, grupos: false}');
+  const base = evalIn(ctx, "dirClasifBloque(__c, __p, '', () => false, null)");
+  assert.ok(!base.includes('Cris'), 'por defecto solo su grupo');
+  assert.ok(base.includes('data-unif="grupos:1"') && base.includes('data-unif="anos:1"'));
+  evalIn(ctx, 'DIR_UNIF = {anos: false, grupos: true}');
+  const g = evalIn(ctx, "dirClasifBloque(__c, __p, '', () => false, null)");
+  assert.ok(g.includes('Cris') && g.includes('Dani') && g.includes('FAN 2'));
+  evalIn(ctx, 'DIR_UNIF = {anos: true, grupos: true}');
+  const t = evalIn(ctx, "dirClasifBloque(__c, __p, '', () => false, null)");
+  assert.ok(t.indexOf('Ana') < t.indexOf('Cris') && t.indexOf('Cris') < t.indexOf('Beto') && t.indexOf('Beto') < t.indexOf('Dani'), 'ordenados por tiempo');
+  evalIn(ctx, 'DIR_UNIF = {anos: false, grupos: false}');
+});

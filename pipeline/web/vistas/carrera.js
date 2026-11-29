@@ -119,11 +119,21 @@ function carPintar(host, c, op = {}) {
       <div class="chips sub car-tabs" data-car-tabs2></div>
       <div class="car-panel"><div class="car-row"><div class="car-pool"><canvas data-car-an></canvas></div><div class="car-tw" data-car-tw></div></div>
         <div class="car-ctrl"><button class="btn" data-car-play>Empezar</button><button class="btn ghost" data-car-rest>Reiniciar</button><span class="car-clk" data-car-clk>0.00</span>
-          <input type="range" min="0" max="1000" value="0" data-car-sl aria-label="Momento de la carrera"><span class="car-vel" data-car-vel></span></div></div></div>`;
+          <input type="range" min="0" max="1000" value="0" data-car-sl aria-label="Momento de la carrera"><span class="car-vel" data-car-vel></span></div></div></div><details class="dir-mas car-tiempos" data-car-tiempos><summary>Tiempos de toda la prueba · clasificación</summary><div data-car-tcuerpo></div></details></div>`;
+    tiempos();
     const d = E.dest && pr().todos.find(n => n.rfen === E.dest); if (d && serieIds().includes(d.serie)) E.tab = 'final';
     pestañas(); foto();
     q('[data-car-sl]').oninput = ev => { E.T = ev.target.value / 1000 * T0(); E.espera = false; E.play = false; q('[data-car-play]').textContent = 'Seguir'; };
     E.ancho = 0; requestAnimationFrame(ts => bucle(ts, my));
+  }
+  /* Todos los tiempos de la prueba (con los botones de unir años y grupos de la clasificación de la competición) */
+  function tiempos() {
+    const det = q('[data-car-tiempos]'); if (!det) return;
+    if (typeof dirClasifBloque !== 'function' || typeof carFilaObj !== 'function') { det.hidden = true; return; }
+    const ps = c.pruebas.map(x => ({...x, categoria: x.categoria || x.cat || '', filas: (x.filas || []).map(carFilaObj)})), p = ps[pr().i];
+    if (!p) { det.hidden = true; return; }
+    const cuerpo = det.querySelector('[data-car-tcuerpo]');
+    cuerpo.innerHTML = dirClasifBloque({lenex: {pruebas: ps}}, p, E.dest, f => !!E.dest && f.rfen === E.dest, null);
   }
   /* espera = aún no ha empezado esta repetición; arranca sola en cuanto la piscina se ve en pantalla (no mientras se mira la foto) */
   const visible = () => { const r = q('.car-pool').getBoundingClientRect(), h = window.innerHeight; return r.height > 0 && Math.min(r.bottom, h) - Math.max(r.top, 0) >= r.height * 0.6; };
