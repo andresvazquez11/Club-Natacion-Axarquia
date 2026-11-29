@@ -15,7 +15,7 @@ test('lenguajeTexto: siglas de la federación en palabras normales (vista Famili
 
 test('GLOSARIO: incluye los términos nuevos y la vista es siempre la completa (sin interruptor)', () => {
   assert.deepEqual(['cto', 'top', 'presencias', 'inscripcion', 'serie', 'piscina', 'pb'].filter(k => !evalIn(ctx, `GLOSARIO.${k}`)), []);
-  assert.equal(evalIn(ctx, 'vistaFamilias()'), false);
+  assert.equal(evalIn(ctx, "typeof vistaFamilias"), 'undefined');   // el interruptor de vista y su código ya no existen
 });
 
 test('nombres antiguos de competiciones: números romanos en mayúscula y tildes, sin tocar nombres de nadadores', () => {

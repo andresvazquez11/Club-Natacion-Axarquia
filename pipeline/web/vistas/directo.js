@@ -896,10 +896,11 @@ function dirDetalle(c, f) {
     ${c.clubes ? `<div class="card dir-clubes">${dirClubesLinea(c)}</div>` : ''}
     ${f.miosHTML !== undefined && f.miosHTML !== '' ? f.miosHTML : dirMisNadadores(c)}
     ${dirSelector(c, '')}
+    ${(lista => f.miosHTML ? `<details class="dir-mas dir-todas"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary><b>Todas las pruebas de la competición</b> (${L.pruebas.length})</summary>${lista}</details>` : lista)(`
     <details class="dir-mas dir-filtros-d"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary>Filtrar las pruebas (categoría, año de nacimiento, sexo)</summary>${filtros}</details>
     ${dirLeyenda()}
     <p class="tiny muted" style="margin:8px 2px">${pruebas.length} de ${L.pruebas.length} pruebas. Toca una para ver sus series y calles.</p>
-    ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`;
+    ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
 }
 
 /* Lo que se está nadando ahora o, si no, lo próximo: la prueba (en «Seguir a un nadador» y en la competición) y, dentro de ella, su serie.
@@ -1031,11 +1032,6 @@ async function pintarDirectoNadador(app, s) {
     .filter(x => x.filas.length || (x.c.estado !== 'terminada' && !x.c.lenex && dirEsDeSuCat(x.c, s)));
   const prox = suyas.filter(x => x.c.estado !== 'terminada');
   const rec = suyas.filter(x => x.c.estado === 'terminada' && x.filas.length);
-  if (vistaFamilias()) {   // Familias: solo el banner de arriba y la tarjeta «Próxima competición»
-    const hoyEl = app.querySelector('#res-hoy'); if (hoyEl) hoyEl.innerHTML = dirBannerHoy(suyas, s, true);   // los resultados ya salen en «Su última competición»
-    const px = app.querySelector('#res-prox'); if (px) px.innerHTML = dirProximaHTML(d, s);
-    dirCuentaArrancar(); return;
-  }
   if (!prox.length && !rec.length) return;
   const nombre = esc(s.n.split(' ')[0]);
   const linea = x => x.filas.length ? `<div class="dir-f"><b>${esc(x.c.titulo)}</b> <span class="tiny muted">${dirFechas(x.c)}</span>

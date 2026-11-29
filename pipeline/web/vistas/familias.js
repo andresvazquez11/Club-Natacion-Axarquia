@@ -453,55 +453,6 @@ function famFraseTramos(sp) {
   return {texto: `${reparto} El tramo más rápido fue el ${ord(i)} (${fmt(min)}) y el más lento el ${ord(j)} (${fmt(max)}).`.trim(), i, j};
 }
 
-/* ── Página de una prueba (vista Familias) ── */
-function famMarcasDe(e, pool) {
-  const vistas = new Set();
-  return (e.h || []).filter(x => !x[8] && x[2] === pool && x[1] > 0 && !vistas.has(x[0] + '|' + x[1]) && vistas.add(x[0] + '|' + x[1])).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
-}
-function pruebaFamiliasHTML(s, evName, p) {
-  const e = s.ev.find(x => x.e === evName); if (!e) return '<div class="vacio">No hay marcas en esta prueba.</div>';
-  const pools = [...new Set((e.h || []).filter(x => !x[8]).map(x => x[2]))].sort((a, b) => a === e.pool ? -1 : b === e.pool ? 1 : 0);
-  const pool = pools.includes(p.pl) ? p.pl : e.pool, R = famMarcasDe(e, pool);
-  if (!R.length) return '<div class="vacio">No hay marcas en esta piscina.</div>';
-  const mejor = R.reduce((a, b) => b[1] < a[1] ? b : a), primera = R[0], bajada = primera[1] - mejor[1];
-  const frase = R.length === 1 ? 'Es su primera marca en esta prueba y piscina.'
-    : bajada > 0 ? `Ha bajado <b class="good">${famEs(famSeg(bajada))} s</b> desde su primera marca (${dfmt(primera[0])}).` : `Su primera marca (${dfmt(primera[0])}) sigue siendo la mejor.`;
-  const lv = ((e.rk || {}).y) || {};
-  const donde = LV.filter(([k]) => lv[k]).map(([k, l]) => `<div class="fam-fila"><div class="fam-l"><b>${nivelHTML(k)} ${l}</b></div><div class="fam-r"><b>${lv[k][0]}º</b><small>de ${lv[k][1]}</small></div></div>`).join('');
-  let mejorAnt = Infinity;
-  const lista = R.map((x, i) => { const ant = i ? R[i - 1][1] : null, esPb = x[1] < mejorAnt; mejorAnt = Math.min(mejorAnt, x[1]);
-    const chip = ant === null ? '<span class="chip-f">primera marca</span>' : x[1] < ant ? `<span class="chip-f g">${esPb ? '★ ' : ''}−${famEs(famSeg(ant - x[1]))} s</span>` : x[1] === ant ? '<span class="chip-f">igual</span>' : `<span class="chip-f w">+${famEs(famSeg(x[1] - ant))} s</span>`;
-    return `<button type="button" class="fam-fila fam-b" ${cmpAttr(s, x[0], x[3], evName)}><div class="fam-l"><b>${dfmt(x[0])}</b><small>${esc(x[3] || '')}${lugarSpan(x[3], x[0], x[0], lugGenerico(x[4]) ? '' : lugTitulo(x[4]), ' · ')}</small></div><div class="fam-r"><b>${fmt(x[1])}</b>${chip}</div></button>`; }).reverse().join('');
-  const comp = compartirBtn({enlace: `${COMPARTIR_WEB}#nadador/${s.id}/marcas?ev=${encodeURIComponent(evName)}`, titulo: s.n, comp: String(mejor[3] || 'Mejor marca personal'), donde: dfmt(mejor[0]), piscina: famPiscina(pool), resumen: `Su mejor marca en ${evName}${R.length > 1 && bajada > 0 ? ` (ha bajado ${famEs(famSeg(bajada))} s desde su primera marca)` : ''}`, filas: [{l: evName, t: fmt(mejor[1]), a: `Piscina de ${famPiscina(pool)}`, b: '', c: '★ mejor marca personal', ok: true}]}, 'Compartir su mejor marca');
-  return `<div class="card fam-prueba"><div class="eyebrow-f">Su mejor marca</div><div class="fam-grande">${fmt(mejor[1])}</div>
-      <p class="small" style="margin:2px 0 8px">${dfmt(mejor[0])} · piscina de ${esc(famPiscina(pool))} · ${esc(mejor[3] || '')}</p>
-      ${pools.length > 1 ? `<div class="chips sub" style="margin:6px 0">${pools.map(pl => `<a class="chip ${pl === pool ? 'on' : ''}" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(evName)}&pl=${pl}">Piscina de ${esc(famPiscina(pl))}</a>`).join('')}</div>
-        <p class="tiny muted" style="margin:0 0 6px">25 y 50 m no se mezclan: en 25 m hay más giros y salen tiempos más rápidos.</p>` : ''}
-      <p class="small" style="margin:4px 0 0">${frase}</p>${comp}</div>
-    ${R.length > 1 ? `<div class="card"><div class="h">${ico('tendencia')}Su evolución · piscina de ${esc(famPiscina(pool))}</div>${evoChart(R, s, null)}</div>` : ''}
-    <div class="card"><div class="h">${ico('crono')}Sus marcas</div>${lista}<p class="tiny muted" style="margin-top:6px">Verde = baja el tiempo (mejora). Toca una marca para ver toda esa competición.</p></div>
-    ${donde ? `<div class="card"><div class="h">${ico('barras')}Dónde está</div>${donde}<p class="tiny muted" style="margin-top:6px">Puesto de su mejor marca (${fmt(e.cs)} en ${esc(famPiscina(e.pool))}) entre los nadadores de su sexo nacidos en ${s.y}. <button type="button" class="ent-x-link" data-glos="puesto">¿Qué significa?</button></p></div>` : ''}
-    <div id="fam-tramos"></div>
-    <div class="card fam-mas"><p class="small" style="margin:0 0 8px">Para ver los puntos, el detalle de cada competición y las marcas en todas las piscinas juntas, usa la vista Completa.</p><button type="button" class="btn ghost" data-vista="completa">Ver todos los datos de esta prueba</button></div>`;
-}
-/* «Cómo nadó»: los tiempos por tramo de su última carrera con parciales, en palabras y barras */
-function pintarTramos(app, s, evName) {
-  const host = app.querySelector('#fam-tramos'); if (!host || typeof cargarParciales !== 'function') return;
-  cargarParciales().then(P => {
-    if (!host.isConnected) return;
-    if (typeof carCompararFicha === 'function') carCompararFicha(host, s, evName);   // comparar con otros nadadores (vale desde 2 parciales)
-    const C = parcCarreras(P, s, evName).filter(x => x.sp && x.sp.length >= 3); if (!C.length) return;
-    const u = C[C.length - 1], f = famFraseTramos(u.sp); if (!f) return;
-    const W = 300, H = 170, base = 128, top = 26, mx = Math.max(...u.sp) * 1.08, n = u.sp.length, bw = Math.min(44, (W - 40) / n - 8), gap = (W - 40 - n * bw) / Math.max(1, n - 1);
-    const barras = u.sp.map((v, i) => { const h = v / mx * (base - top), x = 20 + i * (bw + gap), y = base - h, cls = i === f.i ? 'fam-bar-r' : i === f.j ? 'fam-bar-l' : 'fam-bar';
-      return `<rect class="${cls}" x="${x}" y="${y}" width="${bw}" height="${h}" rx="4"/><text class="fam-bar-t" x="${x + bw / 2}" y="${y - 6}" text-anchor="middle">${fmt(v)}</text><text class="fam-bar-e" x="${x + bw / 2}" y="${base + 14}" text-anchor="middle">${Math.round(i * u.paso)}–${Math.round((i + 1) * u.paso)} m</text>`
-        + (i === f.i ? `<text class="fam-bar-m r" x="${x + bw / 2}" y="${base + 27}" text-anchor="middle">más rápido</text>` : i === f.j ? `<text class="fam-bar-m l" x="${x + bw / 2}" y="${base + 27}" text-anchor="middle">más lento</text>` : ''); }).join('');
-    host.innerHTML = `<div class="card"><div class="h">${ico('crono')}Cómo nadó su última carrera <span class="h-n">· ${esc(u.nom)}</span></div>
-      <p class="small" style="margin:2px 0 6px"><b>${esc(fmt(u.t))}</b>. ${esc(f.texto)}</p>
-      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tiempo de cada tramo de ${u.paso} metros">${barras}</svg>
-      <p class="tiny muted">Cada barra es lo que tardó en cada tramo de ${u.paso} m. Más alta = más lento. Verde = el tramo más rápido; amarillo = el más lento.</p>${famTablaParciales(u.sp, u.paso)}</div>`;
-  }).catch(() => {});
-}
 
 /* Los parciales con números: hasta 8 filas (si hay más tramos se agrupan) con el tiempo de cada tramo y el acumulado */
 function famTablaParciales(sp, paso) {

@@ -365,8 +365,8 @@ function clubInicio(app) {
     </div>
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
     <div class="accesos dos">${accesos}</div>
-    ${vistaFamilias() ? '' : clubIndiceHTML()}
-    ${vistaFamilias() ? '' : `
+    ${clubIndiceHTML()}
+    ${`
     <div class="card" id="club-nums" style="margin-top:12px"><div class="h">${ico('grupo')}El club en números</div>
       <div class="kpis k5">
         ${[[DATA.swimmers.length, 'nadadores en el ranking', K.sw, 'sw||', 'hl'], [k.t10, 'pruebas en el top-10 del ranking de España (su año)', K.t10, 'pos|es10|'],
@@ -386,7 +386,8 @@ function clubInicio(app) {
           ${nuevas.length > 8 ? `<details class="dir-mas"><summary>Ver las ${nuevas.length - 8} restantes</summary><table class="rt">${nuevas.slice(8).map(filaNueva).join('')}</table></details>` : ''}`
           : '<p class="vacio">Ningún nadador del club ha mejorado todavía su marca en la 26-27. Aparecerán aquí en cuanto empiece la temporada.</p>'}</div>
     </div>
-    ${vistaFamilias() ? `<div class="card fam-mas" style="margin-top:12px"><div class="h">${ico('barras')}¿Quieres más datos del club?</div><p class="small" style="margin:0 0 8px">El club en números, los top-10 en campeonatos, el club frente a los demás clubes y el modo entrenador están en la vista Completa.</p><button type="button" class="btn ghost" data-vista="completa">Ver la vista Completa</button></div><p class="tiny muted" style="text-align:center;margin-top:10px">¿Eres entrenador o entrenadora? <a href="#entrenamientos" data-entrenador>Abrir el modo entrenador</a></p>` : `
+    <p class="tiny muted" style="text-align:center;margin-top:10px">¿Eres entrenador o entrenadora? <a href="#entrenamientos" data-entrenador>Abrir el modo entrenador</a></p>
+    ${`
     <div class="card" id="club-cats" style="margin-top:12px"><div class="h">${ico('grupo')}Nadadores por categoría <span class="h-n">· pulsa para entrar</span></div>${barsHTML(catBars)}</div>
 
     <div class="card" id="club-ctos" style="margin-top:12px"><div class="bar-row" style="margin:0 0 6px"><div class="h" style="margin:0">${ico('copa')}Últimos top-10 en campeonatos</div><a class="small sun" href="#campeonatos">Ver todos ›</a></div>

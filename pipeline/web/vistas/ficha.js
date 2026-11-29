@@ -659,33 +659,14 @@ function famUltimaResumen(s) {
       <div class="fam-minis">${u.filas.map(f => `<span class="fam-mini"><b>${esc(f.e)}</b> ${fmt(f.t)}${f.pb ? ' <i class="good">★</i>' : ''}</span>`).join('')}</div>
       <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver cada carrera: puesto, foto finish y serie ›</a>${compartirBtn(famCompartir(s, u))}</div></div>`;
 }
-function resumenFamiliasHTML(s, cat) {
-  const portada = portadaHTML(s, cat);
-  if (!s.ev.length) return portada + fichaTabsHTML(s, 'resumen') + '<div class="vacio" style="margin-top:12px">Todavía no tiene marcas esta temporada</div>';
-  const ultima = famUltimaResumen(s);
-  return `${portada}
-    ${fichaTabsHTML(s, 'resumen')}
-    ${avisosCardHTML(s)}
-    ${familiaHTML(s)}
-    <div id="res-hoy"></div>
-    ${ultima}
-    ${comoVaHTML(s)}
-    <div id="res-prox"></div>
-    ${insigniasCard(s)}
-    ${avisosPieHTML(s)}
-    <div class="card fam-mas"><div class="h">${ico('barras')}¿Quieres más datos?</div><p class="small" style="margin:0 0 8px">Rankings de España y Andalucía, puntos, relevos, parciales y comparar con compañeros están en la vista Completa.</p>
-      <button type="button" class="btn ghost" data-vista="completa">Ver la vista Completa</button></div>
-    ${s.benicio && ESTRELLA_ELEGIBLE ? `<p class="tiny muted" style="text-align:center;margin-top:10px"><button type="button" class="ent-x-link" data-quitar>Dejar de seguir a ${esc(String(s.n).split(' ')[0])} en este dispositivo</button></p>` : ''}`;
-}
 /* Pestañas de la ficha, siempre arriba: Resumen + los accesos de este nadador (antes eran botones pequeños a mitad de página) */
-const FAM_TABS = [['resumen', 'Resumen'], ['resultados', 'Resultados'], ['marcas', 'Marcas'], ['progreso', 'Progreso']];
 /* Pestañas de la ficha: 6 principales; las que son «variantes» de una van como pastillas debajo:
    Rankings → su puesto · en el club · comparar; Objetivos → Cto. de España · Cto. de Andalucía · relevos */
-const FICHA_GRUPOS = [['resumen', 'Resumen', ['resumen']], ['resultados', 'Resultados', ['resultados']], ['marcas', 'Marcas', ['marcas']], ['evolucion', 'Temporadas', ['evolucion']],
+const FICHA_GRUPOS = [['resumen', 'Resumen', ['resumen']], ['resultados', 'Resultados', ['resultados']], ['marcas', 'Marcas', ['marcas']], ['evolucion', 'Temporadas', ['evolucion', 'progreso']],
   ['ranking', 'Rankings', ['ranking', 'club', 'comparar']], ['objetivos', 'Objetivos', ['espana', 'andalucia', 'relevos']], ['entrenos', 'Entrenamientos', ['entrenos']]];
-const FICHA_SUBNOM = {ranking: 'Su puesto', club: 'En el club', comparar: 'Comparar', espana: 'Cto. de España', andalucia: 'Cto. de Andalucía', relevos: 'Relevos'};
+const FICHA_SUBNOM = {evolucion: 'Por temporadas', progreso: 'Cuánto ha mejorado', ranking: 'Su puesto', club: 'En el club', comparar: 'Comparar', espana: 'Cto. de España', andalucia: 'Cto. de Andalucía', relevos: 'Relevos'};
 function fichaTabsHTML(s, sub) {
-  const hay = new Set(['resumen', 'resultados'].concat(accesosDe(s).map(a => a[0])));
+  const hay = new Set(['resumen', 'resultados', 'progreso'].concat(accesosDe(s).map(a => a[0])));
   const href = k => k === 'comparar' ? '#comparar?ids=' + s.id : fichaHref(s, k);
   const G = FICHA_GRUPOS.map(([k, l, subs]) => [k, l, subs.filter(x => hay.has(x))]).filter(g => g[2].length);
   const act = G.find(g => g[2].includes(sub)) || G[0];
@@ -771,7 +752,7 @@ function vistaFicha(app, s, sub, params) {
     history.replaceState(null, '', fichaHref(s)); sub = 'resumen'; params = {};
   }
   if (sub === 'resumen') {
-    app.innerHTML = vistaFamilias() ? resumenFamiliasHTML(s, cat) : resumenHTML(s, cat);
+    app.innerHTML = resumenHTML(s, cat);
     app.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => abrirKpiFicha(s, b.dataset.kd));
     const camb = app.querySelector('[data-cambiar]');
     if (camb) camb.onclick = () => elegirEstrella(null);
@@ -779,7 +760,7 @@ function vistaFicha(app, s, sub, params) {
     app.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => { if (b.dataset.fam !== String(s.id)) elegirEstrella(b.dataset.fam); });
     const q = app.querySelector('[data-quitar]'); if (q) q.onclick = () => { if (confirm(`¿Dejar de seguir a ${s.n} en este dispositivo?`)) quitarDeFamilia(s.id); };
     pintarDirectoNadador(app, s);   // próximas competiciones y últimos resultados (directo de la FAN)
-    if (vistaFamilias()) pintarOficial(app, s);
+    pintarOficial(app, s);
     pintarUltimaCarrera(app, s);
     pintarAnalisisResumen(app, s);
   } else vistaSub(app, s, sub, paramsSub(sub, params));
@@ -803,13 +784,13 @@ function vistaSub(app, s, sub, p) {
   const sk = s.cat ? (p.sk || 'y') : 'y';
   const href = q => fichaHref(s, sub) + (q ? '?' + q : '');
   const rev = (s.ev.find(x => x.e === p.rev) || s.ev[0] || {}).e;
-  const tit = (accesosDe(s).find(a => a[0] === sub) || FAM_TABS.find(a => a[0] === sub) || [])[1] || '';
+  const tit = (accesosDe(s).concat([['resumen', 'Resumen'], ['resultados', 'Resultados'], ['progreso', 'Cuánto ha mejorado']]).find(a => a[0] === sub) || [])[1] || '';
 
   const body = sub === 'entrenos' ? subEntrenos()
     : !s.ev.length ? '<div class="vacio">Todavía no tiene marcas esta temporada</div>'
     : sub === 'resultados' ? resultadosHTML(s)
     : sub === 'progreso' ? progresoHTML(s)
-    : sub === 'marcas' ? (vistaFamilias() ? (p.ev ? pruebaFamiliasHTML(s, p.ev, p) : marcasFamiliasHTML(s)) : tabPruebas(s, sk, p))
+    : sub === 'marcas' ? (!p.ev && window.innerWidth < 700 ? marcasFamiliasHTML(s) : tabPruebas(s, sk, p))   // en el móvil, la lista sencilla; la tabla ancha, en pantallas grandes
     : sub === 'ranking' ? tabRankingFicha(s, sk, rev)
     : sub === 'espana' ? tabMinimas(s)
     : sub === 'andalucia' ? bloque(FLAG_AN, '¿Entra en el Campeonato de Andalucía?', '<div id="clasif-host"><p class="empty">Cargando la clasificación…</p></div>')
@@ -831,7 +812,6 @@ function vistaSub(app, s, sub, p) {
   if (sub === 'marcas' && p.ev) pintarParcFicha(app, s, p.ev);
   if (sub === 'resultados') pintarOficial(app, s);
   if (sub === 'resultados' && typeof carRelevosFicha === 'function') carRelevosFicha(app, s);
-  if (sub === 'marcas' && vistaFamilias() && p.ev) pintarTramos(app, s, p.ev);
   if (s.ev.length) {
     if (sub === 'evolucion') { pintarHistorial(s, 'historial', p, keep); pintarAnalisis(s); }
     if (sub === 'ranking') pintarHistorial(s, 'ranking', Object.assign({}, p, {rev}), keep);
