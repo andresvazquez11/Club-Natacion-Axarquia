@@ -1111,6 +1111,9 @@ function vistaEntrenamientos(app, p) {
   const host = app.querySelector('#ent-host');
   entPreparar(host, () => pintarEntrenamientos(host, f));
 }
+/* Acceso a los avisos del móvil para las familias (notificaciones push): solo se ve en el Modo entrenador, donde entran los entrenadores aprobados.
+   avisar.html pide de nuevo la cuenta de Google y el servidor comprueba que siga aprobada. */
+const entAvisosCard = () => `<div class="card avisos-card"><div class="avisos-l">${ico('crono')}<span><b>Avisos a las familias</b> · llegan como notificación al móvil</span><a class="btn" href="avisar.html">Enviar un aviso</a></div></div>`;
 function pintarEntrenamientos(host, f) {
   const T = ENT.T || [];
   const hrefDe = o => { const q = Object.assign({}, f, o);
@@ -1263,6 +1266,7 @@ function pintarEntrenamientos(host, f) {
   const resumenFiltros = activos.map(esc).join(' · ');
   host.innerHTML = `
     ${(n => n ? `<div class="ent-aviso-sim"><b>Datos de simulación.</b> ${n} de ${R.entrenamientos.length} entrenamientos son de prueba (marcados «Simulación») y se borrarán antes de empezar con datos reales. Lo que toméis vosotros no se toca.</div>` : '')(R.entrenamientos.filter(e => e.sim).length)}
+    ${entAvisosCard()}
     ${vacio ? filtrosCat + filtrosA + filtrosB : ''}
     ${vacio || `
     <p class="small muted" style="margin:2px 0 10px">${R.entrenamientos.length} entrenamientos · ${R.tiempos} tiempos · ${R.nadadores.length} nadadores · ${R.pruebas.length} pruebas</p>
