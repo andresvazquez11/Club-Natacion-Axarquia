@@ -75,6 +75,7 @@ class TestSemanaYSeries(unittest.TestCase):
         self.assertEqual(A.cats_de('XLII Campeonato Andalucía Infantil - Júnior invierno'), ['INF', 'JUN'])
         self.assertEqual(A.cats_de('XLI Campeonato Andalucía Absoluto invierno Open'), ['ABS', 'JUN', 'INF'])
         self.assertEqual(A.cats_de('II Campeonato FAN invierno P50'), [])
+        self.assertEqual(A.cats_de('2ª Jornada Campeonato Andalucía clubes - Málaga'), ['INF', 'JUN', 'ABS'])
 
     def test_esta_semana_hay_competicion_se_avisa_una_vez_y_solo_de_dia(self):
         d = {'competiciones': [proxima(5, '3ª Jornada Liga Alevín – Zona oriental', '2026-12-19', lugar='Granada'), proxima(6, 'Campeonato lejano', '2027-02-05')]}

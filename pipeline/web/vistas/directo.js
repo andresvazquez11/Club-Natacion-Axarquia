@@ -373,6 +373,7 @@ function dirCatsDe(titulo) {
   if (/infantil/.test(t)) c.add('INF');
   if (/junior/.test(t)) c.add('JUN');
   if (/absolut/.test(t)) ['INF', 'JUN', 'ABS'].forEach(x => c.add(x));
+  if (!c.size && /clubes/.test(t) && /andaluc/.test(t)) ['INF', 'JUN', 'ABS'].forEach(x => c.add(x));   // el Campeonato de Andalucía de clubes (jornadas y final) es de infantil en adelante: los alevines no nadan
   return c.size ? c : null;
 }
 /* ¿Puede ser una competición de este nadador? (por su categoría; si el nombre no lo dice, sí) */
@@ -577,6 +578,7 @@ function dirCatEtiquetas(titulo) {
   if (/infantil/.test(t)) L.push('Infantil');
   if (/junior/.test(t)) L.push('Junior');
   if (/absolut/.test(t)) L.push('Absoluto');
+  if (!L.length && /clubes/.test(t) && /andaluc/.test(t)) return ['Infantil', 'Junior', 'Absoluto'];
   return L.length ? L : ['Todas las categorías'];
 }
 /* ¿Es una competición de esta categoría? (clave vacía = todas; si el nombre no dice categoría, vale para todas) */
@@ -593,11 +595,30 @@ function dirFechaTile(c) {
   return `<div class="dir-fecha" aria-label="${esc(dirFechas(c))}"><b>${a === z ? da : `${da}–${dz}`}</b><span>${ma === mz ? ma : `${ma}–${mz}`}</span><small>${a.slice(0, 4)}</small></div>`;
 }
 const dirAlMomentoTxt = c => `Resultados al momento · ${[c.alMomento.getHours(), c.alMomento.getMinutes(), c.alMomento.getSeconds()].map(n => String(n).padStart(2, '0')).join(':')}`;
-/* En la tarjeta de cada competición: el puesto y los puntos del club en su clasificación por clubes (si la FAN la ha publicado) */
+const dirPts = n => Number(n).toLocaleString('es', {maximumFractionDigits: 1});
+/* Clasificación por clubes de la competición (archivo que publica la FAN): UNA línea con el puesto y los puntos del club, que se despliega
+   para ver todos los clubes. Va dentro de la propia competición (tarjeta y resumen), no en una sección aparte. */
 function dirClubesLinea(c) {
-  const f = c.clubes && (c.clubes.filas || []).find(x => /axarq/i.test(x[1]));
-  return f ? `<p class="small" style="margin:6px 0 0">${ico('grupo')} Clasificación de clubes: <b>${f[0]}º de ${c.clubes.filas.length}</b> · <b class="sun">${dirPts(f[2])} puntos</b></p>` : '';
+  const k = c && c.clubes; if (!k || !dirUrlOk(k.url)) return '';
+  const F = k.filas || [], mio = F.find(f => /axarq/i.test(f[1])), enlace = `<a class="small sun" href="${esc(k.url)}" target="_blank" rel="noopener">Ver el archivo de la federación ›</a>`;
+  if (!F.length) return `<p class="small" style="margin:6px 0 0">${ico('grupo')} La federación ha publicado la clasificación por clubes · ${enlace}</p>`;
+  const fila = f => `<tr class="${/axarq/i.test(f[1]) ? 'me' : ''}"><td class="num">${f[0]}º</td><td>${/axarq/i.test(f[1]) ? '<b>' + esc(f[1]) + '</b>' : esc(f[1])}</td><td class="num"><b>${dirPts(f[2])}</b></td></tr>`;
+  return `<details class="dir-clubes-d"><summary>${ico('grupo')} Clasificación de clubes: <b>${mio ? `${mio[0]}º de ${F.length}` : `${F.length} clubes`}</b>${mio ? ` · <b class="sun">${dirPts(mio[2])} puntos</b>` : ''}<span class="dir-clubes-v">ver todos ›</span></summary>
+    <table class="rt">${F.map(fila).join('')}</table><p class="tiny muted" style="margin:6px 0 0">Puntos totales de la clasificación de la federación. ${enlace}</p></details>`;
 }
+/* Dónde fue, por las marcas de los nadadores del club en esas fechas (la RFEN lleva el lugar de cada marca); la más repetida */
+function dirLugarPorMarcas(desde, hasta) {
+  const n = {};
+  DATA.swimmers.forEach(sw => sw.ev.forEach(e => e.h.forEach(x => { if (!x[8] && x[4] && x[0] >= desde && x[0] <= (hasta || desde)) n[x[4]] = (n[x[4]] || 0) + 1; })));
+  const L = Object.entries(n).sort((a, b) => b[1] - a[1]);
+  return L.length ? lugTitulo(L[0][0]) : '';
+}
+/* Competiciones ya terminadas que ya no están en directo.json (solo guarda los últimos días): salen de clasif_clubes.json (todas las de la temporada) */
+const dirPasadas = d => { const ids = new Set(((d && d.competiciones) || []).map(c => String(c.id)));
+  return Object.entries(DIR_CL).filter(([id, v]) => v && v.titulo && !ids.has(id)).map(([id, v]) => ({id: Number(id), titulo: v.titulo, ambito: v.ambito || '', desde: v.desde, hasta: v.hasta || v.desde, estado: 'terminada', archivo: true,
+    lugar: v.lugar || dirLugarPorMarcas(v.desde, v.hasta), web: v.web || null, docs: v.docs || [], clubes: v.url ? v : null})); };
+/* ¿Compitió este nadador en esa competición ya terminada? (por las fechas de sus marcas) */
+const dirCompitio = (s, c) => competicionesDe(s).some(u => u.fecha >= c.desde && u.desde <= (c.hasta || c.desde));
 function dirTarjeta(c) {
   const nos = dirNuestras(c), hechas = nos.filter(f => f.t || f.estado).length;
   const docs = (c.docs || []).filter(d => dirUrlOk(d.url)).map(d => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.t)}</a>`);
@@ -608,15 +629,15 @@ function dirTarjeta(c) {
       <div class="h">${c.estado === 'en_curso' ? '<span class="dir-punto"></span>EN DIRECTO · ' : ''}${esc(c.titulo)}</div>
       <div class="dir-cats">${dirCatEtiquetas(c.titulo).map(l => { const k = (DIR_CATS.find(x => x[1] === l) || [])[0], propia = k && (mias.has(k) || (k === 'ABS' && ['INF', 'JUN', 'ABS'].some(x => mias.has(x)))); return `<span class="dir-cat${propia ? ' mia' : ''}">${esc(l)}</span>`; }).join('')}${cuando ? `<span class="dir-cuando">${esc(cuando)}</span>` : ''}</div></div></div>
     ${c.alMomento ? `<div class="tiny muted" data-alm="${Number(c.id)}">${dirAlMomentoTxt(c)}</div>` : ''}
-    ${dirClubesLinea(c)}
     <div class="tiny muted">${dirFechas(c)} · ${esc(c.ambito)}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}${c.lenex && c.lenex.piscina ? ` · piscina de ${esc(c.lenex.piscina)}` : ''}</div>
-    ${nos.length ? `<p class="small" style="margin:6px 0">${nos.length} ${nos.length === 1 ? 'participación' : 'participaciones'} del club${hechas ? ` · ${hechas} con resultado` : dirDePdf(c) ? ' · series publicadas, aún sin resultados' : ''}</p>`
+    ${c.archivo ? '<p class="small muted" style="margin:6px 0">Competición terminada. Las series y los resultados completos están en la web de la federación; los tiempos de cada nadador del club, en su ficha.</p>' : nos.length ? `<p class="small" style="margin:6px 0">${nos.length} ${nos.length === 1 ? 'participación' : 'participaciones'} del club${hechas ? ` · ${hechas} con resultado` : dirDePdf(c) ? ' · series publicadas, aún sin resultados' : ''}</p>`
       : c.lenex ? '<p class="small muted" style="margin:6px 0">Sin nadadores del club.</p>'
       : dirUrlOk(c.web) ? '<p class="small muted" style="margin:6px 0">La web de la competición ya está publicada: las series y los resultados aparecerán aquí en cuanto la federación suba sus datos.</p>'
       : '<p class="small muted" style="margin:6px 0">Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición.</p>'}
+    ${dirClubesLinea(c)}
     ${c.lenex ? `<a class="btn" href="#directo?c=${Number(c.id)}" style="margin-top:8px">${dirDePdf(c) ? 'Ver las series' : 'Ver series y resultados'}</a>` : ''}
     ${docs.length ? `<div class="dir-docs"><span class="muted">Documentos de la federación:</span>${docs.join('')}</div>` : ''}
-    ${BEN && dirSusPruebas(c, String(BEN.id)).length ? `<a class="btn dir-btn-mio" href="#directo?c=${Number(c.id)}&n=${Number(BEN.id)}">Seguir a ${esc(BEN.n.split(' ')[0])}: sus pruebas y horarios</a>` : ''}
+    ${c.archivo ? [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, L) => x && L.indexOf(x) === i && dirCompitio(x, c)).map(x => `<a class="btn dir-btn-mio" href="#nadador/${x.id}/resultados">Ver los resultados de ${esc(String(x.n).split(' ')[0])} ›</a>`).join('') : BEN && dirSusPruebas(c, String(BEN.id)).length ? `<a class="btn dir-btn-mio" href="#directo?c=${Number(c.id)}&n=${Number(BEN.id)}">Seguir a ${esc(BEN.n.split(' ')[0])}: sus pruebas y horarios</a>` : ''}
   </div>`;
 }
 
@@ -691,52 +712,76 @@ function dirLlenar(det) {
   const f = DIR_CUERPOS.get(h.dataset.cuerpo); if (!f) return;
   h.dataset.listo = '1'; h.innerHTML = f();
 }
-/* Clasificación por clubes de la competición (archivo que publica la FAN en la página de cada competición): puntos totales y
-   puesto del club. Los datos los lee el servidor (fan_directo.py → c.clubes); si no se pudo leer el archivo, queda el enlace. */
-const dirPts = n => Number(n).toLocaleString('es', {maximumFractionDigits: 1});
-function dirClubesHTML(c, tit) {
-  const k = c && c.clubes; if (!k || !dirUrlOk(k.url)) return '';
-  const enlace = `<a class="small sun" href="${esc(k.url)}" target="_blank" rel="noopener">Ver el archivo de la federación ›</a>`;
-  const F = k.filas || [];
-  if (!F.length) return `<div class="card dir-clubes"><div class="h">${ico('grupo')}Clasificación de clubes${tit ? ' · ' + esc(tit) : ''}</div><p class="small muted" style="margin:0 0 6px">La federación ha publicado la clasificación por clubes de esta competición.</p>${enlace}</div>`;
-  const esMio = f => /axarq/i.test(f[1]), mio = F.find(esMio);
-  const lista = F.slice(0, 5); if (mio && !lista.includes(mio)) lista.push(mio);
-  const frase = mio ? `<p class="small" style="margin:0 0 8px">El club es <b>${mio[0]}º de ${F.length}</b> con <b class="sun">${dirPts(mio[2])} puntos</b>.</p>` : '';
-  return `<div class="card dir-clubes"><div class="h">${ico('grupo')}Clasificación de clubes${tit ? ' · ' + esc(tit) : ''}</div>${frase}
-    <table class="rt">${lista.map(f => `<tr class="${esMio(f) ? 'me' : ''}"><td class="num">${f[0]}º</td><td><b>${esc(f[1])}</b></td><td class="num"><b>${dirPts(f[2])}</b></td></tr>`).join('')}</table>
-    ${F.length > lista.length ? `<details class="dir-mas"><summary>Ver los ${F.length} clubes</summary><table class="rt">${F.map(f => `<tr class="${esMio(f) ? 'me' : ''}"><td class="num">${f[0]}º</td><td>${esc(f[1])}</td><td class="num">${dirPts(f[2])}</td></tr>`).join('')}</table></details>` : ''}
-    <p class="tiny muted" style="margin:6px 0 0">Puntos totales de la clasificación de la federación. ${enlace}</p></div>`;
-}
-/* Calendario del mes: una cuadrícula (lunes a domingo) con las competiciones en sus días; tocar una lleva a su tarjeta, que sale
-   debajo con todos sus datos. Las de varios días ocupan todos sus días. mes = 'AAAA-MM'. */
+/* ── Calendario del mes ──
+   Cuadrícula (lunes a domingo) con las competiciones en sus días: nombre claro, lugar y cuánto falta, y un color por categoría (el de la
+   categoría del nadador si la competición va a ella). Encima, la próxima competición; tocar una lleva a su tarjeta, que sale debajo con todos
+   sus datos. Las de varios días ocupan todos sus días. mes = 'AAAA-MM'. */
 const DIR_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-/* Nombre cortito para la casilla del calendario: la palabra que distingue (Absoluto, Alevín, Zonal, Liga…) */
-const dirEtiquetaCal = t => (String(t).replace(/\d+ª/g, ' ').replace(/\b(Campeonato|Cto|Andaluc[ií]a|FAN|Final|Jornada|Open|invierno|verano|primavera|de|del|la|[IVXLC]+)\b\.?/gi, ' ').split(/[\s–-]+/).filter(Boolean)[0] || 'Comp.');
+const DIR_COLOR_CAT = {PRE: '#e0861a', BEN: '#0f9d8a', ALE: '#1f9d55', INF: '#8b3fd9', JUN: '#d4537e', ABS: '#0a6cff'};
+const DIR_COLOR_TODAS = '#5b7380';
+function dirColorComp(c) {
+  const cats = dirCatsDe(c.titulo); if (!cats || !cats.size) return DIR_COLOR_TODAS;
+  const mia = BEN && BEN.cat; return DIR_COLOR_CAT[mia && cats.has(mia) ? mia : [...cats][0]] || DIR_COLOR_TODAS;
+}
+/* Nombre corto pero claro para la casilla del calendario («Liga 2ª», «Andalucía Alevín invierno», «Cto. clubes 2ª»…) */
+function dirNombreCorto(titulo) {
+  const t = String(titulo || ''), x = t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const jn = /(\d+)\s*[ªa]?\s*jornada/.exec(x), jor = jn ? ` ${jn[1]}ª` : '';
+  const cats = dirCatEtiquetas(t), catTxt = cats.length === 1 && cats[0] !== 'Todas las categorías' ? cats[0] : cats.length === 2 ? cats.map(k => k.slice(0, 3)).join('-') : '';
+  const est = /invierno/.test(x) ? ' invierno' : /verano/.test(x) ? ' verano' : /primavera/.test(x) ? ' primavera' : '';
+  if (/larga distancia/.test(x)) return 'Larga distancia';
+  if (/master/.test(x)) return 'Máster';
+  if (/desafio/.test(x)) return 'Desafío ' + (/oriental/.test(x) ? 'oriental' : 'occidental');
+  if (/final/.test(x) && /liga/.test(x)) return 'Final Liga';
+  if (/liga/.test(x)) return 'Liga' + jor + (/zona oriental|zonal/.test(x) ? ' zonal' : '');
+  if (/copa/.test(x)) return 'Copa clubes';
+  if (/final/.test(x) && /clubes/.test(x)) return 'Final clubes';
+  if (/clubes/.test(x)) return 'Cto. clubes' + jor;
+  if (/espana/.test(x)) return 'España' + (catTxt ? ' ' + catTxt : '');
+  if (/campeonato fan/.test(x)) return 'Cto. FAN' + (/p50/.test(x) ? ' P50' : /p25/.test(x) ? ' P25' : '');
+  if (/campeonato andalucia/.test(x)) return 'Andalucía' + (catTxt ? ' ' + catTxt : '') + est;
+  return t.replace(/^[IVXLC]+\s+/, '').split(/\s+/).slice(0, 3).join(' ');
+}
+/* Etiqueta mínima para las casillas estrechas del móvil (el nombre completo va en la agenda de debajo) */
+function dirEtiquetaCal(c) {
+  const n = dirNombreCorto(c.titulo);
+  if (/^Liga/.test(n)) return /zonal/.test(n) ? 'Zonal' : 'Liga';
+  if (/clubes/.test(n)) return 'Clubes';
+  if (/^Andaluc/.test(n)) return 'Andal.';
+  if (/^Larga/.test(n)) return 'Larga';
+  if (/^Cto\. FAN/.test(n)) return 'FAN';
+  return n.split(' ')[0].slice(0, 7);
+}
+const dirLugarCorto = c => String(lugarC(c) || c.lugar || '').replace(/\s*\(.*?\)/g, '').trim();
+function dirDiasPara(c) { const h = new Date(); h.setHours(0, 0, 0, 0); return Math.round((new Date(c.desde + 'T00:00:00') - h) / 864e5); }
+const dirCuandoCorto = c => { const n = dirDiasPara(c); return c.estado === 'en_curso' ? 'hoy' : n <= 0 ? 'hoy' : n === 1 ? 'mañana' : n < 60 ? `en ${n} d` : `en ${Math.round(n / 30)} m`; };
 function dirCalendarioHTML(comps, mes, qCat) {
   const hoy = dirHoy(), [Y, M] = (/^\d{4}-\d{2}$/.test(mes || '') ? mes : hoy.slice(0, 7)).split('-').map(Number);
   const ym = (y, m) => { const d = new Date(Date.UTC(y, m - 1, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   const ini = `${Y}-${String(M).padStart(2, '0')}-01`, dias = new Date(Date.UTC(Y, M, 0)).getUTCDate(), desp = (new Date(Date.UTC(Y, M - 1, 1)).getUTCDay() + 6) % 7;
   const fin = `${Y}-${String(M).padStart(2, '0')}-${String(dias).padStart(2, '0')}`;
   const delMes = comps.filter(c => (c.hasta || c.desde) >= ini && c.desde <= fin).sort((a, b) => a.desde.localeCompare(b.desde));
+  const sig = [...comps].filter(c => c.estado !== 'terminada').sort((a, b) => a.desde.localeCompare(b.desde))[0];
   const celdas = [];
   for (let i = 0; i < desp; i++) celdas.push('<div class="cal-d vacio"></div>');
   for (let n = 1; n <= dias; n++) {
     const f = `${Y}-${String(M).padStart(2, '0')}-${String(n).padStart(2, '0')}`, hay = delMes.filter(c => c.desde <= f && (c.hasta || c.desde) >= f);
-    celdas.push(`<div class="cal-d${f === hoy ? ' hoy' : ''}${hay.length ? ' con' : ''}"><span class="cal-n">${n}</span>${hay.slice(0, 2).map(c => `<a class="cal-e ${c.estado}" href="#directo" data-ancla="dir-c-${Number(c.id)}" title="${esc(c.titulo)}">${esc(dirEtiquetaCal(c.titulo))}</a>`).join('')}${hay.length > 2 ? `<span class="cal-mas">+${hay.length - 2}</span>` : ''}</div>`);
+    celdas.push(`<div class="cal-d${f === hoy ? ' hoy' : ''}${hay.length ? ' con' : ''}"><span class="cal-n">${n}</span>${hay.slice(0, 2).map(c => {
+      const lug = dirLugarCorto(c), cuando = c.estado !== 'terminada' && f === c.desde ? dirCuandoCorto(c) : '', cont = f !== c.desde && new Date(f + 'T00:00:00').getDay() !== 1;   // los días siguientes de una competición larga: solo la barra de color
+      const tit = `${esc(c.titulo)}${lug ? ' · ' + esc(lug) : ''}${c.estado !== 'terminada' ? ' · ' + esc(ccFalta(c)) : ''}`;
+      return cont ? `<a class="cal-e cont ${c.estado}" style="--c:${dirColorComp(c)}" href="#directo" data-ancla="dir-c-${Number(c.id)}" title="${tit}" aria-label="${tit}"></a>`
+        : `<a class="cal-e ${c.estado}" style="--c:${dirColorComp(c)}" href="#directo" data-ancla="dir-c-${Number(c.id)}" title="${tit}"><b class="cal-c">${esc(dirEtiquetaCal(c))}</b><b class="cal-l">${esc(dirNombreCorto(c.titulo))}</b>${lug ? `<small class="cal-lug">${esc(lug)}</small>` : ''}${cuando ? `<small class="cal-f">${cuando}</small>` : ''}</a>`; }).join('')}${hay.length > 2 ? `<span class="cal-mas">+${hay.length - 2}</span>` : ''}</div>`);
   }
   const nav = o => `#directo?v=cal&m=${ym(Y, M + o)}${qCat}`;
-  return `<div class="card cal"><div class="cal-cab"><a class="btn ghost" href="${nav(-1)}" aria-label="Mes anterior">‹</a><b>${DIR_MESES[M - 1]} ${Y}</b><a class="btn ghost" href="${nav(1)}" aria-label="Mes siguiente">›</a></div>
+  const banner = sig ? `<a class="cal-prox" style="--c:${dirColorComp(sig)}" href="#directo?v=cal&m=${sig.desde.slice(0, 7)}${qCat}"><span class="cal-prox-f">${esc(ccFalta(sig))}</span><span class="cal-prox-t"><b>${esc(sig.titulo)}</b><small>${esc(dirFechas(sig))}${dirLugarCorto(sig) ? ' · ' + esc(dirLugarCorto(sig)) : ''}${sig.ambito ? ' · ' + esc(sig.ambito) : ''}</small></span></a>` : '';
+  const ley = [...DIR_CATS.map(([k, l]) => `<span class="cal-ley-i"><i style="background:${DIR_COLOR_CAT[k]}"></i>${l}</span>`), `<span class="cal-ley-i"><i style="background:${DIR_COLOR_TODAS}"></i>Todas</span>`, '<span class="cal-ley-i"><i class="cal-ley-v"></i>En directo</span>'].join('');
+  return `${banner}<div class="card cal"><div class="cal-cab"><a class="btn ghost" href="${nav(-1)}" aria-label="Mes anterior">‹</a><b>${DIR_MESES[M - 1]} ${Y}</b><a class="btn ghost" href="${nav(1)}" aria-label="Mes siguiente">›</a></div>
     <div class="cal-g">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="cal-s">${d}</div>`).join('')}${celdas.join('')}</div>
-    <div class="cal-ley tiny muted"><span class="cal-e proxima">Próxima</span> <span class="cal-e en_curso">En directo</span> <span class="cal-e terminada">Terminada</span> · toca una para ver sus datos</div></div>
+    <div class="cal-ley tiny muted">${ley}</div><p class="tiny muted" style="margin:6px 0 0">Toca una competición para ver sus datos. Las ya terminadas salen más apagadas.</p></div>
+    ${delMes.length ? `<div class="cal-agenda">${delMes.map(c => { const lug = dirLugarCorto(c), cats = dirCatEtiquetas(c.titulo).join(' · ');
+      const d1 = new Date(c.desde + 'T00:00:00'), d2 = new Date((c.hasta || c.desde) + 'T00:00:00'), f1 = `${d1.getDate()} ${MES[d1.getMonth()]}`, fecha = c.desde === (c.hasta || c.desde) ? f1 : `${d1.getDate()}–${d2.getDate()} ${MES[d2.getMonth()]}`;
+      return `<a class="cal-ag ${c.estado}" style="--c:${dirColorComp(c)}" href="#directo" data-ancla="dir-c-${Number(c.id)}"><span class="cal-ag-f">${esc(fecha)}</span><span class="cal-ag-t"><b>${esc(dirNombreCorto(c.titulo))}</b><small>${esc([lug, cats].filter(Boolean).join(' · '))}</small></span><span class="cal-ag-c${c.estado === 'terminada' ? ' ok' : ''}">${c.estado === 'terminada' ? 'terminada' : esc(ccFalta(c))}</span></a>`; }).join('')}</div>` : ''}
     ${delMes.length ? delMes.map(dirTarjeta).join('') : '<div class="vacio">No hay competiciones este mes.</div>'}`;
-}
-/* Pestaña Resultados: la clasificación por clubes de cada competición de la temporada que la FAN ya ha publicado (más recientes primero) */
-function dirClubesTemporadaHTML() {
-  const L = Object.entries(DIR_CL).filter(([, v]) => v && v.url && (v.filas || []).length).sort((a, b) => (b[1].desde || '').localeCompare(a[1].desde || ''));
-  if (!L.length) return '';
-  return `<div class="h h-sub" style="margin:14px 2px 6px">${ico('grupo')}Clasificación de clubes por competición</div>` + L.map(([id, v]) => {
-    const mio = v.filas.find(f => /axarq/i.test(f[1]));
-    return `<details class="card dir-mas dir-clubes-d"><summary><b>${esc(v.titulo)}</b> <span class="tiny muted">${dfmt(v.desde)}</span>${mio ? `<div class="small">El club: <b>${mio[0]}º de ${v.filas.length}</b> · <b class="sun">${dirPts(mio[2])} puntos</b></div>` : ''}</summary>${dirClubesHTML({clubes: v})}</details>`; }).join('');
 }
 function dirDetalle(c, f) {
   dirConjunta(c); dirColores(c);
@@ -781,7 +826,7 @@ function dirDetalle(c, f) {
     <div class="card sub-cab"><span class="ante">${c.estado === 'en_curso' ? '<span class="dir-punto"></span>EN DIRECTO · ' : ''}${dirFechas(c)} · ${esc(c.ambito)}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</span><h1>${esc(c.titulo)}</h1>
       ${nos.length ? `<p class="small" style="margin:6px 0 0">${del.length} nadadores del club · ${nos.length} participaciones</p>` : ''}</div>
     ${dirDePdf(c) ? DIR_AVISO_PDF : ''}
-    ${dirClubesHTML(c)}
+    ${c.clubes ? `<div class="card dir-clubes">${dirClubesLinea(c)}</div>` : ''}
     ${dirMisNadadores(c)}
     ${dirSelector(c, '')}
     <details class="dir-mas dir-filtros-d"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary>Filtrar las pruebas (categoría, año de nacimiento, sexo)</summary>${filtros}</details>
@@ -829,7 +874,8 @@ function vistaDirecto(app, p) {
       host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); } });
       if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target); }, true); }
     } else {
-      const g = e => d.competiciones.filter(x => x.estado === e), vivo = g('en_curso'), prx = g('proxima'), rec = [...g('terminada')].reverse();
+      const g = e => d.competiciones.filter(x => x.estado === e), vivo = g('en_curso'), prx = g('proxima'),
+        rec = [...g('terminada'), ...dirPasadas(d)].sort((a, b) => String(b.hasta || b.desde).localeCompare(String(a.hasta || a.desde)));   // más recientes primero; incluye las de toda la temporada
       // pestañas: En directo (si hay) · Resultados · Próximas. Por defecto: en directo; si no, resultados de la última semana; si no, próximas
       const reciente = rec.length && Math.round((Date.parse(dirHoy()) - Date.parse(rec[0].hasta || rec[0].desde)) / 864e5) <= 7;
       const tabs = [...(vivo.length ? [['directo', 'En directo']] : []), ['resultados', 'Resultados'], ['proximas', 'Próximas']];
@@ -848,8 +894,8 @@ function vistaDirecto(app, p) {
       const qCat = c => `&cat=${c || 'todas'}`;
       const vistaCal = p.v === 'cal';
       host.innerHTML = vistaSegHTML() + mias + `<div class="flt"><span class="flt-l">Categoría</span>${chipsCat}</div>${notaCat}` + chipsHTML('dvista', [['lista', 'Lista'], ['cal', 'Calendario']], vistaCal ? 'cal' : 'lista')
-        + (vistaCal ? dirCalendarioHTML(d.competiciones.filter(c => dirCompDeCat(c, catSel)), p.m, qCat(catSel))
-          : chipsHTML('dt', tabs.map(([v, l]) => [v, l, cuenta(cuentaDe(v))]), t) + `<div style="margin-top:6px">${cuerpo}</div>` + (t === 'resultados' ? dirClubesTemporadaHTML() : '')) + pie;
+        + (vistaCal ? dirCalendarioHTML([...d.competiciones, ...dirPasadas(d)].filter(c => dirCompDeCat(c, catSel)), p.m, qCat(catSel))
+          : chipsHTML('dt', tabs.map(([v, l]) => [v, l, cuenta(cuentaDe(v))]), t) + `<div style="margin-top:6px">${cuerpo}</div>` + '') + pie;
       onChips(host, 'dvista', v => { location.hash = `#directo?${v === 'cal' ? 'v=cal&' : ''}t=${t}${qCat(catSel)}`; });
       onChips(host, 'dt', v => { location.hash = `#directo?t=${v}${qCat(catSel)}`; });
       onChips(host, 'dcat2', v => { location.hash = `#directo?${vistaCal ? 'v=cal&' + (p.m ? 'm=' + p.m + '&' : '') : ''}t=${t}${qCat(v === 'todas' ? '' : v)}`; });

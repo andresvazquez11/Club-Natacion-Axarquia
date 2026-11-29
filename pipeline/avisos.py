@@ -58,6 +58,8 @@ def cats_de(titulo):
     cs = [k for k, rx in CATEGORIAS if re.search(rx, t)]
     if 'absolut' in t:
         cs += [k for k in ('ABS', 'JUN', 'INF') if k not in cs]
+    if not cs and 'clubes' in t and 'andaluc' in t:      # el Campeonato de Andalucía de clubes es de infantil en adelante
+        cs = ['INF', 'JUN', 'ABS']
     return cs
 
 

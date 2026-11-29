@@ -1188,23 +1188,31 @@ html.clara .chip-btn,html.clara .dir-fecha{color:#05223b}
 .fsel select{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--surf-bd);background:var(--inset);color:var(--ink);font:inherit;font-size:.9rem;padding:0 8px}
 .psel{margin-bottom:12px}
 
-/* Calendario de competiciones */
+/* Calendario de competiciones: un color por categoría, nombre claro, lugar y cuánto falta */
 .cal-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;text-transform:capitalize}
 .cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .cal-s{text-align:center;font-size:11px;font-weight:800;color:var(--lab);padding:2px 0}
-.cal-d{min-height:58px;border-radius:8px;background:var(--inset);padding:3px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.cal-d{min-height:78px;border-radius:8px;background:var(--inset);padding:3px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
 .cal-d.vacio{background:none}
 .cal-d.hoy{outline:2px solid var(--link)}
 .cal-n{font-size:11px;font-weight:700;color:var(--ink2)}
-.cal-e{display:block;font-size:10px;line-height:1.15;border-radius:5px;padding:2px 3px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0a6cff;color:#fff}
-.cal-e.en_curso{background:#d93025}
-.cal-e.terminada{background:#5b7380}
+.cal-e{display:flex;flex-direction:column;gap:0;border-radius:6px;padding:3px 4px;text-decoration:none;overflow:hidden;background:var(--c,#5b7380);color:#fff;line-height:1.15;border-left:3px solid rgba(255,255,255,.55)}
+.cal-e b{font-size:10px;font-weight:800;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.cal-e small{font-size:9px;font-weight:600;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-e .cal-f{font-weight:800;background:rgba(0,0,0,.28);border-radius:4px;padding:0 3px;align-self:flex-start;margin-top:1px}
+.cal-e.terminada{opacity:.55;filter:saturate(.6)}
+.cal-e.en_curso{background:#d93025;animation:none}
 .cal-mas{font-size:10px;color:var(--ink2)}
-.cal-ley{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.cal-ley .cal-e{display:inline-block}
-@media (min-width:700px){.cal-d{min-height:84px}.cal-e{font-size:11px}}
-.fc-oculto{display:none !important}
-.fc-barra{margin-bottom:12px}
+.cal-ley{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.cal-ley-i{display:inline-flex;align-items:center;gap:5px}
+.cal-ley-i i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.cal-ley-v{background:#d93025}
+.cal-prox{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:10px 12px;border-radius:14px;background:var(--surf);border:1px solid var(--surf-bd);border-left:6px solid var(--c);text-decoration:none;color:var(--ink)}
+.cal-prox-f{flex-shrink:0;font-weight:900;font-size:.82rem;padding:4px 9px;border-radius:99px;background:var(--c);color:#fff;white-space:nowrap}
+.cal-prox-t{display:flex;flex-direction:column;min-width:0}
+.cal-prox-t b{font-size:.92rem;line-height:1.2}
+.cal-prox-t small{font-size:.78rem;color:var(--ink2)}
+@media (min-width:700px){.cal-d{min-height:104px}.cal-e b{font-size:11.5px}.cal-e small{font-size:10.5px}}
 
 /* Accesos del Club (Nadadores, Relevos, Ranking histórico…): más presencia; la última, a ancho completo y centrada */
 .accesos.dos{gap:10px}
@@ -1253,3 +1261,32 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .avisos-l{display:flex;align-items:center;gap:10px;font-size:.9rem}
 .avisos-l span{flex:1}
 .avisos-l .ico{width:20px;height:20px;color:var(--link)}
+
+/* Mis hijos: se reparten el ancho y, si no caben, pasan a otra línea (antes se deslizaban y el botón «+ Añadir» quedaba cortado) */
+.fam{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0 6px}
+.fam button,.fam a{flex:1 1 140px;min-width:0}
+.fam .mas-hijo{flex:1 1 140px;min-height:48px;border:1.5px dashed var(--link);background:transparent}
+
+/* Clasificación de clubes dentro de la competición: una línea que se despliega */
+.dir-clubes-d{margin:6px 0 0}
+.dir-clubes-d summary{cursor:pointer;font-size:.88rem;padding:4px 0;list-style:none}
+.dir-clubes-d summary::-webkit-details-marker{display:none}
+.dir-clubes-v{margin-left:8px;color:var(--link);font-weight:700;white-space:nowrap}
+.dir-clubes-d .rt{margin-top:6px}
+
+/* Calendario: casillas estrechas (móvil) = etiqueta mínima; con sitio (≥700 px) = nombre y lugar. Días siguientes de una competición: solo barra */
+.cal-e .cal-l,.cal-e .cal-lug{display:none}
+.cal-e.cont{height:8px;padding:0;border-left:0;border-radius:4px}
+@media (min-width:700px){.cal-e .cal-c{display:none}.cal-e .cal-l,.cal-e .cal-lug{display:block}.cal-e.cont{height:10px}}
+/* Agenda del mes: una fila por competición con el color de su categoría, fecha, nombre, lugar y cuánto falta */
+.cal-agenda{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.cal-ag{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;background:var(--surf);border:1px solid var(--surf-bd);border-left:6px solid var(--c);text-decoration:none;color:var(--ink)}
+.cal-ag.terminada{opacity:.7}
+.cal-ag-f{flex-shrink:0;min-width:58px;font-weight:900;font-size:.82rem;text-transform:capitalize}
+.cal-ag-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.cal-ag-t b{font-size:.92rem;line-height:1.2}
+.cal-ag-t small{font-size:.75rem;color:var(--ink2)}
+.cal-ag-c{flex-shrink:0;font-size:.75rem;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--c);color:#fff;white-space:nowrap}
+.cal-ag-c.ok{background:transparent;color:var(--ink2);border:1px solid var(--ln);font-weight:600}
+.cal-e .cal-c{font-size:9.5px;white-space:nowrap;word-break:normal;display:block;-webkit-line-clamp:unset}
+.cal-e .cal-f{font-size:8.5px;white-space:nowrap}

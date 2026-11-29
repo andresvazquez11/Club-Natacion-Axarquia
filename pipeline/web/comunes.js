@@ -56,6 +56,12 @@ function elegirEstrella(id) {
   location.hash = '#mi';   // con nadador, su pantalla; sin él (Cambiar), el selector
   location.reload();
 }
+/* Añade a otro hijo o hija a «Mi nadador» sin cambiar el principal; vuelve a Mi nadador, donde aparece junto a los demás. */
+function anadirHijo(id) {
+  const base = familiaIds(); if (BEN && !base.includes(String(BEN.id))) base.unshift(String(BEN.id));   // el principal siempre está en la lista
+  guardarFamilia([...base, id]);
+  location.hash = '#mi'; location.reload();
+}
 /* Al dejar de seguir a un nadador también se le quitan los avisos del móvil (en este móvil y en el servidor de avisos). Si no hay conexión,
    se puede quitar desde la página «Avisos en el móvil». */
 async function avisosQuitar(id) {

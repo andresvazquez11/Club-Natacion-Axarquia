@@ -31,6 +31,7 @@ function resolverRuta(hash, ben, sw) {
     return x;
   }
   if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
+  if (sec0 === 'elegir') return {sec: 'elegir', sub: '', params, parts};      // «Añadir otro hijo o hija» (o elegir nadador si no hay ninguno)
   return Object.assign(ben ? resolverRuta('#mi', ben, sw) : aClub(), {redirigir: ben ? '#mi' : '#club'});
 }
 /* Camino recorrido (para «Volver a …» dentro del nadador). Una entrada por pantalla: cambiar un filtro o una prueba

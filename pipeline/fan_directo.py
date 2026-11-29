@@ -174,7 +174,7 @@ def clasificacion_clubes(docs, previo=None):
 INICIO_TEMPORADA = date(2026, 9, 1)
 
 
-def actualizar_clasif_clubes(hoy, arch):
+def actualizar_clasif_clubes(hoy, arch, directo=None):
     """Clasificación por clubes de TODAS las competiciones ya terminadas de la temporada (directo.json solo guarda los últimos
     días): {id: {titulo, desde, hasta, ambito, t, url, filas}}. Cada competición se lee una vez; si la FAN aún no ha publicado el
     archivo se vuelve a mirar durante 3 semanas, y después se deja de mirar."""
@@ -195,18 +195,21 @@ def actualizar_clasif_clubes(hoy, arch):
                 vistos.add(ev['id'])
                 k, ant = str(ev['id']), arch.get(str(ev['id']))
                 reciente = ev['hasta'] >= (hoy - timedelta(days=21)).isoformat()
-                if ant and (ant.get('filas') or not reciente):
+                if ant and 'docs' in ant and (ant.get('filas') or not reciente):      # (las entradas antiguas sin documentos se leen una vez más)
                     continue
                 try:
-                    docs = documentos(obtener(ev['url']))[1]
+                    pagina = obtener(ev['url'])
+                    webs, docs = documentos(pagina)
+                    en_directo = next((x for x in (directo or {}).get('competiciones', []) if x.get('id') == ev['id']), None) or {}
+                    lugar = lugar_evento(pagina) or (ant or {}).get('lugar') or en_directo.get('lugar') or (en_directo.get('lenex') or {}).get('lugar') or LUGARES.get(ev['id'], '')
                 except Exception as e:
                     print('Aviso evento (clasificaciones)', ev['url'], e, file=sys.stderr)
                     continue
                 cl = clasificacion_clubes(docs, ant if ant and ant.get('url') else None)
-                base = {'titulo': ev['titulo'], 'desde': ev['desde'], 'hasta': ev['hasta'], 'ambito': ev['ambito']}
+                base = {'titulo': ev['titulo'], 'desde': ev['desde'], 'hasta': ev['hasta'], 'ambito': ev['ambito'], 'lugar': lugar, 'web': webs[0] if webs else None, 'docs': docs[:8]}   # con esto la web enseña la competición aunque ya no esté en directo.json
                 if cl:
                     arch[k] = dict(base, **cl)
-                elif k not in arch or reciente:
+                elif k not in arch or reciente or 'docs' not in arch[k]:
                     arch[k] = dict(base, url=None, filas=[])
     return arch
 
@@ -888,7 +891,7 @@ def main():
     ruta_cl = os.path.join(os.path.dirname(a.salida), 'clasif_clubes.json')
     try:
         cl0 = json.load(open(ruta_cl, encoding='utf-8')) if os.path.exists(ruta_cl) else None
-        cl1 = actualizar_clasif_clubes(hoy, cl0)
+        cl1 = actualizar_clasif_clubes(hoy, cl0, previo)
         if cl1 != (cl0 or {}):
             with open(ruta_cl, 'w', encoding='utf-8') as f:
                 json.dump(cl1, f, ensure_ascii=False, separators=(',', ':'))

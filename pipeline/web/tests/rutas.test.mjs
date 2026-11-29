@@ -100,3 +100,8 @@ test('seccionVisita: secciones sin ids ni filtros, para el contador', () => {
   assert.deepEqual(visita('#club'), { path: 'club/portada', title: 'Club · Portada' });
   assert.equal(visita('#rankings?ev=50%20Braza').path, 'rankings');
 });
+
+test('#elegir con un nadador ya elegido sigue siendo «elegir» (Añadir otro hijo o hija), no vuelve a Mi nadador', () => {
+  assert.equal(r('#elegir').sec, 'elegir');
+  assert.equal(r('#elegir').redirigir, undefined);
+});
