@@ -242,6 +242,7 @@ function pintarParcFicha(app, s, ev) {
       <div data-parc-panel></div><p class="tiny muted" style="margin-top:6px">Parciales publicados por la Federación Andaluza en sus competiciones (se guardan desde la temporada 26-27).</p>`;
     gParcPanel(host.querySelector('[data-parc-panel]'), C);
     carPintarFicha(host, s, ev);
+    if (typeof carCompararFicha === 'function') carCompararFicha(host, s, ev);
   });
 }
 /* Resumen: su última carrera con parciales (de la prueba que sea) */
@@ -257,6 +258,7 @@ function pintarUltimaCarrera(app, s) {
       <div data-parc-panel></div><a class="mas" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(u[2])}">Ver todas sus marcas en ${esc(u[2])} ›</a>`;
     gParcPanel(host.querySelector('[data-parc-panel]'), C);
     carPintarFicha(host, s, u[2]);
+    if (typeof carCompararFicha === 'function') carCompararFicha(host, s, u[2]);
   });
 }
 

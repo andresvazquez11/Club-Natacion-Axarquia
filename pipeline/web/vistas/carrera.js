@@ -359,3 +359,65 @@ async function carPintarFicha(host, s, ev) {
     });
   });
 }
+
+/* ── Comparar los parciales de un nadador con los de otro de la misma prueba ──
+   Solo lo positivo: se destaca lo que hace bien, y lo que no se dice como «tramo en el que ganar tiempo». */
+const carSg = d => `${d < 0 ? '−' : d > 0 ? '+' : ''}${(Math.abs(d) / 100).toFixed(2)}`;
+function carSp(n) { return n.acu.map((v, i) => v - (i ? n.acu[i - 1] : 0)); }
+/* Análisis de «yo» frente a «rival»: frases positivas y neutras (cs). ya = nombre corto del rival */
+function carAnalisis(yo, rv, nombreRv) {
+  const a = carSp(yo), b = carSp(rv), d = a.map((v, i) => v - b[i]), paso = yo.dist / a.length, L = [];
+  const tr = i => `${i * paso}–${(i + 1) * paso} m`;
+  const T = yo.t - rv.t;
+  L.push(T <= 0 ? `Termina ${carSg(Math.abs(T)).replace('+', '')} s por delante de ${nombreRv}.` : `Termina a ${(T / 100).toFixed(2)} s de ${nombreRv}.`);
+  const mejor = d.indexOf(Math.min(...d));
+  L.push(d[mejor] <= 0 ? `Su mejor tramo frente a ${nombreRv}: de ${tr(mejor)} (${carSg(d[mejor])} s).` : `Su tramo más cercano a ${nombreRv}: de ${tr(mejor)} (${carSg(d[mejor])} s).`);
+  const n = d.length;
+  if (n > 2 && d[n - 1] < d[n - 2]) L.push(`Recorta ${((d[n - 2] - d[n - 1]) / 100).toFixed(2)} s en el último tramo: buen final.`);
+  else if (n > 2 && d[n - 1] <= d[n - 2] + 30) L.push('Mantiene el ritmo hasta el final.');
+  if (d[0] <= 0 && n > 1) L.push(`Sale más rápido que ${nombreRv} (${carSg(d[0])} s en los primeros ${paso} m).`);
+  else if (d[0] > 0 && n > 1 && d.slice(1).some(x => x < d[0])) L.push(`Sale con calma y se va acercando: el primer tramo es donde más margen tiene.`);
+  return L;
+}
+/* Destacados entre todos los nadadores con los mismos parciales: [{titulo, det, n}] */
+function carDestacados(todos) {
+  const g = todos.filter(x => x.acu.length === todos[0].acu.length && x.acu.length > 1); if (g.length < 3) return [];
+  const mn = (f, tit, det) => { let b = g[0], v = f(g[0]); g.forEach(x => { const q = f(x); if (q < v) { v = q; b = x; } }); return {titulo: tit, det: det(v), n: b}; };
+  const sp = x => carSp(x), paso = g[0].dist / g[0].acu.length;
+  return [mn(x => sp(x)[0], 'Mejor salida', v => `${fmt(v)} en los primeros ${paso} m`),
+    mn(x => sp(x)[sp(x).length - 1], 'Mejor final', v => `${fmt(v)} en el último tramo`),
+    mn(x => Math.max(...sp(x)) - Math.min(...sp(x)), 'Más regular', v => `solo ${(v / 100).toFixed(1)} s entre su mejor y su peor tramo`)];
+}
+function carCompararHTML(q, yoRf, rivalIdx) {
+  const yo = q.todos.find(n => n.rfen === String(yoRf)); if (!yo) return '';
+  const riv = q.todos.filter(n => n !== yo && n.acu.length === yo.acu.length).sort((a, b) => a.t - b.t); if (!riv.length) return '';
+  const R = riv[Math.min(rivalIdx, riv.length - 1)], nom = n => n.n.split(' ')[0] || n.n, a = carSp(yo), b = carSp(R), paso = yo.dist / a.length;
+  const mx = Math.max(60, ...a.map((v, i) => Math.abs(v - b[i])));
+  const filas = a.map((v, i) => { const d = v - b[i], w = Math.abs(d) / mx * 50;
+    return `<div class="cc-f"><span class="cc-m">${(i + 1) * paso} m</span><span>${fmt(v)}</span><span>${fmt(b[i])}</span>
+      <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : ''}">${carSg(d)}</b></span></div>`; }).join('');
+  const dest = carDestacados(q.todos);
+  return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>
+    <select id="cc-sel" data-cc-sel>${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}>${n.puesto ? n.puesto + 'º · ' : ''}${esc(n.n)} · ${esc(n.club)} · ${fmt(n.t)}</option>`).join('')}</select>
+    <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}
+    <h4 class="cc-t">Todos los nadadores, tramo a tramo</h4>${typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, ...riv.slice(0, 9)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R})), '', paso) + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido.</p>' : ''}
+    <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R)).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
+    ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}` : ''}</div>`;
+}
+/* Ficha del nadador: tarjeta «Comparar sus parciales con otros nadadores» de las competiciones guardadas (ev = prueba) */
+async function carCompararFicha(host, s, ev) {
+  if (typeof fmt !== 'function') return;
+  const lista = carLista(await carIndice()); if (!lista.length || !host.isConnected) return;
+  const out = [];
+  for (const x of lista) { const c = await carCompeticion(x[0]); if (!c) continue;
+    carPruebas(c).filter(q => q.p.nombre === ev && q.todos.some(n => n.rfen === String(s.id) && n.acu.length > 1)).forEach(q => out.push({c, q})); }
+  if (!host.isConnected || !out.length) return;
+  let ci = 0, ri = 0;
+  const caja = document.createElement('div'); caja.className = 'card'; caja.style.margin = '0 0 12px';
+  const pinta = () => { const o = out[ci];
+    caja.innerHTML = `<h3>${ico('balanza')}Comparar con otros nadadores</h3>${out.length > 1 ? `<div class="chips sub">${out.map((x, i) => `<button type="button" class="chip${i === ci ? ' on' : ''}" data-cc-c="${i}">${esc(dfmt(x.c.fecha).slice(0, 5))}</button>`).join('')}</div>` : ''}
+      <p class="tiny muted" style="margin:4px 0 8px">${esc(o.c.titulo)} · ${esc(o.q.titulo)}</p>${carCompararHTML(o.q, s.id, ri)}`; };
+  caja.onchange = e => { if (e.target.matches('[data-cc-sel]')) { ri = Number(e.target.value); pinta(); } };
+  caja.onclick = e => { const b = e.target.closest('[data-cc-c]'); if (b) { ci = Number(b.dataset.ccC); ri = 0; pinta(); } };
+  pinta(); host.insertAdjacentElement('afterend', caja);
+}

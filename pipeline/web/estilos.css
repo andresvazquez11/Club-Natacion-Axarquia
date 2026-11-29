@@ -1301,3 +1301,20 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .dir-unif{margin:6px 0}
 .dir-clasif .ent-sel{margin-top:10px}
 .car-tiempos{margin-top:14px}
+
+/* Comparar parciales con otro nadador */
+.cc select{width:100%;margin:2px 0 8px}
+.cc-f{display:grid;grid-template-columns:46px 1fr 1fr 1.7fr;gap:4px 8px;align-items:center;font-size:.85rem;padding:6px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.25))}
+.cc-h{font-size:.75rem;color:var(--muted,#8a99a6)}
+.cc-m{color:var(--muted,#8a99a6)}
+.cc-d{display:flex;align-items:center;gap:6px}
+.cc-bar{flex:1;height:8px;position:relative}
+.cc-bar::after{content:"";position:absolute;left:50%;top:-2px;width:1px;height:12px;background:var(--muted,#8a99a6)}
+.cc-i{position:absolute;top:0;height:8px;border-radius:2px;display:block}
+.cc-i.ok{background:#1baf7a}.cc-i.lento{background:#e8924a}
+.cc-d b{min-width:44px;text-align:right;font-weight:600}.cc-d b.ok{color:#1baf7a}
+.cc-t{margin:14px 0 6px;font-size:.9rem}
+.cc-p{margin:0 0 4px;font-size:.85rem;line-height:1.5}
+.cc-dest{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:.85rem;padding:7px 10px;border-radius:8px;background:rgba(128,128,128,.12);margin-bottom:6px}
+.cc-dest small{display:block;font-weight:400;color:var(--muted,#8a99a6)}
+.cc-dest.yo{background:rgba(255,200,0,.18)}

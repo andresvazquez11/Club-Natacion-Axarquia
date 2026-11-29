@@ -96,3 +96,16 @@ test('dirColores: el más rápido del club que además mejora su marca es morado
   evalIn(ctx3, 'dirColores(__c)');
   assert.deepEqual(JSON.parse(evalIn(ctx3, 'JSON.stringify(__c.lenex.pruebas[0].filas.map(f => [f.tt, f.pb]))')), [['mor', true], ['', false], ['', false]]);
 });
+
+test('comparar parciales: análisis en positivo y destacados', () => {
+  const mk = (nombre, rfen, acu, puesto) => ({ n: nombre, club: 'X', t: acu[acu.length - 1], acu, dist: 200, rfen, puesto });
+  const yo = mk('Benicio', '1', [3210, 6670, 10230, 13720], 3), a = mk('Hugo', '2', [3120, 6520, 10000, 13390], 1), b = mk('Marco', '3', [3300, 6720, 10210, 13550], 2), c = mk('Lucas', '4', [3180, 6730, 10420, 14060], 4);
+  ctx.__q = { todos: [yo, a, b, c] };
+  const html = evalIn(ctx, "carCompararHTML(__q, '1', 0)");
+  assert.ok(html.includes('Análisis de la carrera') && html.includes('Destacados de la prueba') && html.includes('Hugo'));
+  assert.ok(!/se hundi|se cans|\bfall[oó]|\bmal\b/i.test(html), 'lenguaje positivo');
+  ctx.__a = [yo, b];
+  const t = evalIn(ctx, "carAnalisis(__q.todos[0], __q.todos[2], 'Marco').join(' ')");
+  assert.ok(t.includes('Su mejor tramo') && t.includes('Sale más rápido'), t);
+  assert.equal(evalIn(ctx, "carDestacados(__q.todos).map(d => d.titulo).join(',')"), 'Mejor salida,Mejor final,Más regular');
+});

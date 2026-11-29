@@ -484,6 +484,7 @@ function pintarTramos(app, s, evName) {
   const host = app.querySelector('#fam-tramos'); if (!host || typeof cargarParciales !== 'function') return;
   cargarParciales().then(P => {
     if (!host.isConnected) return;
+    if (typeof carCompararFicha === 'function') carCompararFicha(host, s, evName);   // comparar con otros nadadores (vale desde 2 parciales)
     const C = parcCarreras(P, s, evName).filter(x => x.sp && x.sp.length >= 3); if (!C.length) return;
     const u = C[C.length - 1], f = famFraseTramos(u.sp); if (!f) return;
     const W = 300, H = 170, base = 128, top = 26, mx = Math.max(...u.sp) * 1.08, n = u.sp.length, bw = Math.min(44, (W - 40) / n - 8), gap = (W - 40 - n * bw) / Math.max(1, n - 1);
