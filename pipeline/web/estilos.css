@@ -1159,3 +1159,49 @@ html.clara .chip-btn,html.clara .dir-fecha{color:#05223b}
 
 .directo-b{display:inline-flex;align-items:center;gap:6px;background:#e5484d;color:#fff!important;font-weight:800;font-size:.8rem;letter-spacing:.04em;padding:8px 12px;border-radius:999px;text-decoration:none;white-space:nowrap;margin-left:8px;box-shadow:0 2px 8px rgba(229,72,77,.45)}
 .directo-b .dir-punto{background:#fff!important;margin:0}
+
+/* Ventanita de una insignia (centrada, sobre una superficie limpia) */
+.pop-ins{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,12,24,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.pop-ins-c{position:relative;width:min(340px,100%);background:var(--solid);color:var(--ink);border:1px solid var(--ln);border-radius:16px;padding:22px 18px 16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pop-ins-c h3{margin:8px 0 2px;font-size:1.1rem;font-weight:900}
+.pop-ins-c p{margin:6px 0;font-size:.9rem;line-height:1.4}
+.pop-ins-e{font-size:.8rem}
+.pop-ins-i{display:inline-flex;width:56px;height:56px;border-radius:50%;align-items:center;justify-content:center;background:var(--inset,#eef8fb);opacity:.7}
+.pop-ins-i.on{opacity:1}
+.pop-ins-i svg{width:28px;height:28px}
+.pop-ins-x{position:absolute;top:6px;right:8px;border:0;background:none;color:inherit;font-size:1.1rem;padding:8px;cursor:pointer}
+
+/* Tablas anchas con desplazamiento lateral (p. ej. «Todas sus pruebas, temporada a temporada»): la primera columna
+   (la prueba) se queda fija a la izquierda para no perder la referencia al moverse en el móvil */
+.tw .rt th:first-child,.tw .rt td:first-child{position:sticky;left:0;z-index:2;background:var(--solid);box-shadow:2px 0 4px -2px rgba(0,0,0,.28);max-width:104px;white-space:normal;line-height:1.2}
+.tw .rt tr.click:hover td:first-child{background:var(--solid)}
+
+/* Filtros compactos: barra resumida + desplegables al pulsar «Cambiar» */
+.fbar{background:var(--surf);border:1px solid var(--surf-bd);border-radius:14px}
+.fbar-b{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:none;border:0;color:var(--ink);font:inherit;font-size:.9rem;padding:11px 14px;min-height:44px;text-align:left;cursor:pointer}
+.fbar-c{color:var(--link);font-size:.85rem;white-space:nowrap}
+.fbar-p{padding:2px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.fbar-p[hidden]{display:none}
+.fgrid,.fsel2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fsel{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fsel span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lab)}
+.fsel select{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--surf-bd);background:var(--inset);color:var(--ink);font:inherit;font-size:.9rem;padding:0 8px}
+.psel{margin-bottom:12px}
+
+/* Calendario de competiciones */
+.cal-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;text-transform:capitalize}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal-s{text-align:center;font-size:11px;font-weight:800;color:var(--lab);padding:2px 0}
+.cal-d{min-height:58px;border-radius:8px;background:var(--inset);padding:3px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.cal-d.vacio{background:none}
+.cal-d.hoy{outline:2px solid var(--link)}
+.cal-n{font-size:11px;font-weight:700;color:var(--ink2)}
+.cal-e{display:block;font-size:10px;line-height:1.15;border-radius:5px;padding:2px 3px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0a6cff;color:#fff}
+.cal-e.en_curso{background:#d93025}
+.cal-e.terminada{background:#5b7380}
+.cal-mas{font-size:10px;color:var(--ink2)}
+.cal-ley{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cal-ley .cal-e{display:inline-block}
+@media (min-width:700px){.cal-d{min-height:84px}.cal-e{font-size:11px}}
+.fc-oculto{display:none !important}
+.fc-barra{margin-bottom:12px}

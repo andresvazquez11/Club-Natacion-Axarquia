@@ -121,6 +121,92 @@ def documentos(html_txt):
     return webs, docs
 
 
+RE_CLASIF = re.compile(r'clasificaci|puntuaci|puntos|por clubes|de clubes', re.I)
+
+
+def _num(t):
+    t = t.strip()
+    return float(t.replace('.', '').replace(',', '.')) if ',' in t else float(t)
+
+
+def parsear_clasificacion(texto):
+    """Texto de un PDF de clasificación por clubes de la FAN («C.N. AXARQUÍA 336,0 625,0 961,00») → filas
+    [[puesto, club, total, [puntos de cada jornada…]]], de más a menos puntos. El total es el último número de la fila.
+    Las líneas de cabecera (empiezan por cifra: «1ª JORNADA…») y las que no acaban en números se ignoran."""
+    filas = []
+    for l in (texto or '').splitlines():
+        m = re.match(r'^\s*([^\d\s][^\d]*?[A-Za-zÁ-ú.])\s+((?:\d+(?:[.,]\d+)*\s+)*\d+(?:[.,]\d+)*)\s*$', l)
+        if not m:
+            continue
+        try:
+            nums = [_num(x) for x in m.group(2).split()]
+        except ValueError:
+            continue
+        filas.append([m.group(1).strip(), nums[-1], nums[:-1]])
+    filas.sort(key=lambda f: -f[1])
+    return [[i + 1, f[0], f[1], f[2]] for i, f in enumerate(filas)]
+
+
+def clasificacion_clubes(docs, previo=None):
+    """La FAN publica en la página de cada competición un archivo con la clasificación por clubes (puntos totales).
+    Se lee una sola vez (si ya se leyó ese mismo archivo, se reutiliza). → {t, url, filas} o None si no hay archivo.
+    Si no se puede leer, queda solo el enlace (filas vacías) para que la web lo ofrezca."""
+    cand = [d for d in docs or [] if RE_CLASIF.search(d.get('t', '')) and 'inscri' not in d['t'].lower()]
+    if not cand:
+        return None
+    d = next((x for x in cand if 'definitiv' in x['t'].lower() or 'definitiv' in x['url'].lower()), cand[-1])
+    if previo and previo.get('url') == d['url'] and (previo.get('filas') or previo.get('intentos', 0) >= 3):
+        return previo
+    out = {'t': d['t'], 'url': d['url'], 'filas': [], 'intentos': (previo or {}).get('intentos', 0) + 1 if previo and previo.get('url') == d['url'] else 1}
+    try:
+        from pypdf import PdfReader
+        rd = PdfReader(io.BytesIO(obtener(d['url'], binario=True)))
+        out['filas'] = parsear_clasificacion('\n'.join(p.extract_text() or '' for p in rd.pages))
+        if len(out['filas']) < 2:
+            out['filas'] = []
+    except Exception as e:
+        print('Aviso clasificación de clubes', d['url'], e, file=sys.stderr)
+    return out
+
+
+INICIO_TEMPORADA = date(2026, 9, 1)
+
+
+def actualizar_clasif_clubes(hoy, arch):
+    """Clasificación por clubes de TODAS las competiciones ya terminadas de la temporada (directo.json solo guarda los últimos
+    días): {id: {titulo, desde, hasta, ambito, t, url, filas}}. Cada competición se lee una vez; si la FAN aún no ha publicado el
+    archivo se vuelve a mirar durante 3 semanas, y después se deja de mirar."""
+    arch = dict(arch or {})
+    vistos = set()
+    for ruta, cat, ambito in CALENDARIOS:
+        for anio in sorted({INICIO_TEMPORADA.year, hoy.year}):
+            try:
+                pag = obtener(f'{FAN}{ruta}/eventosanual/{anio}/{cat}')
+            except Exception as e:
+                print('Aviso calendario (clasificaciones)', ruta, anio, e, file=sys.stderr)
+                continue
+            for ev in eventos_calendario(pag, cat, ambito):
+                if ev['id'] in vistos or not (INICIO_TEMPORADA.isoformat() <= ev['desde'] <= hoy.isoformat()):
+                    continue
+                vistos.add(ev['id'])
+                k, ant = str(ev['id']), arch.get(str(ev['id']))
+                reciente = ev['hasta'] >= (hoy - timedelta(days=21)).isoformat()
+                if ant and (ant.get('filas') or not reciente):
+                    continue
+                try:
+                    docs = documentos(obtener(ev['url']))[1]
+                except Exception as e:
+                    print('Aviso evento (clasificaciones)', ev['url'], e, file=sys.stderr)
+                    continue
+                cl = clasificacion_clubes(docs, ant if ant and ant.get('url') else None)
+                base = {'titulo': ev['titulo'], 'desde': ev['desde'], 'hasta': ev['hasta'], 'ambito': ev['ambito']}
+                if cl:
+                    arch[k] = dict(base, **cl)
+                elif k not in arch or reciente:
+                    arch[k] = dict(base, url=None, filas=[])
+    return arch
+
+
 def norm(s):
     s = unicodedata.normalize('NFD', str(s or '')).encode('ascii', 'ignore').decode().lower()
     return ' '.join(re.sub(r'[^a-z ]', ' ', s).split())
@@ -534,6 +620,14 @@ def nuestros_de(ruta):
     return {(norm(n['n']), int(n['y'])): str(n['id']) for n in lista if n.get('n') and n.get('y')}
 
 
+# Competiciones que aún no están en el calendario de la FAN pero ya se conocen (las pone el club a mano). id ≥ 900000 para no
+# chocar con los de la FAN. Cuando la FAN publique la suya, se borra de aquí.
+EXTRAS = [
+    {'id': 900001, 'titulo': 'Campeonato Zonal Alevín', 'ambito': 'Andalucía', 'desde': '2027-03-19', 'hasta': '2027-03-19',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Granada', 'manual': True},
+]
+
+
 def construir(hoy, nuestros, solo_resultados=False, previo=None):
     """Arma el contenido de directo.json. solo_resultados: no vuelve a leer el calendario (usa el de previo)."""
     if solo_resultados and previo:
@@ -562,6 +656,8 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
                 comps.append({k: v for k, v in c.items() if k not in ('lenex', 'estado')})
         lejos = (hoy + timedelta(days=DESPUES)).isoformat()
         for c in comps:
+            if c.get('manual'):      # puesta a mano: no tiene página en la FAN
+                continue
             ant = anteriores.get(c['id'])
             if c['desde'] > lejos and ant and 'docs' in ant:     # lejana y ya leída: se reutiliza lo que se sabía
                 c['web'], c['webs'], c['docs'] = ant.get('web'), ant.get('webs') or [], ant['docs']
@@ -580,6 +676,8 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
                 c['webs'] = c.get('webs') or ant.get('webs') or ([c['web']] if c['web'] else [])
                 c['docs'] = c.get('docs') or ant.get('docs') or []
                 c['lugar'] = c.get('lugar') or ant.get('lugar') or ''
+    ids = {c['id'] for c in comps}
+    comps += [dict(e) for e in EXTRAS if e['id'] not in ids and e['hasta'] >= (hoy - timedelta(days=ANTES)).isoformat()]
     for c in comps:
         c['estado'] = estado_de(c, hoy)
         # los resultados se leen de la web de la competición (SPLASH); si aún no la hay, de las series en PDF
@@ -600,6 +698,11 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
             series = leer_series_pdf(c['docs'], nuestros)
             if series:
                 c['lenex'] = series
+    previas = {c['id']: c for c in (previo or {}).get('competiciones', [])}
+    for c in comps:      # clasificación por clubes (archivo de la FAN en la página de cada competición)
+        cl = clasificacion_clubes(c.get('docs'), (previas.get(c['id']) or {}).get('clubes'))
+        if cl:
+            c['clubes'] = cl
     comps.sort(key=lambda c: (c['desde'], c['titulo']))
     return {'competiciones': comps}
 
@@ -762,6 +865,16 @@ def main():
         print('Grupos terminados nuevos:', ', '.join(nuevos) or 'ninguno')
         return
     hoy = date.today()
+    ruta_cl = os.path.join(os.path.dirname(a.salida), 'clasif_clubes.json')
+    try:
+        cl0 = json.load(open(ruta_cl, encoding='utf-8')) if os.path.exists(ruta_cl) else None
+        cl1 = actualizar_clasif_clubes(hoy, cl0)
+        if cl1 != (cl0 or {}):
+            with open(ruta_cl, 'w', encoding='utf-8') as f:
+                json.dump(cl1, f, ensure_ascii=False, separators=(',', ':'))
+            print(f"Clasificaciones de clubes: {sum(1 for v in cl1.values() if v.get('url'))} competiciones → {ruta_cl}")
+    except Exception as e:      # esto es un extra: si falla, el directo sigue igual
+        print('Aviso clasificaciones de clubes', e, file=sys.stderr)
     nuevo = construir(hoy, nuestros_de(a.nadadores), a.solo_resultados and previo is not None, previo)
     ruta_arch = os.path.join(os.path.dirname(a.salida), 'parciales.json')
     arch0 = json.load(open(ruta_arch, encoding='utf-8')) if os.path.exists(ruta_arch) else None

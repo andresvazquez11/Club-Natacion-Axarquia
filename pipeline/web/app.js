@@ -188,13 +188,14 @@ function arrancar() {
   dirCargar(false).then(d => { const b = document.getElementById('nav-dir'); if (b) { const v = dirEnCurso(d); b.classList.toggle('vivo', v); const p = b.querySelector('.nav-vivo'); if (p) p.hidden = !v; } });
   /* botón rojo «EN DIRECTO» en la cabecera, visible en cualquier pantalla mientras haya una competición en curso */
   dirCargar(false).then(d => { try {
-    const c = ((d && d.competiciones) || []).find(x => x.estado === 'en_curso'), cab = document.getElementById('cab'); if (!c || !cab || document.getElementById('cab-directo')) return;
+    const c = ((d && d.competiciones) || []).find(dirEnVivo), cab = document.getElementById('cab'); if (!c || !cab || document.getElementById('cab-directo')) return;
     cab.insertAdjacentHTML('beforeend', `<a class="directo-b" id="cab-directo" href="#directo?c=${encodeURIComponent(c.id)}" aria-label="Ver la competición en directo"><span class="dir-punto"></span>EN DIRECTO</a>`);
   } catch (e) {} });   // punto «en directo» en la pestaña Competiciones   // botón «Directo» en rojo si hay competición
   marcarContador();
   document.getElementById('nav-foot').innerHTML = `<a class="manual-l" href="${MANUAL_URL}" target="_blank" rel="noopener">Manual de uso</a>${actBtn(`Actualizado ${DATA.fecha}`)}<br>Datos: RFEN${FIRMA}`;
   document.addEventListener('click', e => { if (e.target.closest('[data-actualizar]')) abrirActualizar(); });
   document.addEventListener('click', e => {
+    const fb = e.target.closest('[data-fbar-t]'); if (fb) { const p = fb.parentElement.querySelector('.fbar-p'), ab = p.hidden; p.hidden = !ab; fb.setAttribute('aria-expanded', ab); fb.querySelector('.fbar-c').textContent = ab ? 'Cerrar' : 'Cambiar'; }
     const b = e.target.closest('[data-vista]'); if (b) fijarVista(b.dataset.vista);                 // interruptor Familias | Completa
     if (e.target.closest('[data-glosario]')) abrirGlosario();
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
@@ -203,6 +204,10 @@ function arrancar() {
     if (e.target.closest('[data-entrenador]')) { VISTA = 'completa'; try { localStorage.setItem(VISTA_LS, VISTA); } catch (x) {} }   // el enlace lleva a #entrenamientos, que está en la vista Completa
   });
   lenguajeFamilias();
+  if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
+    const app = document.getElementById('app'); let pend = false;
+    new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false; compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
+  }
   window.addEventListener('hashchange', route);
   route();
 }

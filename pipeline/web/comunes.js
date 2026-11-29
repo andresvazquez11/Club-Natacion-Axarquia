@@ -119,12 +119,12 @@ const nivelHTML = lv => lv === 'es' ? FLAG_ES : lv === 'an' ? FLAG_AN : MA_DOT;
 /* Ranking (borde fino + barras) ≠ Campeonato (relleno + copa; oro/plata/bronce si es podio) */
 const badgeRanking = (lv, pos, ev) => `<span class="bdg rk">${ico('barras')}${pos}º ranking ${NIVEL_NOM[lv]} · ${esc(ev)}</span>`;
 const badgeCto = (lv, pos, ev) => `<span class="bdg ch ${pos >= 1 && pos <= 3 ? 'p' + pos : 'px'}">${ico('copa')}${pos}º Cto. ${NIVEL_NOM[lv]} · ${esc(ev)}</span>`;
-/* Modo de la página: 'clara' (predeterminado) o 'acuatico'; migra los valores antiguos 'normal' y 'agua' */
+/* Modo de la página: 'acuatico' (predeterminado) o 'clara' (solo si el usuario la eligió); los valores antiguos 'normal' y 'agua' no cuentan */
 const MODO_LS = 'cna_modo';
 function leerModo() {
   try {
     const v = localStorage.getItem(MODO_LS);
-    return v === 'clara' || v === 'normal' ? 'clara' : 'acuatico';     // acuático por defecto; «Claro» si se eligió
+    return v === 'clara' ? 'clara' : 'acuatico';     // acuático por defecto; «Claro» solo si se eligió (el valor antiguo 'normal' era el predeterminado de antes: no cuenta como elección)
   } catch (e) { return 'acuatico'; }
 }
 function guardarModo(m) { try { localStorage.setItem(MODO_LS, m); } catch (e) {} }
@@ -222,21 +222,64 @@ function chipsHTML(name, opts, cur) {
   return `<div class="chips" data-chips="${name}">${opts.map(([v, t, n]) =>
     `<button class="chip ${String(v) === String(cur) ? 'on' : ''}" data-v="${v}">${t}${n !== undefined ? ` <span class="n">${n}</span>` : ''}</button>`).join('')}</div>`;
 }
-/* Selector de prueba en dos filas: estilo y, debajo, la distancia de ese estilo.
-   evs = pruebas disponibles (en orden de preferencia); n = {prueba: número a mostrar} opcional.
-   Los botones de las dos filas comparten nombre, así que onChips(name) sirve igual que antes. */
-function pruebaSel(name, evs, cur, n, etiqueta = 'Prueba') {
+/* Filtros compactos: un desplegable por filtro, agrupados en una barra resumida («Masc · 2015 · 100 Braza · Andalucía»).
+   Con «Cambiar» se abren los desplegables; al elegir, la pantalla se vuelve a pintar y la barra se queda cerrada.
+   selHTML: un desplegable (mismo nombre que los chips: onChips(root, name, fn) sirve para los dos). */
+function selHTML(name, label, opts, cur) {
+  return `<label class="fsel"><span>${label}</span><select data-chips="${name}" aria-label="${label}">${opts.map(([v, t]) =>
+    `<option value="${esc(String(v))}"${String(v) === String(cur) ? ' selected' : ''}>${esc(String(t))}</option>`).join('')}</select></label>`;
+}
+function filtrosBarra(resumen, panel) {
+  return `<div class="fbar" data-fbar><button type="button" class="fbar-b" aria-expanded="false" data-fbar-t><span class="fbar-t">${resumen}</span><b class="fbar-c">Cambiar</b></button><div class="fbar-p" hidden>${panel}</div></div>`;
+}
+/* Selector de prueba: dos desplegables (estilo y, a su lado, la distancia de ese estilo) para no tener una lista enorme.
+   evs = pruebas disponibles (en orden de preferencia); n = {prueba: texto a mostrar} opcional.
+   plano = true → solo los dos desplegables (para meterlos en otra barra); si no, con su propia barra resumida. */
+function pruebaSel(name, evs, cur, n, etiqueta = 'Prueba', plano = false) {
   if (!evs.length) return '';
   if (!evs.includes(cur)) cur = evs[0];
   const est = STROKES.filter(st => evs.some(e => strokeOf(e) === st)), stCur = strokeOf(cur);
   const dist = evs.filter(e => strokeOf(e) === stCur).sort((a, b) => distOf(a) - distOf(b));
-  return `<div class="flt psel"><span class="flt-l">${etiqueta}</span>
-    <div class="chips" data-chips="${name}">${est.map(st => { const de = evs.filter(e => strokeOf(e) === st);
-      return `<button class="chip ${st === stCur ? 'on' : ''}" data-v="${de[0]}" title="${de.length} prueba${de.length > 1 ? 's' : ''}">${st} <span class="n">${de.length}</span></button>`; }).join('')}</div>
-    <div class="chips sub" data-chips="${name}">${dist.map(e => `<button class="chip ${e === cur ? 'on' : ''}" data-v="${e}">${distOf(e)} m${n && n[e] !== undefined ? ` <span class="n">${n[e]}</span>` : ''}</button>`).join('')}</div></div>`;
+  const valorDe = st => { const de = evs.filter(e => strokeOf(e) === st); return de.find(e => distOf(e) === distOf(cur)) || de[0]; };   // al cambiar de estilo se mantiene la distancia si existe
+  const dos = `<div class="fsel2">${selHTML(name, 'Estilo', est.map(st => [valorDe(st), st]), cur)}${selHTML(name, 'Distancia', dist.map(e => [e, `${distOf(e)} m${n && n[e] !== undefined && n[e] !== '' ? ' · ' + n[e] : ''}`]), cur)}</div>`;
+  return plano ? dos : `<div class="flt psel">${filtrosBarra(`${etiqueta}: <b>${esc(cur)}</b>`, dos)}</div>`;
+}
+/* Compacta, en TODAS las pantallas, los filtros hechos con botones («chips»): cada grupo de 2 o más filtros seguidos (o uno solo con más de
+   5 opciones) se convierte en una barra resumida con desplegables. Los botones originales se quedan ocultos y el desplegable «pulsa» el
+   botón que toca, así que cada pantalla sigue haciendo lo mismo que antes. Se puede llamar muchas veces (marca lo ya compactado). */
+function compactarFiltros(raiz) {
+  if (!raiz || !raiz.querySelectorAll) return;
+  const grupo = f => f.children.length === 2 && f.children[0].classList.contains('flt-l') ? f.children[1] : null;
+  const chipsDe = f => { const c = grupo(f); return c && c.classList.contains('chips') && !c.classList.contains('sub') && c.dataset.chips ? c : null; };
+  [...raiz.querySelectorAll('.flt:not([data-fc])')].forEach(f => {
+    if (f.dataset.fc || !chipsDe(f) || f.closest('.fbar,#modal')) return;
+    const run = [f], envolturas = [];   // envolturas: cuadrículas (.grid) que solo contienen filtros: se ocultan enteras
+    for (let n = f.nextElementSibling; n; n = n.nextElementSibling) {
+      if (n.classList.contains('flt') && !n.dataset.fc && chipsDe(n)) run.push(n);
+      else if (n.classList.contains('grid') && n.children.length && [...n.children].every(h => h.classList.contains('flt') && !h.dataset.fc && chipsDe(h))) { run.push(...n.children); envolturas.push(n); }
+      else break;
+    }
+    const nOpc = run.reduce((a, x) => a + chipsDe(x).querySelectorAll('.chip').length, 0);
+    if (run.length < 2 && nOpc <= 5) { run.forEach(x => { x.dataset.fc = '0'; }); return; }
+    const txt = b => { const c = b.cloneNode(true); c.querySelectorAll('.n,svg,.flag').forEach(n => n.remove()); return c.textContent.replace(/\s+/g, ' ').replace(/^★\s*/, '').trim(); };
+    const partes = [], selects = [];
+    run.forEach((x, i) => {
+      const ch = chipsDe(x), bs = [...ch.querySelectorAll('.chip')], on = bs.find(b => b.classList.contains('on')) || bs[0], et = x.children[0].textContent.trim();
+      partes.push(on ? txt(on) : '');
+      selects.push(`<label class="fsel"><span>${esc(et)}</span><select data-fc-i="${i}" aria-label="${esc(et)}">${bs.map((b, k) => { const n = b.querySelector('.n');
+        return `<option value="${k}"${b === on ? ' selected' : ''}>${esc(txt(b) + (n ? ' (' + n.textContent.trim() + ')' : ''))}</option>`; }).join('')}</select></label>`);
+      x.dataset.fc = '1'; x.classList.add('fc-oculto');
+    });
+    const bar = document.createElement('div'); bar.className = 'flt fc-barra';
+    bar.innerHTML = filtrosBarra(partes.filter(Boolean).map(esc).join(' · ') || 'Filtros', `<div class="fgrid">${selects.join('')}</div>`);
+    envolturas.forEach(w => w.classList.add('fc-oculto'));
+    run[0].parentNode.insertBefore(bar, run[0]);
+    bar.querySelectorAll('select').forEach(sel => sel.onchange = () => { const b = chipsDe(run[+sel.dataset.fcI]).querySelectorAll('.chip')[+sel.value]; if (b) b.click(); });
+  });
 }
 function onChips(root, name, fn) {
   root.querySelectorAll(`[data-chips="${name}"] .chip`).forEach(b => b.onclick = () => fn(b.dataset.v));
+  root.querySelectorAll(`select[data-chips="${name}"]`).forEach(x => x.onchange = () => fn(x.value));
 }
 
 /* estadísticas de club (KPIs) */

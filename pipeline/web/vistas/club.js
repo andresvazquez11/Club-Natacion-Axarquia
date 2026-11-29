@@ -21,7 +21,7 @@ function swCard(s, k) {
 }
 
 /* Club → tres pestañas: Nadadores · Relevos · Récords (#club/ALE, #club/ALE/relevos, #club/ALE/records) */
-const CLUB_TABS = [['nadadores', 'Nadadores'], ['relevos', 'Relevos'], ['records', 'Récords'], ['historia', 'Historia']];
+const CLUB_TABS = [['nadadores', 'Nadadores'], ['relevos', 'Relevos'], ['records', 'Ranking histórico'], ['historia', 'Historia']];
 function vistaClub(app, p) {
   if (!p.cat && !p.tab) return clubInicio(app);
   const tab = CLUB_TABS.find(t => t[0] === p.tab) ? p.tab : 'nadadores';
@@ -30,7 +30,7 @@ function vistaClub(app, p) {
   const tabsHTML = `<nav class="tabs ctabs">${CLUB_TABS.map(([k, l]) => `<a href="#club/${c.key}${k === 'nadadores' ? '' : '/' + k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
   const cabe = {nadadores: ['Club', 'Todos los nadadores del club por categoría. Los puestos son siempre <b>entre los de su mismo sexo y año</b>.'],
     relevos: ['Relevos', 'Los mejores relevos que podría formar el club en cada categoría y en qué puesto quedarían frente a los demás clubes.'],
-    records: ['Récords del club', 'Las mejores marcas hechas con el club en cada categoría de edad, prueba y piscina.'],
+    records: ['Ranking histórico del club', 'Quién ha sido el más rápido del club en cada prueba, por categoría de edad y piscina (25 m, 50 m o las dos juntas convertidas).'],
     historia: ['Historia del club', 'Cómo le ha ido al club temporada a temporada desde la 13-14: nadadores, resultados, categorías y nadadores destacados.']}[tab];
   // al llegar desde «Sus relevos» de una ficha, un único «Volver» a esa ficha; si no, a Club
   const desdeFicha = tab === 'relevos' && p.r && /^#(mi|nadador)\b/.test(hashAnterior || '');
@@ -336,9 +336,10 @@ function clubInicio(app) {
   const nuevas = [];
   DATA.swimmers.forEach(s => s.ev.forEach(e => { if (e.ss === '26-27') nuevas.push([s, e]); }));
   nuevas.sort((a, b) => a[1].date < b[1].date ? 1 : -1);
+  const filaNueva = ([s, e]) => `<tr class="click" data-evo="${s.id}|${e.e}"><td><b>${corto(s.n)}</b><div class="tiny muted">${franja(e.e)}${e.e}</div></td><td class="num"><b>${fmt(e.cs)}</b></td><td class="num">${dtag(e.date)}</td></tr>`;
   const cat = (DATA.cats.find(x => x.key === (BEN && BEN.cat)) || DATA.cats.find(x => x.key === 'ALE') || DATA.cats[0]).key;
   const accesos = [['Nadadores', 'grupo', `#club/${cat}`], ['Relevos', 'relevo', `#club/${cat}/relevos`],
-    ['Récords', 'medalla', `#club/${cat}/records`], ['Historia', 'historia', `#club/${cat}/historia`], ['Campeonatos', 'copa', '#campeonatos']]
+    ['Ranking histórico', 'medalla', `#club/${cat}/records`], ['Historia', 'historia', `#club/${cat}/historia`], ['Campeonatos', 'copa', '#campeonatos']]
     .map(([l, i, h]) => `<a class="acc" href="${h}">${ico(i)}<span>${l}</span></a>`).join('');
   const catBars = DATA.cats.map(c => {
     const m = c.ids.filter(id => SW[String(id)].g === 'M').length;
@@ -375,10 +376,12 @@ function clubInicio(app) {
         : 'Todavía no hay marcas de la 26-27: se usa lo mejor de la 25-26 como punto de partida.'}</div></div>
 `}
     <div class="card lu" id="club-ult" style="margin-top:12px"><div class="h">${ico('historia')}Lo último</div>
-      ${gTabs('lu', [['sem', 'Esta semana'], ['comp', 'Última competición'], ['marcas', 'Marcas']], 'sem')}
+      ${gTabs('lu', [['sem', 'Esta semana'], ['comp', 'Última competición'], ['marcas', 'Marcas 26-27']], 'sem')}
       <div data-lu-p="sem">${estaSemanaCard()}</div>
       <div data-lu-p="comp" hidden><div id="ult-comp"><p class="empty">Buscando la última competición…</p></div></div>
-      <div data-lu-p="marcas" hidden>${nuevas.length ? `<table class="rt">${nuevas.slice(0, 8).map(([s, e]) => `<tr class="click" data-evo="${s.id}|${e.e}"><td><b>${corto(s.n)}</b><div class="tiny muted">${franja(e.e)}${e.e}</div></td><td class="num"><b>${fmt(e.cs)}</b></td><td class="num">${dtag(e.date)}</td></tr>`).join('')}</table>`
+      <div data-lu-p="marcas" hidden>${nuevas.length ? `<p class="tiny muted" style="margin:0 0 6px">Marcas personales de esta temporada: la <b>mejor marca de cada nadador en cada prueba</b> cuando se ha hecho en la 26-27 (la más reciente arriba). Toca una para ver su evolución.</p>
+          <table class="rt">${nuevas.slice(0, 8).map(filaNueva).join('')}</table>
+          ${nuevas.length > 8 ? `<details class="dir-mas"><summary>Ver las ${nuevas.length - 8} restantes</summary><table class="rt">${nuevas.slice(8).map(filaNueva).join('')}</table></details>` : ''}`
           : '<p class="vacio">Ningún nadador del club ha mejorado todavía su marca en la 26-27. Aparecerán aquí en cuanto empiece la temporada.</p>'}</div>
     </div>
     ${vistaFamilias() ? `<div class="card fam-mas" style="margin-top:12px"><div class="h">${ico('barras')}¿Quieres más datos del club?</div><p class="small" style="margin:0 0 8px">El club en números, los top-10 en campeonatos, el club frente a los demás clubes y el modo entrenador están en la vista Completa.</p><button type="button" class="btn ghost" data-vista="completa">Ver la vista Completa</button></div><p class="tiny muted" style="text-align:center;margin-top:10px">¿Eres entrenador o entrenadora? <a href="#entrenamientos" data-entrenador>Abrir el modo entrenador</a></p>` : `
@@ -428,10 +431,13 @@ function estaSemanaCard() {
   let mio = '';
   if (BEN) {
     const mm = mejoras.filter(x => x[0].id === BEN.id), ms = subidas.filter(x => x[5] === BEN.id), mc = ctos.filter(x => x.id === BEN.id);
+    const nb = nadadas.filter(x => x[0].id === BEN.id), esPb = x => mm.some(m => m[1] === x[1] && m[2] === x[2] && m[4] === x[3]);
     const L = [...mc.map(x => linea('copa', `<b>${x.pos}º</b> en ${x.ev} · ${esc(x.comp)}`, fichaHref(BEN, 'resumen'))),
       ...mm.map(x => linea('crono', `Mejor marca en <b>${x[1]}</b>: <b class="sun">${fmt(x[2])}</b> (${x[4]}, −${secs(x[3])} s)`, fichaHref(BEN, 'pruebas') + '?ev=' + encodeURIComponent(x[1]))),
-      ...ms.map(x => linea('tendencia', `Sube en el ranking de España de ${x[2]}: <b>${x[3]}º → ${x[4]}º</b>`, fichaHref(BEN, 'ranking') + '?rev=' + encodeURIComponent(x[2])))];
-    mio = `<div class="sem-mio"><b>${nombreCorto(BEN)} esta semana</b>${L.length ? `<ul class="ins">${L.join('')}</ul>` : `<p class="small muted">No ha competido en los últimos 8 días.</p>`}</div>`;
+      ...ms.map(x => linea('tendencia', `Sube en el ranking de España de ${x[2]}: <b>${x[3]}º → ${x[4]}º</b>`, fichaHref(BEN, 'ranking') + '?rev=' + encodeURIComponent(x[2]))),
+      // lo que nadó aunque no fuera mejor marca (antes solo salían las mejoras y se decía «no ha competido»)
+      ...nb.filter(x => !esPb(x)).map(x => linea('crono', `Nadó <b>${x[1]}</b> <span class="of">${x[3]}</span>: <b class="sun">${fmt(x[2])}</b> <span class="of">${dfmt(x[4])}</span>`, fichaHref(BEN, 'pruebas') + '?ev=' + encodeURIComponent(x[1])))];
+    mio = `<div class="sem-mio"><b>${nombreCorto(BEN)} esta semana</b>${nb.length ? `<p class="tiny muted" style="margin:2px 0 4px">Ha nadado ${nb.length} prueba${nb.length === 1 ? '' : 's'}${mm.length ? ` y ha mejorado su marca en ${mm.length}` : ''}.</p>` : ''}${L.length ? `<ul class="ins">${L.join('')}</ul>` : `<p class="small muted">No ha competido en los últimos 8 días.</p>`}</div>`;
   }
   const cl = [...ctos.slice(0, 4).map(x => linea('copa', `<b>${corto(x.n)}</b> ${x.pos}º en ${x.ev} · ${x.lv === 'es' ? 'Cto. España' : 'Cto. Andalucía'}`, '#campeonatos')),
     ...variadas.slice(0, 6).map(x => linea('crono', `<b>${corto(x[0].n)}</b> · ${x[1]} <span class="of">${x[4]}</span> <b class="sun">${fmt(x[2])}</b> <span class="good">−${secs(x[3])} s</span>`, fichaHref(x[0], 'pruebas') + '?ev=' + encodeURIComponent(x[1]))),

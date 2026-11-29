@@ -281,6 +281,23 @@ function openEvo(id, evName, back) {
   document.body.style.overflow = 'hidden';
 }
 function closeEvo() { statBack = null; pilaVentana = []; ventanaActual = null; document.getElementById('modal').classList.remove('open'); document.body.style.overflow = ''; }
+/* Ventanita centrada con la explicación de una insignia (qué es y cómo se consigue). Se cierra tocando fuera, con ✕ o con Escape.
+   Sale en mitad de la pantalla, no al final de la ficha: en el móvil no hace falta bajar a leerla. */
+function abrirInsignia(b) {
+  cerrarInsignia();
+  const on = b.classList.contains('on');
+  const el = document.createElement('div'); el.id = 'pop-ins'; el.className = 'pop-ins'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="pop-ins-c"><button type="button" class="pop-ins-x" aria-label="Cerrar">✕</button>
+    <div class="pop-ins-i${on ? ' on' : ''}">${b.querySelector('span').innerHTML}</div>
+    <h3>${b.querySelector('small').innerHTML}</h3>
+    <p class="pop-ins-e">${on ? '<span class="good">Conseguida</span>' : '<span class="muted">Todavía por conseguir</span>'}</p>
+    <p><b>Cómo se consigue:</b> ${esc(b.title)}.</p></div>`;
+  el.onclick = e => { if (e.target === el || e.target.closest('.pop-ins-x')) cerrarInsignia(); };
+  document.body.appendChild(el);
+  const x = el.querySelector('.pop-ins-x'); if (x) x.focus();
+}
+function cerrarInsignia() { const e = document.getElementById('pop-ins'); if (e) e.remove(); }
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrarInsignia(); });
 /* Ventanas encadenadas (detalle → ranking → competición): la que se abre desde otra ventana lleva «‹ Volver» a la anterior.
    abrirVentana(pinta): pinta() escribe la ventana; se guarda para poder volver a pintarla. */
 let pilaVentana = [], ventanaActual = null;

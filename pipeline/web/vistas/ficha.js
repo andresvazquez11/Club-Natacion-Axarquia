@@ -127,8 +127,8 @@ function insignias(s) {
 function insigniasCard(s) {
   const B = insignias(s), ok = B.filter(b => b[3]);
   return `<div class="card"><div class="h">${ico('medalla')}Insignias <span class="h-n">· ${ok.length} de ${B.length}</span></div>
-    <div class="badges">${[...ok, ...B.filter(b => !b[3])].map(([i, t, d, on]) => `<button class="badge ${on ? 'on' : ''}" title="${esc(d)}"><span>${icoDe(i)}</span><small>${t}</small></button>`).join('')}</div>
-    <p class="tiny muted" id="badge-info" style="margin-top:8px">En gris, las que le quedan por conseguir. Pulsa una insignia para ver cómo se consigue.</p></div>`;
+    <div class="badges">${[...ok, ...B.filter(b => !b[3])].map(([i, t, d, on]) => `<button class="badge ${on ? 'on' : ''}" title="${esc(d)}" aria-haspopup="dialog"><span>${icoDe(i)}</span><small>${t}</small></button>`).join('')}</div>
+    <p class="tiny muted" style="margin-top:8px">En gris, las que le quedan por conseguir. Toca una insignia para ver qué es y cómo se consigue.</p></div>`;
 }
 
 /* ── contenido de las sub-pantallas (cada bloque va sobre una tarjeta: nunca texto suelto sobre el agua) ── */
@@ -188,9 +188,9 @@ function marcasTablaCompleta(s, sk) {
   const fila = e => { const r = e.rk[sk] || {}, p = lv => r[lv] ? `${posB(r[lv][0])}<span class="of"> /${r[lv][1]}</span>` : '—';
     return `<tr class="click" data-goto="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(e.e)}"><td>${franja(e.e)}<b>${esc(e.e)}</b></td><td class="num"><b>${fmt(e.cs)}</b></td><td>${esc(piscinaTxt(e.pool))}</td><td>${dfmt(e.date)}</td>
       <td class="num">${p('ma')}</td><td class="num">${p('an')}</td><td class="num">${p('es')}</td><td class="num">${e.pts}</td></tr>`; };
-  return `<div class="tw" style="margin-top:10px"><table class="rt marcas-t"><tr><th>Prueba</th><th class="num">Marca</th><th>Piscina</th><th>Fecha</th><th class="num">Málaga</th><th class="num">Andalucía</th><th class="num">España</th><th class="num">Puntos${glos('pts')}</th></tr>
+  return `<div class="card" style="margin-top:10px"><div class="tw"><table class="rt marcas-t"><tr><th>Prueba</th><th class="num">Marca</th><th>Piscina</th><th>Fecha</th><th class="num">Málaga</th><th class="num">Andalucía</th><th class="num">España</th><th class="num">Puntos${glos('pts')}</th></tr>
     ${[...s.ev].sort((a, b) => b.pts - a.pts).map(fila).join('')}</table></div>
-    <p class="tiny muted" style="margin-top:6px">Su mejor marca real en cada prueba. Toca una fila para ver todas sus marcas, su evolución y sus tiempos por tramo.</p>`;
+    <p class="tiny muted" style="margin-top:6px">Su mejor marca real en cada prueba. Toca una fila para ver todas sus marcas, su evolución y sus tiempos por tramo.</p></div>`;
 }
 function tabPruebas(s, sk, p) {
   const open = p.ev;
@@ -769,8 +769,7 @@ function vistaFicha(app, s, sub, params) {
     pintarUltimaCarrera(app, s);
     pintarAnalisisResumen(app, s);
   } else vistaSub(app, s, sub, paramsSub(sub, params));
-  app.querySelectorAll('.badge').forEach(b => b.onclick = () => { const i = document.getElementById('badge-info');
-    if (i) i.innerHTML = `<b>${b.querySelector('small').textContent}</b>: ${esc(b.title)}${b.classList.contains('on') ? ' · <span class="good">conseguida</span>' : ''}`; });
+  app.querySelectorAll('.badge').forEach(b => b.onclick = () => abrirInsignia(b));   // ventanita centrada: explica qué es y cómo se consigue
   const est = app.querySelector('[data-mi-estrella]');
   if (est) est.onclick = () => elegirEstrella(s.id);
 }
