@@ -1223,3 +1223,7 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 /* «En esta página»: atajos (vista Completa) bajo las tarjetas del Club */
 .club-indice{margin-top:10px;align-items:center}
 .club-indice-l{flex-shrink:0;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lab);padding:0 4px 0 2px}
+
+/* Desplegables de filtros: si son un número impar, el primero (p. ej. la categoría) ocupa todo el ancho y el resto van de dos en dos */
+.fgrid > .fsel:first-child:nth-last-child(odd){grid-column:span 2}
+.fgrid{align-items:end}

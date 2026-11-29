@@ -221,18 +221,20 @@ function clubRecords(app, p, c, head) {
   };
   const filas = ORD_PRUEBAS.map(ev => [ev, lista(ev)]).filter(x => x[1].length);
   app.innerHTML = `${head}
-    <div class="flt"><span class="flt-l">Categoría (edad en el momento de la marca)</span>${chipsHTML('cat', catsR.map(([k, l, e]) => [k, `${l} <span class="n">${e}</span>`]), ck)}</div>
-    ${edadesCat.length > 1 ? `<div class="flt"><span class="flt-l">Edad (federativa)</span>${chipsHTML('ed', [['', 'Toda la categoría'], ...edadesCat.map(e => [e, `${e} años`])], ed)}</div>` : ''}
-    <div class="flt"><span class="flt-l">Sexo</span><div class="seg" data-rg>${[['M', 'Chicos'], ['F', 'Chicas']].map(([k, l]) => `<button data-v="${k}" class="${k === g ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="flt"><span class="flt-l">Piscina</span><div class="seg" data-rpl><button data-v="mix" class="${pl === 'mix' ? 'on' : ''}">25 y 50 m juntas</button><button data-v="50m" class="${pl === '50m' ? 'on' : ''}">Solo 50 m</button><button data-v="25m" class="${pl === '25m' ? 'on' : ''}">Solo 25 m</button></div></div>
+    <div class="flt">${filtrosBarra(`<b>${esc(((catsR.find(x => x[0] === ck) || [])[1]) || '')}</b> · ${ed ? ed + ' años' : 'toda la categoría'} · ${g === 'M' ? 'Chicos' : 'Chicas'} · ${{mix: '25 y 50 m juntas', '50m': 'solo 50 m', '25m': 'solo 25 m'}[pl]}`,
+      `<p class="fbar-ayuda">Elige categoría (la edad que tenía el nadador al hacer la marca), edad, sexo y piscina. Cuando termines, toca «Ver ranking».</p>
+       <div class="fgrid">${selHTML('cat', 'Categoría', catsR.map(([k, l, e]) => [k, `${l} (${e})`]), ck)}
+       ${edadesCat.length > 1 ? selHTML('ed', 'Edad (federativa)', [['', 'Toda la categoría'], ...edadesCat.map(e => [e, `${e} años`])], ed) : ''}
+       ${selHTML('rg', 'Sexo', [['M', 'Chicos'], ['F', 'Chicas']], g)}
+       ${selHTML('rpl', 'Piscina', [['mix', '25 y 50 m juntas'], ['50m', 'Solo 50 m'], ['25m', 'Solo 25 m']], pl)}</div>`, 'rec', true, 'Ver ranking')}</div>
     ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Ordenadas por su equivalencia entre piscinas (puntos World Aquatics). Cada marca con su piscina real y, entre paréntesis, su equivalente en la otra.</p>' : ''}
     ${filas.length ? `<p class="tiny muted" style="margin:0 0 8px">Las 3 mejores de cada prueba; pulsa «Ver los 10 mejores» para desplegar el resto y cada línea para ver fecha, equivalencia y competición.</p>
       ${filas.map(([ev, L]) => recPrueba(ev, L, g)).join('')}`
       : '<p class="empty">No hay marcas del club en esta categoría y piscina.</p>'}
     <p class="tiny muted" style="margin-top:10px">Récords con todas las marcas hechas con el club que tiene la RFEN, desde la temporada 13-14, también de nadadores que ya no están en el club (su nombre sale sin enlace). Categoría según su edad federativa en esa temporada: prebenjamín 8-9 años, benjamín 10-11, alevín 12-13, infantil 14-15, junior 16-18 y absoluto 19 o más. Junto a cada marca, la edad federativa que tenía (año en que termina la temporada − año de nacimiento, como cuenta la federación). La conversión entre piscinas es orientativa: los récords oficiales son por piscina.</p>${convNota()}`;
   onChips(app, 'cat', v => go({cat: v}));
-  app.querySelectorAll('[data-rg] button').forEach(b => b.onclick = () => go({g: b.dataset.v}));
-  app.querySelectorAll('[data-rpl] button').forEach(b => b.onclick = () => go({pl: b.dataset.v}));
+  onChips(app, 'rg', v => go({g: v}));
+  onChips(app, 'rpl', v => go({pl: v}));
   onChips(app, 'ed', v => go({e: v}));
   rkBind(app); recBind(app);
 }
@@ -328,7 +330,7 @@ function clubHistoria(app, p, head) {
 
 /* ── Club (inicio): portada, el club en números, esta semana, accesos y el resto de bloques de la antigua pantalla de inicio ── */
 /* Vista Completa de la portada del Club: índice fijo para saltar a cada bloque */
-const clubIndiceHTML = () => `<nav class="tabs ficha-tabs club-indice" aria-label="En esta página"><span class="club-indice-l">En esta página</span>${[['club-comp', 'Competiciones'], ['club-nums', 'El club en números'], ['club-ult', 'Lo último']]
+const clubIndiceHTML = () => `<nav class="tabs ficha-tabs club-indice" aria-label="En esta página"><span class="club-indice-l">En esta página</span>${[['club-nums', 'El club en números'], ['club-ult', 'Lo último']]
   .map(([id, l]) => `<a href="#club" data-ancla="${id}">${l}</a>`).join('')}</nav>`;
 function clubInicio(app) {
   const k = kpisClub(DATA.swimmers), K = (DATA.comparativa || {}).kpi || {};
@@ -363,7 +365,6 @@ function clubInicio(app) {
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
     <div class="accesos dos">${accesos}</div>
     ${vistaFamilias() ? '' : clubIndiceHTML()}
-    <div class="card cc" id="club-comp" style="margin-top:12px"><div class="h">${ico('copa')}Competiciones</div><p class="empty">Buscando competiciones…</p></div>
     ${vistaFamilias() ? '' : `
     <div class="card" id="club-nums" style="margin-top:12px"><div class="h">${ico('grupo')}El club en números</div>
       <div class="kpis k5">
