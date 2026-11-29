@@ -136,3 +136,17 @@ test('relevos: nadador a nadador, contra cualquier nadador y contra su marca ind
   const h2 = evalIn(ctx, 'relHTML(__R, __s, 0, 0, 5)');
   assert.ok(h2.includes('cualquier nadador') && h2.includes('Ojo:'), 'otro nadador de otra posta: comparación orientativa');
 });
+
+test('relevos con parciales: su posta tramo a tramo frente a cualquier nadador y equipos tramo a tramo', () => {
+  const leg = (n, rf, sp) => [n, 2015, rf, sp.reduce((a, b) => a + b, 0), sp];
+  const eq = (club, p, legs, ids) => { const L = legs.map((sp, i) => leg(`Nad${i} ${club}`, ids ? ids[i] : '?', sp)); return [club, L.reduce((a, l) => a + l[3], 0), p, null, L, '', '', 1]; };
+  const R = { c: { titulo: 'Liga', piscina: '25m', fecha: '2026-11-28' }, rel: { nombre: '4x100 Libre', sexo: 'M', cat: '', equipos: [
+    eq('C.N. Mijas', 1, [[2800, 3100], [2900, 3100], [2900, 3200], [2900, 3100]]), eq('C.N. Axarquia', 2, [[2900, 3200], [3000, 3200], [3000, 3300], [3000, 3200]], ['7', '99', '8', '9']), eq('C.N. Otro', 3, [[3200, 3300], [3200, 3300], [3300, 3300], [3300, 3300]]) ] } };
+  ctx.__R = R; ctx.__s = { id: '99' };
+  const h = evalIn(ctx, 'relHTML(__R, __s, 0, 0, null)');
+  assert.ok(h.includes('tramo a tramo, frente a cualquier nadador'), 'sección de parciales');
+  assert.ok(h.includes('50 m') && h.includes('100 m') && h.includes('data-rel-nad'));
+  assert.ok(h.includes('Todos los equipos, tramo a tramo'));
+  const h2 = evalIn(ctx, 'relHTML(__R, __s, 0, 0, 3)');
+  assert.ok(h2.includes('Análisis de la carrera'));
+});

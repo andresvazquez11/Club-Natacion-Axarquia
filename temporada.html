@@ -6299,17 +6299,17 @@ function carDestacados(todos) {
     mn(x => sp(x)[sp(x).length - 1], 'Mejor final', v => `${fmt(v)} en el último tramo`),
     mn(x => Math.max(...sp(x)) - Math.min(...sp(x)), 'Más regular', v => `solo ${(v / 100).toFixed(1)} s entre su mejor y su peor tramo`)];
 }
-function carCompararHTML(q, yoRf, rivalIdx) {
+function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
   const yo = q.todos.find(n => n.rfen === String(yoRf)); if (!yo) return '';
   const riv = q.todos.filter(n => n !== yo && n.acu.length === yo.acu.length).sort((a, b) => a.t - b.t); if (!riv.length) return '';
-  const R = riv[Math.min(rivalIdx, riv.length - 1)], nom = n => n.n.split(' ')[0] || n.n, a = carSp(yo), b = carSp(R), paso = yo.dist / a.length;
+  const R = rivalIdx == null && op.def && riv.includes(op.def) ? op.def : riv[Math.min(rivalIdx || 0, riv.length - 1)], nom = n => n.n.split(' ')[0] || n.n, a = carSp(yo), b = carSp(R), paso = yo.dist / a.length;
   const mx = Math.max(60, ...a.map((v, i) => Math.abs(v - b[i])));
   const filas = a.map((v, i) => { const d = v - b[i], w = Math.abs(d) / mx * 50;
     return `<div class="cc-f"><span class="cc-m">${(i + 1) * paso} m</span><span>${fmt(v)}</span><span>${fmt(b[i])}</span>
       <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : ''}">${carSg(d)}</b></span></div>`; }).join('');
-  const dest = carDestacados(q.todos);
+  const dest = op.sinDest ? [] : carDestacados(q.todos);
   return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>
-    <select id="cc-sel" data-cc-sel>${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}>${n.puesto ? n.puesto + 'º · ' : ''}${esc(n.n)} · ${esc(n.club)} · ${fmt(n.t)}</option>`).join('')}</select>
+    <select id="cc-sel" ${op.attr || 'data-cc-sel'}>${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}>${n.etq || (n.puesto ? n.puesto + 'º · ' : '')}${esc(n.n)} · ${esc(n.club)} · ${fmt(n.t)}</option>`).join('')}</select>
     <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}
     <h4 class="cc-t">Todos los nadadores, tramo a tramo</h4>${typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, ...riv.slice(0, 9)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R})), '', paso) + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido.</p>' : ''}
     <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R)).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
@@ -6394,8 +6394,9 @@ function relHTML(R, s, ei, rival, rn) {
     <select id="cc-rel-eq" data-rel-eq>${otros.map((e, i) => `<option value="${i}"${e === T ? ' selected' : ''}>${e[2] ? e[2] + 'º · ' : ''}${esc(carClubCorto(e[0]))} · ${fmt(e[1])}</option>`).join('')}</select>
     <div class="cc-f cc-h"><span>Posta</span><span>${esc(carClubCorto(mio[0]))}</span><span>${esc(carClubCorto(T[0]))}</span><span>Diferencia</span></div>${filas}
     ${lineas.length > 1 ? `<h4 class="cc-t">Todos los equipos, posta a posta</h4>${gConstancia(lineas, '', paso || 50).replace(/(\d+) m<\/text>/g, (m, x) => `${Math.round(x / (paso || 50))}ª</text>`)}<p class="tiny muted" style="margin:4px 0 0">En amarillo, su equipo; destacado, el equipo con el que se compara. Más bajo = posta más rápida.</p>` : ''}
+    ${relGraficaTramos(R, mio, T)}
     ${relNadadores(R, mio, s)}
-    ${relContraNadador(R, mio, k, s, T, rn)}
+    ${relParciales(R, mio, k, s, T, rn) || relContraNadador(R, mio, k, s, T, rn)}
     <h4 class="cc-t">Análisis del relevo</h4>${relAnalisis(mio, T, k, '').map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
     ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n)}${d.club ? ' · ' + esc(d.club) : ''}</b></div>`).join('')}` : ''}`;
 }
@@ -6440,6 +6441,33 @@ function relContraNadador(R, mio, k, s, T, rn) {
     <div class="cc-f cc-h cc-n"><span></span><span>${esc(carNombre(yo[0]))}</span><span>${esc(nm(X.r))}</span><span>Diferencia</span></div>
     <div class="cc-f cc-n cc-yo"><span class="cc-m">${k + 1}ª / ${X.i + 1}ª</span><b>${fmt(yo[3])}</b><b>${fmt(X.r[3])}</b><b class="${d <= 0 ? 'ok' : ''}">${relSg(d)}</b></div>
     ${frases.map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}`;
+}
+
+/* Parciales de las postas: cada posta de 100 m o más trae su tiempo cada 50 m (o 25). Devuelve '' si no hay para su posta.
+   Compara a su nadador con otro cualquiera de la prueba, tramo a tramo, igual que en las carreras individuales. */
+function relPostasConTramos(R) {
+  const dist = relPaso(R.rel.nombre), out = [];
+  R.rel.equipos.filter(relOk).forEach(e => e[4].forEach((r, i) => { if (Array.isArray(r[4]) && r[4].length > 1 && r[4].every(x => x > 0))
+    out.push({n: r[0], club: carClubCorto(e[0]), t: r[3], acu: r[4].reduce((a, x) => a.concat([(a.length ? a[a.length - 1] : 0) + x]), []), dist, rfen: String(r[2] || ''), puesto: null, etq: `${i + 1}ª · `, i, e}); }));
+  return out;
+}
+function relParciales(R, mio, k, s, T, rn) {
+  const todos = relPostasConTramos(R), yo = todos.find(x => x.e === mio && x.i === k); if (!yo) return '';
+  yo.rfen = String(s.id);
+  const def = todos.find(x => x.e === T && x.i === k);
+  const html = carCompararHTML({todos}, s.id, rn, {attr: 'data-rel-nad', def, sinDest: true});
+  const g = html.replace('Todos los nadadores, tramo a tramo', 'Todos los nadadores de la prueba, tramo a tramo');
+  return `<h4 class="cc-t">Su posta, tramo a tramo, frente a cualquier nadador</h4>${g}`;
+}
+/* Los equipos tramo a tramo: los tramos de las 4 postas seguidos (800 m en un 4x200) */
+function relGraficaTramos(R, mio, T) {
+  if (typeof gConstancia !== 'function') return '';
+  const eqs = R.rel.equipos.filter(e => relOk(e) && e[4].every(r => Array.isArray(r[4]) && r[4].length > 1)); if (!eqs.includes(mio)) return '';
+  const lap = relPaso(R.rel.nombre) / mio[4][0][4].length;
+  const L = eqs.filter(e => e[4].every(r => r[4].length === mio[4][0][4].length));
+  const orden = [mio, ...L.filter(e => e !== mio).sort((a, b) => a[1] - b[1]).slice(0, 8)];
+  return `<h4 class="cc-t">Todos los equipos, tramo a tramo</h4>${gConstancia(orden.map((e, j) => ({k: j, nombre: carClubCorto(e[0]), sp: e[4].flatMap(r => r[4]), col: e === mio ? 'var(--hl)' : e === T ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: e === mio || e === T})), '', lap).replace(/(<text [^>]*class="ent-tx">)(\d+) m<\/text>/g, (m, t, x) => { const q = Math.round(x / lap), n = mio[4][0][4].length; return q % n === 0 ? `${t}${q / n}ª</text>` : `${t}</text>`; })}
+    <p class="tiny muted" style="margin:4px 0 0">Cada punto es un tramo de ${lap} m; se ven las ${mio[4].length} postas seguidas. Más bajo = tramo más rápido.</p>`;
 }
 
 /* ── vistas/prueba-historia.js ── */

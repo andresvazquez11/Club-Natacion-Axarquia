@@ -307,3 +307,17 @@ class RelevosGuardados(unittest.TestCase):
         r = F.relevos_de(L)
         self.assertEqual(len(r), 1)
         self.assertEqual(r[0]['equipos'][0][:3], ['A', 11500, 1])
+
+
+class TramosDeRelevos(unittest.TestCase):
+    def test_pdf_y_lxf_dan_los_tramos_de_cada_posta(self):
+        self.assertEqual(F.tramos_de_posta([3355, 3598, 3790], 14402), [3355, 3598, 3790, 3659])
+        self.assertEqual(F.tramos_de_posta([3355, 3598, 3790, 3659], 14402), [3355, 3598, 3790, 3659])   # ya trae los 4
+        self.assertIsNone(F.tramos_de_posta([], 3000))
+        self.assertIsNone(F.tramos_de_posta([3000, 3000], 5000))        # no cuadra
+        # 4x100: parciales del equipo cada 50 m (el último, el total)
+        parc = {50: 2808, 100: 5895, 150: 8700, 200: 11800, 250: 14500, 300: 17700, 350: 20700}
+        tr = F.tramos_de_equipo(parc, 24214, 100)
+        self.assertEqual([sum(x) for x in tr], [5895, 5905, 5900, 6514])
+        self.assertEqual(tr[0], [2808, 3087])
+        self.assertIsNone(F.tramos_de_equipo({100: 5000, 200: 11000, 300: 17000}, 24000, 100))   # una posta = un parcial: sin tramos

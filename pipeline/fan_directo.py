@@ -268,6 +268,38 @@ def postas(parc, total, dist):
     return [x if x is not None and x > 0 else None for x in t]   # un parcial mal publicado daría una posta negativa: se descarta
 
 
+def tramos_de_posta(intermedios, total):
+    """El ResultList da, por relevista, el tiempo de cada tramo menos el último y su tiempo total («33.55 35.98 37.90 2:24.02» → 4 tramos de 50 m):
+    si no suman el total, el último tramo es lo que falta. None si no hay parciales (posta de un solo tramo) o no cuadran."""
+    if not intermedios or not total or any(not x or x <= 0 for x in intermedios):
+        return None
+    if abs(sum(intermedios) - total) <= 5:      # trae todos los tramos (4x200: «33.55 35.98 37.90 36.59 2:24.02»)
+        return intermedios if len(intermedios) > 1 else None
+    ultimo = total - sum(intermedios)
+    return intermedios + [ultimo] if ultimo > 0 else None
+
+
+def tramos_de_equipo(parc, total, dist):
+    """Parciales acumulados del equipo {distancia: cs} (results.lxf) → tramos de cada relevista: [[tramos de la posta 1], …] o None.
+    dist = metros de cada posta; el paso es la distancia entre parciales (25 o 50 m)."""
+    ks = sorted(parc)
+    if not ks or not dist or not total:
+        return None
+    paso = min(b - a for a, b in zip([0] + ks, ks))
+    if paso <= 0 or dist % paso or paso >= dist:
+        return None
+    acu = dict(parc); acu[dist * 4] = total
+    n = dist // paso
+    marcas = [paso * j for j in range(1, 4 * n + 1)]
+    if any(m not in acu or acu[m] is None for m in marcas):
+        return None
+    cum = [0] + [acu[m] for m in marcas]
+    laps = [b - a for a, b in zip(cum, cum[1:])]
+    if any(x <= 0 for x in laps):
+        return None
+    return [laps[i * n:(i + 1) * n] for i in range(4)]
+
+
 def leer_lenex(datos, nuestros):
     """results.lxf (zip con un .lef XML) → competición compacta para la web.
     nuestros: {(nombre normalizado, año): licencia RFEN} de los nadadores del club."""
@@ -312,8 +344,9 @@ def leer_lenex(datos, nuestros):
         if pos and atletas is not None:
             parc = {int(sp.get('distance') or 0): cs_de(sp.get('swimtime')) for sp in res.iter('SPLIT')}
             tiempos = postas(parc, f['t'], ev['_dist']) if ev['_dist'] else [None] * 4
+            tr = tramos_de_equipo(parc, f['t'], ev['_dist']) if ev['_dist'] else None
             f['rel'] = [dict(zip(('n', 'nac', 'rfen'), atletas.get(p.get('athleteid'), ('?', None, None))),
-                             t=tiempos[i] if i < 4 else None) for i, p in enumerate(pos)]
+                             t=tiempos[i] if i < 4 else None, sp=tr[i] if tr and i < 4 and len(tr[i]) > 1 else None) for i, p in enumerate(pos)]
         ev['filas'].append(f)
 
     for club in root.iter('CLUB'):
@@ -507,8 +540,9 @@ def leer_resultados_texto(texto, grupo, nuestros):
                 es_nuestro = CLUB in ultima['club'].upper()
                 for ap, nom, yy, tiempos in nadadores:
                     nombre, nac = f'{nom.strip()} {ap.strip().title()}', 2000 + int(yy) if int(yy) < 50 else 1900 + int(yy)
+                    tt = [cs_texto(x) for x in tiempos.split()]
                     ultima.setdefault('rel', []).append({'n': nombre, 'nac': nac, 'rfen': (nuestros.get((norm(nombre), nac)) or '?') if es_nuestro else None,
-                                                         't': cs_texto(tiempos.split()[-1])})
+                                                         't': tt[-1], 'sp': tramos_de_posta(tt[:-1], tt[-1])})
                 continue
         if 'resultados provisionales' in linea.lower():
             actual['prov'] = True
@@ -868,7 +902,7 @@ def relevos_de(L):
         if not re.match(r'^\d+x\d+ ', p.get('nombre') or ''):
             continue
         eq = [[f.get('club') or '', f.get('t'), f.get('puesto'), f.get('parc'),
-               [[r.get('n'), r.get('nac'), r.get('rfen'), r.get('t')] for r in (f.get('rel') or [])], f.get('estado') or '', f.get('cat') or '', f.get('serie') or 0]
+               [[r.get('n'), r.get('nac'), r.get('rfen'), r.get('t'), r.get('sp')] for r in (f.get('rel') or [])], f.get('estado') or '', f.get('cat') or '', f.get('serie') or 0]
               for f in p.get('filas', []) if f.get('t')]
         if len(eq) >= 2:
             out.append({'num': p.get('num'), 'nombre': p['nombre'], 'sexo': p.get('sexo') or '', 'cat': p.get('categoria') or '',
@@ -887,8 +921,8 @@ def guardar_carreras(d, carpeta, nuestros=None, series_fn=series_de_web, avisar=
         ruta = os.path.join(carpeta, f"{c['id']}.json")
         if c.get('estado') == 'terminada' and L.get('pruebas') and os.path.exists(ruta):
             x = json.load(open(ruta, encoding='utf-8'))
-            if 'relevos' not in x:      # competición guardada antes de que se guardaran los relevos: se le añaden
-                x['relevos'] = relevos_de(L)
+            if x.get('relv') != 3:      # guardada antes de los relevos (1) o de los parciales de cada relevista (2): se rehacen
+                x['relevos'] = relevos_de(L); x['relv'] = 3
                 with open(ruta, 'w', encoding='utf-8') as fh:
                     json.dump(x, fh, ensure_ascii=False, separators=(',', ':'))
                 escritos.append(c['id'])
@@ -932,7 +966,7 @@ def guardar_carreras(d, carpeta, nuestros=None, series_fn=series_de_web, avisar=
         os.makedirs(carpeta, exist_ok=True)
         with open(ruta, 'w', encoding='utf-8') as fh:
             json.dump({'id': c['id'], 'titulo': c.get('titulo') or '', 'fecha': c.get('desde') or '', 'lugar': L.get('lugar') or '',
-                       'piscina': {'25 m': '25m', '50 m': '50m'}.get(L.get('piscina'), ''), 'pruebas': pruebas, 'relevos': relevos_de(L)}, fh, ensure_ascii=False, separators=(',', ':'))
+                       'piscina': {'25 m': '25m', '50 m': '50m'}.get(L.get('piscina'), ''), 'pruebas': pruebas, 'relevos': relevos_de(L), 'relv': 3}, fh, ensure_ascii=False, separators=(',', ':'))
         escritos.append(c['id'])
     if escritos:
         indice = {}
