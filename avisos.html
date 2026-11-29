@@ -73,6 +73,7 @@ details summary{cursor:pointer;color:var(--acc);padding:8px 0;font-weight:700}
       <label class="op"><input type="checkbox" id="t-semana" checked><span><b>Competiciones de la semana</b><small>El lunes de la semana de una competición: cuál es, cuándo y dónde.</small></span></label>
       <label class="op"><input type="checkbox" id="t-club" checked><span><b>Avisos del club</b><small>Por ejemplo, que la semana que viene hay competición.</small></span></label>
     </div>
+    <div id="lista-todas"><label class="op"><input type="checkbox" id="t-todas"><span><b>Competiciones de todas las categorías</b><small>Recibir también «esta semana hay competición» y las series de las demás categorías (útil para entrenadores). Si lo dejas sin marcar, solo las de la categoría de tus nadadores.</small></span></label></div>
     <p id="p-activar" class="muted">Al activarlos, el móvil te preguntará si permites notificaciones: toca <b>Permitir</b>.</p>
     <button id="b-activar" type="button">Activar avisos</button>
     <button id="b-guardar" type="button" class="oculto">Guardar mis avisos</button>
@@ -140,7 +141,8 @@ async function pintar() {
   estadoServidor = sub ? await llamar('estado', {endpoint: sub.endpoint}).catch(() => null) : null;
   const activo = !!(sub && estadoServidor && estadoServidor.activo);
   if (activo) { const t = estadoServidor.tipos || {}; TIPOS.forEach(k => { $('t-' + k).checked = t[k] !== false; }); }
-  pintarNadadores(activo ? estadoServidor.ids : null);
+  pintarNadadores(activo ? [...new Set([...estadoServidor.ids, ...nuevos.map(x => x[0])])] : null);   // si llega desde la ficha de otro hijo, aparece marcado (basta tocar «Guardar»)
+  $('t-todas').checked = activo && (estadoServidor.cats || []).length >= 6;
   $('b-activar').classList.toggle('oculto', activo); $('b-guardar').classList.toggle('oculto', !activo); $('b-quitar').classList.toggle('oculto', !activo);
   $('prueba').classList.toggle('oculto', !sub);
   $('p-activar').classList.toggle('oculto', activo);
@@ -151,7 +153,7 @@ async function pintar() {
 
 async function enviarElecciones(sub) {
   const e = eleccion(), L = leer(); L.ids = e.ids; guardar(L);
-  const cats = [...new Set(e.ids.map(id => L.cats[id]).filter(Boolean))];   // categorías de los nadadores que sigue (para los avisos de competición por categoría)
+  const cats = $('t-todas').checked ? ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'] : [...new Set(e.ids.map(id => L.cats[id]).filter(Boolean))];   // categorías de los nadadores que sigue, o todas (avisos de competición por categoría)
   const r = await llamar('alta', {sub: sub.toJSON(), ids: e.ids, cats, tipos: e.tipos});
   if (!r.ok) throw new Error(r.error || ('error ' + r.http));
 }
