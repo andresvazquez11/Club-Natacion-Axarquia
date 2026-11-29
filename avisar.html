@@ -40,6 +40,16 @@ a{color:var(--acc)}
     <button id="entrar" type="button">Entrar con Google</button>
     <button id="salir" type="button" class="sec oculto">Salir</button>
   </div>
+  <div class="card oculto" id="solicitud">
+    <h2 id="sol-t" style="margin:0 0 6px;font-size:1.05rem">Pide acceso</h2>
+    <p id="sol-p" class="muted">Esta cuenta todavía no es de un entrenador. Escribe tu nombre y pide acceso: el administrador del club recibe un correo, lo aprueba y esta pantalla se abre sola (es el mismo acceso del cronómetro).</p>
+    <div id="sol-form">
+      <label for="sol-nombre">Tu nombre</label>
+      <input type="text" id="sol-nombre" maxlength="60" placeholder="Nombre y apellidos" autocomplete="name">
+      <button id="sol-b" type="button">Pedir acceso</button>
+    </div>
+    <div class="estado oculto" id="sol-e"></div>
+  </div>
   <div class="card oculto" id="form">
     <label for="titulo">Título (corto)</label>
     <input type="text" id="titulo" maxlength="60" placeholder="Ej.: Cambio de horario del entrenamiento">
@@ -69,6 +79,7 @@ a{color:var(--acc)}
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
 <script src="cronometro/firebase-config.js"></script>
 <script>
 const PROXY = 'https://cna-directo.andrescovidelpi.workers.dev';
@@ -79,10 +90,27 @@ cs.forEach(x => x.onchange = () => { if (x.checked) todas.checked = false; else 
 const vista = () => { $('v-t').textContent = $('titulo').value || 'Título'; $('v-c').textContent = $('texto').value || 'Mensaje'; };
 $('titulo').oninput = vista; $('texto').oninput = vista;
 const oculta = (id, si) => $(id).classList.toggle('oculto', si);
-// Inicio de sesión de Google (el mismo del Modo entrenador); el servidor comprueba que sea un entrenador aprobado
+// Inicio de sesión de Google (el mismo del Modo entrenador); el servidor vuelve a comprobar que sea un entrenador aprobado al enviar.
+// Estado de la cuenta (ficha «entrenadores/<correo>» de Firestore, la misma del cronómetro): nueva → pide acceso; pendiente → espera a que
+// el administrador la apruebe (la pantalla se abre sola); bloqueada; ok → puede enviar.
+let usuario = null, apagar = null;
+function pintarEstado(est, d) {
+  const u = usuario; oculta('solicitud', !(u && est !== 'ok')); oculta('form', !(u && est === 'ok'));
+  const e = $('sol-e'); e.classList.add('oculto');
+  if (est === 'nueva') { $('sol-t').textContent = 'Pide acceso'; oculta('sol-form', false); $('sol-p').textContent = 'Esta cuenta todavía no es de un entrenador. Escribe tu nombre y pide acceso: el administrador del club recibe un correo, lo aprueba y esta pantalla se abre sola (es el mismo acceso del cronómetro).'; if (!$('sol-nombre').value) $('sol-nombre').value = (u && u.displayName) || ''; }
+  else if (est === 'pendiente') { $('sol-t').textContent = 'Solicitud enviada'; oculta('sol-form', true); $('sol-p').textContent = 'Ya has pedido acceso. El administrador del club lo aprobará (le llega un correo) y esta pantalla se abrirá sola en cuanto lo haga. Puedes cerrarla y volver más tarde.'; }
+  else if (est === 'bloqueado') { $('sol-t').textContent = 'Acceso no disponible'; oculta('sol-form', true); $('sol-p').textContent = 'Esta cuenta no tiene acceso. Habla con el administrador del club.'; }
+  else if (est === 'error') { $('sol-t').textContent = 'No se pudo comprobar el acceso'; oculta('sol-form', true); $('sol-p').textContent = 'Comprueba la conexión y recarga la página.'; }
+}
 function acceso(u) {
-  oculta('entrar', !!u); oculta('salir', !u); oculta('form', !u);
+  usuario = u; if (apagar) { apagar(); apagar = null; }
+  oculta('entrar', !!u); oculta('salir', !u);
   $('acceso-t').innerHTML = u ? `Sesión iniciada: <b>${(u.email || '').replace(/[<&]/g, '')}</b>` : 'Entra con tu cuenta de Google, la misma del Modo entrenador. Solo pueden enviar los entrenadores aprobados.';
+  if (!u) { oculta('solicitud', true); oculta('form', true); return; }
+  apagar = firebase.firestore().collection('entrenadores').doc(String(u.email || '').toLowerCase()).onSnapshot(snap => {
+    const d = snap.exists ? snap.data() : null;
+    pintarEstado(!d ? 'nueva' : d.bloqueado === true ? 'bloqueado' : (d.aprobado === true || d.admin === true) ? 'ok' : 'pendiente', d);
+  }, () => pintarEstado('error'));
 }
 try {
   firebase.initializeApp(window.FIREBASE_CONFIG);
@@ -94,6 +122,13 @@ $('entrar').onclick = async () => {
   catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) await firebase.auth().signInWithRedirect(prov); else if (e.code !== 'auth/popup-closed-by-user') $('acceso-t').textContent = 'No se pudo entrar: ' + (e.message || e.code); }
 };
 $('salir').onclick = () => firebase.auth().signOut();
+$('sol-b').onclick = async () => {   // la solicitud: solo nombre y fechas (las reglas no dejan darse permisos); al administrador le llega un correo
+  const nombre = $('sol-nombre').value.trim(), e = $('sol-e');
+  if (nombre.length < 3) { e.className = 'estado mal'; e.textContent = 'Escribe tu nombre.'; return; }
+  try { $('sol-b').disabled = true; const ahora = Date.now(); await firebase.firestore().collection('entrenadores').doc(String(usuario.email).toLowerCase()).set({nombre, alta: ahora, ultimo: ahora}); }
+  catch (x) { e.className = 'estado mal'; e.textContent = 'No se pudo enviar la solicitud: ' + (x.code || x.message); }
+  $('sol-b').disabled = false;
+};
 const msg = (t, cls) => { const e = $('estado'); e.textContent = t; e.className = 'estado ' + (cls || ''); };
 $('enviar').onclick = async () => {
   const titulo = $('titulo').value.trim(), cuerpo = $('texto').value.trim(), u = firebase.auth().currentUser;
