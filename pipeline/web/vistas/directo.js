@@ -834,7 +834,7 @@ function vistaDirecto(app, p) {
       const reciente = rec.length && Math.round((Date.parse(dirHoy()) - Date.parse(rec[0].hasta || rec[0].desde)) / 864e5) <= 7;
       const tabs = [...(vivo.length ? [['directo', 'En directo']] : []), ['resultados', 'Resultados'], ['proximas', 'Próximas']];
       const cuentaDe = v => ({directo: vivo, resultados: rec, proximas: prx})[v];
-      const t = tabs.some(x => x[0] === p.t) ? p.t : vivo.length ? 'directo' : reciente || !prx.length ? 'resultados' : 'proximas';
+      const t = tabs.some(x => x[0] === p.t) ? p.t : vivo.some(dirEnVivo) ? 'directo' : prx.length ? 'proximas' : 'resultados';   // por defecto: próximas (en directo solo si hay una competición con series o resultados que seguir)
       const mias = (BEN ? [BEN] : []).concat(familiaIds().map(id => SW[id]).filter(x => x && (!BEN || x.id !== BEN.id))).map(x => dirBannerHoy(d.competiciones.map(c => ({c, filas: c.lenex ? dirNuestras(c).filter(f => dirEsDe(f, String(x.id))) : []})), x)).join('');
       // categoría: por defecto la de tu nadador (si la hay); «todas» la quita
       const catDef = BEN && BEN.cat ? BEN.cat : '', catSel = p.cat === 'todas' ? '' : DIR_CATS.some(x => x[0] === p.cat) ? p.cat : catDef;
@@ -894,9 +894,9 @@ function dirBannerHoy(suyas, s, sinResultados) {
   const vivo = con.find(x => x.c.estado === 'en_curso');
   const rec = con.filter(x => x.c.estado === 'terminada' && dias(x.c.hasta || x.c.desde) >= -3).sort((a, b) => (b.c.hasta || b.c.desde).localeCompare(a.c.hasta || a.c.desde))[0];
   const prx = con.filter(x => x.c.estado === 'proxima' && dias(x.c.desde) <= 7 && dias(x.c.desde) >= 0).sort((a, b) => a.c.desde.localeCompare(b.c.desde))[0];
-  const x = vivo || (sinResultados ? null : rec) || prx; if (!x) return '';
-  const cab = vivo ? '<span class="dir-punto"></span>En directo ahora' : rec ? 'Resultados de la última competición' : 'Próxima competición';
-  const btn = vivo ? `Seguir a ${n} en directo` : rec ? `Ver sus resultados, historial y foto finish` : `Ver sus pruebas, horas y calles`;
+  const x = vivo || prx; if (!x) return '';   // sin aviso de «resultados de la última competición»: ya salen en «Su última competición» y en Resultados
+  const cab = vivo ? '<span class="dir-punto"></span>En directo ahora' : 'Próxima competición';
+  const btn = vivo ? `Seguir a ${n} en directo` : `Ver sus pruebas, horas y calles`;
   return `<div class="card dir-hoy${vivo ? ' vivo' : ''}"><div class="dir-hoy-cab">${cab} · ${n}</div>
     <b>${esc(x.c.titulo)}</b> <span class="tiny muted">${dirFechas(x.c)}</span>${lugarSpan(x.c.titulo, x.c.desde, x.c.hasta, lugarC(x.c), ' · ')}
     <a class="btn dir-btn-mio" href="#directo?c=${Number(x.c.id)}&n=${Number(s.id)}">${btn} ›</a></div>`;

@@ -1205,3 +1205,17 @@ html.clara .chip-btn,html.clara .dir-fecha{color:#05223b}
 @media (min-width:700px){.cal-d{min-height:84px}.cal-e{font-size:11px}}
 .fc-oculto{display:none !important}
 .fc-barra{margin-bottom:12px}
+
+/* Accesos del Club (Nadadores, Relevos, Ranking histórico…): más presencia; la última, a ancho completo y centrada */
+.accesos.dos{gap:10px}
+.accesos.dos .acc{flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:76px;padding:12px 8px;font-size:14px;font-weight:800;text-align:center;border:1.5px solid var(--link)}
+.accesos.dos .acc .ico{width:28px;height:28px}
+.accesos.dos .acc:last-child:nth-child(odd){grid-column:span 2;flex-direction:row;gap:10px}
+
+/* Barra de filtros: más llamativa (borde y botón «Cambiar» de acento); abierta mientras se elige y con botón para cerrar */
+.fbar{border:1.5px solid var(--link)}
+.fbar-c{background:var(--link);color:#fff;border-radius:99px;padding:5px 12px;font-size:.8rem}
+html.acuatico .fbar-c{background:#ffd400;color:#05365f}
+.fbar-ayuda{margin:4px 0 2px;font-size:.85rem;color:var(--ink2)}
+.fbar-ok{margin-top:4px;width:100%;background:var(--link);color:#fff;border-color:var(--link);font-weight:800;min-height:44px}
+html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}

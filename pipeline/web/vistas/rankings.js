@@ -38,11 +38,10 @@ function vistaRankings(app, p) {
       <div class="portada-tit"><div class="portada-txt"><small>Club Natación Axarquía</small><h1>Rankings</h1><p>Cualquier prueba, por año o categoría, sexo y nivel</p></div></div>
     </div>
     <div class="note">Igual que en la web de la RFEN: el ranking es por año de nacimiento o por categoría (Prebenjamín 2018-19 · Benjamín 2016-17 · Alevín 2014-15 · Infantil 2012-13 · Júnior 2009-11) y <b>Absoluto = todas las edades</b>. Toca «Cambiar» para elegir sexo, año o categoría, prueba y nivel. Los nadadores del club van resaltados en amarillo (el tuyo, con una barra). Pulsa una línea para ver el resto de datos y, si es del club, su ficha.</div>
-    <p class="tiny muted" style="margin:0 2px 6px">Sigue los cuatro pasos: sexo, año o categoría, prueba y nivel. Los puestos son los de la lista oficial de marcas de la RFEN.</p>
     <div class="flt">${filtrosBarra(`<b>${g === 'M' ? 'Masculino' : 'Femenino'}</b> · ${scTxt(sc)} · <b>${esc(ev)}</b> · ${NIVEL_NOM[lv]}`,
-      `<div class="fgrid">${selHTML('g', 'Sexo', [['M', 'Masculino'], ['F', 'Femenino']], g)}${selHTML('sc', 'Año o categoría', [...years.map(a => [a, a]), ...cats.map(a => [a, scTxt(a)])], sc)}</div>
+      `<p class="fbar-ayuda">Elige sexo, año o categoría, prueba y nivel. Cuando termines, toca «Ver ranking».</p><div class="fgrid">${selHTML('g', 'Sexo', [['M', 'Masculino'], ['F', 'Femenino']], g)}${selHTML('sc', 'Año o categoría', [...years.map(a => [a, a]), ...cats.map(a => [a, scTxt(a)])], sc)}</div>
       ${pruebaSel('ev', pruebas, ev, Object.fromEntries(pruebas.map(x => [x, ((DATA.lists[`${g}|${sc}|${x}`] || {})['t' + lv] || 0) + ' nad.'])), 'Prueba', true)}
-      <div class="fgrid">${selHTML('lv', 'Nivel', LV.map(([k, l]) => [k, l]), lv)}</div>`)}</div>
+      <div class="fgrid">${selHTML('lv', 'Nivel', LV.map(([k, l]) => [k, l]), lv)}</div>`, 'rk', true, 'Ver ranking')}</div>
     ${L ? rkTuNadadorHTML(L[lv], lv, ev, sc) : ''}
     <div class="card">${tabla}</div>`;
   app.querySelectorAll('[data-rk-ir]').forEach(b => b.onclick = () => { const el = app.querySelector('.rk-r.sid-' + b.dataset.rkIr); if (!el) return;

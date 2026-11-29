@@ -195,7 +195,7 @@ function arrancar() {
   document.getElementById('nav-foot').innerHTML = `<a class="manual-l" href="${MANUAL_URL}" target="_blank" rel="noopener">Manual de uso</a>${actBtn(`Actualizado ${DATA.fecha}`)}<br>Datos: RFEN${FIRMA}`;
   document.addEventListener('click', e => { if (e.target.closest('[data-actualizar]')) abrirActualizar(); });
   document.addEventListener('click', e => {
-    const fb = e.target.closest('[data-fbar-t]'); if (fb) { const p = fb.parentElement.querySelector('.fbar-p'), ab = p.hidden; p.hidden = !ab; fb.setAttribute('aria-expanded', ab); fb.querySelector('.fbar-c').textContent = ab ? 'Cerrar' : 'Cambiar'; }
+    const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
     const b = e.target.closest('[data-vista]'); if (b) fijarVista(b.dataset.vista);                 // interruptor Familias | Completa
     if (e.target.closest('[data-glosario]')) abrirGlosario();
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp

@@ -229,8 +229,21 @@ function selHTML(name, label, opts, cur) {
   return `<label class="fsel"><span>${label}</span><select data-chips="${name}" aria-label="${label}">${opts.map(([v, t]) =>
     `<option value="${esc(String(v))}"${String(v) === String(cur) ? ' selected' : ''}>${esc(String(t))}</option>`).join('')}</select></label>`;
 }
-function filtrosBarra(resumen, panel) {
-  return `<div class="fbar" data-fbar><button type="button" class="fbar-b" aria-expanded="false" data-fbar-t><span class="fbar-t">${resumen}</span><b class="fbar-c">Cambiar</b></button><div class="fbar-p" hidden>${panel}</div></div>`;
+/* Estado abierto/cerrado de cada barra (en memoria): al elegir un filtro la pantalla se repinta, y la barra debe quedarse como estaba
+   para poder elegir todo seguido; solo se cierra cuando se toca «Ver…» (o «Cerrar»). porDefecto: cómo sale la primera vez. */
+const FBAR_EST = {};
+function filtrosBarra(resumen, panel, clave, porDefecto = false, okTxt = 'Ver resultados') {
+  const ab = clave && clave in FBAR_EST ? FBAR_EST[clave] : porDefecto;
+  return `<div class="fbar${ab ? ' abierta' : ''}" data-fbar data-fbar-k="${esc(clave || '')}"><button type="button" class="fbar-b" aria-expanded="${ab}" data-fbar-t><span class="fbar-t">${resumen}</span><b class="fbar-c">${ab ? 'Cerrar' : 'Cambiar'}</b></button>
+    <div class="fbar-p"${ab ? '' : ' hidden'}>${panel}<button type="button" class="btn fbar-ok" data-fbar-t>${okTxt}</button></div></div>`;
+}
+function fbarAlternar(el) {
+  const bar = el.closest('.fbar'); if (!bar) return;
+  const p = bar.querySelector('.fbar-p'), ab = p.hidden;
+  p.hidden = !ab; bar.classList.toggle('abierta', ab);
+  const b = bar.querySelector('.fbar-b'); b.setAttribute('aria-expanded', ab); b.querySelector('.fbar-c').textContent = ab ? 'Cerrar' : 'Cambiar';
+  if (bar.dataset.fbarK) FBAR_EST[bar.dataset.fbarK] = ab;
+  if (!ab) bar.scrollIntoView({block: 'nearest'});
 }
 /* Selector de prueba: dos desplegables (estilo y, a su lado, la distancia de ese estilo) para no tener una lista enorme.
    evs = pruebas disponibles (en orden de preferencia); n = {prueba: texto a mostrar} opcional.
@@ -242,7 +255,7 @@ function pruebaSel(name, evs, cur, n, etiqueta = 'Prueba', plano = false) {
   const dist = evs.filter(e => strokeOf(e) === stCur).sort((a, b) => distOf(a) - distOf(b));
   const valorDe = st => { const de = evs.filter(e => strokeOf(e) === st); return de.find(e => distOf(e) === distOf(cur)) || de[0]; };   // al cambiar de estilo se mantiene la distancia si existe
   const dos = `<div class="fsel2">${selHTML(name, 'Estilo', est.map(st => [valorDe(st), st]), cur)}${selHTML(name, 'Distancia', dist.map(e => [e, `${distOf(e)} m${n && n[e] !== undefined && n[e] !== '' ? ' · ' + n[e] : ''}`]), cur)}</div>`;
-  return plano ? dos : `<div class="flt psel">${filtrosBarra(`${etiqueta}: <b>${esc(cur)}</b>`, dos)}</div>`;
+  return plano ? dos : `<div class="flt psel">${filtrosBarra(`${etiqueta}: <b>${esc(cur)}</b>`, dos, 'ps|' + name + '|' + location.hash.split('?')[0])}</div>`;
 }
 /* Compacta, en TODAS las pantallas, los filtros hechos con botones («chips»): cada grupo de 2 o más filtros seguidos (o uno solo con más de
    5 opciones) se convierte en una barra resumida con desplegables. Los botones originales se quedan ocultos y el desplegable «pulsa» el
@@ -271,7 +284,7 @@ function compactarFiltros(raiz) {
       x.dataset.fc = '1'; x.classList.add('fc-oculto');
     });
     const bar = document.createElement('div'); bar.className = 'flt fc-barra';
-    bar.innerHTML = filtrosBarra(partes.filter(Boolean).map(esc).join(' · ') || 'Filtros', `<div class="fgrid">${selects.join('')}</div>`);
+    bar.innerHTML = filtrosBarra(partes.filter(Boolean).map(esc).join(' · ') || 'Filtros', `<div class="fgrid">${selects.join('')}</div>`, 'fc|' + location.hash.split('?')[0] + '|' + (raiz.querySelectorAll('.fc-barra').length));
     envolturas.forEach(w => w.classList.add('fc-oculto'));
     run[0].parentNode.insertBefore(bar, run[0]);
     bar.querySelectorAll('select').forEach(sel => sel.onchange = () => { const b = chipsDe(run[+sel.dataset.fcI]).querySelectorAll('.chip')[+sel.value]; if (b) b.click(); });

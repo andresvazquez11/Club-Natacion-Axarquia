@@ -1214,6 +1214,20 @@ html.clara .chip-btn,html.clara .dir-fecha{color:#05223b}
 .fc-oculto{display:none !important}
 .fc-barra{margin-bottom:12px}
 
+/* Accesos del Club (Nadadores, Relevos, Ranking histórico…): más presencia; la última, a ancho completo y centrada */
+.accesos.dos{gap:10px}
+.accesos.dos .acc{flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:76px;padding:12px 8px;font-size:14px;font-weight:800;text-align:center;border:1.5px solid var(--link)}
+.accesos.dos .acc .ico{width:28px;height:28px}
+.accesos.dos .acc:last-child:nth-child(odd){grid-column:span 2;flex-direction:row;gap:10px}
+
+/* Barra de filtros: más llamativa (borde y botón «Cambiar» de acento); abierta mientras se elige y con botón para cerrar */
+.fbar{border:1.5px solid var(--link)}
+.fbar-c{background:var(--link);color:#fff;border-radius:99px;padding:5px 12px;font-size:.8rem}
+html.acuatico .fbar-c{background:#ffd400;color:#05365f}
+.fbar-ayuda{margin:4px 0 2px;font-size:.85rem;color:var(--ink2)}
+.fbar-ok{margin-top:4px;width:100%;background:var(--link);color:#fff;border-color:var(--link);font-weight:800;min-height:44px}
+html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
+
 </style>
 </head>
 <body>
@@ -1471,8 +1485,21 @@ function selHTML(name, label, opts, cur) {
   return `<label class="fsel"><span>${label}</span><select data-chips="${name}" aria-label="${label}">${opts.map(([v, t]) =>
     `<option value="${esc(String(v))}"${String(v) === String(cur) ? ' selected' : ''}>${esc(String(t))}</option>`).join('')}</select></label>`;
 }
-function filtrosBarra(resumen, panel) {
-  return `<div class="fbar" data-fbar><button type="button" class="fbar-b" aria-expanded="false" data-fbar-t><span class="fbar-t">${resumen}</span><b class="fbar-c">Cambiar</b></button><div class="fbar-p" hidden>${panel}</div></div>`;
+/* Estado abierto/cerrado de cada barra (en memoria): al elegir un filtro la pantalla se repinta, y la barra debe quedarse como estaba
+   para poder elegir todo seguido; solo se cierra cuando se toca «Ver…» (o «Cerrar»). porDefecto: cómo sale la primera vez. */
+const FBAR_EST = {};
+function filtrosBarra(resumen, panel, clave, porDefecto = false, okTxt = 'Ver resultados') {
+  const ab = clave && clave in FBAR_EST ? FBAR_EST[clave] : porDefecto;
+  return `<div class="fbar${ab ? ' abierta' : ''}" data-fbar data-fbar-k="${esc(clave || '')}"><button type="button" class="fbar-b" aria-expanded="${ab}" data-fbar-t><span class="fbar-t">${resumen}</span><b class="fbar-c">${ab ? 'Cerrar' : 'Cambiar'}</b></button>
+    <div class="fbar-p"${ab ? '' : ' hidden'}>${panel}<button type="button" class="btn fbar-ok" data-fbar-t>${okTxt}</button></div></div>`;
+}
+function fbarAlternar(el) {
+  const bar = el.closest('.fbar'); if (!bar) return;
+  const p = bar.querySelector('.fbar-p'), ab = p.hidden;
+  p.hidden = !ab; bar.classList.toggle('abierta', ab);
+  const b = bar.querySelector('.fbar-b'); b.setAttribute('aria-expanded', ab); b.querySelector('.fbar-c').textContent = ab ? 'Cerrar' : 'Cambiar';
+  if (bar.dataset.fbarK) FBAR_EST[bar.dataset.fbarK] = ab;
+  if (!ab) bar.scrollIntoView({block: 'nearest'});
 }
 /* Selector de prueba: dos desplegables (estilo y, a su lado, la distancia de ese estilo) para no tener una lista enorme.
    evs = pruebas disponibles (en orden de preferencia); n = {prueba: texto a mostrar} opcional.
@@ -1484,7 +1511,7 @@ function pruebaSel(name, evs, cur, n, etiqueta = 'Prueba', plano = false) {
   const dist = evs.filter(e => strokeOf(e) === stCur).sort((a, b) => distOf(a) - distOf(b));
   const valorDe = st => { const de = evs.filter(e => strokeOf(e) === st); return de.find(e => distOf(e) === distOf(cur)) || de[0]; };   // al cambiar de estilo se mantiene la distancia si existe
   const dos = `<div class="fsel2">${selHTML(name, 'Estilo', est.map(st => [valorDe(st), st]), cur)}${selHTML(name, 'Distancia', dist.map(e => [e, `${distOf(e)} m${n && n[e] !== undefined && n[e] !== '' ? ' · ' + n[e] : ''}`]), cur)}</div>`;
-  return plano ? dos : `<div class="flt psel">${filtrosBarra(`${etiqueta}: <b>${esc(cur)}</b>`, dos)}</div>`;
+  return plano ? dos : `<div class="flt psel">${filtrosBarra(`${etiqueta}: <b>${esc(cur)}</b>`, dos, 'ps|' + name + '|' + location.hash.split('?')[0])}</div>`;
 }
 /* Compacta, en TODAS las pantallas, los filtros hechos con botones («chips»): cada grupo de 2 o más filtros seguidos (o uno solo con más de
    5 opciones) se convierte en una barra resumida con desplegables. Los botones originales se quedan ocultos y el desplegable «pulsa» el
@@ -1513,7 +1540,7 @@ function compactarFiltros(raiz) {
       x.dataset.fc = '1'; x.classList.add('fc-oculto');
     });
     const bar = document.createElement('div'); bar.className = 'flt fc-barra';
-    bar.innerHTML = filtrosBarra(partes.filter(Boolean).map(esc).join(' · ') || 'Filtros', `<div class="fgrid">${selects.join('')}</div>`);
+    bar.innerHTML = filtrosBarra(partes.filter(Boolean).map(esc).join(' · ') || 'Filtros', `<div class="fgrid">${selects.join('')}</div>`, 'fc|' + location.hash.split('?')[0] + '|' + (raiz.querySelectorAll('.fc-barra').length));
     envolturas.forEach(w => w.classList.add('fc-oculto'));
     run[0].parentNode.insertBefore(bar, run[0]);
     bar.querySelectorAll('select').forEach(sel => sel.onchange = () => { const b = chipsDe(run[+sel.dataset.fcI]).querySelectorAll('.chip')[+sel.value]; if (b) b.click(); });
@@ -4379,11 +4406,10 @@ function vistaRankings(app, p) {
       <div class="portada-tit"><div class="portada-txt"><small>Club Natación Axarquía</small><h1>Rankings</h1><p>Cualquier prueba, por año o categoría, sexo y nivel</p></div></div>
     </div>
     <div class="note">Igual que en la web de la RFEN: el ranking es por año de nacimiento o por categoría (Prebenjamín 2018-19 · Benjamín 2016-17 · Alevín 2014-15 · Infantil 2012-13 · Júnior 2009-11) y <b>Absoluto = todas las edades</b>. Toca «Cambiar» para elegir sexo, año o categoría, prueba y nivel. Los nadadores del club van resaltados en amarillo (el tuyo, con una barra). Pulsa una línea para ver el resto de datos y, si es del club, su ficha.</div>
-    <p class="tiny muted" style="margin:0 2px 6px">Sigue los cuatro pasos: sexo, año o categoría, prueba y nivel. Los puestos son los de la lista oficial de marcas de la RFEN.</p>
     <div class="flt">${filtrosBarra(`<b>${g === 'M' ? 'Masculino' : 'Femenino'}</b> · ${scTxt(sc)} · <b>${esc(ev)}</b> · ${NIVEL_NOM[lv]}`,
-      `<div class="fgrid">${selHTML('g', 'Sexo', [['M', 'Masculino'], ['F', 'Femenino']], g)}${selHTML('sc', 'Año o categoría', [...years.map(a => [a, a]), ...cats.map(a => [a, scTxt(a)])], sc)}</div>
+      `<p class="fbar-ayuda">Elige sexo, año o categoría, prueba y nivel. Cuando termines, toca «Ver ranking».</p><div class="fgrid">${selHTML('g', 'Sexo', [['M', 'Masculino'], ['F', 'Femenino']], g)}${selHTML('sc', 'Año o categoría', [...years.map(a => [a, a]), ...cats.map(a => [a, scTxt(a)])], sc)}</div>
       ${pruebaSel('ev', pruebas, ev, Object.fromEntries(pruebas.map(x => [x, ((DATA.lists[`${g}|${sc}|${x}`] || {})['t' + lv] || 0) + ' nad.'])), 'Prueba', true)}
-      <div class="fgrid">${selHTML('lv', 'Nivel', LV.map(([k, l]) => [k, l]), lv)}</div>`)}</div>
+      <div class="fgrid">${selHTML('lv', 'Nivel', LV.map(([k, l]) => [k, l]), lv)}</div>`, 'rk', true, 'Ver ranking')}</div>
     ${L ? rkTuNadadorHTML(L[lv], lv, ev, sc) : ''}
     <div class="card">${tabla}</div>`;
   app.querySelectorAll('[data-rk-ir]').forEach(b => b.onclick = () => { const el = app.querySelector('.rk-r.sid-' + b.dataset.rkIr); if (!el) return;
@@ -7455,7 +7481,7 @@ function vistaDirecto(app, p) {
       const reciente = rec.length && Math.round((Date.parse(dirHoy()) - Date.parse(rec[0].hasta || rec[0].desde)) / 864e5) <= 7;
       const tabs = [...(vivo.length ? [['directo', 'En directo']] : []), ['resultados', 'Resultados'], ['proximas', 'Próximas']];
       const cuentaDe = v => ({directo: vivo, resultados: rec, proximas: prx})[v];
-      const t = tabs.some(x => x[0] === p.t) ? p.t : vivo.length ? 'directo' : reciente || !prx.length ? 'resultados' : 'proximas';
+      const t = tabs.some(x => x[0] === p.t) ? p.t : vivo.some(dirEnVivo) ? 'directo' : prx.length ? 'proximas' : 'resultados';   // por defecto: próximas (en directo solo si hay una competición con series o resultados que seguir)
       const mias = (BEN ? [BEN] : []).concat(familiaIds().map(id => SW[id]).filter(x => x && (!BEN || x.id !== BEN.id))).map(x => dirBannerHoy(d.competiciones.map(c => ({c, filas: c.lenex ? dirNuestras(c).filter(f => dirEsDe(f, String(x.id))) : []})), x)).join('');
       // categoría: por defecto la de tu nadador (si la hay); «todas» la quita
       const catDef = BEN && BEN.cat ? BEN.cat : '', catSel = p.cat === 'todas' ? '' : DIR_CATS.some(x => x[0] === p.cat) ? p.cat : catDef;
@@ -7515,9 +7541,9 @@ function dirBannerHoy(suyas, s, sinResultados) {
   const vivo = con.find(x => x.c.estado === 'en_curso');
   const rec = con.filter(x => x.c.estado === 'terminada' && dias(x.c.hasta || x.c.desde) >= -3).sort((a, b) => (b.c.hasta || b.c.desde).localeCompare(a.c.hasta || a.c.desde))[0];
   const prx = con.filter(x => x.c.estado === 'proxima' && dias(x.c.desde) <= 7 && dias(x.c.desde) >= 0).sort((a, b) => a.c.desde.localeCompare(b.c.desde))[0];
-  const x = vivo || (sinResultados ? null : rec) || prx; if (!x) return '';
-  const cab = vivo ? '<span class="dir-punto"></span>En directo ahora' : rec ? 'Resultados de la última competición' : 'Próxima competición';
-  const btn = vivo ? `Seguir a ${n} en directo` : rec ? `Ver sus resultados, historial y foto finish` : `Ver sus pruebas, horas y calles`;
+  const x = vivo || prx; if (!x) return '';   // sin aviso de «resultados de la última competición»: ya salen en «Su última competición» y en Resultados
+  const cab = vivo ? '<span class="dir-punto"></span>En directo ahora' : 'Próxima competición';
+  const btn = vivo ? `Seguir a ${n} en directo` : `Ver sus pruebas, horas y calles`;
   return `<div class="card dir-hoy${vivo ? ' vivo' : ''}"><div class="dir-hoy-cab">${cab} · ${n}</div>
     <b>${esc(x.c.titulo)}</b> <span class="tiny muted">${dirFechas(x.c)}</span>${lugarSpan(x.c.titulo, x.c.desde, x.c.hasta, lugarC(x.c), ' · ')}
     <a class="btn dir-btn-mio" href="#directo?c=${Number(x.c.id)}&n=${Number(s.id)}">${btn} ›</a></div>`;
@@ -7988,7 +8014,7 @@ function arrancar() {
   document.getElementById('nav-foot').innerHTML = `<a class="manual-l" href="${MANUAL_URL}" target="_blank" rel="noopener">Manual de uso</a>${actBtn(`Actualizado ${DATA.fecha}`)}<br>Datos: RFEN${FIRMA}`;
   document.addEventListener('click', e => { if (e.target.closest('[data-actualizar]')) abrirActualizar(); });
   document.addEventListener('click', e => {
-    const fb = e.target.closest('[data-fbar-t]'); if (fb) { const p = fb.parentElement.querySelector('.fbar-p'), ab = p.hidden; p.hidden = !ab; fb.setAttribute('aria-expanded', ab); fb.querySelector('.fbar-c').textContent = ab ? 'Cerrar' : 'Cambiar'; }
+    const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
     const b = e.target.closest('[data-vista]'); if (b) fijarVista(b.dataset.vista);                 // interruptor Familias | Completa
     if (e.target.closest('[data-glosario]')) abrirGlosario();
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
