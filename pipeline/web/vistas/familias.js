@@ -267,6 +267,7 @@ function compartirImagenCarrera(o, r, num, total) {
 }
 /* Todas las imágenes de un mensaje: la portada con el resumen y, si hay carreras completas, una imagen por carrera */
 async function compartirImagenes(o, portada = (o.carreras || []).length !== 1) {
+  if (o.grupos) return compartirImagenesTemporada(o);   // resumen de la temporada: 1 o 2 hojas, no una por carrera
   const C = o.carreras || [], out = [];
   if (portada) out.push(await compartirImagen(o));
   for (let k = 0; k < C.length; k++) out.push(await compartirImagenCarrera(o, C[k], k + 1, C.length));
@@ -533,7 +534,8 @@ function famTemporadaDatos(s) {
       if (b < a) mejoras.push({e: e.e, pool, antes: a, ahora: b, bajada: a - b, rel: (a - b) / a}); }); });
   mejoras.sort((a, b) => b.rel - a.rel);
   const ins = typeof insignias === 'function' ? insignias(s) : [];
-  return {ini, nombreTemp, comps: comps.length, carreras: filas.length, pbs: filas.filter(f => f.pb).length, primeras: filas.filter(f => f.primera).length,
+  const relevos = (FAM_RELV.get(String(s.id)) || []).filter(R => R.rel.fecha >= ini).length;   // los relevos cuentan como carreras (si ya están cargados)
+  return {ini, nombreTemp, comps: comps.length, carreras: filas.length + relevos, relevos, pbs: filas.filter(f => f.pb).length, primeras: filas.filter(f => f.primera).length,
     podios: filas.filter(f => f.puesto && f.puesto <= 3).length, victorias: filas.filter(f => f.puesto === 1).length, mejoras, insignias: ins.filter(b => b[3]).length, insigniasTotal: ins.length};
 }
 function famTemporadaFrases(s, T) {
@@ -578,27 +580,86 @@ function famRelevoCarrera(R, s) {
 }
 const famTemporadaCompartir = s => ({preparar: () => Promise.all([famCargarDetalles(s), famCargarRelevos(s)]), armar: () => famTemporadaObj(s)});
 function famTemporadaObj(s) {
-  const T = famTemporadaDatos(s), F = famTemporadaFrases(s, T);
-  // todas las competiciones de la temporada, la más antigua primero, cada una con TODAS sus carreras y sus relevos
-  const carreras = [], usados = new Set();
-  competicionesDe(s).filter(c => c.fecha >= T.ini).reverse().forEach(c => {
+  const T = famTemporadaDatos(s), F = famTemporadaFrases(s, T), comps = competicionesDe(s).filter(c => c.fecha >= T.ini).reverse();
+  // un resumen de verdad: una línea por prueba nadada (tiempo y nota), agrupadas por competición, en 1 o 2 hojas
+  const usados = new Set(), grupos = comps.map(c => {
+    const filas = c.filas.map(f => { const d = FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`) || {};
+      return {l: d.sexo ? `${f.e} ${d.sexo === 'F' ? 'fem.' : d.sexo === 'M' ? 'masc.' : ''}`.trim() : f.e, t: fmt(f.t), pb: !!f.pb,
+        n: [d.puesto ? `${d.puesto}º de ${d.de}` : f.puesto ? `${f.puesto}º de ${f.de || '?'} en su año` : '', f.primera ? 'primera vez' : f.pb ? 'mejor marca' : ''].filter(Boolean).join(' · ')}; });
+    famRelevosEn(s, c).forEach(R => { usados.add(R); const r = famRelevoCarrera(R, s); if (r) filas.push({l: r.l, t: r.t, pb: false, n: `${r.posClas}º de ${r.de} equipos`}); });
     const O = famCompartir(s, c).armar();
-    O.carreras.forEach(r => carreras.push(Object.assign(r, {comp: O.comp, donde: O.donde, piscina: O.piscina, i: carreras.length})));
-    famRelevosEn(s, c).forEach(R => usados.add(R));   // sus relevos ya vienen dentro de O.carreras
+    return {comp: O.comp, donde: O.donde, filas};
   });
-  (FAM_RELV.get(String(s.id)) || []).filter(R => !usados.has(R) && R.rel.fecha >= T.ini).forEach(R => { const r = famRelevoCarrera(R, s); if (r) carreras.push(Object.assign(r, {i: carreras.length})); });
-  return {cabecera: 'RESUMEN DE LA TEMPORADA', titulo: s.n, comp: `Temporada ${T.nombreTemp}`, donde: 'C.N. Axarquía · Natacion'.replace('Natacion', 'Natación'), resumenP: F.concat(competicionesDe(s).filter(c => c.fecha >= T.ini).length ? [`Competiciones: ${competicionesDe(s).filter(c => c.fecha >= T.ini).reverse().map(c => `${String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, '')} (${famRango(c)})`).join('; ')}.`] : []), carreras,
-    filas: T.mejoras.slice(0, 6).map(m => ({l: m.e, t: fmt(m.ahora), a: `Piscina de ${m.pool.replace('m', ' m')}`, b: `Antes: ${fmt(m.antes)}`, c: `−${famEs(famSeg(m.bajada))} s`, ok: true})),
+  const sueltos = (FAM_RELV.get(String(s.id)) || []).filter(R => !usados.has(R) && R.rel.fecha >= T.ini).map(R => famRelevoCarrera(R, s)).filter(Boolean);
+  if (sueltos.length) grupos.push({comp: 'Otros relevos', donde: '', filas: sueltos.map(r => ({l: r.l, t: r.t, pb: false, n: `${r.posClas}º de ${r.de} equipos`}))});
+  const general = F.slice(); if (T.mejoras.length > 1) general.push(`Mejores avances: ${T.mejoras.slice(0, 3).map(m => `${m.e} (−${famEs(famSeg(m.bajada))} s)`).join(', ')}.`);
+  return {temporada: true, cabecera: 'RESUMEN DE LA TEMPORADA', titulo: s.n, comp: `Temporada ${T.nombreTemp}`, donde: 'C.N. Axarquía · Natación', resumenP: general, carreras: [], filas: [], grupos,
+    kpis: [[T.comps, T.comps === 1 ? 'competición' : 'competiciones'], [T.carreras, T.carreras === 1 ? 'carrera' : 'carreras'], [T.pbs + T.primeras, 'marcas nuevas ★'], [T.podios, T.podios === 1 ? 'podio' : 'podios']],
     enlace: `${COMPARTIR_WEB}#nadador/${s.id}/resultados`};
+}
+/* Resumen de la temporada como imagen: portada con las cifras y el resumen general + una línea por prueba. 1 hoja si caben; si no, 2 (nunca más). */
+function compartirImagenesTemporada(o) {
+  const W = 1080, F = (w, px) => `${w} ${px}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`, TINTA = '#0b2a36', SUAVE = '#46636f', ZEBRA = '#eaf3f9';
+  const filasTotal = o.grupos.reduce((a, g) => a + g.filas.length, 0), cabs = o.grupos.length;
+  const med = document.createElement('canvas').getContext('2d'); med.font = F('700', 30);
+  const nR = o.resumenP.reduce((a, t) => a + compartirLineas(med, t, W - 112, 9).length, 0);
+  const altoCab = 176 + 40 + 56 + 54 + nR * 40 + o.resumenP.length * 12 + 190;      // banda, título, frases y cifras de la primera hoja
+  const MAXH = 1900, libre1 = MAXH - altoCab - 70, libre2 = MAXH - 250 - 70;
+  // altura de cada fila: la mayor que quepa en las dos hojas (entre 40 y 64 px)
+  let rowH = 64; const necesito = h => cabs * 78 + filasTotal * h;
+  while (rowH > 40 && necesito(rowH) > libre1 + libre2) rowH -= 4;
+  const items = []; o.grupos.forEach(g => { items.push({cab: g}); g.filas.forEach(f => items.push({f})); });
+  const hItem = it => it.cab ? 78 : rowH;
+  const paginas = [[]]; let usado = 0, cap = libre1;
+  items.forEach((it, i) => {
+    const h = hItem(it) + (it.cab && items[i + 1] ? hItem(items[i + 1]) : 0);          // una cabecera nunca queda sola al final de una hoja
+    if (usado + h > cap && paginas.length < 2) { paginas.push([]); usado = 0; cap = libre2; }
+    paginas[paginas.length - 1].push(it); usado += hItem(it);
+  });
+  const logoP = new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = 'logo_cna.png'; });
+  const pinta = (pag, k, n, logo) => new Promise(res => {
+    const mide = (x, ctx) => {
+      const rect = (X, Y, w, h, col, rad = 18) => { x.fillStyle = col; x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, rad) : x.rect(X, Y, w, h); x.fill(); };
+      let y = 0;
+      x.fillStyle = '#ffd400'; x.fillRect(0, 0, W, 176); if (logo) x.drawImage(logo, 48, 40, 96, 96);
+      x.fillStyle = '#05223b'; x.font = F('800', 28); x.fillText('C.N. AXARQUÍA · NATACIÓN', logo ? 168 : 56, 82); x.font = F('800', 52); x.fillText(o.cabecera, logo ? 168 : 56, 138);
+      if (n > 1) compartirPildora(x, F('800', 26), `HOJA ${k + 1} DE ${n}`, W - 56, 60, '#05223b', '#ffd400');
+      y = k === 0 ? 250 : 236;
+      x.fillStyle = '#fff'; x.font = F('800', k === 0 ? 68 : 52); x.fillText(compartirAjuste(x, o.titulo, W - 112), 56, y); y += k === 0 ? 46 : 14;
+      if (k === 0) {
+        x.fillStyle = '#eaf6ff'; x.font = F('700', 36); x.fillText(o.comp, 56, y); y += 48;
+        o.resumenP.forEach((par, i) => { x.fillStyle = i ? '#eaf6ff' : '#ffd400'; x.font = F(i ? '600' : '800', 30); compartirLineas(x, par, W - 112, 9).forEach(t => { x.fillText(t, 56, y); y += 40; }); y += 12; });
+        y += 6; const kw = (W - 112 - 3 * 14) / 4;
+        o.kpis.forEach(([v, l], i) => { const X = 56 + i * (kw + 14); rect(X, y, kw, 130, '#f6fafd'); x.fillStyle = '#05345c'; x.font = F('800', 60); x.textAlign = 'center'; x.fillText(String(v), X + kw / 2, y + 66);
+          x.fillStyle = SUAVE; x.font = F('700', 23); x.fillText(l, X + kw / 2, y + 106); x.textAlign = 'left'; });
+        y += 130 + 30;
+      } else y += 20;
+      pag.forEach(it => {
+        if (it.cab) { x.fillStyle = '#ffd400'; x.font = F('800', 30); x.fillText(compartirAjuste(x, it.cab.comp, W - 112), 56, y + 34);
+          x.fillStyle = '#9fc3da'; x.font = F('500', 23); if (it.cab.donde) x.fillText(it.cab.donde, 56, y + 64); y += 78; return; }
+        const f = it.f; if ((y / rowH | 0) % 2) rect(56, y, W - 112, rowH - 4, 'rgba(255,255,255,.96)', 12); else rect(56, y, W - 112, rowH - 4, '#eaf3f9', 12);
+        x.fillStyle = TINTA; x.font = F('800', rowH > 52 ? 30 : 26); x.fillText(compartirAjuste(x, f.l, 360), 76, y + rowH / 2 + 8);
+        x.fillStyle = SUAVE; x.font = F('600', rowH > 52 ? 24 : 21); x.fillText(compartirAjuste(x, f.n, 360), 450, y + rowH / 2 + 8);
+        x.fillStyle = f.pb ? '#0a7a43' : '#05345c'; x.font = F('800', rowH > 52 ? 32 : 28); x.textAlign = 'right'; x.fillText(f.t + (f.pb ? ' ★' : ''), W - 76, y + rowH / 2 + 10); x.textAlign = 'left'; y += rowH; });
+      y += 24; x.fillStyle = '#9fc3da'; x.font = F('500', 26); x.fillText(SITIO_TXT, 56, y + 10);
+      return y + 56;
+    };
+    const H = Math.max(mide(med, true), 900), c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0e6a8f'); g.addColorStop(1, '#042b45'); x.fillStyle = g; x.fillRect(0, 0, W, H); mide(x, false);
+    c.toBlob(b => res(b), 'image/png');
+  });
+  return logoP.then(async logo => { const out = []; for (let k = 0; k < paginas.length; k++) out.push(await pinta(paginas[k], k, paginas.length, logo)); return out; });
 }
 function temporadaCardHTML(s) {
   const T = famTemporadaDatos(s); if (!T.carreras) return '';
-  const k = (v, l, href) => `<a class="kpi kpi-a" href="${href}"><b>${v}</b><span>${l} ›</span></a>`;   // tocar una cifra lleva a esos resultados
+  if (!FAM_RELV.has(String(s.id))) famCargarRelevos(s).then(() => { if (typeof document !== 'undefined') document.querySelectorAll(`[data-temp-carr="${Number(s.id)}"]`).forEach(e => { e.textContent = famTemporadaDatos(s).carreras; }); });
+  const k = (v, l, href) => `<a class="kpi kpi-a" href="${href}"><b${l === 'carrera' || l === 'carreras' ? ` data-temp-carr="${Number(s.id)}"` : ''}>${v}</b><span>${l} ›</span></a>`;   // tocar una cifra lleva a esos resultados
   return `<div class="card"><div class="h">${ico('tendencia')}Su temporada ${esc(T.nombreTemp)}</div>
     <div class="kpis">${k(T.comps, T.comps === 1 ? 'competición' : 'competiciones', fichaHref(s, 'resultados'))}${k(T.carreras, T.carreras === 1 ? 'carrera' : 'carreras', fichaHref(s, 'resultados'))}${k(T.pbs + T.primeras, 'marcas nuevas ★', fichaHref(s, 'marcas'))}</div>
     <div class="fam-botones"><button type="button" class="btn" data-temporada="${Number(s.id)}">Ver y compartir su temporada ›</button></div></div>`;
 }
-function abrirTemporada(s) {
+async function abrirTemporada(s) {
+  await famCargarRelevos(s);
   const T = famTemporadaDatos(s), F = famTemporadaFrases(s, T);
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
