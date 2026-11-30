@@ -1457,6 +1457,10 @@ a.kpi-a{text-decoration:none;color:inherit;display:block;cursor:pointer}
 a.kpi-a:hover,a.kpi-a:focus-visible{border-color:var(--hl);transform:translateY(-1px)}
 .ult-sel{width:100%;max-width:100%;padding:10px 12px;border-radius:12px;font:inherit;font-weight:700}
 .cc-det>summary{cursor:pointer;font-weight:800;padding:8px 2px}
+.ult-elegir{width:100%;margin:6px 0 2px;font-weight:800;text-align:left}
+.pk-comp{margin:16px 0 4px;padding:10px 12px;border-radius:12px;background:var(--surf);border:1px solid var(--surf-bd)}
+.pk-comp b{display:block;font-size:1rem;line-height:1.25}.pk-comp small{display:block;color:var(--ink2);margin-top:2px}
+tr.pk-on td{background:rgba(255,212,0,.12)}
 
 </style>
 </head>
@@ -3458,37 +3462,65 @@ function pintarParcFicha(app, s, ev, comp) {
     if (comp) setTimeout(() => host.scrollIntoView({block: 'start'}), 200);      // llega desde una competición: directo a esa carrera
   });
 }
-/* Resumen: su última carrera con parciales y, con un desplegable, CUALQUIER otra carrera de la temporada (sus datos, gráfica y comparación) */
+/* Resumen: su última carrera con parciales y, con una lista de tarjetas, CUALQUIER otra carrera de la temporada (individual o relevo): sus datos, gráfica y comparación */
 function pintarUltimaCarrera(app, s) {
   const host = app.querySelector('#res-ult'); if (!host) return;
-  Promise.all([cargarParciales(), typeof carListaCarreras === 'function' ? carListaCarreras(s) : Promise.resolve([])]).then(([P, R]) => {
+  Promise.all([cargarParciales(), typeof carListaCarreras === 'function' ? carListaCarreras(s) : Promise.resolve([]), typeof famCargarRelevos === 'function' ? famCargarRelevos(s) : Promise.resolve([])]).then(([P, R, REL]) => {
     const L = ((P.n || {})[String(s.id)] || []).filter(x => gParcCarrera(x[5], parseInt(x[2], 10)));
-    const [dd, mm, yy] = String(DATA.fecha || '').split('/'), ini = `${Number(mm) >= 9 ? Number(yy) : Number(yy) - 1}-09-01`, deTemp = R.filter(o => o.c.fecha >= ini);
-    if (deTemp.length) { R.length = 0; R.push(...deTemp); }   // «de la temporada»: solo las de este curso (si no hay ninguna, todas las guardadas)
-    if (!host.isConnected || (!L.length && !R.length)) return;
+    const [dd, mm, yy] = String(DATA.fecha || '').split('/'), ini = `${Number(mm) >= 9 ? Number(yy) : Number(yy) - 1}-09-01`;
     // sin carreras guardadas (solo parciales antiguos): como antes, la última con parciales
-    const conParc = o => parcCarreras(P, s, o.q.p.nombre).some(x => x.comp === String(o.c.id));
-    let k0 = R.findIndex(conParc); if (k0 < 0) k0 = 0;
     if (!R.length) {
+      if (!host.isConnected || !L.length) return;
       const u = L.reduce((a, b) => b[1] >= a[1] ? b : a), C = parcCarreras(P, s, u[2]); if (!C.length) return;
       host.className = 'card';
       host.innerHTML = `<div class="h">${ico('crono')}Su última carrera <span class="h-n">· ${esc(u[2])} · ${dfmt(u[1])}</span>${glos('parcial')}</div><div data-parc-panel></div>`;
       gParcPanel(host.querySelector('[data-parc-panel]'), C); return;
     }
+    // todas las carreras (individuales y relevos) del curso, la competición más reciente primero
+    let items = [...R.map(o => ({t: 'i', c: o.c, q: o.q, yo: o.yo, num: o.q.p.num})), ...REL.map(o => ({t: 'r', c: o.c, rel: o.rel, num: o.rel.num}))];
+    const deTemp = items.filter(o => o.c.fecha >= ini); if (deTemp.length) items = deTemp;
+    items.sort((a, b) => String(b.c.fecha).localeCompare(String(a.c.fecha)) || b.num - a.num);
+    if (!host.isConnected || !items.length) return;
+    const conParc = o => o.t === 'i' && parcCarreras(P, s, o.q.p.nombre).some(x => x.comp === String(o.c.id));
+    let k0 = items.findIndex(conParc); if (k0 < 0) k0 = 0;
+    const lugarDeC = c => lugarDe(c.titulo, c.fecha, c.fecha) || (lugGenerico(c.lugar) ? '' : lugTitulo(c.lugar));
+    const etq = o => o.t === 'i' ? `${o.q.p.nombre}${o.q.p.sexo === 'F' ? ' fem.' : o.q.p.sexo === 'M' ? ' masc.' : ''}` : `${o.rel.nombre} · relevo`;
+    /* Pantalla para elegir: una tarjeta grande con las pruebas de la temporada agrupadas por competición (nombre, fecha y lugar) */
+    const elegir = k => abrirVentana(() => {
+      const box = document.querySelector('#modal .box'), grupos = [];
+      items.forEach((o, j) => { let g = grupos.find(x => x.c.id === o.c.id); if (!g) grupos.push(g = {c: o.c, L: []}); g.L.push([o, j]); });
+      box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button>
+        <h1 style="font-size:1.2rem;font-weight:900">Sus carreras de la temporada</h1><p class="small muted" style="margin:2px 0 10px">Toca una carrera para ver sus datos, su gráfica y compararla.</p>
+        ${grupos.map(g => `<div class="pk-comp"><b>${esc(String(g.c.titulo || 'Competición').replace(/\s*\(provisional\)/i, ''))}</b><small>${esc(dfmt(g.c.fecha))}${lugarDeC(g.c) ? ' · ' + esc(lugarDeC(g.c)) : ''}${g.c.piscina ? ' · piscina de ' + esc(piscinaTxt(g.c.piscina)) : ''}</small></div>
+          <table class="rt">${g.L.slice().reverse().map(([o, j]) => {
+            const eq = o.t === 'r' ? o.rel.equipos.find(e => (e[4] || []).some(r => String(r[2]) === String(s.id))) : null, t = o.t === 'i' ? o.yo.t : (eq ? eq[1] : 0), pu = o.t === 'i' ? o.yo.puesto : (eq ? eq[2] : 0);
+            return `<tr class="click${j === k ? ' pk-on' : ''}" data-ult-k="${j}"><td><b>${esc(etq(o))}</b>${o.t === 'i' ? ` <span class="of">${esc(piscinaTxt(o.c.piscina || ''))}</span>` : ''}<div class="tiny muted">Prueba ${o.num}${o.t === 'r' ? ' · tu equipo' : ''}</div></td>
+              <td class="num"><b class="sun">${fmt(t)}</b><div class="tiny muted">${pu ? pu + 'º' : ''}</div></td></tr>`; }).join('')}</table>`).join('')}`;
+      box.querySelectorAll('[data-ult-k]').forEach(tr => tr.onclick = () => { closeEvo(); pinta(Number(tr.dataset.ultK)); host.scrollIntoView({block: 'start'}); });
+      abrirModal();
+    });
     const pinta = k => {
-      const o = R[k], ev = o.q.p.nombre, C = parcCarreras(P, s, ev), i0 = C.findIndex(x => x.comp === String(o.c.id));
-      const opc = R.map((r, j) => `<option value="${j}"${j === k ? ' selected' : ''}>${esc(r.q.p.nombre)}${r.q.p.sexo === 'F' ? ' fem.' : r.q.p.sexo === 'M' ? ' masc.' : ''} · ${esc(dfmt(r.c.fecha))} · ${fmt(r.yo.t)}${r.yo.puesto ? ` · ${r.yo.puesto}º` : ''}</option>`).join('');
-      host.className = 'card';
-      host.innerHTML = `<div class="h">${ico('crono')}${k === k0 ? 'Su última carrera' : 'Carrera elegida'} <span class="h-n">· ${esc(ev)} · ${dfmt(o.c.fecha)}</span>${glos('parcial')}</div>
-        ${R.length > 1 ? `<label class="tiny muted" for="ult-sel" style="display:block;margin:2px 0 4px">Ver otra carrera de la temporada (${R.length})</label><select id="ult-sel" class="ult-sel" data-ult-sel>${opc}</select>` : ''}
-        <p class="tiny muted" style="margin:6px 0">${esc(o.c.titulo)}</p>
-        ${i0 >= 0 ? '<div data-parc-panel></div>' : `<div class="kpis" style="margin:8px 0">${[['Tiempo', fmt(o.yo.t)], ['Puesto', o.yo.puesto ? o.yo.puesto + 'º' : '—'], ['Serie', o.yo.serie || '—'], ['Calle', o.yo.calle || '—']].map(([l, v]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div><p class="tiny muted">Esta carrera no tiene parciales publicados (la federación solo los da en algunas pruebas).</p>`}
-        <div class="car-acc"><button type="button" class="btn ghost" data-ult-ver>Ver la carrera completa: ${esc(ev)} · ${esc(dfmt(o.c.fecha))}</button></div>`;
-      if (i0 >= 0) gParcPanel(host.querySelector('[data-parc-panel]'), C, {i0});
-      host.querySelector('[data-ult-ver]').onclick = () => carAbrirCarrera(o, s);
-      if (typeof carCompararFicha === 'function') carCompararFicha(host, s, ev, String(o.c.id), true);   // plegado: se abre al pulsarlo
+      const o = items[k], cab = `<div class="h">${ico('crono')}${k === k0 ? 'Su última carrera' : 'Carrera elegida'} <span class="h-n">· ${esc(o.t === 'i' ? o.q.p.nombre : o.rel.nombre + ' relevo')} · ${dfmt(o.c.fecha)}</span>${glos('parcial')}</div>
+        <button type="button" class="btn ult-elegir" data-ult-elegir>Elegir otra carrera de la temporada (${items.length}) ›</button>
+        <p class="tiny muted" style="margin:6px 0">${esc(o.c.titulo)}${lugarDeC(o.c) ? ' · ' + esc(lugarDeC(o.c)) : ''}</p>`;
+      host.className = 'card'; host.onchange = null;
+      if (o.t === 'r') {
+        const r = famRelevoCarrera({c: o.c, rel: o.rel}, s), R2 = {c: o.c, rel: o.rel}; let ri = 0, rn = null;
+        host.innerHTML = cab + (r ? `<div class="kpis" style="margin:8px 0">${[['Tiempo del equipo', r.t], ['Puesto', `${r.posClas}º de ${r.de}`], ['Su posta', (r.fila.c || '').replace('Su posta: ', '') || '—'], ['Su tramo', r.fila.a.replace('Relevo · tramo ', '')]].map(([l, v]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : '')
+          + '<details class="dir-mas cc-det" data-rel-det><summary>Comparar con otros equipos ›</summary><div data-rel-in></div></details>';
+        const rp = () => { host.querySelector('[data-rel-in]').innerHTML = relHTML(R2, s, 0, ri, rn); };
+        rp();
+        host.onchange = e => { if (e.target.matches('[data-rel-eq]')) { ri = Number(e.target.value); rn = null; rp(); } else if (e.target.matches('[data-rel-nad]')) { rn = Number(e.target.value); rp(); } };
+      } else {
+        const ev = o.q.p.nombre, C = parcCarreras(P, s, ev), i0 = C.findIndex(x => x.comp === String(o.c.id));
+        host.innerHTML = cab + (i0 >= 0 ? '<div data-parc-panel></div>' : `<div class="kpis" style="margin:8px 0">${[['Tiempo', fmt(o.yo.t)], ['Puesto', o.yo.puesto ? o.yo.puesto + 'º' : '—'], ['Serie', o.yo.serie || '—'], ['Calle', o.yo.calle || '—']].map(([l, v]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div><p class="tiny muted">Esta carrera no tiene parciales publicados (la federación solo los da en algunas pruebas).</p>`)
+          + `<div class="car-acc"><button type="button" class="btn ghost" data-ult-ver>Ver la carrera completa: ${esc(ev)} · ${esc(dfmt(o.c.fecha))}</button></div>`;
+        if (i0 >= 0) gParcPanel(host.querySelector('[data-parc-panel]'), C, {i0});
+        host.querySelector('[data-ult-ver]').onclick = () => carAbrirCarrera(o, s);
+        if (typeof carCompararFicha === 'function') carCompararFicha(host, s, ev, String(o.c.id), true);   // plegado: se abre al pulsarlo
+      }
+      host.querySelector('[data-ult-elegir]').onclick = () => elegir(k);
     };
-    host.onchange = e => { if (e.target.matches('[data-ult-sel]')) pinta(Number(e.target.value)); };
     pinta(k0);
   });
 }
