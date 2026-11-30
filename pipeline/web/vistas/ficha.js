@@ -584,16 +584,19 @@ function famFilaResultado(f, s) {
 const FAM_DET = new Map();   // «prueba|fecha|tiempo» → {puesto, de, cat, serie, series, calle, enSerie, sexo, lugar}
 const famVsMejor = f => f.primera ? 'primera vez en esta prueba' : f.pb ? `★ mejor marca personal (−${famEs(secs(f.dif))} s)` : f.dif === 0 ? 'igual que su mejor marca' : `a ${famEs(secs(f.dif))} s de su mejor marca`;
 /* Mensaje para compartir una competición por WhatsApp: se arma al pulsar, con lo que ya se haya cargado */
-const famCompartir = (s, c) => ({preparar: () => famCargarDetalles(s), armar: () => {
+const famCompartir = (s, c) => ({preparar: () => Promise.all([famCargarDetalles(s), famCargarRelevos(s)]), armar: () => {
   const filas = c.filas.map(f => { const d = FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`) || {};
     const oficial = d.puesto ? `${d.puesto}º de ${d.de} en la clasificación${d.cat ? ' (' + d.cat + ')' : ''}` : (f.puesto ? `${f.puesto}º${f.de ? ' de ' + f.de : ''} entre los de su año` : '');
     return {l: d.sexo ? `${f.e} ${d.sexo === 'F' ? 'fem.' : d.sexo === 'M' ? 'masc.' : ''}`.trim() : f.e, t: fmt(f.t),
       a: d.serie ? `Serie ${d.serie}${d.series ? ' de ' + d.series : ''}${d.calle ? ' · calle ' + d.calle : ''}` : `Piscina de ${piscinaTxt(f.pool)}`,
       b: [oficial, d.serie && d.enSerie ? `${d.enSerie}º en su serie` : ''].filter(Boolean).join(' · '), c: famVsMejor(f), ok: !!f.pb}; });
   const lugar = lugarDe(c.comp, c.desde, c.fecha) || (c.filas.map(f => FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`)).find(d => d && d.lugar) || {}).lugar || (lugGenerico(c.lugar) ? '' : c.lugar) || '';
-  return {enlace: `${COMPARTIR_WEB}#nadador/${s.id}/resultados`, titulo: s.n, comp: String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, ''), donde: [lugar, famRango(c)].filter(Boolean).join(' · '), piscina: c.filas[0] ? piscinaTxt(c.filas[0].pool) : '',
+  const O = {enlace: `${COMPARTIR_WEB}#nadador/${s.id}/resultados`, titulo: s.n, comp: String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, ''), donde: [lugar, famRango(c)].filter(Boolean).join(' · '), piscina: c.filas[0] ? piscinaTxt(c.filas[0].pool) : '',
     resumen: famResumenCalido(s, c).join(' ') || famFraseJornada(c), resumenP: famResumenCalido(s, c, true), comparacion: famComparacionDatos(s, c), filas,
     carreras: c.filas.map((f, i) => { const d = FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`); return d && d.raw ? Object.assign(compartirCarreraDe(d.raw.p, d.raw.f, {txt: famVsMejor(f), ok: !!f.pb}), {i}) : null; }).filter(Boolean)};
+  // los relevos que nadó en esta competición: una fila más en el resumen y su propia imagen
+  famRelevosEn(s, c).forEach(R => { const r = famRelevoCarrera(R, s); if (!r) return; O.filas.push(r.fila); O.carreras.push(Object.assign(r, {i: O.filas.length - 1})); });
+  return O;
 }});
 function famCompHTML(s, c, abierta) {
   return `<details class="card fam-comp" data-desde="${esc(c.desde || '')}" data-fecha="${esc(c.fecha || '')}" data-nomcomp="${esc(c.comp || '')}"${abierta ? ' open' : ''}><summary><div class="dir-c-top">${dirFechaTile({desde: c.desde, hasta: c.fecha})}<div class="dir-c-tit"><b>${esc(c.comp || 'Competición')}</b>

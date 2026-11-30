@@ -1441,3 +1441,5 @@ details.dir-seg .dir-seg-corto b{color:var(--ink)}
 details.dir-seg .dir-chev{margin-left:auto;font-size:1.4rem;color:var(--ink2);transition:transform .15s}
 details.dir-seg[open] .dir-chev{transform:rotate(90deg)}
 details.dir-seg .dir-seg-cuerpo{padding:4px 12px 12px;border-top:1px dashed var(--surf-bd)}
+a.kpi-a{text-decoration:none;color:inherit;display:block;cursor:pointer}
+a.kpi-a:hover,a.kpi-a:focus-visible{border-color:var(--hl);transform:translateY(-1px)}

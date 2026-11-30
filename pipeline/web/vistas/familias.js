@@ -185,8 +185,9 @@ function compartirImagenCarrera(o, r, num, total) {
       x.fillStyle = '#ffd400'; x.font = F('800', 30); x.fillText('C.N. AXARQUÍA · NATACIÓN', logo ? 176 : 56, 88);
       x.fillStyle = '#cfe6f5'; x.font = F('600', 26); x.fillText('Resultado de competición', logo ? 176 : 56, 126);
       y = 210; x.fillStyle = '#fff'; x.font = F('800', 64); x.fillText(compartirAjuste(x, o.titulo, W - 112), 56, y); y += 48;
-      x.fillStyle = '#eaf6ff'; x.font = F('700', 34); compartirLineas(x, o.comp, W - 112, 2).forEach(t => { x.fillText(t, 56, y); y += 42; });
-      x.fillStyle = '#9fc3da'; x.font = F('500', 28); if (o.donde) { x.fillText(compartirAjuste(x, o.donde, W - 112 - (o.piscina ? 290 : 0)), 56, y); if (o.piscina) compartirPildora(x, F('800', 26), `Piscina de ${o.piscina}`, W - 56, y, 'rgba(255,212,0,.2)', '#ffd400'); y += 30; }
+      const comp = r.comp || o.comp, donde = r.donde || o.donde, pisc = r.piscina || o.piscina;   // en el resumen de la temporada cada carrera lleva su propia competición
+      x.fillStyle = '#eaf6ff'; x.font = F('700', 34); compartirLineas(x, comp, W - 112, 2).forEach(t => { x.fillText(t, 56, y); y += 42; });
+      x.fillStyle = '#9fc3da'; x.font = F('500', 28); if (donde) { x.fillText(compartirAjuste(x, donde, W - 112 - (pisc ? 290 : 0)), 56, y); if (pisc) compartirPildora(x, F('800', 26), `Piscina de ${pisc}`, W - 56, y, 'rgba(255,212,0,.2)', '#ffd400'); y += 30; }
       if (num && total > 1) compartirPildora(x, F('800', 28), `CARRERA ${num} DE ${total}`, W - 56, 96, '#ffd400', '#05223b');
       y += 26;
       // la carrera: prueba, serie y calle, tiempo grande (tarjeta oscura: es lo principal)
@@ -294,7 +295,7 @@ function compartirElegir(o) {
       <p class="small muted" style="margin:2px 0 10px">Marca lo que quieras compartir. Cada carrera se envía como una imagen con su serie completa, los primeros de la clasificación y cómo le fue.</p>
       <div class="comp-elegir">
         <label class="comp-op"><input type="checkbox" data-el="portada" checked><span><b>Resumen de la competición</b><small>${esc(o.resumen || o.comp || '')}</small></span></label>
-        ${o.carreras.map((r, k) => `<label class="comp-op"><input type="checkbox" data-el="${k}" checked><span><b>${esc(r.l)}</b><small>${esc(r.t)}${r.posClas ? ' · ' + r.posClas + 'º de ' + r.de : ''}${r.serie ? ' · serie ' + r.serie : ''}</small></span></label>`).join('')}
+        ${o.carreras.map((r, k) => `<label class="comp-op"><input type="checkbox" data-el="${k}" checked><span><b>${esc(r.l)}</b><small>${r.comp ? esc(String(r.comp).replace(/\s*\(provisional\)/i, '')) + ' · ' : ''}${esc(r.t)}${r.posClas ? ' · ' + r.posClas + 'º de ' + r.de : ''}${r.serie ? ' · serie ' + r.serie : ''}</small></span></label>`).join('')}
       </div>
       <div class="comp-pasos"><button type="button" class="btn" data-el-ok>${ico('enviar')}Preparar para compartir</button>
         <button type="button" class="ent-x-link" data-el-todas>Marcar / desmarcar todas</button></div>`;
@@ -543,17 +544,58 @@ function famTemporadaFrases(s, T) {
   if (T.podios) F.push(`${plural(T.podios, 'puesto', 'puestos')} de podio entre los nacidos en su año${T.victorias ? `, ${T.victorias} ${T.victorias === 1 ? 'victoria' : 'victorias'}` : ''}.`);
   return F;
 }
+/* Relevos que ha nadado el nadador (de las competiciones guardadas): [{c: carreras/<id>.json, rel}] */
+const FAM_REL = new Map(), FAM_RELV = new Map();
+function famCargarRelevos(s) {
+  const k = String(s.id); if (FAM_REL.has(k)) return FAM_REL.get(k);
+  const pr = (async () => {
+    const out = []; if (typeof carIndice !== 'function') return out;
+    try { for (const x of carLista(await carIndice())) { const c = await carCompeticion(x[0]); if (!c || !c.relevos) continue;
+      c.relevos.forEach(rel => { if (rel.equipos.some(e => (e[4] || []).some(r => String(r[2]) === k))) out.push({c, rel}); }); } } catch (e) { /* sin relevos */ }
+    FAM_RELV.set(k, out); return out;
+  })();
+  FAM_REL.set(k, pr); return pr;
+}
+/* Los relevos del nadador en una competición (por fecha: la de la competición o sus días) */
+const famRelevosEn = (s, c) => (FAM_RELV.get(String(s.id)) || []).filter(R => R.rel.fecha >= c.desde && R.rel.fecha <= c.fecha);
+/* Un relevo con el mismo formato que una carrera para la imagen: su equipo, los primeros, su posta y cómo le fue */
+function famRelevoCarrera(R, s) {
+  const eqs = R.rel.equipos.filter(e => e[1]).slice().sort((a, b) => (a[2] || 999) - (b[2] || 999) || a[1] - b[1]), id = String(s.id);
+  const mio = eqs.find(e => (e[4] || []).some(r => String(r[2]) === id)); if (!mio) return null;
+  const pos = mio[4].findIndex(r => String(r[2]) === id), leg = mio[4][pos], nombre1 = famNombre(s.n).split(' ')[0];
+  const club = e => typeof carClubCorto === 'function' ? carClubCorto(e[0]) : e[0];
+  const fila = e => ({pos: e[2] || 0, calle: '', n: club(e), club: '', t: e[1], nuestro: /axarq/i.test(e[0]), yo: e === mio, p: null});
+  const serie = mio[7] ? eqs.filter(e => e[7] === mio[7]).sort((a, b) => a[1] - b[1]) : eqs.slice().sort((a, b) => a[1] - b[1]);
+  const series = new Set(eqs.map(e => e[7]).filter(Boolean)).size, de = eqs.filter(e => !e[5]).length;
+  const delPuesto = eqs.map(e => e[4] && e[4][pos] && e[4][pos][3]).filter(Boolean).sort((a, b) => a - b), kp = leg && leg[3] ? delPuesto.indexOf(leg[3]) + 1 : 0;
+  const lineas = [{t: `${nombre1} nadó el tramo ${pos + 1} de ${mio[4].length} del relevo${leg && leg[3] ? ': ' + fmt(leg[3]) : ''}.`}, {t: `Equipo: ${mio[4].map(r => famNombre(r[0]).split(' ')[0]).join(', ')}.`}];
+  if (kp) lineas.push({t: `Su posta fue la ${kp}ª más rápida de ${delPuesto.length} en esa posición${kp === 1 ? ' (la mejor)' : ''}.`, ok: kp === 1});
+  const sexo = R.rel.sexo === 'F' ? 'femenino' : R.rel.sexo === 'M' ? 'masculino' : 'mixto';
+  return {l: `${R.rel.nombre} relevo`, sexoTxt: sexo, t: fmt(mio[1]), serie: mio[7] || 0, series, calle: 0, posSerie: serie.length > 1 ? serie.indexOf(mio) + 1 : 0, de, posClas: mio[2] || eqs.indexOf(mio) + 1, cat: mio[6] || '',
+    tabla: serie.map(fila), cols: [], parc: null, top: eqs.slice(0, 3).map(fila), lineas, sp: null, paso: 0, ok: false,
+    comp: String(R.c.titulo || '').replace(/\s*\(provisional\)/i, ''), donde: [lugarDe(R.c.titulo, R.c.fecha, R.c.fecha) || (lugGenerico(R.c.lugar) ? '' : lugTitulo(R.c.lugar)), dfmt(R.rel.fecha)].filter(Boolean).join(' · '), piscina: R.c.piscina ? piscinaTxt(R.c.piscina) : '',
+    fila: {l: `${R.rel.nombre} relevo`, t: fmt(mio[1]), a: `Relevo · tramo ${pos + 1} de ${mio[4].length}`, b: `${mio[2] || eqs.indexOf(mio) + 1}º de ${de} equipos`, c: leg && leg[3] ? `Su posta: ${fmt(leg[3])}` : '', ok: false}};
+}
+const famTemporadaCompartir = s => ({preparar: () => Promise.all([famCargarDetalles(s), famCargarRelevos(s)]), armar: () => famTemporadaObj(s)});
 function famTemporadaObj(s) {
   const T = famTemporadaDatos(s), F = famTemporadaFrases(s, T);
-  return {cabecera: 'RESUMEN DE LA TEMPORADA', titulo: s.n, comp: `Temporada ${T.nombreTemp}`, donde: 'C.N. Axarquía · Natación', resumenP: F,
-    filas: T.mejoras.slice(0, 4).map(m => ({l: m.e, t: fmt(m.ahora), a: `Piscina de ${m.pool.replace('m', ' m')}`, b: `Antes: ${fmt(m.antes)}`, c: `−${famEs(famSeg(m.bajada))} s`, ok: true})),
+  // todas las competiciones de la temporada, la más antigua primero, cada una con TODAS sus carreras y sus relevos
+  const carreras = [], usados = new Set();
+  competicionesDe(s).filter(c => c.fecha >= T.ini).reverse().forEach(c => {
+    const O = famCompartir(s, c).armar();
+    O.carreras.forEach(r => carreras.push(Object.assign(r, {comp: O.comp, donde: O.donde, piscina: O.piscina, i: carreras.length})));
+    famRelevosEn(s, c).forEach(R => usados.add(R));   // sus relevos ya vienen dentro de O.carreras
+  });
+  (FAM_RELV.get(String(s.id)) || []).filter(R => !usados.has(R) && R.rel.fecha >= T.ini).forEach(R => { const r = famRelevoCarrera(R, s); if (r) carreras.push(Object.assign(r, {i: carreras.length})); });
+  return {cabecera: 'RESUMEN DE LA TEMPORADA', titulo: s.n, comp: `Temporada ${T.nombreTemp}`, donde: 'C.N. Axarquía · Natacion'.replace('Natacion', 'Natación'), resumenP: F.concat(competicionesDe(s).filter(c => c.fecha >= T.ini).length ? [`Competiciones: ${competicionesDe(s).filter(c => c.fecha >= T.ini).reverse().map(c => `${String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, '')} (${famRango(c)})`).join('; ')}.`] : []), carreras,
+    filas: T.mejoras.slice(0, 6).map(m => ({l: m.e, t: fmt(m.ahora), a: `Piscina de ${m.pool.replace('m', ' m')}`, b: `Antes: ${fmt(m.antes)}`, c: `−${famEs(famSeg(m.bajada))} s`, ok: true})),
     enlace: `${COMPARTIR_WEB}#nadador/${s.id}/resultados`};
 }
 function temporadaCardHTML(s) {
   const T = famTemporadaDatos(s); if (!T.carreras) return '';
-  const k = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  const k = (v, l, href) => `<a class="kpi kpi-a" href="${href}"><b>${v}</b><span>${l} ›</span></a>`;   // tocar una cifra lleva a esos resultados
   return `<div class="card"><div class="h">${ico('tendencia')}Su temporada ${esc(T.nombreTemp)}</div>
-    <div class="kpis">${k(T.comps, T.comps === 1 ? 'competición' : 'competiciones')}${k(T.carreras, T.carreras === 1 ? 'carrera' : 'carreras')}${k(T.pbs + T.primeras, 'marcas nuevas ★')}</div>
+    <div class="kpis">${k(T.comps, T.comps === 1 ? 'competición' : 'competiciones', fichaHref(s, 'resultados'))}${k(T.carreras, T.carreras === 1 ? 'carrera' : 'carreras', fichaHref(s, 'resultados'))}${k(T.pbs + T.primeras, 'marcas nuevas ★', fichaHref(s, 'marcas'))}</div>
     <div class="fam-botones"><button type="button" class="btn" data-temporada="${Number(s.id)}">Ver y compartir su temporada ›</button></div></div>`;
 }
 function abrirTemporada(s) {
@@ -564,8 +606,10 @@ function abrirTemporada(s) {
       <h1 style="font-size:1.2rem;font-weight:900">Temporada ${esc(T.nombreTemp)} · ${esc(String(s.n).split(' ')[0])}</h1>
       ${F.map(t => `<p class="small" style="margin:6px 0">${esc(t)}</p>`).join('')}
       <div class="kpis" style="margin:10px 0">${[[T.comps, 'competiciones'], [T.carreras, 'carreras'], [T.pbs, 'mejores marcas personales ★'], [T.podios, 'podios'], [`${T.insignias}/${T.insigniasTotal}`, 'insignias']].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="ent-sel">Sus competiciones de la temporada <span class="of">toca una para ver sus resultados</span></div>
+      ${competicionesDe(s).filter(c => c.fecha >= T.ini).map(c => `<button type="button" class="fam-fila fam-b" ${cmpAttr(s, c.fecha, c.comp, '')}><div class="fam-l"><b>${esc(String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, ''))}</b><small>${esc(famRango(c))} · ${c.filas.length} ${c.filas.length === 1 ? 'prueba' : 'pruebas'}</small></div><div class="fam-r"><b>›</b></div></button>`).join('')}
       ${T.mejoras.length ? `<div class="ent-sel">Sus mayores mejoras de la temporada</div>${T.mejoras.slice(0, 6).map(m => `<div class="fam-fila"><div class="fam-l"><b>${esc(m.e)}</b><small>${fmt(m.antes)} → ${fmt(m.ahora)} · piscina de ${esc(m.pool.replace('m', ' m'))}</small></div><div class="fam-r"><b class="good">−${famEs(famSeg(m.bajada))} s</b></div></div>`).join('')}` : ''}
-      <div class="fam-botones" style="margin-top:12px">${compartirBtn({armar: () => famTemporadaObj(s)}, 'Compartir su temporada')}</div>
+      <div class="fam-botones" style="margin-top:12px">${compartirBtn(famTemporadaCompartir(s), 'Compartir su temporada')}</div>
       <p class="tiny muted" style="margin-top:8px">Cuenta desde el 1 de septiembre. «Mejora» = su mejor marca de la temporada frente a la mejor que tenía antes, en la misma piscina.</p>`;
     abrirModal();
   });
