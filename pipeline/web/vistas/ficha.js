@@ -248,20 +248,38 @@ function pintarParcFicha(app, s, ev, comp) {
     if (comp) setTimeout(() => host.scrollIntoView({block: 'start'}), 200);      // llega desde una competición: directo a esa carrera
   });
 }
-/* Resumen: su última carrera con parciales (de la prueba que sea) */
+/* Resumen: su última carrera con parciales y, con un desplegable, CUALQUIER otra carrera de la temporada (sus datos, gráfica y comparación) */
 function pintarUltimaCarrera(app, s) {
   const host = app.querySelector('#res-ult'); if (!host) return;
-  cargarParciales().then(P => {
+  Promise.all([cargarParciales(), typeof carListaCarreras === 'function' ? carListaCarreras(s) : Promise.resolve([])]).then(([P, R]) => {
     const L = ((P.n || {})[String(s.id)] || []).filter(x => gParcCarrera(x[5], parseInt(x[2], 10)));
-    if (!host.isConnected || !L.length) return;
-    const u = L.reduce((a, b) => b[1] >= a[1] ? b : a), C = parcCarreras(P, s, u[2]);
-    if (!C.length) return;
-    host.className = 'card';
-    host.innerHTML = `<div class="h">${ico('crono')}Su última carrera <span class="h-n">· ${esc(u[2])} · ${dfmt(u[1])}</span>${glos('parcial')}</div>
-      <div data-parc-panel></div><a class="mas" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(u[2])}">Ver todas sus marcas en ${esc(u[2])} ›</a>`;
-    gParcPanel(host.querySelector('[data-parc-panel]'), C);
-    carPintarFicha(host, s, u[2]);
-    if (typeof carCompararFicha === 'function') carCompararFicha(host, s, u[2]);
+    const [dd, mm, yy] = String(DATA.fecha || '').split('/'), ini = `${Number(mm) >= 9 ? Number(yy) : Number(yy) - 1}-09-01`, deTemp = R.filter(o => o.c.fecha >= ini);
+    if (deTemp.length) { R.length = 0; R.push(...deTemp); }   // «de la temporada»: solo las de este curso (si no hay ninguna, todas las guardadas)
+    if (!host.isConnected || (!L.length && !R.length)) return;
+    // sin carreras guardadas (solo parciales antiguos): como antes, la última con parciales
+    const conParc = o => parcCarreras(P, s, o.q.p.nombre).some(x => x.comp === String(o.c.id));
+    let k0 = R.findIndex(conParc); if (k0 < 0) k0 = 0;
+    if (!R.length) {
+      const u = L.reduce((a, b) => b[1] >= a[1] ? b : a), C = parcCarreras(P, s, u[2]); if (!C.length) return;
+      host.className = 'card';
+      host.innerHTML = `<div class="h">${ico('crono')}Su última carrera <span class="h-n">· ${esc(u[2])} · ${dfmt(u[1])}</span>${glos('parcial')}</div><div data-parc-panel></div>`;
+      gParcPanel(host.querySelector('[data-parc-panel]'), C); return;
+    }
+    const pinta = k => {
+      const o = R[k], ev = o.q.p.nombre, C = parcCarreras(P, s, ev), i0 = C.findIndex(x => x.comp === String(o.c.id));
+      const opc = R.map((r, j) => `<option value="${j}"${j === k ? ' selected' : ''}>${esc(r.q.p.nombre)}${r.q.p.sexo === 'F' ? ' fem.' : r.q.p.sexo === 'M' ? ' masc.' : ''} · ${esc(dfmt(r.c.fecha))} · ${fmt(r.yo.t)}${r.yo.puesto ? ` · ${r.yo.puesto}º` : ''}</option>`).join('');
+      host.className = 'card';
+      host.innerHTML = `<div class="h">${ico('crono')}${k === k0 ? 'Su última carrera' : 'Carrera elegida'} <span class="h-n">· ${esc(ev)} · ${dfmt(o.c.fecha)}</span>${glos('parcial')}</div>
+        ${R.length > 1 ? `<label class="tiny muted" for="ult-sel" style="display:block;margin:2px 0 4px">Ver otra carrera de la temporada (${R.length})</label><select id="ult-sel" class="ult-sel" data-ult-sel>${opc}</select>` : ''}
+        <p class="tiny muted" style="margin:6px 0">${esc(o.c.titulo)}</p>
+        ${i0 >= 0 ? '<div data-parc-panel></div>' : `<div class="kpis" style="margin:8px 0">${[['Tiempo', fmt(o.yo.t)], ['Puesto', o.yo.puesto ? o.yo.puesto + 'º' : '—'], ['Serie', o.yo.serie || '—'], ['Calle', o.yo.calle || '—']].map(([l, v]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div><p class="tiny muted">Esta carrera no tiene parciales publicados (la federación solo los da en algunas pruebas).</p>`}
+        <div class="car-acc"><button type="button" class="btn ghost" data-ult-ver>Ver la carrera completa: ${esc(ev)} · ${esc(dfmt(o.c.fecha))}</button></div>`;
+      if (i0 >= 0) gParcPanel(host.querySelector('[data-parc-panel]'), C, {i0});
+      host.querySelector('[data-ult-ver]').onclick = () => carAbrirCarrera(o, s);
+      if (typeof carCompararFicha === 'function') carCompararFicha(host, s, ev, String(o.c.id), true);   // plegado: se abre al pulsarlo
+    };
+    host.onchange = e => { if (e.target.matches('[data-ult-sel]')) pinta(Number(e.target.value)); };
+    pinta(k0);
   });
 }
 

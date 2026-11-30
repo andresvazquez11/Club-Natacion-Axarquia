@@ -1455,6 +1455,8 @@ details.dir-seg[open] .dir-chev{transform:rotate(90deg)}
 details.dir-seg .dir-seg-cuerpo{padding:4px 12px 12px;border-top:1px dashed var(--surf-bd)}
 a.kpi-a{text-decoration:none;color:inherit;display:block;cursor:pointer}
 a.kpi-a:hover,a.kpi-a:focus-visible{border-color:var(--hl);transform:translateY(-1px)}
+.ult-sel{width:100%;max-width:100%;padding:10px 12px;border-radius:12px;font:inherit;font-weight:700}
+.cc-det>summary{cursor:pointer;font-weight:800;padding:8px 2px}
 
 </style>
 </head>
@@ -3456,20 +3458,38 @@ function pintarParcFicha(app, s, ev, comp) {
     if (comp) setTimeout(() => host.scrollIntoView({block: 'start'}), 200);      // llega desde una competición: directo a esa carrera
   });
 }
-/* Resumen: su última carrera con parciales (de la prueba que sea) */
+/* Resumen: su última carrera con parciales y, con un desplegable, CUALQUIER otra carrera de la temporada (sus datos, gráfica y comparación) */
 function pintarUltimaCarrera(app, s) {
   const host = app.querySelector('#res-ult'); if (!host) return;
-  cargarParciales().then(P => {
+  Promise.all([cargarParciales(), typeof carListaCarreras === 'function' ? carListaCarreras(s) : Promise.resolve([])]).then(([P, R]) => {
     const L = ((P.n || {})[String(s.id)] || []).filter(x => gParcCarrera(x[5], parseInt(x[2], 10)));
-    if (!host.isConnected || !L.length) return;
-    const u = L.reduce((a, b) => b[1] >= a[1] ? b : a), C = parcCarreras(P, s, u[2]);
-    if (!C.length) return;
-    host.className = 'card';
-    host.innerHTML = `<div class="h">${ico('crono')}Su última carrera <span class="h-n">· ${esc(u[2])} · ${dfmt(u[1])}</span>${glos('parcial')}</div>
-      <div data-parc-panel></div><a class="mas" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(u[2])}">Ver todas sus marcas en ${esc(u[2])} ›</a>`;
-    gParcPanel(host.querySelector('[data-parc-panel]'), C);
-    carPintarFicha(host, s, u[2]);
-    if (typeof carCompararFicha === 'function') carCompararFicha(host, s, u[2]);
+    const [dd, mm, yy] = String(DATA.fecha || '').split('/'), ini = `${Number(mm) >= 9 ? Number(yy) : Number(yy) - 1}-09-01`, deTemp = R.filter(o => o.c.fecha >= ini);
+    if (deTemp.length) { R.length = 0; R.push(...deTemp); }   // «de la temporada»: solo las de este curso (si no hay ninguna, todas las guardadas)
+    if (!host.isConnected || (!L.length && !R.length)) return;
+    // sin carreras guardadas (solo parciales antiguos): como antes, la última con parciales
+    const conParc = o => parcCarreras(P, s, o.q.p.nombre).some(x => x.comp === String(o.c.id));
+    let k0 = R.findIndex(conParc); if (k0 < 0) k0 = 0;
+    if (!R.length) {
+      const u = L.reduce((a, b) => b[1] >= a[1] ? b : a), C = parcCarreras(P, s, u[2]); if (!C.length) return;
+      host.className = 'card';
+      host.innerHTML = `<div class="h">${ico('crono')}Su última carrera <span class="h-n">· ${esc(u[2])} · ${dfmt(u[1])}</span>${glos('parcial')}</div><div data-parc-panel></div>`;
+      gParcPanel(host.querySelector('[data-parc-panel]'), C); return;
+    }
+    const pinta = k => {
+      const o = R[k], ev = o.q.p.nombre, C = parcCarreras(P, s, ev), i0 = C.findIndex(x => x.comp === String(o.c.id));
+      const opc = R.map((r, j) => `<option value="${j}"${j === k ? ' selected' : ''}>${esc(r.q.p.nombre)}${r.q.p.sexo === 'F' ? ' fem.' : r.q.p.sexo === 'M' ? ' masc.' : ''} · ${esc(dfmt(r.c.fecha))} · ${fmt(r.yo.t)}${r.yo.puesto ? ` · ${r.yo.puesto}º` : ''}</option>`).join('');
+      host.className = 'card';
+      host.innerHTML = `<div class="h">${ico('crono')}${k === k0 ? 'Su última carrera' : 'Carrera elegida'} <span class="h-n">· ${esc(ev)} · ${dfmt(o.c.fecha)}</span>${glos('parcial')}</div>
+        ${R.length > 1 ? `<label class="tiny muted" for="ult-sel" style="display:block;margin:2px 0 4px">Ver otra carrera de la temporada (${R.length})</label><select id="ult-sel" class="ult-sel" data-ult-sel>${opc}</select>` : ''}
+        <p class="tiny muted" style="margin:6px 0">${esc(o.c.titulo)}</p>
+        ${i0 >= 0 ? '<div data-parc-panel></div>' : `<div class="kpis" style="margin:8px 0">${[['Tiempo', fmt(o.yo.t)], ['Puesto', o.yo.puesto ? o.yo.puesto + 'º' : '—'], ['Serie', o.yo.serie || '—'], ['Calle', o.yo.calle || '—']].map(([l, v]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div><p class="tiny muted">Esta carrera no tiene parciales publicados (la federación solo los da en algunas pruebas).</p>`}
+        <div class="car-acc"><button type="button" class="btn ghost" data-ult-ver>Ver la carrera completa: ${esc(ev)} · ${esc(dfmt(o.c.fecha))}</button></div>`;
+      if (i0 >= 0) gParcPanel(host.querySelector('[data-parc-panel]'), C, {i0});
+      host.querySelector('[data-ult-ver]').onclick = () => carAbrirCarrera(o, s);
+      if (typeof carCompararFicha === 'function') carCompararFicha(host, s, ev, String(o.c.id), true);   // plegado: se abre al pulsarlo
+    };
+    host.onchange = e => { if (e.target.matches('[data-ult-sel]')) pinta(Number(e.target.value)); };
+    pinta(k0);
   });
 }
 
@@ -6484,15 +6504,23 @@ async function carPintarFicha(host, s, ev) {
   if (!host.isConnected || !out.length) return;
   const mostrar = ev ? out : out.slice(0, 1);
   host.insertAdjacentHTML('beforeend', `<div class="car-acc">${mostrar.map((o, i) => `<button class="btn ghost" data-car-ver="${i}">Ver la carrera completa: ${esc(o.q.p.nombre)} · ${esc(dfmt(o.c.fecha))}</button>`).join('')}</div>`);
-  host.querySelectorAll('[data-car-ver]').forEach(b => b.onclick = () => {
-    const o = mostrar[+b.dataset.carVer];
-    abrirVentana(() => {
-      const box = document.querySelector('#modal .box');
-      box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button>
-        <h1 style="font-size:1.2rem;font-weight:900">${esc(o.q.titulo)}</h1><p class="muted small" style="margin:2px 0 10px">${esc(o.c.titulo)} · ${esc(dfmt(o.c.fecha))}</p><div data-car-host></div>`;
-      abrirModal(); carPintar(box.querySelector('[data-car-host]'), o.c, {num: o.q.p.num, sesion: o.q.p.sesion, destacar: String(s.id)});
-    });
+  host.querySelectorAll('[data-car-ver]').forEach(b => b.onclick = () => carAbrirCarrera(mostrar[+b.dataset.carVer], s));
+}
+/* Ventana con la carrera completa (foto finish, repetición, series) de {c, q} con el nadador s destacado */
+function carAbrirCarrera(o, s) {
+  abrirVentana(() => {
+    const box = document.querySelector('#modal .box');
+    box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button>
+      <h1 style="font-size:1.2rem;font-weight:900">${esc(o.q.titulo)}</h1><p class="muted small" style="margin:2px 0 10px">${esc(o.c.titulo)} · ${esc(dfmt(o.c.fecha))}</p><div data-car-host></div>`;
+    abrirModal(); carPintar(box.querySelector('[data-car-host]'), o.c, {num: o.q.p.num, sesion: o.q.p.sesion, destacar: String(s.id)});
   });
+}
+/* Todas las carreras individuales del nadador en las competiciones guardadas, la más reciente primero: [{c, q, yo}] */
+async function carListaCarreras(s) {
+  const out = [];
+  for (const x of carLista(await carIndice())) { const c = await carCompeticion(x[0]); if (!c) continue;
+    carPruebas(c).forEach(q => { const yo = q.todos.find(n => n.rfen === String(s.id)); if (yo) out.push({c, q, yo}); }); }
+  return out.sort((a, b) => String(b.c.fecha).localeCompare(String(a.c.fecha)) || (b.q.p.num - a.q.p.num));
 }
 
 /* ── Comparar los parciales de un nadador con los de otro de la misma prueba ──
@@ -6541,21 +6569,26 @@ ${ccSelectHTML(riv, R, op.attr || 'data-cc-sel', yo)}
     ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}` : ''}</div>`;
 }
 /* Ficha del nadador: tarjeta «Comparar sus parciales con otros nadadores» de las competiciones guardadas (ev = prueba) */
-async function carCompararFicha(host, s, ev, comp) {
+async function carCompararFicha(host, s, ev, comp, dentro) {
   if (typeof fmt !== 'function') return;
   const lista = carLista(await carIndice()); if (!lista.length || !host.isConnected) return;
   const out = [];
   for (const x of lista) { const c = await carCompeticion(x[0]); if (!c) continue;
     carPruebas(c).filter(q => q.p.nombre === ev && q.todos.some(n => n.rfen === String(s.id) && n.acu.length > 1)).forEach(q => out.push({c, q})); }
+  if (dentro && comp) { const q = out.filter(x => String(x.c.id) === String(comp)); out.length = 0; out.push(...q); }   // en «Su última carrera»: solo la carrera elegida
   if (!host.isConnected || !out.length) return;
   let ci = Math.max(0, comp ? out.findIndex(x => String(x.c.id) === String(comp)) : 0), ri = 0;
-  const caja = document.createElement('div'); caja.className = 'card'; caja.style.margin = '0 0 12px';
+  const caja = document.createElement('details'); caja.className = dentro ? 'dir-mas cc-det' : 'card cc-det'; caja.setAttribute('data-cc-card', ''); if (!dentro) caja.style.margin = '0 0 12px';
+  caja.open = !!comp && !dentro;   // plegado: se abre al pulsar «Comparar con otros nadadores» (solo llega abierto desde una competición)
+  caja.innerHTML = '<summary>Comparar con otros nadadores ›</summary><div data-cc-in></div>';
   const pinta = () => { const o = out[ci];
-    caja.innerHTML = `<h3>${ico('balanza')}Comparar con otros nadadores</h3>${out.length > 1 ? `<div class="chips sub">${out.map((x, i) => `<button type="button" class="chip${i === ci ? ' on' : ''}" data-cc-c="${i}">${esc(dfmt(x.c.fecha).slice(0, 5))}</button>`).join('')}</div>` : ''}
+    caja.querySelector('[data-cc-in]').innerHTML = `${out.length > 1 ? `<div class="chips sub">${out.map((x, i) => `<button type="button" class="chip${i === ci ? ' on' : ''}" data-cc-c="${i}">${esc(dfmt(x.c.fecha).slice(0, 5))}</button>`).join('')}</div>` : ''}
       <p class="tiny muted" style="margin:4px 0 8px">${esc(o.c.titulo)} · ${esc(o.q.titulo)}</p>${carCompararHTML(o.q, s.id, ri)}`; };
   caja.onchange = e => { if (e.target.matches('[data-cc-sel]')) { ri = Number(e.target.value); pinta(); } };
   caja.onclick = e => { const b = e.target.closest('[data-cc-c]'); if (b) { ci = Number(b.dataset.ccC); ri = 0; pinta(); } };
-  pinta(); host.insertAdjacentElement('afterend', caja);
+  pinta();
+  const previa = dentro ? host.querySelector('[data-cc-card]') : (host.nextElementSibling && host.nextElementSibling.matches('[data-cc-card]') ? host.nextElementSibling : null); if (previa) previa.remove();
+  if (dentro) host.appendChild(caja); else host.insertAdjacentElement('afterend', caja);
 }
 
 /* ── Relevos: comparar la posta de un nadador con la de otros equipos ──
