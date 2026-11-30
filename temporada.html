@@ -3467,6 +3467,16 @@ function pintarParcFicha(app, s, ev, comp) {
     if (comp) setTimeout(() => host.scrollIntoView({block: 'start'}), 200);      // llega desde una competición: directo a esa carrera
   });
 }
+/* Lleva la pantalla al principio de un bloque dejando libre lo que queda fijo arriba (cabecera y pestañas), una vez cerrada la ventana */
+function alturaFija(el) {
+  const ir = () => {
+    let off = 0; document.querySelectorAll('header, nav, div, section').forEach(e => { const st = getComputedStyle(e); if (st.position !== 'fixed' && st.position !== 'sticky') return;
+      const r = e.getBoundingClientRect(); if (r.top <= 200 && r.bottom > 0 && r.bottom < window.innerHeight * 0.5 && r.width > window.innerWidth * 0.5) off = Math.max(off, r.bottom); });
+    window.scrollTo({top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off - 8), behavior: 'auto'});
+  };
+  requestAnimationFrame(() => requestAnimationFrame(() => { ir(); setTimeout(ir, 300); }));   // otra vez tras cerrarse la ventana (que devuelve el scroll de antes)
+}
+
 /* Resumen: su última carrera con parciales y, con una lista de tarjetas, CUALQUIER otra carrera de la temporada (individual o relevo): sus datos, gráfica y comparación */
 function pintarUltimaCarrera(app, s) {
   const host = app.querySelector('#res-ult'); if (!host) return;
@@ -3501,7 +3511,7 @@ function pintarUltimaCarrera(app, s) {
             const eq = o.t === 'r' ? o.rel.equipos.find(e => (e[4] || []).some(r => String(r[2]) === String(s.id))) : null, t = o.t === 'i' ? o.yo.t : (eq ? eq[1] : 0), pu = o.t === 'i' ? o.yo.puesto : (eq ? eq[2] : 0);
             return `<tr class="click${j === k ? ' pk-on' : ''}" data-ult-k="${j}"><td><b>${esc(etq(o))}</b>${o.t === 'i' ? ` <span class="of">${esc(piscinaTxt(o.c.piscina || ''))}</span>` : ''}<div class="tiny muted">Prueba ${o.num}${o.t === 'r' ? ' · tu equipo' : ''}</div></td>
               <td class="num"><b class="sun">${fmt(t)}</b><div class="tiny muted">${pu ? pu + 'º' : ''}</div></td></tr>`; }).join('')}</table>`).join('')}`;
-      box.querySelectorAll('[data-ult-k]').forEach(tr => tr.onclick = () => { closeEvo(); pinta(Number(tr.dataset.ultK)); host.scrollIntoView({block: 'start'}); });
+      box.querySelectorAll('[data-ult-k]').forEach(tr => tr.onclick = () => { closeEvo(); pinta(Number(tr.dataset.ultK)); alturaFija(host); });
       abrirModal();
     });
     const pinta = k => {
