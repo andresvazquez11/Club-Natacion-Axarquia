@@ -1461,6 +1461,11 @@ a.kpi-a:hover,a.kpi-a:focus-visible{border-color:var(--hl);transform:translateY(
 .pk-comp{margin:16px 0 4px;padding:10px 12px;border-radius:12px;background:var(--surf);border:1px solid var(--surf-bd)}
 .pk-comp b{display:block;font-size:1rem;line-height:1.25}.pk-comp small{display:block;color:var(--ink2);margin-top:2px}
 tr.pk-on td{background:rgba(255,212,0,.12)}
+.cf{display:grid;gap:6px;margin-top:6px}
+.cf-f{display:grid;grid-template-columns:34px minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px}
+.cf-f small{display:block;color:var(--ink2);font-size:.7rem}.cf-p{font-weight:800;color:var(--ink2)}
+.cf-b{background:rgba(255,255,255,.08);border-radius:6px;height:10px;overflow:hidden}.cf-b i{display:block;height:100%;background:#5aa9e6;border-radius:6px}
+.cf-f.yo{background:rgba(255,212,0,.14)}.cf-f.yo .cf-b i{background:var(--hl,#ffd400)}.cf-f.rv .cf-b i{background:#e8743b}
 
 </style>
 </head>
@@ -6600,24 +6605,45 @@ ${ccSelectHTML(riv, R, op.attr || 'data-cc-sel', yo)}
     <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R)).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
     ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}` : ''}</div>`;
 }
+/* Comparación por TIEMPO FINAL (pruebas sin parciales publicados, como las de 50 m): con quién nada, diferencia, puestos y barras de todos */
+function carCompararFinalHTML(q, yoRf, rivalIdx) {
+  const yo = q.todos.find(n => n.rfen === String(yoRf)); if (!yo) return '';
+  const riv = q.todos.filter(n => n !== yo).sort((a, b) => a.t - b.t); if (!riv.length) return '';
+  // por defecto, el rival que llegó justo por delante (o, si fue el primero, el que le siguió)
+  const delante = riv.filter(n => n.t <= yo.t), def = rivalIdx == null ? (delante.length ? delante[delante.length - 1] : riv[0]) : riv[Math.min(rivalIdx, riv.length - 1)];
+  const R = def, nom = n => (n.n || '').split(' ')[0] || n.n, T = yo.t - R.t, orden = q.todos.slice().sort((a, b) => a.t - b.t), pos = n => orden.indexOf(n) + 1;
+  const frase = T < 0 ? `${nom(yo)} termina <b class="ok">${(Math.abs(T) / 100).toFixed(2)} s por delante</b> de ${esc(nom(R))}.` : T > 0 ? `${nom(yo)} termina a <b>${(T / 100).toFixed(2)} s</b> de ${esc(nom(R))}.` : `${nom(yo)} y ${esc(nom(R))} empatan.`;
+  const mismaSerie = yo.serie && R.serie === yo.serie;
+  const donde = mismaSerie ? `Nadaron en la misma serie (${yo.serie}), calles ${yo.calle} y ${R.calle}.` : `${nom(yo)} nadó en la serie ${yo.serie || '?'} (calle ${yo.calle || '?'}) y ${esc(nom(R))} en la serie ${R.serie || '?'} (calle ${R.calle || '?'}).`;
+  const top = orden.slice(0, 8), lista = [...top, ...[yo, R].filter(n => !top.includes(n))], mn = orden[0].t, mx = Math.max(...lista.map(n => n.t));
+  const barras = lista.map(n => `<div class="cf-f${n === yo ? ' yo' : n === R ? ' rv' : ''}"><span class="cf-p">${pos(n)}º</span><span class="cf-n">${esc(n.n)}<small>${esc(n.club)}</small></span>
+      <span class="cf-b"><i style="width:${Math.max(8, 100 - (n.t - mn) / Math.max(1, mx - mn) * 60)}%"></i></span><b>${fmt(n.t)}</b></div>`).join('');
+  return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>${ccSelectHTML(riv, R, 'data-cc-sel', yo)}
+    <div class="cc-f cc-h"><span>Tiempo final</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>
+    <div class="cc-f"><span class="cc-m">Final</span><span>${fmt(yo.t)}</span><span>${fmt(R.t)}</span><span class="cc-d"><b class="${T <= 0 ? 'ok' : ''}">${carSg(T)}</b></span></div>
+    <div class="cc-f"><span class="cc-m">Puesto</span><span>${pos(yo)}º de ${orden.length}</span><span>${pos(R)}º de ${orden.length}</span><span></span></div>
+    <p class="cc-p">${frase}</p><p class="cc-p">${donde}</p>
+    <h4 class="cc-t">Todos los nadadores, por tiempo</h4><div class="cf">${barras}</div>
+    <p class="tiny muted" style="margin:6px 0 0">En esta prueba la federación no publica tiempos por tramo, así que se compara el tiempo final. En amarillo, él o ella; en azul, con quien se compara.</p></div>`;
+}
 /* Ficha del nadador: tarjeta «Comparar sus parciales con otros nadadores» de las competiciones guardadas (ev = prueba) */
 async function carCompararFicha(host, s, ev, comp, dentro) {
   if (typeof fmt !== 'function') return;
   const lista = carLista(await carIndice()); if (!lista.length || !host.isConnected) return;
   const out = [];
   for (const x of lista) { const c = await carCompeticion(x[0]); if (!c) continue;
-    carPruebas(c).filter(q => q.p.nombre === ev && q.todos.some(n => n.rfen === String(s.id) && n.acu.length > 1)).forEach(q => out.push({c, q})); }
+    carPruebas(c).filter(q => q.p.nombre === ev && q.todos.some(n => n.rfen === String(s.id))).forEach(q => out.push({c, q, fin: !q.todos.some(n => n.rfen === String(s.id) && n.acu.length > 1)})); }
   if (dentro && comp) { const q = out.filter(x => String(x.c.id) === String(comp)); out.length = 0; out.push(...q); }   // en «Su última carrera»: solo la carrera elegida
   if (!host.isConnected || !out.length) return;
-  let ci = Math.max(0, comp ? out.findIndex(x => String(x.c.id) === String(comp)) : 0), ri = 0;
+  let ci = Math.max(0, comp ? out.findIndex(x => String(x.c.id) === String(comp)) : 0), ri = null;
   const caja = document.createElement('details'); caja.className = dentro ? 'dir-mas cc-det' : 'card cc-det'; caja.setAttribute('data-cc-card', ''); if (!dentro) caja.style.margin = '0 0 12px';
   caja.open = !!comp && !dentro;   // plegado: se abre al pulsar «Comparar con otros nadadores» (solo llega abierto desde una competición)
   caja.innerHTML = '<summary>Comparar con otros nadadores ›</summary><div data-cc-in></div>';
   const pinta = () => { const o = out[ci];
     caja.querySelector('[data-cc-in]').innerHTML = `${out.length > 1 ? `<div class="chips sub">${out.map((x, i) => `<button type="button" class="chip${i === ci ? ' on' : ''}" data-cc-c="${i}">${esc(dfmt(x.c.fecha).slice(0, 5))}</button>`).join('')}</div>` : ''}
-      <p class="tiny muted" style="margin:4px 0 8px">${esc(o.c.titulo)} · ${esc(o.q.titulo)}</p>${carCompararHTML(o.q, s.id, ri)}`; };
+      <p class="tiny muted" style="margin:4px 0 8px">${esc(o.c.titulo)} · ${esc(o.q.titulo)}</p>${o.fin ? carCompararFinalHTML(o.q, s.id, ri) : carCompararHTML(o.q, s.id, ri)}`; };
   caja.onchange = e => { if (e.target.matches('[data-cc-sel]')) { ri = Number(e.target.value); pinta(); } };
-  caja.onclick = e => { const b = e.target.closest('[data-cc-c]'); if (b) { ci = Number(b.dataset.ccC); ri = 0; pinta(); } };
+  caja.onclick = e => { const b = e.target.closest('[data-cc-c]'); if (b) { ci = Number(b.dataset.ccC); ri = null; pinta(); } };
   pinta();
   const previa = dentro ? host.querySelector('[data-cc-card]') : (host.nextElementSibling && host.nextElementSibling.matches('[data-cc-card]') ? host.nextElementSibling : null); if (previa) previa.remove();
   if (dentro) host.appendChild(caja); else host.insertAdjacentElement('afterend', caja);
