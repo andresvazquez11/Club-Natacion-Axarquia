@@ -1479,6 +1479,17 @@ html.clara .tp-tit-c,html.ligero .tp-tit-c{background:#fff3c2;color:#6b5000}html
 .kc-a{--kc:#ffd400}.kc-b{--kc:#5aa9e6}.kc-c{--kc:#58d49a}.kc-d{--kc:#ff9f43}.kc-e{--kc:#b48cff}
 html.clara .kc-a,html.ligero .kc-a{--kc:#c79a00}html.clara .kc-b,html.ligero .kc-b{--kc:#1f78c8}html.clara .kc-c,html.ligero .kc-c{--kc:#0f9a63}html.clara .kc-d,html.ligero .kc-d{--kc:#d9730d}html.clara .kc-e,html.ligero .kc-e{--kc:#7a4fd6}
 
+/* ── Misma línea visual en toda la web: tarjetas de cifras con color y tarjetas de competición/prueba con franja lateral ── */
+.kpis>.kpi{border-top:4px solid var(--kc,#5aa9e6);background:linear-gradient(160deg,color-mix(in srgb,var(--kc,#5aa9e6) 18%,var(--surf)) 0%,var(--surf) 70%)}
+.kpis>.kpi b{color:var(--kc,#5aa9e6)}
+.kpis>.kpi:nth-child(5n+1){--kc:#ffd400}.kpis>.kpi:nth-child(5n+2){--kc:#5aa9e6}.kpis>.kpi:nth-child(5n+3){--kc:#58d49a}.kpis>.kpi:nth-child(5n+4){--kc:#ff9f43}.kpis>.kpi:nth-child(5n+5){--kc:#b48cff}
+html.clara .kpis>.kpi:nth-child(5n+1),html.ligero .kpis>.kpi:nth-child(5n+1){--kc:#c79a00}html.clara .kpis>.kpi:nth-child(5n+2),html.ligero .kpis>.kpi:nth-child(5n+2){--kc:#1f78c8}html.clara .kpis>.kpi:nth-child(5n+3),html.ligero .kpis>.kpi:nth-child(5n+3){--kc:#0f9a63}html.clara .kpis>.kpi:nth-child(5n+4),html.ligero .kpis>.kpi:nth-child(5n+4){--kc:#d9730d}html.clara .kpis>.kpi:nth-child(5n+5),html.ligero .kpis>.kpi:nth-child(5n+5){--kc:#7a4fd6}
+.dir-datos div{border-top:3px solid #5aa9e6}.dir-datos div:nth-child(2){border-top-color:#ffd400}.dir-datos div:nth-child(3){border-top-color:#58d49a}
+.dir-c,.fam-comp{border-left:6px solid #ffd400}
+.dir-c.dir-en_curso{border-left-color:#e5484d}.dir-c.dir-terminada{border-left-color:#58d49a}.dir-c.dir-proxima{border-left-color:#5aa9e6}
+.dir-p,.dir-seg{border-left:6px solid #5aa9e6}.dir-p-hecha,.dir-seg-hecha{border-left-color:#58d49a}.dir-p-pendiente,.dir-seg-pendiente{border-left-color:#8794a8}.dir-p-en_marcha,.dir-seg-en_marcha{border-left-color:#e5484d}
+.dir-p-mia{border-left-color:#ffd400}
+
 </style>
 </head>
 <body>
