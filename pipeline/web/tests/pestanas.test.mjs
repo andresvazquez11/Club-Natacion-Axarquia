@@ -18,7 +18,7 @@ test('ficha: 6 pestañas principales y pastillas debajo en Rankings y Objetivos'
 
 test('rankingsNavHTML: Rankings, Campeonatos y Comparar nadadores juntos', () => {
   const h = evalIn(ctx, "rankingsNavHTML('campeonatos')");
-  assert.ok(h.includes('#rankings') && h.includes('#campeonatos') && h.includes('#comparar') && h.includes('aria-current="page">Campeonatos'));
+  assert.ok(h.includes('#rankings') && h.includes('#campeonatos') && h.includes('#comparar') && /aria-current="page"><svg[^>]*><use[^>]*\/><\/svg><span>Campeonatos<\/span>/.test(h));
 });
 
 test('calendario: enlace al archivo .ics de la competición y resumen de la temporada', () => {

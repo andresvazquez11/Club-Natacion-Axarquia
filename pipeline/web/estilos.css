@@ -1477,3 +1477,15 @@ html.clara .kpis>.kpi:nth-child(5n+1),html.ligero .kpis>.kpi:nth-child(5n+1){--k
 .dir-c.dir-en_curso{border-left-color:#e5484d}.dir-c.dir-terminada{border-left-color:#58d49a}.dir-c.dir-proxima{border-left-color:#5aa9e6}
 .dir-p,.dir-seg{border-left:6px solid #5aa9e6}.dir-p-hecha,.dir-seg-hecha{border-left-color:#58d49a}.dir-p-pendiente,.dir-seg-pendiente{border-left-color:#8794a8}.dir-p-en_marcha,.dir-seg-en_marcha{border-left-color:#e5484d}
 .dir-p-mia{border-left-color:#ffd400}
+
+/* ── Pestañas y pastillas: icono con su color, relieve suave y la activa destacada ── */
+.tabs a{gap:7px;transition:transform .12s,box-shadow .12s,background .12s;background:linear-gradient(180deg,color-mix(in srgb,var(--surf) 100%,#fff 6%),var(--surf))}
+.tabs a .ico{width:17px;height:17px;flex-shrink:0;color:var(--ic,var(--ink2))}
+.tabs a:active{transform:scale(.97)}
+.tabs a.on{box-shadow:0 3px 10px rgba(0,0,0,.28),inset 0 -3px 0 var(--ic,#ffd400)}
+.tabs a.on .ico{color:var(--on-ink)}
+.t-resumen{--ic:#ffd400}.t-resultados{--ic:#58d49a}.t-marcas{--ic:#5aa9e6}.t-evolucion{--ic:#ff9f43}.t-ranking{--ic:#b48cff}.t-objetivos{--ic:#ef6a8a}.t-entrenos{--ic:#4fd1c5}
+.seccion-nav a:nth-child(1){--ic:#b48cff}.seccion-nav a:nth-child(2){--ic:#ffd400}.seccion-nav a:nth-child(3){--ic:#5aa9e6}
+.chip{transition:transform .12s,box-shadow .12s,background .12s}.chip:active{transform:scale(.97)}
+.chip.on{box-shadow:0 3px 10px rgba(0,0,0,.25),inset 0 -3px 0 #ffd400}
+html.clara .tabs a.on,html.ligero .tabs a.on{box-shadow:0 3px 10px rgba(0,0,0,.14),inset 0 -3px 0 var(--ic,#c79a00)}

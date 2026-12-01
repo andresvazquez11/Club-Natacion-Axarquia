@@ -748,7 +748,8 @@ function fichaTabsHTML(s, sub) {
   const href = k => k === 'comparar' ? '#comparar?ids=' + s.id : fichaHref(s, k);
   const G = FICHA_GRUPOS.map(([k, l, subs]) => [k, l, subs.filter(x => hay.has(x))]).filter(g => g[2].length);
   const act = G.find(g => g[2].includes(sub)) || G[0];
-  const tabs = G.map(([k, l, subs]) => `<a href="${href(subs[0])}" class="${k === act[0] ? 'on' : ''}"${k === act[0] ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('');
+  const IC = {resumen: 'meta', resultados: 'copa', marcas: 'crono', evolucion: 'tendencia', ranking: 'barras', objetivos: 'diana', entrenos: 'pizarra'};
+  const tabs = G.map(([k, l, subs]) => `<a href="${href(subs[0])}" class="t-${k}${k === act[0] ? ' on' : ''}"${k === act[0] ? ' aria-current="page"' : ''}>${ico(IC[k] || 'meta')}<span>${esc(l)}</span></a>`).join('');
   const pastillas = act[2].length > 1 ? `<nav class="tabs ficha-sub" aria-label="${esc(act[1])}">${act[2].map(x => `<a href="${href(x)}" class="${x === sub ? 'on' : ''}"${x === sub ? ' aria-current="page"' : ''}>${esc(FICHA_SUBNOM[x] || x)}</a>`).join('')}</nav>` : '';
   return `<nav class="tabs ficha-tabs" aria-label="Secciones de ${esc(String(s.n).split(' ')[0])}">${tabs}</nav>${pastillas}`;
 }

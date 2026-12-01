@@ -444,6 +444,6 @@ function rkBind(root) {
 
 /* Las tres herramientas de datos del club, juntas bajo «Rankings»: los rankings, los campeonatos (medallero) y comparar nadadores */
 function rankingsNavHTML(actual) {
-  return `<nav class="tabs seccion-nav" aria-label="Rankings, campeonatos y comparar">${[['rankings', 'Rankings', '#rankings'], ['campeonatos', 'Campeonatos', '#campeonatos'], ['comparar', 'Comparar nadadores', '#comparar']]
-    .map(([k, l, h]) => `<a href="${h}" class="${k === actual ? 'on' : ''}"${k === actual ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+  return `<nav class="tabs seccion-nav" aria-label="Rankings, campeonatos y comparar">${[['rankings', 'Rankings', '#rankings', 'barras'], ['campeonatos', 'Campeonatos', '#campeonatos', 'copa'], ['comparar', 'Comparar nadadores', '#comparar', 'balanza']]
+    .map(([k, l, h, i]) => `<a href="${h}" class="${k === actual ? 'on' : ''}"${k === actual ? ' aria-current="page"' : ''}>${ico(i)}<span>${l}</span></a>`).join('')}</nav>`;
 }

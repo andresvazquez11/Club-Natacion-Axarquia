@@ -1490,6 +1490,18 @@ html.clara .kpis>.kpi:nth-child(5n+1),html.ligero .kpis>.kpi:nth-child(5n+1){--k
 .dir-p,.dir-seg{border-left:6px solid #5aa9e6}.dir-p-hecha,.dir-seg-hecha{border-left-color:#58d49a}.dir-p-pendiente,.dir-seg-pendiente{border-left-color:#8794a8}.dir-p-en_marcha,.dir-seg-en_marcha{border-left-color:#e5484d}
 .dir-p-mia{border-left-color:#ffd400}
 
+/* ── Pestañas y pastillas: icono con su color, relieve suave y la activa destacada ── */
+.tabs a{gap:7px;transition:transform .12s,box-shadow .12s,background .12s;background:linear-gradient(180deg,color-mix(in srgb,var(--surf) 100%,#fff 6%),var(--surf))}
+.tabs a .ico{width:17px;height:17px;flex-shrink:0;color:var(--ic,var(--ink2))}
+.tabs a:active{transform:scale(.97)}
+.tabs a.on{box-shadow:0 3px 10px rgba(0,0,0,.28),inset 0 -3px 0 var(--ic,#ffd400)}
+.tabs a.on .ico{color:var(--on-ink)}
+.t-resumen{--ic:#ffd400}.t-resultados{--ic:#58d49a}.t-marcas{--ic:#5aa9e6}.t-evolucion{--ic:#ff9f43}.t-ranking{--ic:#b48cff}.t-objetivos{--ic:#ef6a8a}.t-entrenos{--ic:#4fd1c5}
+.seccion-nav a:nth-child(1){--ic:#b48cff}.seccion-nav a:nth-child(2){--ic:#ffd400}.seccion-nav a:nth-child(3){--ic:#5aa9e6}
+.chip{transition:transform .12s,box-shadow .12s,background .12s}.chip:active{transform:scale(.97)}
+.chip.on{box-shadow:0 3px 10px rgba(0,0,0,.25),inset 0 -3px 0 #ffd400}
+html.clara .tabs a.on,html.ligero .tabs a.on{box-shadow:0 3px 10px rgba(0,0,0,.14),inset 0 -3px 0 var(--ic,#c79a00)}
+
 </style>
 </head>
 <body>
@@ -1963,8 +1975,8 @@ function rkBind(root) {
 
 /* Las tres herramientas de datos del club, juntas bajo «Rankings»: los rankings, los campeonatos (medallero) y comparar nadadores */
 function rankingsNavHTML(actual) {
-  return `<nav class="tabs seccion-nav" aria-label="Rankings, campeonatos y comparar">${[['rankings', 'Rankings', '#rankings'], ['campeonatos', 'Campeonatos', '#campeonatos'], ['comparar', 'Comparar nadadores', '#comparar']]
-    .map(([k, l, h]) => `<a href="${h}" class="${k === actual ? 'on' : ''}"${k === actual ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+  return `<nav class="tabs seccion-nav" aria-label="Rankings, campeonatos y comparar">${[['rankings', 'Rankings', '#rankings', 'barras'], ['campeonatos', 'Campeonatos', '#campeonatos', 'copa'], ['comparar', 'Comparar nadadores', '#comparar', 'balanza']]
+    .map(([k, l, h, i]) => `<a href="${h}" class="${k === actual ? 'on' : ''}"${k === actual ? ' aria-current="page"' : ''}>${ico(i)}<span>${l}</span></a>`).join('')}</nav>`;
 }
 
 /* ── iconos.js ── */
@@ -3990,7 +4002,8 @@ function fichaTabsHTML(s, sub) {
   const href = k => k === 'comparar' ? '#comparar?ids=' + s.id : fichaHref(s, k);
   const G = FICHA_GRUPOS.map(([k, l, subs]) => [k, l, subs.filter(x => hay.has(x))]).filter(g => g[2].length);
   const act = G.find(g => g[2].includes(sub)) || G[0];
-  const tabs = G.map(([k, l, subs]) => `<a href="${href(subs[0])}" class="${k === act[0] ? 'on' : ''}"${k === act[0] ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('');
+  const IC = {resumen: 'meta', resultados: 'copa', marcas: 'crono', evolucion: 'tendencia', ranking: 'barras', objetivos: 'diana', entrenos: 'pizarra'};
+  const tabs = G.map(([k, l, subs]) => `<a href="${href(subs[0])}" class="t-${k}${k === act[0] ? ' on' : ''}"${k === act[0] ? ' aria-current="page"' : ''}>${ico(IC[k] || 'meta')}<span>${esc(l)}</span></a>`).join('');
   const pastillas = act[2].length > 1 ? `<nav class="tabs ficha-sub" aria-label="${esc(act[1])}">${act[2].map(x => `<a href="${href(x)}" class="${x === sub ? 'on' : ''}"${x === sub ? ' aria-current="page"' : ''}>${esc(FICHA_SUBNOM[x] || x)}</a>`).join('')}</nav>` : '';
   return `<nav class="tabs ficha-tabs" aria-label="Secciones de ${esc(String(s.n).split(' ')[0])}">${tabs}</nav>${pastillas}`;
 }
