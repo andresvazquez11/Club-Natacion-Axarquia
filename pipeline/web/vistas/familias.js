@@ -653,9 +653,9 @@ function compartirImagenesTemporada(o) {
 function temporadaCardHTML(s) {
   const T = famTemporadaDatos(s); if (!T.carreras) return '';
   if (!FAM_RELV.has(String(s.id))) famCargarRelevos(s).then(() => { if (typeof document !== 'undefined') document.querySelectorAll(`[data-temp-carr="${Number(s.id)}"]`).forEach(e => { e.textContent = famTemporadaDatos(s).carreras; }); });
-  const k = (v, l, href) => `<a class="kpi kpi-a" href="${href}"><b${l === 'carrera' || l === 'carreras' ? ` data-temp-carr="${Number(s.id)}"` : ''}>${v}</b><span>${l} ›</span></a>`;   // tocar una cifra lleva a esos resultados
+  const k = (v, l, href, c) => `<a class="kpi kpi-a kc kc-${c}" href="${href}"><b${l === 'carrera' || l === 'carreras' ? ` data-temp-carr="${Number(s.id)}"` : ''}>${v}</b><span>${l} ›</span></a>`;   // tocar una cifra lleva a esos resultados
   return `<div class="card"><div class="h">${ico('tendencia')}Su temporada ${esc(T.nombreTemp)}</div>
-    <div class="kpis">${k(T.comps, T.comps === 1 ? 'competición' : 'competiciones', fichaHref(s, 'resultados'))}${k(T.carreras, T.carreras === 1 ? 'carrera' : 'carreras', fichaHref(s, 'resultados'))}${k(T.pbs + T.primeras, 'marcas nuevas ★', fichaHref(s, 'marcas'))}</div>
+    <div class="kpis">${k(T.comps, T.comps === 1 ? 'competición' : 'competiciones', fichaHref(s, 'resultados'), 'a')}${k(T.carreras, T.carreras === 1 ? 'carrera' : 'carreras', fichaHref(s, 'resultados'), 'b')}${k(T.pbs + T.primeras, 'marcas nuevas ★', fichaHref(s, 'marcas'), 'c')}</div>
     <div class="fam-botones"><button type="button" class="btn" data-temporada="${Number(s.id)}">Ver y compartir su temporada ›</button></div></div>`;
 }
 async function abrirTemporada(s) {
@@ -666,7 +666,7 @@ async function abrirTemporada(s) {
     box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button>
       <h1 style="font-size:1.2rem;font-weight:900">Temporada ${esc(T.nombreTemp)} · ${esc(String(s.n).split(' ')[0])}</h1>
       ${F.map(t => `<p class="small" style="margin:6px 0">${esc(t)}</p>`).join('')}
-      <div class="kpis" style="margin:10px 0">${[[T.comps, 'competiciones'], [T.carreras, 'carreras'], [T.pbs, 'mejores marcas personales ★'], [T.podios, 'podios'], [`${T.insignias}/${T.insigniasTotal}`, 'insignias']].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="kpis" style="margin:10px 0">${[[T.comps, 'competiciones', 'a'], [T.carreras, 'carreras', 'b'], [T.pbs, 'mejores marcas personales ★', 'c'], [T.podios, 'podios', 'd'], [`${T.insignias}/${T.insigniasTotal}`, 'insignias', 'e']].map(([v, l, c]) => `<div class="kpi kc kc-${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
       <div class="tp-tit tp-tit-c"><b>Sus competiciones</b><small>toca una para ver sus resultados</small></div>
       ${competicionesDe(s).filter(c => c.fecha >= T.ini).map(c => `<button type="button" class="tp-comp" ${cmpAttr(s, c.fecha, c.comp, '')}><div class="fam-l"><b>${esc(String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, ''))}</b><small>${esc(famRango(c))} · ${c.filas.length} ${c.filas.length === 1 ? 'prueba' : 'pruebas'}</small></div><div class="fam-r"><b>›</b></div></button>`).join('')}
       ${T.mejoras.length ? `<div class="tp-tit tp-tit-m"><b>Sus mayores mejoras</b><small>frente a lo que tenía antes de la temporada</small></div>${T.mejoras.slice(0, 6).map(m => `<div class="tp-mej"><div class="fam-l"><b>${esc(m.e)}</b><small>${fmt(m.antes)} → ${fmt(m.ahora)} · piscina de ${esc(m.pool.replace('m', ' m'))}</small></div><div class="fam-r"><b class="good">−${famEs(famSeg(m.bajada))} s</b></div></div>`).join('')}` : ''}
