@@ -1466,6 +1466,14 @@ tr.pk-on td{background:rgba(255,212,0,.12)}
 .cf-f small{display:block;color:var(--ink2);font-size:.7rem}.cf-p{font-weight:800;color:var(--ink2)}
 .cf-b{background:rgba(255,255,255,.08);border-radius:6px;height:10px;overflow:hidden}.cf-b i{display:block;height:100%;background:#5aa9e6;border-radius:6px}
 .cf-f.yo{background:rgba(255,212,0,.14)}.cf-f.yo .cf-b i{background:var(--hl,#ffd400)}.cf-f.rv .cf-b i{background:#e8743b}
+.tp-tit{margin:20px 0 10px;padding:8px 12px;border-radius:10px;display:flex;flex-direction:column;gap:1px}
+.tp-tit b{font-size:.95rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase}.tp-tit small{font-size:.75rem;opacity:.8}
+.tp-tit-c{background:rgba(255,212,0,.16);color:#ffd400}.tp-tit-m{background:rgba(70,200,140,.16);color:#58d49a}
+.tp-comp{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid var(--surf-bd);border-left:6px solid #ffd400;background:var(--surf);color:inherit;font:inherit;cursor:pointer}
+.tp-comp b{display:block;line-height:1.25}.tp-comp small{display:block;opacity:.75;margin-top:3px}
+.tp-mej{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid var(--surf-bd);border-left:6px solid #58d49a;background:var(--surf)}
+.tp-mej b{display:block}.tp-mej small{display:block;opacity:.75;margin-top:3px}
+html.clara .tp-tit-c,html.ligero .tp-tit-c{background:#fff3c2;color:#6b5000}html.clara .tp-tit-m,html.ligero .tp-tit-m{background:#d9f5e6;color:#0a6a43}
 
 </style>
 </head>
@@ -7624,9 +7632,9 @@ async function abrirTemporada(s) {
       <h1 style="font-size:1.2rem;font-weight:900">Temporada ${esc(T.nombreTemp)} · ${esc(String(s.n).split(' ')[0])}</h1>
       ${F.map(t => `<p class="small" style="margin:6px 0">${esc(t)}</p>`).join('')}
       <div class="kpis" style="margin:10px 0">${[[T.comps, 'competiciones'], [T.carreras, 'carreras'], [T.pbs, 'mejores marcas personales ★'], [T.podios, 'podios'], [`${T.insignias}/${T.insigniasTotal}`, 'insignias']].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="ent-sel">Sus competiciones de la temporada <span class="of">toca una para ver sus resultados</span></div>
-      ${competicionesDe(s).filter(c => c.fecha >= T.ini).map(c => `<button type="button" class="fam-fila fam-b" ${cmpAttr(s, c.fecha, c.comp, '')}><div class="fam-l"><b>${esc(String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, ''))}</b><small>${esc(famRango(c))} · ${c.filas.length} ${c.filas.length === 1 ? 'prueba' : 'pruebas'}</small></div><div class="fam-r"><b>›</b></div></button>`).join('')}
-      ${T.mejoras.length ? `<div class="ent-sel">Sus mayores mejoras de la temporada</div>${T.mejoras.slice(0, 6).map(m => `<div class="fam-fila"><div class="fam-l"><b>${esc(m.e)}</b><small>${fmt(m.antes)} → ${fmt(m.ahora)} · piscina de ${esc(m.pool.replace('m', ' m'))}</small></div><div class="fam-r"><b class="good">−${famEs(famSeg(m.bajada))} s</b></div></div>`).join('')}` : ''}
+      <div class="tp-tit tp-tit-c"><b>Sus competiciones</b><small>toca una para ver sus resultados</small></div>
+      ${competicionesDe(s).filter(c => c.fecha >= T.ini).map(c => `<button type="button" class="tp-comp" ${cmpAttr(s, c.fecha, c.comp, '')}><div class="fam-l"><b>${esc(String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, ''))}</b><small>${esc(famRango(c))} · ${c.filas.length} ${c.filas.length === 1 ? 'prueba' : 'pruebas'}</small></div><div class="fam-r"><b>›</b></div></button>`).join('')}
+      ${T.mejoras.length ? `<div class="tp-tit tp-tit-m"><b>Sus mayores mejoras</b><small>frente a lo que tenía antes de la temporada</small></div>${T.mejoras.slice(0, 6).map(m => `<div class="tp-mej"><div class="fam-l"><b>${esc(m.e)}</b><small>${fmt(m.antes)} → ${fmt(m.ahora)} · piscina de ${esc(m.pool.replace('m', ' m'))}</small></div><div class="fam-r"><b class="good">−${famEs(famSeg(m.bajada))} s</b></div></div>`).join('')}` : ''}
       <div class="fam-botones" style="margin-top:12px">${compartirBtn(famTemporadaCompartir(s), 'Compartir su temporada')}</div>
       <p class="tiny muted" style="margin-top:8px">Cuenta desde el 1 de septiembre. «Mejora» = su mejor marca de la temporada frente a la mejor que tenía antes, en la misma piscina.</p>`;
     abrirModal();
