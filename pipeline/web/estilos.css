@@ -1184,9 +1184,9 @@ html.clara .chip-btn,html.clara .dir-fecha{color:#05223b}
 
 /* Accesos del Club (Nadadores, Relevos, Ranking histórico…): más presencia; la última, a ancho completo y centrada */
 .accesos.dos{gap:10px}
-.accesos.dos .acc{flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:76px;padding:12px 8px;font-size:14px;font-weight:800;text-align:center;border:1.5px solid var(--link)}
+.accesos.dos .acc{flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:76px;padding:12px 8px;font-size:14px;font-weight:800;text-align:center}
 .accesos.dos .acc .ico{width:28px;height:28px}
-.accesos.dos .acc:last-child:nth-child(odd){grid-column:span 2;flex-direction:row;gap:10px}
+.accesos.dos .acc:last-child:nth-child(odd){grid-column:span 2}
 
 /* Barra de filtros: más llamativa (borde y botón «Cambiar» de acento); abierta mientras se elige y con botón para cerrar */
 .fbar{border:1.5px solid var(--link)}
@@ -1197,7 +1197,7 @@ html.acuatico .fbar-c{background:#ffd400;color:#05365f}
 html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 
 /* «En esta página»: atajos (vista Completa) bajo las tarjetas del Club */
-.club-indice{margin-top:10px;align-items:center}
+.club-indice{position:static;margin:10px 0 0;padding:0;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;align-items:center}
 .club-indice-l{flex-shrink:0;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lab);padding:0 4px 0 2px}
 
 /* Desplegables de filtros: si son un número impar, el primero (p. ej. la categoría) ocupa todo el ancho y el resto van de dos en dos */
@@ -1206,7 +1206,6 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .acc-t{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center}
 .acc-t b{font-weight:800}
 .acc-t small{font-size:11px;font-weight:600;line-height:1.25;color:var(--ink2)}
-.accesos.dos .acc:last-child:nth-child(odd) .acc-t{align-items:flex-start;text-align:left}
 
 /* Resumen cálido de la competición para la familia */
 .fam-calido{margin:8px 0 6px;padding:10px 12px;border-radius:12px;background:var(--inset);border-left:3px solid var(--link)}
