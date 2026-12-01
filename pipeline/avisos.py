@@ -5,6 +5,8 @@ Mira directo.json (series y resultados de las competiciones EN CURSO) y decide q
   - «res»     : el resultado de cada prueba en cuanto se publica.
   - «resumen» : cuando el nadador ha terminado todas sus pruebas de esa competición.
   - «semana»  : el lunes de la semana de una competición: «Esta semana hay competición: nombre · fechas · lugar» (a las categorías a las que va).
+                y la víspera (entre las 17 y las 20 h): «Mañana hay competición: hora · lugar» (un solo recordatorio por competición; mismo interruptor).
+  - Los avisos de resultado dicen además «¡mejor marca personal!» (y cuánto) cuando el tiempo mejora la mejor marca anterior en esa piscina.
   - «series»  : cuando la FAN publica las series y los horarios (suelen salir el jueves): sus pruebas, día, hora, serie y calle.
 Cada aviso se manda una sola vez (avisos_estado.json guarda lo ya enviado) y solo a los móviles que siguen a ese nadador y quieren ese tipo
 (lo decide el intermediario: directo-proxy/worker.js → ?push=enviar). Fuera de las competiciones en curso no se avisa nada.
@@ -33,6 +35,27 @@ def fmt(cs):
 
 def nombre_corto(n):
     return (str(n or '').split() or ['Tu nadador'])[0].capitalize()
+
+
+def segs(cs):
+    return f'{abs(cs) / 100:.2f}'.replace('.', ',')
+
+
+def piscina_de(c):
+    return '50m' if '50' in str((c.get('lenex') or {}).get('piscina') or '') else '25m'
+
+
+def mejor_previa(hist, rf, prueba, pool, antes_de):
+    """Mejor marca (centésimas) de un nadador en una prueba y piscina ANTES de la fecha dada, según historial.json (mejor por temporada y piscina). None si no hay."""
+    mejores = []
+    for temp in ((hist or {}).get(str(rf)) or {}).values():
+        e = (temp.get('ev') or {}).get(prueba)
+        if not e or str(e.get('date') or '9999') >= antes_de:
+            continue
+        v = (e.get('pl') or {}).get(pool)
+        if v:
+            mejores.append(v)
+    return min(mejores) if mejores else None
 
 
 def hecho(f):
@@ -68,7 +91,7 @@ def fechas_txt(desde, hasta):
     return f'{DIAS[d.weekday()]} {d.day}/{d.month}' if d == h else f'del {d.day}/{d.month} al {h.day}/{h.month}'
 
 
-def calcular(directo, estado, hoy, hora=12):
+def calcular(directo, estado, hoy, hora=12, hist=None):
     """→ (mensajes, estado nuevo). mensajes = [{tipo, ids, titulo, cuerpo, url, tag}]. Solo competiciones en curso hoy."""
     nuevo = copy.deepcopy(estado or {})
     nuevo.setdefault('enviados', [])
@@ -90,6 +113,16 @@ def calcular(directo, estado, hoy, hora=12):
             msgs.append(m)
 
     hoy_d = date.fromisoformat(hoy)
+
+    def pb_de(c, p, f):
+        """Centésimas que mejora su mejor marca anterior (en esa piscina), o None. Prudente: sin marca anterior en historial.json no se afirma nada;
+        y si el tiempo de inscripción (que la federación toma de su mejor marca) es más rápido, tampoco."""
+        if not f.get('t') or f.get('estado') or not hist:
+            return None
+        previa = mejor_previa(hist, f.get('rfen'), p.get('nombre'), piscina_de(c), c.get('desde') or '9999')
+        if not previa or f['t'] >= previa or (f.get('ins') and f['t'] >= f['ins']):
+            return None
+        return previa - f['t']
 
     def series_de(c, solo_pendientes):
         """{licencia: [(fecha, hora, num, prueba, fila)]} de los nadadores del club que salen en las series de la competición."""
@@ -124,6 +157,12 @@ def calcular(directo, estado, hoy, hora=12):
         if desde - timedelta(days=desde.weekday()) == hoy_d - timedelta(days=hoy_d.weekday()):
             marcar(f'w|{cid}', False, {'tipo': 'semana', 'cats': cats, 'titulo': 'Esta semana hay competición', 'url': url, 'tag': f'sem{cid}',
                    'cuerpo': f"{c.get('titulo')} · {fechas_txt(c['desde'], c.get('hasta'))}" + (f' · {lugar}' if lugar else '') + '.'})
+        # la víspera (de 17 a 20 h): un solo recordatorio, con la hora de comienzo y el lugar
+        if (desde - hoy_d).days == 1 and hora in range(17, 21):
+            ini = c.get('inicio') or ''
+            cuando = f"mañana a las {ini[11:16]}" if len(ini) >= 16 else 'mañana'
+            marcar(f'v|{cid}', False, {'tipo': 'semana', 'cats': cats, 'titulo': 'Mañana hay competición', 'url': url, 'tag': f'vis{cid}',
+                   'cuerpo': f"{c.get('titulo')} · {cuando}" + (f' · {lugar}' if lugar else '') + '. Toca para ver cómo llegar y las series.'})
         # series y horarios publicados: personal para cada nadador del club que sale en las series; general si hay documento pero no salen
         if (desde - hoy_d).days <= DIAS_SERIES:
             personales = series_de(c, False)
@@ -164,7 +203,9 @@ def calcular(directo, estado, hoy, hora=12):
                         if f.get('estado'):
                             cuerpo = f"{p['nombre']}: {ESTADOS.get(f['estado'], f['estado'].lower())}."
                         else:
-                            cuerpo = f"{p['nombre']}: {fmt(f['t'])}" + (f" · {f['puesto']}º de {len(validos)} en la clasificación" if f.get('puesto') and len(validos) >= f['puesto'] else '') + '.'
+                            mejora = pb_de(c, p, f)
+                            cuerpo = f"{p['nombre']}: {fmt(f['t'])}" + (f" · {f['puesto']}º de {len(validos)} en la clasificación" if f.get('puesto') and len(validos) >= f['puesto'] else '') \
+                                + (f' · ¡mejor marca personal! (−{segs(mejora)} s)' if mejora else '') + '.'
                         marcar('r|' + base, primera, {'tipo': 'res', 'ids': [rf], 'titulo': f'Resultado de {nom}', 'cuerpo': cuerpo, 'url': url, 'tag': 'res' + base})
                     elif f.get('serie'):
                         antes = delante + len([s for s in pend if s < f['serie']])
@@ -180,7 +221,7 @@ def calcular(directo, estado, hoy, hora=12):
             if pares and all(hecho(f) for _, f in pares):
                 nom = nombre_corto(pares[0][1].get('n'))
                 marcar(f'f|{cid}|{rf}', primera, {'tipo': 'resumen', 'ids': [rf], 'titulo': f'{nom} ha terminado: resumen de la jornada',
-                       'cuerpo': resumen_texto(pares), 'url': f'club.html#nadador/{rf}/resultados', 'tag': f'fin{cid}{rf}'})
+                       'cuerpo': resumen_texto(pares, lambda p, f: pb_de(c, p, f)), 'url': f'club.html#nadador/{rf}/resultados', 'tag': f'fin{cid}{rf}'})
     # no se acumula para siempre: se olvidan las competiciones de hace más de 10 días
     for k in [k for k, v in nuevo['comps'].items() if (date.fromisoformat(hoy) - date.fromisoformat(v)).days > 10]:
         del nuevo['comps'][k]
@@ -192,17 +233,18 @@ def calcular(directo, estado, hoy, hora=12):
     return msgs, nuevo
 
 
-def resumen_texto(pares):
+def resumen_texto(pares, pb=None):
     """Resumen pequeño para el aviso: cada prueba con su tiempo y su puesto («100 Braza 1:48.14 (28º de 34)»); hasta 4 pruebas."""
     def una(p, f):
         if f.get('estado'):
             return f"{p['nombre']} {ESTADOS.get(f['estado'], f['estado'].lower())}"
         validos = [x for x in p['filas'] if x.get('t') and not x.get('estado') and (not f.get('cat') or x.get('cat') == f.get('cat'))]
         pos = f" ({f['puesto']}º de {len(validos)})" if f.get('puesto') and len(validos) >= f['puesto'] else ''
-        return f"{p['nombre']} {fmt(f['t'])}{pos}"
+        return f"{p['nombre']} {fmt(f['t'])}{pos}" + (' ★' if pb and pb(p, f) else '')
     lista = sorted(pares, key=lambda x: (x[0].get('fecha') or '', x[0].get('hora') or '', x[0].get('num') or 0))
     resto = len(lista) - 4
-    return '; '.join(una(p, f) for p, f in lista[:4]) + (f' y {resto} más' if resto > 0 else '') + '. Toca para ver el resumen completo.'
+    nb = sum(1 for p, f in lista if pb and pb(p, f))
+    return '; '.join(una(p, f) for p, f in lista[:4]) + (f' y {resto} más' if resto > 0 else '') + '.' + (f" ★ = mejor marca personal ({nb})." if nb else '') + ' Toca para ver el resumen completo.'
 
 
 def enviar(mensajes, clave):
@@ -221,7 +263,11 @@ def main():
     a = ap.parse_args()
     directo = json.load(open(a.directo, encoding='utf-8'))
     estado = json.load(open(a.estado, encoding='utf-8')) if os.path.exists(a.estado) else {}
-    msgs, nuevo = calcular(directo, estado, date.today().isoformat(), datetime.now().hour)
+    try:
+        hist = json.load(open(os.path.join(os.path.dirname(a.directo), 'historial.json'), encoding='utf-8')).get('temps')
+    except (OSError, ValueError):
+        hist = None      # sin historial no se dice «mejor marca»: lo demás sigue igual
+    msgs, nuevo = calcular(directo, estado, date.today().isoformat(), datetime.now().hour, hist)
     for m in msgs:
         print(f"· [{m['tipo']}] {m['titulo']}: {m['cuerpo']}")
     clave = os.environ.get('AVISOS_CLAVE')

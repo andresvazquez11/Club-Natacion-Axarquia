@@ -244,10 +244,7 @@ html.acuatico .logros .bdg.rk{background:var(--solid)}
   background:var(--surf);border:1px solid var(--surf-bd);box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .hd h1{font-size:25px;font-weight:800;line-height:1.1;color:var(--ink)}
 .hd p{color:var(--ink2);font-size:.85rem;margin-top:4px}
-.hd-logo{flex-wrap:nowrap;align-items:center;gap:12px;justify-content:flex-start}
-.hd-logo > div{min-width:0}
-.logo-cna{width:50px;height:50px;border-radius:50%;flex:none}
-@media (max-width:899px){.hd-logo h1{font-size:21px}}
+@media (max-width:899px){}
 /* títulos de apartado: van sobre el agua, así que llevan su propia superficie */
 h2.st{display:flex;align-items:center;gap:6px;width:fit-content;max-width:100%;margin:22px 0 10px;padding:6px 12px;border-radius:99px;
   background:var(--surf);border:1px solid var(--surf-bd);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--lab)}
@@ -361,7 +358,6 @@ table.rt{width:100%;border-collapse:collapse;font-size:.84rem}
   table.rt.cards td.t{font-size:1rem;font-weight:800;text-align:left}
   table.rt.cards td.t::before{display:none}
   table.rt.cards tr.sep{background:none;border:0;padding:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  table.rt.cards td.hide-m{display:none}
 }
 
 /* ═══ Listas de ranking compactas: una línea por nadador, se despliega al pulsar ═══ */
@@ -427,10 +423,6 @@ tr.hueco td{opacity:.75;font-style:italic}
 /* ═══ Ficha del nadador ═══ */
 .hero{background:var(--surf);border:1px solid var(--surf-bd);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.hero h1{font-size:24px;font-weight:800;line-height:1.05;color:var(--ink)}
-.hero .meta{font-size:.82rem;color:var(--ink2);margin:6px 0 12px}
-.hero-acc{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
-.hero-acc .chip{min-height:40px}
 .tabs{position:sticky;top:var(--cab-h);z-index:10;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px calc(-1 * var(--gut));padding:8px var(--gut);
   background:var(--cab-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--nav-bd)}
 .tabs::-webkit-scrollbar{display:none}
@@ -455,7 +447,6 @@ ul.ins li .ins-i{position:absolute;left:0;top:0;font-style:normal}
 /* gráficas: las líneas y textos vienen dibujados para fondo oscuro; en «Agua clara» se pasan a tinta oscura */
 .chart{width:100%;height:auto;display:block}
 .chart .tip-hit{fill:transparent;cursor:pointer}
-.evsel{margin-bottom:12px}
 .rk-zoom{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;border-radius:10px}
 .rk-zoom svg{display:block}
 html.clara :is(.main,#modal) svg:not(.ico):not(.flag) polyline[stroke="#fff"]{stroke:var(--big)}
@@ -476,15 +467,12 @@ html.clara .chart text[fill="#ffd60a"]{fill:var(--hl)}
 .close{float:right;min-height:44px;padding:0 14px;border-radius:99px;background:var(--inset);color:var(--ink);font-weight:800;font-size:.85rem}
 
 .foot{margin-top:36px;padding:10px 12px;border-radius:12px;background:var(--surf);font-size:.72rem;color:var(--ink2);line-height:1.5}
-.m-only{display:none}
-@media (max-width:899px){.m-only{display:inline}}
+@media (max-width:899px){}
 .empty{padding:24px;text-align:center;color:var(--ink2)}
 .cto-es{display:inline-flex;align-items:center;gap:4px;font-size:.66rem;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--sun);color:var(--sun-ink);margin-left:4px;vertical-align:middle;white-space:nowrap}
 
 /* buscador, manual */
 .ini-top{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px;flex-wrap:wrap}
-.ini-top .buscador{flex:1 1 260px}
-.manual-b{background:var(--surf);color:var(--ink);border:1px solid var(--surf-bd);white-space:nowrap;text-decoration:none}
 .manual-l{display:block;margin-bottom:10px;color:var(--link);font-weight:800;text-decoration:none}
 .firma-l{display:block;margin-top:8px;font-size:.68rem;font-weight:500;color:var(--ink2);text-decoration:none}
 .buscador{position:relative}
@@ -571,7 +559,6 @@ html.acuatico .seg{background:var(--solid)}
 #app > p.tiny,#app > p.small{display:block;width:fit-content;max-width:100%;padding:7px 12px;border-radius:12px;background:var(--surf);border:1px solid var(--surf-bd)}
 /* Entrenamientos (vistas/entrenamientos.js) */
 .ent-puerta p{font-size:.85rem;color:var(--ink2);line-height:1.5}
-.ent-chart .ent-bar{fill:var(--link)}
 .ent-chart .ent-eje{stroke:var(--ln)}
 .ent-chart .ent-tx{fill:var(--ink2);font-size:11px}
 .ent-ses{border-top:1px solid var(--ln);padding:8px 0}
@@ -614,8 +601,6 @@ tr.ent-fila-comp td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
 .ent-rango{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.8rem;color:var(--ink2);margin:8px 0 4px}
 .ent-rango input{font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--ln);border-radius:10px;padding:5px 8px;margin-left:4px}
 .ent-ini{font-size:.62rem;padding:2px 7px;color:var(--ink2);border:1px solid var(--ln)}
-.ent-chart a .ent-bar{cursor:pointer}
-.ent-chart a:hover .ent-bar,.ent-chart .ent-bar.on{fill:var(--hl)}
 .ent-mat{font-variant-numeric:tabular-nums}
 /* al desplazar la tabla a los lados, el nombre del nadador se queda fijo a la izquierda */
 .ent-mat tr>:first-child{position:sticky;left:0;z-index:1;background:var(--solid);box-shadow:6px 0 6px -6px rgba(0,0,0,.35)}
@@ -638,22 +623,18 @@ tr.ent-fila-comp td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
 .dir-b.vivo{background:#e5484d;border-color:#e5484d;color:#fff;animation:dirAro 1.6s infinite}
 .dir-b.vivo .dir-punto{background:#fff!important}
 @keyframes dirAro{0%{box-shadow:0 0 0 0 rgba(229,72,77,.55)}70%{box-shadow:0 0 0 9px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
-.dir-b.vivo .dir-punto,.dir-en_curso .dir-punto,.dir-ficha .dir-punto,.sub-cab .dir-punto{background:#e5484d;animation:dirLatido 1.4s infinite}
+.dir-b.vivo .dir-punto,.dir-en_curso .dir-punto,.sub-cab .dir-punto{background:#e5484d;animation:dirLatido 1.4s infinite}
 @keyframes dirLatido{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.dir-punto,.dir-b.vivo{animation:none!important}}
 .dir-en_curso{border-color:#e5484d}
 .dir-docs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;margin-top:4px}
 tr.dir-nuestro td{background:color-mix(in srgb,var(--hl) 14%,transparent)}
-.dir-tag{font-size:.62rem;padding:2px 7px;color:var(--hl);border:1px solid var(--hl)}
 .dir-p summary{cursor:pointer;list-style:none;font-size:.88rem}
 .dir-p summary::-webkit-details-marker{display:none}
 .dir-f{padding:6px 0;border-top:1px solid var(--ln)}
 .dir-aviso{margin:10px 2px;padding:8px 12px;border-radius:12px;border:1px dashed var(--ln);color:var(--ink2)}
 .dir-docs .muted{margin-right:2px}
-.dir-f-acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:6px;font-size:.8rem}
 .dir-btn-mio{background:var(--hl);color:#1a1200;border-color:var(--hl);margin-top:6px}
-.dir-sel{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--ink2);margin:10px 0}
-.dir-sel select{font:inherit;font-size:.95rem;color:var(--ink);background:var(--surf);border:1px solid var(--ln);border-radius:12px;padding:10px}
 .dir-seg{border-left:5px solid var(--ln)}
 .dir-seg-pendiente{border-left-color:var(--link)}
 .dir-seg-en_marcha{border-left-color:#e5484d}
@@ -666,7 +647,6 @@ tr.dir-nuestro td{background:color-mix(in srgb,var(--hl) 14%,transparent)}
 .dir-seg-pendiente .dir-hora,.dir-seg-en_marcha .dir-hora{background:var(--hl);color:#1a1200}
 .dir-seg-pendiente .dir-hora small,.dir-seg-en_marcha .dir-hora small{color:#1a1200;opacity:.8}
 .dir-seg-pendiente .dir-datos div:first-child,.dir-seg-en_marcha .dir-datos div:first-child{outline:2px solid var(--hl)}
-.dir-h-mio{color:var(--hl);font-weight:800}
 /* cuenta atrás (solo el día de la competición) */
 .dir-cuenta{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:8px 0 4px;padding:8px 12px;border-radius:12px;
   background:color-mix(in srgb,var(--hl) 16%,transparent);border:1px solid var(--hl);font-size:.85rem}
@@ -718,7 +698,6 @@ tr.dir-yo td{background:color-mix(in srgb,var(--hl) 30%,transparent);font-weight
 .dir-p-txt{flex:1;min-width:0}
 .dir-chev{font-size:1.4rem;color:var(--ink2);transition:transform .15s}
 .dir-p[open] .dir-chev{transform:rotate(90deg)}
-.dir-p-hecha .dir-hora{opacity:.6}
 .dir-p-en_marcha,.dir-seg-en_marcha{border:3px solid #e5484d !important;box-shadow:0 0 0 4px rgba(229,72,77,.22);background:color-mix(in srgb,#e5484d 8%,var(--surf,transparent))}
 .dir-quien{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .dir-quien span{font-size:.72rem;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--hl) 18%,transparent);color:var(--ink)}
@@ -1068,7 +1047,6 @@ html.clara .car-abrir .ico{color:var(--warn)}
 
 /* Fase 2: vista Familias */
 .vista-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
-.vista-row .seg button.on{background:var(--sun, #ffd400);color:#05223b}
 .fam-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(127,127,127,.2);color:inherit;text-decoration:none}
 .fam-fila:first-of-type{border-top:0}
 .fam-l b{display:block;font-size:.95rem}.fam-l small,.fam-r small{display:block;font-size:.75rem;color:var(--ink2);margin-top:2px}
@@ -1085,7 +1063,6 @@ html.clara .car-abrir .ico{color:var(--warn)}
 
 /* Fase 4: glosario, carga y lenguaje */
 .cargando{text-align:center;margin:40vh 0 0;color:var(--ink2);font-weight:700}
-.glos-b{margin-left:auto;min-height:32px;padding:0 12px;border-radius:99px;font-size:.72rem;font-weight:800;color:var(--ink2);border:1px solid rgba(127,127,127,.35)}
 .glos-fila{padding:10px 0;border-top:1px solid rgba(127,127,127,.2)}.glos-fila:first-child{border-top:0}.glos-fila b{display:block}.glos-fila p{margin:3px 0 0;font-size:.88rem;line-height:1.4;color:var(--ink2)}
 
 /* Competiciones: fecha visible y categorías */
@@ -1105,9 +1082,6 @@ html.clara .car-abrir .ico{color:var(--warn)}
 .chip-f{display:inline-block;margin-top:3px;padding:2px 9px;border-radius:99px;font-size:.72rem;font-weight:800;background:rgba(127,127,127,.16);color:var(--ink2)}
 .chip-f.g{background:rgba(52,211,153,.18);color:var(--good)}
 .chip-f.w{background:rgba(255,212,0,.16);color:var(--sun,#ffd400)}
-.eyebrow-f{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
-.fam-grande{font-size:3rem;font-weight:900;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
-.fam-prueba .btn{display:block;margin-top:10px;text-align:center}
 .fam-ver{color:inherit;text-decoration:none}.fam-ver:hover,.fam-ver:focus-visible{text-decoration:underline}
 .fam-acc:empty{display:none}.fam-acc{display:block;margin-top:6px}
 .chip-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;font-size:.78rem;font-weight:800;background:var(--sun,#ffd400);color:#05223b;border:0;cursor:pointer}
@@ -1131,11 +1105,7 @@ html.clara .car-abrir .ico{color:var(--warn)}
 .camp-gl{display:flex;gap:8px;align-items:center}
 .club-indice{margin-top:10px}
 .marcas-t td,.marcas-t th{white-space:nowrap}
-.fam-bar{fill:#4aa3ff}.fam-bar-r{fill:#34d399}.fam-bar-l{fill:#ffd400}
-.fam-bar-t{font-size:11px;font-weight:700;fill:var(--ink)}.fam-bar-e{font-size:10px;fill:var(--ink2)}
-.fam-bar-m{font-size:10px;font-weight:800}.fam-bar-m.r{fill:#34d399}.fam-bar-m.l{fill:#ffd400}
-:root.clara .fam-bar-m.r{fill:#0a7a43}
-:root.clara .fam-bar-m.l{fill:#8a5d00}
+.fam-bar{fill:#4aa3ff}
 
 /* ── Accesibilidad: zonas táctiles de al menos 44 px, foco visible y sin movimiento si se pide ── */
 .chip,.tabs a,.seg button,.btn,.mas,.rk-l,.fam-b,.glos-b,.chg,.act-btn,button.fila{min-height:44px}
@@ -1202,7 +1172,6 @@ html.clara .chip-btn,html.clara .dir-fecha{color:#05223b}
 
 /* Calendario de competiciones: un color por categoría, nombre claro, lugar y cuánto falta */
 .cal-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;text-transform:capitalize}
-.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .cal-s{text-align:center;font-size:11px;font-weight:800;color:var(--lab);padding:2px 0}
 .cal-d{min-height:78px;border-radius:8px;background:var(--inset);padding:3px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
 .cal-d.vacio{background:none}
@@ -1214,7 +1183,6 @@ html.clara .chip-btn,html.clara .dir-fecha{color:#05223b}
 .cal-e .cal-f{font-weight:800;background:rgba(0,0,0,.28);border-radius:4px;padding:0 3px;align-self:flex-start;margin-top:1px}
 .cal-e.terminada{opacity:.55;filter:saturate(.6)}
 .cal-e.en_curso{background:#d93025;animation:none}
-.cal-mas{font-size:10px;color:var(--ink2)}
 .cal-ley{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .cal-ley-i{display:inline-flex;align-items:center;gap:5px}
 .cal-ley-i i{width:12px;height:12px;border-radius:4px;display:inline-block}
@@ -1487,7 +1455,7 @@ html.clara .kpis>.kpi:nth-child(5n+1),html.ligero .kpis>.kpi:nth-child(5n+1){--k
 .dir-datos div{border-top:3px solid #5aa9e6}.dir-datos div:nth-child(2){border-top-color:#ffd400}.dir-datos div:nth-child(3){border-top-color:#58d49a}
 .dir-c,.fam-comp{border-left:6px solid #ffd400}
 .dir-c.dir-en_curso{border-left-color:#e5484d}.dir-c.dir-terminada{border-left-color:#58d49a}.dir-c.dir-proxima{border-left-color:#5aa9e6}
-.dir-p,.dir-seg{border-left:6px solid #5aa9e6}.dir-p-hecha,.dir-seg-hecha{border-left-color:#58d49a}.dir-p-pendiente,.dir-seg-pendiente{border-left-color:#8794a8}.dir-p-en_marcha,.dir-seg-en_marcha{border-left-color:#e5484d}
+.dir-p,.dir-seg{border-left:6px solid #5aa9e6}.dir-seg-hecha{border-left-color:#58d49a}.dir-p-pendiente,.dir-seg-pendiente{border-left-color:#8794a8}.dir-p-en_marcha,.dir-seg-en_marcha{border-left-color:#e5484d}
 .dir-p-mia{border-left-color:#ffd400}
 
 /* ── Pestañas y pastillas: icono con su color, relieve suave y la activa destacada ── */
@@ -1501,6 +1469,70 @@ html.clara .kpis>.kpi:nth-child(5n+1),html.ligero .kpis>.kpi:nth-child(5n+1){--k
 .chip{transition:transform .12s,box-shadow .12s,background .12s}.chip:active{transform:scale(.97)}
 .chip.on{box-shadow:0 3px 10px rgba(0,0,0,.25),inset 0 -3px 0 #ffd400}
 html.clara .tabs a.on,html.ligero .tabs a.on{box-shadow:0 3px 10px rgba(0,0,0,.14),inset 0 -3px 0 var(--ic,#c79a00)}
+
+/* ═══ Unificación visual (móvil primero) ═══
+   Pestañas y chips: una sola forma (píldora de 44 px, misma letra); la activa, con relieve. Botones: principal (amarillo) · secundario (borde) · enlace.
+   Filtros: la barra «Cambiar» abre una hoja desde abajo. Zonas táctiles de 44 px como mínimo y letra de 11 px como mínimo. */
+:root{--ctl-h:44px;--ctl-fs:.78rem}
+.tabs a,.chip,.chips.sub .chip,.ficha-sub a,.seg button{min-height:var(--ctl-h);font-size:var(--ctl-fs);border-radius:99px}
+.ficha-sub a{padding:0 14px;opacity:1}
+.ficha-tabs a{padding-left:8px;padding-right:8px;gap:6px}
+.seg{border-radius:99px}
+.btn,.fbar-c,.fbar-ok,.chip-btn,html.acuatico .fbar-c,html.acuatico .fbar-ok{background:var(--sun);color:var(--sun-ink);border-color:var(--sun)}
+.fbar-c{min-height:36px;display:inline-flex;align-items:center;padding:0 14px;font-weight:800}
+.btn.ghost,.btn-ama{background:var(--surf);color:var(--ink);border:1.5px solid color-mix(in srgb,var(--ink) 38%,transparent);box-shadow:none}
+.btn-ama .ico{color:var(--hl)}
+.chip-btn{min-height:44px}
+.glos-h{width:44px;height:44px}
+.modo-b{min-height:44px}
+.fsel select,select{min-height:44px}
+.nav a{font-size:11px}
+@media (max-width:640px){.nav a{font-size:11px}}
+.fbar-ok,.fbar-p .btn{min-height:48px;font-size:.95rem}
+/* hoja desde abajo */
+.fbar.abierta.hoja::before{content:'';position:fixed;inset:0;background:var(--velo);z-index:110}
+.fbar.abierta.hoja .fbar-p{position:fixed;left:0;right:0;bottom:0;z-index:120;max-height:82vh;overflow:auto;background:var(--solid);border-top:1px solid var(--surf-bd);border-radius:20px 20px 0 0;padding:22px var(--gut) calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.35);animation:fhoja .26s ease-out}
+.fbar.abierta.hoja .fbar-p::before{content:'';position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--ink3);opacity:.5}
+@keyframes fhoja{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.card:has(.fbar.hoja.abierta),.cab:has(.fbar.hoja.abierta){backdrop-filter:none;-webkit-backdrop-filter:none}
+body:has(.fbar.hoja.abierta){overflow:hidden}
+@media (min-width:700px){.fbar.abierta.hoja .fbar-p{left:50%;right:auto;width:min(560px,92vw);margin-left:calc(min(560px,92vw) / -2 + 116px);border-radius:20px 20px 0 0}}
+@media (prefers-reduced-motion:reduce){.fbar.abierta.hoja .fbar-p{animation:none}}
+/* suscripción al calendario */
+.dir-susc{margin:8px 0 10px;border:1px dashed var(--surf-bd);border-radius:14px;padding:0 12px}
+.dir-susc summary{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:800;font-size:.85rem;cursor:pointer;list-style:none}
+.dir-susc summary::-webkit-details-marker{display:none}
+.dir-susc summary .ico{width:18px;height:18px;color:var(--hl)}
+.dir-susc p{margin:0 0 8px}
+.dir-susc-pasos{display:grid;grid-template-columns:1fr;gap:10px;padding-bottom:12px}
+.dir-susc-pasos>div{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.dir-susc-pasos b{font-size:.78rem;color:var(--lab);text-transform:uppercase;letter-spacing:.04em}
+/* bienvenida y sin conexión */
+.bienv{position:fixed;inset:0;z-index:200;background:var(--velo);display:flex;align-items:flex-end;justify-content:center;padding:0}
+body.bienv-abierta{overflow:hidden}
+.bienv-c{width:100%;max-width:520px;background:var(--solid);border-radius:24px 24px 0 0;border-top:1px solid var(--surf-bd);padding:28px 22px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+@media (min-width:700px){.bienv{align-items:center}.bienv-c{border-radius:24px}}
+.bienv-ico{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--sun) 20%,transparent);border:2px solid var(--sun)}
+.bienv-ico .ico{width:34px;height:34px;color:var(--hl)}
+.bienv h2{margin:6px 0 0;font-size:1.35rem}
+.bienv p{margin:0;color:var(--ink2);line-height:1.5;font-size:.95rem}
+.bienv-a{font-weight:800;color:var(--link);font-size:.9rem;min-height:44px;display:inline-flex;align-items:center}
+.bienv-pts{display:flex;gap:8px;margin:6px 0}
+.bienv-pts i{width:8px;height:8px;border-radius:50%;background:var(--ink3);opacity:.35}
+.bienv-pts i.on{background:var(--sun);opacity:1;width:22px;border-radius:99px}
+.bienv-sig{width:100%;justify-content:center;min-height:48px;font-size:1rem}
+.sin-red{position:fixed;left:0;right:0;top:var(--cab-h);z-index:60;background:var(--sun);color:var(--sun-ink);font-weight:800;font-size:.8rem;text-align:center;padding:6px 12px}
+body:has(#sin-red) #app{padding-top:34px}
+/* nivel 2 de la ficha: misma pastilla que la fila de arriba (icono + texto), en columnas iguales */
+.ficha-sub{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;overflow:visible;margin:0 0 10px;padding-top:0}
+.ficha-sub a{justify-content:center;text-align:center;gap:6px;padding:0 8px;font-size:.75rem;line-height:1.15}
+.ficha-sub a span{min-width:0}
+.s-evolucion{--ic:#ff9f43}.s-progreso{--ic:#58d49a}.s-ranking{--ic:#b48cff}.s-club{--ic:#5aa9e6}.s-comparar{--ic:#ffd400}.s-espana{--ic:#ef6a8a}.s-andalucia{--ic:#58d49a}.s-relevos{--ic:#4fd1c5}
+@media (max-width:380px){.ficha-sub a .ico{display:none}}
+/* chips dentro de la hoja de filtros: se reparten en líneas, sin deslizar */
+.fsel-chips{grid-column:1/-1}
+.fbar-p .chips{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0}
+.fbar-p .fgrid>.fsel-chips{min-width:0}
 
 </style>
 </head>
@@ -1741,10 +1773,6 @@ function mejorConv(s, e) {
   return m;
 }
 
-/* mejor marca por piscina (sin parciales) */
-function bestPoolMarks(e) {
-  const o = {}; e.h.forEach(x => { if (x[8]) return; if (!o[x[2]] || x[1] < o[x[2]][1]) o[x[2]] = x; }); return o;
-}
 /* mejor marca por piscina válida para las mínimas del Cto. de España: en el periodo y con crono electrónico (x[10] = 'E').
    También devuelve la mejor marca manual del periodo si es mejor (no acredita, se avisa). */
 function bestMinimas(e) {
@@ -1768,6 +1796,10 @@ function chipsHTML(name, opts, cur) {
   return `<div class="chips" data-chips="${name}">${opts.map(([v, t, n]) =>
     `<button class="chip ${String(v) === String(cur) ? 'on' : ''}" data-v="${v}">${t}${n !== undefined ? ` <span class="n">${n}</span>` : ''}</button>`).join('')}</div>`;
 }
+/* Opciones cortas (sexo, nivel…) como chips dentro de la hoja de filtros, con su etiqueta encima (mismo data-chips que el desplegable) */
+function chipsSel(name, label, opts, cur) {
+  return `<div class="fsel fsel-chips"><span>${label}</span>${chipsHTML(name, opts, cur)}</div>`;
+}
 /* Filtros compactos: un desplegable por filtro, agrupados en una barra resumida («Masc · 2015 · 100 Braza · Andalucía»).
    Con «Cambiar» se abren los desplegables; al elegir, la pantalla se vuelve a pintar y la barra se queda cerrada.
    selHTML: un desplegable (mismo nombre que los chips: onChips(root, name, fn) sirve para los dos). */
@@ -1786,7 +1818,7 @@ function filtrosBarra(resumen, panel, clave, porDefecto = false, okTxt = 'Ver re
 function fbarAlternar(el) {
   const bar = el.closest('.fbar'); if (!bar) return;
   const p = bar.querySelector('.fbar-p'), ab = p.hidden;
-  p.hidden = !ab; bar.classList.toggle('abierta', ab);
+  p.hidden = !ab; bar.classList.toggle('abierta', ab); bar.classList.toggle('hoja', ab);   // al pulsar «Cambiar» se abre como hoja desde abajo; si sale abierta de inicio, queda en la pantalla
   const b = bar.querySelector('.fbar-b'); b.setAttribute('aria-expanded', ab); b.querySelector('.fbar-c').textContent = ab ? 'Cerrar' : 'Cambiar';
   if (bar.dataset.fbarK) FBAR_EST[bar.dataset.fbarK] = ab;
   if (!ab) bar.scrollIntoView({block: 'nearest'});
@@ -1930,9 +1962,7 @@ function relevosDe(s, pools = ['mix']) {
   });
   return out;
 }
-const relNom = r => `${r.n}${r.g === 'X' ? '' : r.g === 'M' ? ' masculino' : ' femenino'}`;
 const relId = r => (r.g + '-' + r.n).replace(/[^A-Za-z0-9]+/g, '-');
-const plLbl = pl => pl === 'mix' ? '25 y 50 m' : pl.replace('m', ' m');
 /* marca original (y su piscina) de un relevista: en el modo «25 y 50 m juntas» las marcas van convertidas a 50 m */
 function relOrig(x) {
   const fila = x.rol === 'F' ? x.P.falta.find(f => f[2] === x.cs && f[1] === x.leg) : x.P.eq.find(e => e[2] === x.leg && e[3] === x.cs);
@@ -2785,7 +2815,7 @@ function clubRecords(app, p, c, head) {
       `<p class="fbar-ayuda">Elige categoría (la edad que tenía el nadador al hacer la marca), edad y sexo. Cuando termines, toca «Ver ranking».</p>
        <div class="fgrid">${selHTML('cat', 'Categoría', catsR.map(([k, l, e]) => [k, `${l} (${e})`]), ck)}
        ${edadesCat.length > 1 ? selHTML('ed', 'Edad (federativa)', [['', 'Toda la categoría'], ...edadesCat.map(e => [e, `${e} años`])], ed) : ''}
-       ${selHTML('rg', 'Sexo', [['M', 'Chicos'], ['F', 'Chicas']], g)}
+       ${chipsSel('rg', 'Sexo', [['M', 'Chicos'], ['F', 'Chicas']], g)}
        </div>`, 'rec', true, 'Ver ranking')}</div>
     <div class="flt"><span class="flt-l">Piscina</span><div class="seg" data-rpl><button data-v="mix" class="${pl === 'mix' ? 'on' : ''}">25 y 50 m juntas</button><button data-v="50m" class="${pl === '50m' ? 'on' : ''}">Solo 50 m</button><button data-v="25m" class="${pl === '25m' ? 'on' : ''}">Solo 25 m</button></div></div>
     ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Ordenadas por su equivalencia entre piscinas (puntos World Aquatics). Cada marca con su piscina real y, entre paréntesis, su equivalente en la otra.</p>' : ''}
@@ -3305,6 +3335,10 @@ function analisis(s) {
   s.ev.forEach(e => { const nb = (e.nb.y || {}).ma; if (!nb) return; const i = nb.findIndex(x => x[0] === s.n && x[6] === s.y), b = nb[i + 1];
     if (b && b[3] - e.cs < 100) threat.push(`<b>${e.e}</b>: ${esc(b[0])} a ${secs(b[3] - e.cs)} s`); });
   if (threat.length) M.push(['lupa', `Rivales de Málaga a menos de 1 s: ${threat.join('; ')}.`]);
+  /* hito redondo: a menos de 1 s de bajar de una cifra de las que se celebran (un múltiplo de 5 s: 35.00, 1:15.00…) */
+  const redondos = s.ev.map(e => { const b = Math.floor((e.cs - 1) / 500) * 500; return {e, b, gap: e.cs - b}; })
+    .filter(x => x.b >= 2000 && x.gap > 0 && x.gap <= 100).sort((a, b) => a.gap - b.gap).slice(0, 3);
+  if (redondos.length) M.unshift(['diana', `Muy cerca de un hito: ${redondos.map(x => `<b>${x.e.e}</b> a ${secs(x.gap)} s de bajar de ${fmt(x.b).replace(/^0:/, '')}`).join('; ')}.`]);
   const stale = s.ev.filter(e => e.date && s.last && (Date.parse(s.last) - Date.parse(e.date)) / 864e5 > 120 && e.h.length > 1);
   if (stale.length) M.push(['historia', `Sin mejorar en más de 4 meses: ${stale.map(e => `<b>${e.e}</b> (desde ${dfmt(e.date)})`).join(', ')}.`]);
   return {F, M};
@@ -3343,12 +3377,6 @@ function objetivos(s) {
 /* icono de línea por nombre, o la bandera tal cual (las banderas ya son <svg>) */
 const icoDe = i => String(i).startsWith('<svg') ? i : ico(i);
 const objHref = (s, dest) => { const [sub, q] = dest.split('?'); return fichaHref(s, sub) + (q ? '?' + q : ''); };
-function objetivosCard(s) {
-  const O = objetivos(s);
-  if (!O.length) return '';
-  return `<div class="card obj"><div class="h">${ico('diana')}Próximos objetivos</div>${O.map(([i, t, pc, dest]) => `<a class="obj-i" href="${objHref(s, dest)}">
-      <span class="obj-ic">${icoDe(i)}</span><span class="obj-t">${t}<span class="meter"><i style="width:${Math.min(100, pc)}%"></i></span></span><span class="obj-go">›</span></a>`).join('')}</div>`;
-}
 
 /* ── Insignias: logros conseguidos (en color) y los que le quedan (en gris). Cada una: [icono o bandera, nombre, cómo se consigue, conseguida] ── */
 function insignias(s) {
@@ -3996,7 +4024,7 @@ function famUltimaResumen(s) {
    Rankings → su puesto · en el club · comparar; Objetivos → Cto. de España · Cto. de Andalucía · relevos */
 const FICHA_GRUPOS = [['resumen', 'Resumen', ['resumen']], ['resultados', 'Resultados', ['resultados']], ['marcas', 'Marcas', ['marcas']], ['evolucion', 'Temporadas', ['evolucion', 'progreso']],
   ['ranking', 'Rankings', ['ranking', 'club', 'comparar']], ['objetivos', 'Objetivos', ['espana', 'andalucia', 'relevos']], ['entrenos', 'Entrenamientos', ['entrenos']]];
-const FICHA_SUBNOM = {evolucion: 'Por temporadas', progreso: 'Cuánto ha mejorado', ranking: 'Su puesto', club: 'En el club', comparar: 'Comparar', espana: 'Cto. de España', andalucia: 'Cto. de Andalucía', relevos: 'Relevos'};
+const FICHA_SUBNOM = {evolucion: 'Por temporadas', progreso: 'Cuánto ha mejorado', ranking: 'Su puesto', club: 'En el club', comparar: 'Comparar', espana: 'España', andalucia: 'Andalucía', relevos: 'Relevos'};
 function fichaTabsHTML(s, sub) {
   const hay = new Set(['resumen', 'resultados', 'progreso'].concat(accesosDe(s).map(a => a[0])));
   const href = k => k === 'comparar' ? '#comparar?ids=' + s.id : fichaHref(s, k);
@@ -4004,7 +4032,8 @@ function fichaTabsHTML(s, sub) {
   const act = G.find(g => g[2].includes(sub)) || G[0];
   const IC = {resumen: 'meta', resultados: 'copa', marcas: 'crono', evolucion: 'tendencia', ranking: 'barras', objetivos: 'diana', entrenos: 'pizarra'};
   const tabs = G.map(([k, l, subs]) => `<a href="${href(subs[0])}" class="t-${k}${k === act[0] ? ' on' : ''}"${k === act[0] ? ' aria-current="page"' : ''}>${ico(IC[k] || 'meta')}<span>${esc(l)}</span></a>`).join('');
-  const pastillas = act[2].length > 1 ? `<nav class="tabs ficha-sub" aria-label="${esc(act[1])}">${act[2].map(x => `<a href="${href(x)}" class="${x === sub ? 'on' : ''}"${x === sub ? ' aria-current="page"' : ''}>${esc(FICHA_SUBNOM[x] || x)}</a>`).join('')}</nav>` : '';
+  const ICS = {evolucion: 'tendencia', progreso: 'barras', ranking: 'nadador', club: 'grupo', comparar: 'balanza', espana: 'copa', andalucia: 'copa', relevos: 'relevo'};
+  const pastillas = act[2].length > 1 ? `<nav class="tabs ficha-sub" aria-label="${esc(act[1])}">${act[2].map(x => `<a href="${href(x)}" class="s-${x}${x === sub ? ' on' : ''}"${x === sub ? ' aria-current="page"' : ''}>${ico(ICS[x] || 'meta')}<span>${esc(FICHA_SUBNOM[x] || x)}</span></a>`).join('')}</nav>` : '';
   return `<nav class="tabs ficha-tabs" aria-label="Secciones de ${esc(String(s.n).split(' ')[0])}">${tabs}</nav>${pastillas}`;
 }
 /* «Cómo va»: una frase con su mayor mejora del último año */
@@ -4831,9 +4860,9 @@ function vistaRankings(app, p) {
     <details class="note note-corta"><summary><b>Cómo funciona:</b> ranking por año o categoría, como en la RFEN. Toca «Cambiar» para elegir ›</summary>
       <p>El ranking es por año de nacimiento o por categoría (Prebenjamín 2018-19 · Benjamín 2016-17 · Alevín 2014-15 · Infantil 2012-13 · Júnior 2009-11) y <b>Absoluto = todas las edades</b>. Los nadadores del club salen resaltados en amarillo (el tuyo, con una barra). Pulsa una línea para ver el resto de sus datos y, si es del club, su ficha.</p></details>
     <div class="flt">${filtrosBarra(`<b>${g === 'M' ? 'Masculino' : 'Femenino'}</b> · ${scTxt(sc)} · <b>${esc(ev)}</b> · ${NIVEL_NOM[lv]}`,
-      `<p class="fbar-ayuda">Elige sexo, año o categoría, prueba y nivel. Cuando termines, toca «Ver ranking».</p><div class="fgrid">${selHTML('g', 'Sexo', [['M', 'Masculino'], ['F', 'Femenino']], g)}${selHTML('sc', 'Año o categoría', [...years.map(a => [a, a]), ...cats.map(a => [a, scTxt(a)])], sc)}</div>
+      `<p class="fbar-ayuda">Elige sexo, año o categoría, prueba y nivel. Cuando termines, toca «Ver ranking».</p><div class="fgrid">${chipsSel('g', 'Sexo', [['M', 'Masculino'], ['F', 'Femenino']], g)}${selHTML('sc', 'Año o categoría', [...years.map(a => [a, a]), ...cats.map(a => [a, scTxt(a)])], sc)}</div>
       ${pruebaSel('ev', pruebas, ev, Object.fromEntries(pruebas.map(x => [x, ((DATA.lists[`${g}|${sc}|${x}`] || {})['t' + lv] || 0) + ' nad.'])), 'Prueba', true)}
-      <div class="fgrid">${selHTML('lv', 'Nivel', LV.map(([k, l]) => [k, l]), lv)}</div>`, 'rk', true, 'Ver ranking')}</div>
+      <div class="fgrid">${chipsSel('lv', 'Nivel', LV.map(([k, l]) => [k, l]), lv)}</div>`, 'rk', true, 'Ver ranking')}</div>
     ${L ? rkTuNadadorHTML(L[lv], lv, ev, sc) : ''}
     <div class="card">${tabla}</div>`;
   app.querySelectorAll('[data-rk-ir]').forEach(b => b.onclick = () => { const el = app.querySelector('.rk-r.sid-' + b.dataset.rkIr); if (!el) return;
@@ -4862,8 +4891,6 @@ function entNavModo() {
   const c = document.getElementById('cab-crono'); if (c) c.hidden = !on;   // acceso directo al cronómetro, solo en modo entrenador
 }
 
-/* Nombre de la prueba como en la web ('libre', 50 → '50 Libre') */
-const entPrueba = (estilo, dist) => `${dist} ${estilo.charAt(0).toUpperCase()}${estilo.slice(1)}`;
 /* Estilos propios que crean los entrenadores en el cronómetro (colección «estilos», id tipo «piernas») */
 const entEstiloOk = e => typeof e === 'string' && (ENT_ESTILOS.includes(e) || (e.length >= 2 && e.length <= 30 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(e)));
 const entOrden = e => { const i = ENT_ESTILOS.indexOf(e); return i < 0 ? 99 : i; };
@@ -7034,7 +7061,6 @@ const lugarSpan = (titulo, d1, d2, previo = '', pre = '') => `<span class="fam-l
 
 const famSeg = cs => secs(cs);                                   // 1.15 → «1.15»
 const famEs = n => String(n).replace('.', ',');
-const famPiscina = pl => String(pl || '').replace(/m$/, ' m');
 
 /* ── Compartir un resultado (imagen + mensaje para WhatsApp) ──────────────────────────────────────────
    Pensado para quien lo recibe (un familiar que no estaba allí): de quién se trata, en qué competición, dónde y cuándo,
@@ -7452,13 +7478,6 @@ function famFraseTramos(sp) {
 }
 
 
-/* Los parciales con números: hasta 8 filas (si hay más tramos se agrupan) con el tiempo de cada tramo y el acumulado */
-function famTablaParciales(sp, paso) {
-  const n = sp.length, g = Math.ceil(n / 8); let acu = 0, filas = '';
-  for (let ini = 0; ini < n; ini += g) { const fin = Math.min(ini + g, n), tramo = sp.slice(ini, fin).reduce((a, b) => a + b, 0); acu += tramo;
-    filas += `<tr><td>${Math.round(ini * paso)}–${Math.round(fin * paso)} m</td><td class="num"><b>${fmt(tramo)}</b></td><td class="num">${fmt(acu)}</td></tr>`; }
-  return `<div class="tw" style="margin-top:8px"><table class="rt"><tr><th>Tramo</th><th class="num">Tiempo del tramo</th><th class="num">Acumulado</th></tr>${filas}</table></div>`;
-}
 
 /* ── Próxima competición (arriba del Resumen de la ficha) ──
    Qué día y a qué hora, dónde (con «Cómo llegar»), qué nada su hijo y a qué hora/serie/calle cuando salen las series, los documentos de la
@@ -8366,12 +8385,25 @@ function dirDondeCuando(c) {
   const html = fila('Dónde', sitio.length ? sitio.map(esc).join(' · ') : '') + fila('Cuándo', esc(cuando));
   return html ? `<div class="dir-info">${html}</div>` : '';
 }
+/* Suscribirse al calendario de toda la temporada: un solo enlace (ics/<CAT>.ics) que el móvil vuelve a leer solo, así se añaden y corrigen
+   todas las competiciones sin hacer nada más. En iPhone se abre con webcal://; en Android se copia el enlace y se pega en Google Calendar. */
+const dirCalHref = cat => `ics/${/^(PRE|BEN|ALE|INF|JUN|ABS)$/.test(cat) ? cat : 'CNA'}.ics`;
+function dirSuscripcionHTML(cat) {
+  const k = /^(PRE|BEN|ALE|INF|JUN|ABS)$/.test(cat) ? cat : 'CNA', nom = k === 'CNA' ? 'toda la temporada' : `la temporada (${(DIR_CATS.find(x => x[0] === k) || [])[1]})`;
+  const https = SITIO_URL + dirCalHref(k), web = 'webcal://' + https.replace(/^https?:\/\//, '');
+  return `<details class="dir-susc"><summary>${ico('calendario')}Suscribirme al calendario de ${nom}</summary>
+    <p class="tiny muted">Un solo enlace y el calendario de tu móvil se llena con todas las competiciones; si cambia un día o un lugar, se corrige solo.</p>
+    <div class="dir-susc-pasos"><div><b>iPhone</b><a class="btn" href="${esc(web)}">Suscribirme</a></div>
+    <div><b>Android</b><button type="button" class="btn ghost" data-copiar="${esc(https)}">Copiar enlace</button><span class="tiny muted">En Google Calendar (web): Otros calendarios → Desde URL.</span></div></div></details>`;
+}
 /* Cómo llegar (mapa) y Añadir al calendario: en la ficha de una competición y en el Resumen */
 function dirAccionesComp(c) {
   const lugar = [c.instalacion, lugarC(c) || c.lugar].filter((x, i, A) => x && A.indexOf(x) === i).join(', ');
   const mapa = lugar ? `<a class="btn btn-ama" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${ico('ubicacion')}Cómo llegar</a>` : '';
   const cal = c.estado !== 'terminada' ? `<a class="btn btn-ama" href="${dirIcsHref(c)}">${ico('calendario')}Añadir al calendario</a>` : '';
-  return mapa || cal ? `<div class="dir-prox-acc">${mapa}${cal}</div>` : '';
+  const cats = dirCatEtiquetas(c.titulo).map(l => (DIR_CATS.find(x => x[1] === l) || [])[0]).filter(Boolean);
+  const susc = c.estado !== 'terminada' ? dirSuscripcionHTML(cats.length === 1 ? cats[0] : '') : '';
+  return mapa || cal ? `<div class="dir-prox-acc">${mapa}${cal}</div>${susc}` : '';
 }
 /* Ficha de una competición que aún no tiene series ni resultados (la del calendario): dónde, cuándo, documentos y las dos acciones */
 function dirFichaCompeticion(c) {
@@ -8724,7 +8756,7 @@ function vistaDirecto(app, p) {
         : `<div class="vacio">${catSel ? `No hay competiciones de ${esc((DIR_CATS.find(x => x[0] === catSel) || [])[1] || 'esta categoría')} en esta pestaña. Prueba con «Todas».` : t === 'proximas' ? 'No hay competiciones en las próximas semanas.' : t === 'resultados' ? 'Todavía no hay resultados.' : 'Ahora no hay ninguna competición en directo.'}</div>`;
       const qCat = c => `&cat=${c || 'todas'}`;
       const vistaCal = p.v === 'cal';
-      host.innerHTML = mias + `<div class="flt"><span class="flt-l">Categoría</span>${chipsCat}</div>${notaCat}` + chipsHTML('dvista', [['lista', 'Lista'], ['cal', 'Calendario']], vistaCal ? 'cal' : 'lista')
+      host.innerHTML = mias + `<div class="flt"><span class="flt-l">Categoría</span>${chipsCat}</div>${notaCat}` + dirSuscripcionHTML(catSel) + chipsHTML('dvista', [['lista', 'Lista'], ['cal', 'Calendario']], vistaCal ? 'cal' : 'lista')
         + (vistaCal ? dirCalendarioHTML([...d.competiciones, ...dirPasadas(d)].filter(c => dirCompDeCat(c, catSel)), p.m, qCat(catSel))
           : chipsHTML('dt', tabs.map(([v, l]) => [v, l, cuenta(cuentaDe(v))]), t) + `<div style="margin-top:6px">${cuerpo}</div>` + '') + pie;
       onChips(host, 'dvista', v => { location.hash = `#directo?${v === 'cal' ? 'v=cal&' : ''}t=${t}${qCat(catSel)}`; });
@@ -8982,6 +9014,41 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   if (typeof carAbrirCarreraDe === 'function') carAbrirCarreraDe(comp, p, {nombre, nac: nac ? Number(nac) : null, club});
 });
 
+/* ── vistas/bienvenida.js ── */
+/* Bienvenida de la primera vez (3 diapositivas): qué hay aquí, cómo se añade al hijo o hija y cómo se activan los avisos.
+   Sale una sola vez por móvil (cna_bienvenida) y nunca encima de un aviso (enlaces a una competición o a un resultado). */
+const BIENVENIDA_LS = 'cna_bienvenida';
+const BIENVENIDA = [
+  {ic: 'barras', t: 'Todo el club en tu móvil', p: 'Marcas, resultados, rankings y las competiciones en directo de cada nadador del Club Natación Axarquía. Sin cuentas ni contraseñas.'},
+  {ic: 'nadador', t: 'Añade a tu hijo o hija', p: 'Escribe su nombre en «Buscar nadador» (arriba), entra en su ficha y pulsa para hacerlo «mi nadador». La próxima vez se abrirá directo, y puedes añadir a todos tus hijos.'},
+  {ic: 'crono', t: 'Activa los avisos', p: 'Te avisamos en el móvil cuando nade, con su resultado y con el resumen de la jornada. Para recibirlos hay que tener la web instalada como app: iPhone → Compartir → «Añadir a pantalla de inicio»; Android → menú ⋮ → «Instalar aplicación».', enlace: ['instalar-app.pdf', 'Guía de instalación paso a paso (PDF)']},
+];
+function bienvenidaVista() { try { return localStorage.getItem(BIENVENIDA_LS) === '1'; } catch (e) { return true; } }
+function bienvenidaCerrar() {
+  try { localStorage.setItem(BIENVENIDA_LS, '1'); } catch (e) { /* sin almacenamiento: se volverá a mostrar */ }
+  const b = document.getElementById('bienv'); if (b) b.remove();
+  document.body.classList.remove('bienv-abierta');
+}
+function bienvenidaAbrir(n = 0) {
+  let b = document.getElementById('bienv');
+  if (!b) { b = document.createElement('div'); b.id = 'bienv'; b.className = 'bienv'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Bienvenida'); document.body.appendChild(b); document.body.classList.add('bienv-abierta'); }
+  const d = BIENVENIDA[n], ultima = n === BIENVENIDA.length - 1;
+  b.innerHTML = `<div class="bienv-c"><div class="bienv-ico">${ico(d.ic)}</div><h2>${d.t}</h2><p>${d.p}</p>${d.enlace ? `<a class="bienv-a" href="${d.enlace[0]}" target="_blank" rel="noopener">${d.enlace[1]} ›</a>` : ''}
+    <div class="bienv-pts">${BIENVENIDA.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>
+    <button type="button" class="btn bienv-sig" data-bv="${ultima ? 'fin' : n + 1}">${ultima ? 'Empezar' : 'Siguiente'}</button>
+    ${ultima ? '' : '<button type="button" class="ent-x-link" data-bv="fin">Saltar</button>'}</div>`;
+  const sig = b.querySelector('.bienv-sig'); if (sig) sig.focus();
+}
+function bienvenidaIniciar() {
+  const h = location.hash || '';
+  if (bienvenidaVista() || (typeof BEN !== 'undefined' && BEN) || /[?&](c|n|p)=/.test(h) || /^#nadador\//.test(h)) return;
+  bienvenidaAbrir(0);
+}
+document.addEventListener('click', e => {
+  const x = e.target.closest && e.target.closest('[data-bv]'); if (!x) return;
+  if (x.dataset.bv === 'fin') bienvenidaCerrar(); else bienvenidaAbrir(+x.dataset.bv);
+});
+
 /* ── agua.js ── */
 /* Modo de la página: «acuatico» (predeterminado) o «clara»; se recuerda en el dispositivo (leerModo/guardarModo). */
 function aplicarModo(m) {
@@ -9059,6 +9126,7 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
 /* ── app.js ── */
 /* Enrutador. Cuatro secciones: Mi nadador (#mi, #nadador/<id>), Club, Campeonatos y Rankings (+ Comparar y «elegir nadador»).
    resolverRuta() es pura: traduce una dirección (también las antiguas #benicio…, #inicio) a la pantalla que toca. */
+const SYNC_LS = 'cna_sync';   // última vez con conexión (para el aviso «sin conexión»)
 const SUB_NADADOR = ['resumen', 'resultados', 'progreso', 'marcas', 'evolucion', 'ranking', 'espana', 'andalucia', 'relevos', 'club', 'entrenos'];
 const SUB_EQUIV = {pruebas: 'marcas', historial: 'evolucion', rivales: 'ranking', minimas: 'espana'};
 function resolverRuta(hash, ben, sw) {
@@ -9260,6 +9328,9 @@ function arrancar() {
   document.addEventListener('click', e => { if (e.target.closest('[data-actualizar]')) abrirActualizar(); });
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
+    else if (e.target.classList && e.target.classList.contains('fbar') && e.target.classList.contains('hoja')) fbarAlternar(e.target.querySelector('[data-fbar-t]'));   // toque en el fondo oscuro: cierra la hoja
+    const cp = e.target.closest('[data-copiar]');
+    if (cp) { navigator.clipboard.writeText(cp.dataset.copiar).then(() => compartirAviso('Enlace copiado: pégalo en tu calendario.'), () => compartirAviso('No se pudo copiar: ' + cp.dataset.copiar)); return; }
     if (e.target.closest('[data-glosario]')) abrirGlosario();
     const bt = e.target.closest('[data-temporada]'); if (bt && SW[bt.dataset.temporada]) abrirTemporada(SW[bt.dataset.temporada]);   // resumen de la temporada
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
@@ -9270,9 +9341,11 @@ function arrancar() {
   if ('serviceWorker' in navigator) {
     // al tocar un aviso con la web abierta, el service worker pide ir a la competición o al resultado
     navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'ir' && /^https:\/\//.test(ev.data.url)) location.href = ev.data.url; });
-    // en la app instalada (pantalla de inicio) se registra el service worker, que pide siempre la página nueva al servidor
-    try { if (navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
+    // el service worker pide siempre la página nueva al servidor y, sin cobertura, enseña lo último descargado
+    try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
   }
+  sinConexionIniciar();
+  bienvenidaIniciar();
   if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
     const app = document.getElementById('app'); let pend = false;
     new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false; compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
@@ -9333,6 +9406,29 @@ function abrirActualizar() {
   });
 }
 if (document.getElementById('app')) arrancar();   // (en las pruebas no hay página: solo se cargan las funciones)
+
+/* Sin conexión (piscina sin cobertura): aviso fijo con la hora de lo último descargado. La web y los datos se guardan en el móvil
+   (sw.js) cada vez que hay conexión; sin ella se enseña esa copia. */
+function sinConexionHora() {
+  try {
+    const t = +localStorage.getItem(SYNC_LS); if (!t) return '';
+    const d = new Date(t), hoy = new Date(), hm = d.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+    return d.toDateString() === hoy.toDateString() ? 'hoy a las ' + hm : d.toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}) + ' a las ' + hm;
+  } catch (e) { return ''; }
+}
+function sinConexionPintar() {
+  let b = document.getElementById('sin-red');
+  if (navigator.onLine !== false) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'sin-red'; b.className = 'sin-red'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  const h = sinConexionHora();
+  b.textContent = 'Sin conexión: se ve lo último descargado' + (h ? ' (' + h + ')' : '') + '.';
+}
+function sinConexionIniciar() {
+  if (navigator.onLine !== false) { try { localStorage.setItem(SYNC_LS, String(Date.now())); } catch (e) { /* nada */ } }
+  window.addEventListener('offline', sinConexionPintar);
+  window.addEventListener('online', () => { try { localStorage.setItem(SYNC_LS, String(Date.now())); } catch (e) { /* nada */ } sinConexionPintar(); });
+  sinConexionPintar();
+}
 
 </script>
 <!-- Contador de visitas (privado: solo se ve en el panel de GoatCounter de Andrés, la misma cuenta que la web de coches).

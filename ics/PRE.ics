@@ -1,0 +1,83 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//C.N. Axarquia//calendario//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:C.N. Axarquía · Prebenjamín
+X-WR-TIMEZONE:Europe/Madrid
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:cna-900001@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270227
+DTEND;VALUE=DATE:20270228
+SUMMARY:4ª Jornada Liga Prebenjamín – Benjamín – Alevín - Mál
+ aga
+LOCATION:Torre del Mar (Vélez - Málaga)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Torre%20del%20Mar%20%28V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, 
+ horarios y resultados en la web del club: https://andresvazquez11.git
+ hub.io/Club-Natacion-Axarquia/club.html#directo?c=900001\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900001
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900002@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270410
+DTEND;VALUE=DATE:20270411
+SUMMARY:5ª Jornada Liga Prebenjamín – Benjamín – Alevín - Mál
+ aga
+LOCATION:Torre del Mar (Vélez - Málaga)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Torre%20del%20Mar%20%28V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, 
+ horarios y resultados en la web del club: https://andresvazquez11.git
+ hub.io/Club-Natacion-Axarquia/club.html#directo?c=900002\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900002
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900003@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270529
+DTEND;VALUE=DATE:20270530
+SUMMARY:Final Liga Prebenjamín – Benjamín – Alevín - Málaga
+LOCATION:Torre del Mar (Vélez - Málaga)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Torre%20del%20Mar%20%28V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, 
+ horarios y resultados en la web del club: https://andresvazquez11.git
+ hub.io/Club-Natacion-Axarquia/club.html#directo?c=900003\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900003
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3193@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270703
+DTEND;VALUE=DATE:20270704
+SUMMARY:VII Desafío Prebenjamín - Zona Oriental
+LOCATION:Piscina J. Eduardo Hernández\, Vélez-Málaga
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Piscina%20J.%20Eduardo%20Hern%C3%A1ndez%2C%20V%C3%A9lez-M%C3%A1la
+ ga\nSeries\, horarios y resultados en la web del club: https://andres
+ vazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3193\n
+ Andalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3193
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3194@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270710
+DTEND;VALUE=DATE:20270711
+SUMMARY:VII Desafío Prebenjamín - Zona Occidental
+LOCATION:A designar\, A designar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=A%20designar%2C%20A%20designar\nSeries\, horarios y resultados en
+  la web del club: https://andresvazquez11.github.io/Club-Natacion-Axa
+ rquia/club.html#directo?c=3194\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3194
+END:VEVENT
+END:VCALENDAR

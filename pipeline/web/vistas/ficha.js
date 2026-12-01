@@ -51,6 +51,10 @@ function analisis(s) {
   s.ev.forEach(e => { const nb = (e.nb.y || {}).ma; if (!nb) return; const i = nb.findIndex(x => x[0] === s.n && x[6] === s.y), b = nb[i + 1];
     if (b && b[3] - e.cs < 100) threat.push(`<b>${e.e}</b>: ${esc(b[0])} a ${secs(b[3] - e.cs)} s`); });
   if (threat.length) M.push(['lupa', `Rivales de Málaga a menos de 1 s: ${threat.join('; ')}.`]);
+  /* hito redondo: a menos de 1 s de bajar de una cifra de las que se celebran (un múltiplo de 5 s: 35.00, 1:15.00…) */
+  const redondos = s.ev.map(e => { const b = Math.floor((e.cs - 1) / 500) * 500; return {e, b, gap: e.cs - b}; })
+    .filter(x => x.b >= 2000 && x.gap > 0 && x.gap <= 100).sort((a, b) => a.gap - b.gap).slice(0, 3);
+  if (redondos.length) M.unshift(['diana', `Muy cerca de un hito: ${redondos.map(x => `<b>${x.e.e}</b> a ${secs(x.gap)} s de bajar de ${fmt(x.b).replace(/^0:/, '')}`).join('; ')}.`]);
   const stale = s.ev.filter(e => e.date && s.last && (Date.parse(s.last) - Date.parse(e.date)) / 864e5 > 120 && e.h.length > 1);
   if (stale.length) M.push(['historia', `Sin mejorar en más de 4 meses: ${stale.map(e => `<b>${e.e}</b> (desde ${dfmt(e.date)})`).join(', ')}.`]);
   return {F, M};
@@ -89,12 +93,6 @@ function objetivos(s) {
 /* icono de línea por nombre, o la bandera tal cual (las banderas ya son <svg>) */
 const icoDe = i => String(i).startsWith('<svg') ? i : ico(i);
 const objHref = (s, dest) => { const [sub, q] = dest.split('?'); return fichaHref(s, sub) + (q ? '?' + q : ''); };
-function objetivosCard(s) {
-  const O = objetivos(s);
-  if (!O.length) return '';
-  return `<div class="card obj"><div class="h">${ico('diana')}Próximos objetivos</div>${O.map(([i, t, pc, dest]) => `<a class="obj-i" href="${objHref(s, dest)}">
-      <span class="obj-ic">${icoDe(i)}</span><span class="obj-t">${t}<span class="meter"><i style="width:${Math.min(100, pc)}%"></i></span></span><span class="obj-go">›</span></a>`).join('')}</div>`;
-}
 
 /* ── Insignias: logros conseguidos (en color) y los que le quedan (en gris). Cada una: [icono o bandera, nombre, cómo se consigue, conseguida] ── */
 function insignias(s) {
@@ -742,7 +740,7 @@ function famUltimaResumen(s) {
    Rankings → su puesto · en el club · comparar; Objetivos → Cto. de España · Cto. de Andalucía · relevos */
 const FICHA_GRUPOS = [['resumen', 'Resumen', ['resumen']], ['resultados', 'Resultados', ['resultados']], ['marcas', 'Marcas', ['marcas']], ['evolucion', 'Temporadas', ['evolucion', 'progreso']],
   ['ranking', 'Rankings', ['ranking', 'club', 'comparar']], ['objetivos', 'Objetivos', ['espana', 'andalucia', 'relevos']], ['entrenos', 'Entrenamientos', ['entrenos']]];
-const FICHA_SUBNOM = {evolucion: 'Por temporadas', progreso: 'Cuánto ha mejorado', ranking: 'Su puesto', club: 'En el club', comparar: 'Comparar', espana: 'Cto. de España', andalucia: 'Cto. de Andalucía', relevos: 'Relevos'};
+const FICHA_SUBNOM = {evolucion: 'Por temporadas', progreso: 'Cuánto ha mejorado', ranking: 'Su puesto', club: 'En el club', comparar: 'Comparar', espana: 'España', andalucia: 'Andalucía', relevos: 'Relevos'};
 function fichaTabsHTML(s, sub) {
   const hay = new Set(['resumen', 'resultados', 'progreso'].concat(accesosDe(s).map(a => a[0])));
   const href = k => k === 'comparar' ? '#comparar?ids=' + s.id : fichaHref(s, k);
@@ -750,7 +748,8 @@ function fichaTabsHTML(s, sub) {
   const act = G.find(g => g[2].includes(sub)) || G[0];
   const IC = {resumen: 'meta', resultados: 'copa', marcas: 'crono', evolucion: 'tendencia', ranking: 'barras', objetivos: 'diana', entrenos: 'pizarra'};
   const tabs = G.map(([k, l, subs]) => `<a href="${href(subs[0])}" class="t-${k}${k === act[0] ? ' on' : ''}"${k === act[0] ? ' aria-current="page"' : ''}>${ico(IC[k] || 'meta')}<span>${esc(l)}</span></a>`).join('');
-  const pastillas = act[2].length > 1 ? `<nav class="tabs ficha-sub" aria-label="${esc(act[1])}">${act[2].map(x => `<a href="${href(x)}" class="${x === sub ? 'on' : ''}"${x === sub ? ' aria-current="page"' : ''}>${esc(FICHA_SUBNOM[x] || x)}</a>`).join('')}</nav>` : '';
+  const ICS = {evolucion: 'tendencia', progreso: 'barras', ranking: 'nadador', club: 'grupo', comparar: 'balanza', espana: 'copa', andalucia: 'copa', relevos: 'relevo'};
+  const pastillas = act[2].length > 1 ? `<nav class="tabs ficha-sub" aria-label="${esc(act[1])}">${act[2].map(x => `<a href="${href(x)}" class="s-${x}${x === sub ? ' on' : ''}"${x === sub ? ' aria-current="page"' : ''}>${ico(ICS[x] || 'meta')}<span>${esc(FICHA_SUBNOM[x] || x)}</span></a>`).join('')}</nav>` : '';
   return `<nav class="tabs ficha-tabs" aria-label="Secciones de ${esc(String(s.n).split(' ')[0])}">${tabs}</nav>${pastillas}`;
 }
 /* «Cómo va»: una frase con su mayor mejora del último año */

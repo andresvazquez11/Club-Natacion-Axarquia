@@ -1,15 +1,42 @@
-/* Service worker del club: recibe los avisos (notificaciones push) y los muestra aunque la web esté cerrada.
-   Cada aviso trae su texto (cifrado: solo este móvil lo lee), la dirección a abrir y una etiqueta. Sin texto, muestra uno de prueba.
-   No guarda nada de las familias: solo reacciona a los avisos que llegan a este móvil.
-   Además, en la app instalada pide siempre la página al servidor (sin usar la copia guardada del móvil), para que las mejoras de la web
-   se vean enseguida (en iPhone, la app instalada guardaba la versión antigua). */
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* Service worker del club.
+   1) Avisos (notificaciones push): los recibe y los muestra aunque la web esté cerrada. Cada aviso trae su texto (cifrado: solo este móvil
+      lo lee), la dirección a abrir y una etiqueta. No guarda nada de las familias.
+   2) Modo sin conexión: la página y los datos (directo, rankings, historial, carreras…) se piden siempre al servidor (así las mejoras se ven
+      enseguida) y se guardan en el móvil; si no hay cobertura (o tarda más de unos segundos), se enseña lo último guardado. */
+const CACHE = 'cna-datos-v1';
+const DATOS = /\/(directo|parciales|historial|ranking|comparar|clasif_clubes|sitio)\.json$|\/carreras\/[^/]+\.json$|\/cronometro\/rankings\.json$|\/ics\/[^/]+\.ics$/;
+const ESTATICOS = /\/(img\/[^/]+|icono-\d+\.png|logo_cna\.png|manifest\.webmanifest)$/;
+const ESPERA_PAGINA = 9000, ESPERA_DATOS = 6000;
 
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+const clave = url => { const u = new URL(url); return new Request(u.origin + u.pathname); };   // sin ?t=… : la misma copia para todas las versiones
+function conEspera(p, ms) { return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('espera')), ms))]); }
+async function redPrimero(req, k, ms, opciones) {
+  const c = await caches.open(CACHE);
+  try {
+    const r = await conEspera(fetch(req.url, opciones), ms);
+    if (r && r.ok) c.put(k, r.clone()).catch(() => { /* sin espacio: se sigue sin guardar */ });
+    return r;
+  } catch (x) {
+    const m = await c.match(k);
+    if (m) return m;
+    return fetch(req.url, opciones);
+  }
+}
 self.addEventListener('fetch', e => {
-  // solo las páginas (no los datos ni las imágenes); si no hay conexión, se deja el comportamiento normal del móvil
-  if (e.request.mode === 'navigate' && e.request.method === 'GET') {
-    e.respondWith(fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin', redirect: 'follow'}).catch(() => fetch(e.request)));
+  const req = e.request, u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== self.location.origin) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(redPrimero(req, clave(req.url), ESPERA_PAGINA, {cache: 'no-cache', credentials: 'same-origin', redirect: 'follow'}));
+  } else if (DATOS.test(u.pathname)) {
+    e.respondWith(redPrimero(req, clave(req.url), ESPERA_DATOS, {cache: 'no-cache'}));
+  } else if (ESTATICOS.test(u.pathname)) {
+    e.respondWith((async () => { const c = await caches.open(CACHE), m = await c.match(clave(req.url)); if (m) return m; const r = await fetch(req); if (r.ok) c.put(clave(req.url), r.clone()).catch(() => {}); return r; })());
   }
 });
 
@@ -24,7 +51,7 @@ self.addEventListener('push', e => {
 });
 
 // Al tocar el aviso: si la web está abierta, se pone delante y la propia página va a esa dirección (la competición o el resultado);
-// si no estaba abierta, se abre directamente en ella. (Antes solo se ponía delante y se quedaba donde estaba.)
+// si no estaba abierta, se abre directamente en ella.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || 'club.html', self.registration.scope).href;

@@ -13,7 +13,7 @@ test('ficha: 6 pestañas principales y pastillas debajo en Rankings y Objetivos'
   const r = tabs('club', s);
   assert.ok(r.includes('ficha-sub') && r.includes('Su puesto') && r.includes('En el club') && r.includes('Comparar'));
   const o = tabs('andalucia', s);
-  assert.ok(o.includes('Cto. de España') && o.includes('Cto. de Andalucía') && o.includes('Relevos'));
+  assert.ok(o.includes('>España<') && o.includes('>Andalucía<') && o.includes('Relevos'));
 });
 
 test('rankingsNavHTML: Rankings, Campeonatos y Comparar nadadores juntos', () => {

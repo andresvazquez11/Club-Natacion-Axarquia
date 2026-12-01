@@ -694,12 +694,25 @@ function dirDondeCuando(c) {
   const html = fila('Dónde', sitio.length ? sitio.map(esc).join(' · ') : '') + fila('Cuándo', esc(cuando));
   return html ? `<div class="dir-info">${html}</div>` : '';
 }
+/* Suscribirse al calendario de toda la temporada: un solo enlace (ics/<CAT>.ics) que el móvil vuelve a leer solo, así se añaden y corrigen
+   todas las competiciones sin hacer nada más. En iPhone se abre con webcal://; en Android se copia el enlace y se pega en Google Calendar. */
+const dirCalHref = cat => `ics/${/^(PRE|BEN|ALE|INF|JUN|ABS)$/.test(cat) ? cat : 'CNA'}.ics`;
+function dirSuscripcionHTML(cat) {
+  const k = /^(PRE|BEN|ALE|INF|JUN|ABS)$/.test(cat) ? cat : 'CNA', nom = k === 'CNA' ? 'toda la temporada' : `la temporada (${(DIR_CATS.find(x => x[0] === k) || [])[1]})`;
+  const https = SITIO_URL + dirCalHref(k), web = 'webcal://' + https.replace(/^https?:\/\//, '');
+  return `<details class="dir-susc"><summary>${ico('calendario')}Suscribirme al calendario de ${nom}</summary>
+    <p class="tiny muted">Un solo enlace y el calendario de tu móvil se llena con todas las competiciones; si cambia un día o un lugar, se corrige solo.</p>
+    <div class="dir-susc-pasos"><div><b>iPhone</b><a class="btn" href="${esc(web)}">Suscribirme</a></div>
+    <div><b>Android</b><button type="button" class="btn ghost" data-copiar="${esc(https)}">Copiar enlace</button><span class="tiny muted">En Google Calendar (web): Otros calendarios → Desde URL.</span></div></div></details>`;
+}
 /* Cómo llegar (mapa) y Añadir al calendario: en la ficha de una competición y en el Resumen */
 function dirAccionesComp(c) {
   const lugar = [c.instalacion, lugarC(c) || c.lugar].filter((x, i, A) => x && A.indexOf(x) === i).join(', ');
   const mapa = lugar ? `<a class="btn btn-ama" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${ico('ubicacion')}Cómo llegar</a>` : '';
   const cal = c.estado !== 'terminada' ? `<a class="btn btn-ama" href="${dirIcsHref(c)}">${ico('calendario')}Añadir al calendario</a>` : '';
-  return mapa || cal ? `<div class="dir-prox-acc">${mapa}${cal}</div>` : '';
+  const cats = dirCatEtiquetas(c.titulo).map(l => (DIR_CATS.find(x => x[1] === l) || [])[0]).filter(Boolean);
+  const susc = c.estado !== 'terminada' ? dirSuscripcionHTML(cats.length === 1 ? cats[0] : '') : '';
+  return mapa || cal ? `<div class="dir-prox-acc">${mapa}${cal}</div>${susc}` : '';
 }
 /* Ficha de una competición que aún no tiene series ni resultados (la del calendario): dónde, cuándo, documentos y las dos acciones */
 function dirFichaCompeticion(c) {
@@ -1052,7 +1065,7 @@ function vistaDirecto(app, p) {
         : `<div class="vacio">${catSel ? `No hay competiciones de ${esc((DIR_CATS.find(x => x[0] === catSel) || [])[1] || 'esta categoría')} en esta pestaña. Prueba con «Todas».` : t === 'proximas' ? 'No hay competiciones en las próximas semanas.' : t === 'resultados' ? 'Todavía no hay resultados.' : 'Ahora no hay ninguna competición en directo.'}</div>`;
       const qCat = c => `&cat=${c || 'todas'}`;
       const vistaCal = p.v === 'cal';
-      host.innerHTML = mias + `<div class="flt"><span class="flt-l">Categoría</span>${chipsCat}</div>${notaCat}` + chipsHTML('dvista', [['lista', 'Lista'], ['cal', 'Calendario']], vistaCal ? 'cal' : 'lista')
+      host.innerHTML = mias + `<div class="flt"><span class="flt-l">Categoría</span>${chipsCat}</div>${notaCat}` + dirSuscripcionHTML(catSel) + chipsHTML('dvista', [['lista', 'Lista'], ['cal', 'Calendario']], vistaCal ? 'cal' : 'lista')
         + (vistaCal ? dirCalendarioHTML([...d.competiciones, ...dirPasadas(d)].filter(c => dirCompDeCat(c, catSel)), p.m, qCat(catSel))
           : chipsHTML('dt', tabs.map(([v, l]) => [v, l, cuenta(cuentaDe(v))]), t) + `<div style="margin-top:6px">${cuerpo}</div>` + '') + pie;
       onChips(host, 'dvista', v => { location.hash = `#directo?${v === 'cal' ? 'v=cal&' : ''}t=${t}${qCat(catSel)}`; });

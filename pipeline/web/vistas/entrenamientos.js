@@ -13,8 +13,6 @@ function entNavModo() {
   const c = document.getElementById('cab-crono'); if (c) c.hidden = !on;   // acceso directo al cronómetro, solo en modo entrenador
 }
 
-/* Nombre de la prueba como en la web ('libre', 50 → '50 Libre') */
-const entPrueba = (estilo, dist) => `${dist} ${estilo.charAt(0).toUpperCase()}${estilo.slice(1)}`;
 /* Estilos propios que crean los entrenadores en el cronómetro (colección «estilos», id tipo «piernas») */
 const entEstiloOk = e => typeof e === 'string' && (ENT_ESTILOS.includes(e) || (e.length >= 2 && e.length <= 30 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(e)));
 const entOrden = e => { const i = ENT_ESTILOS.indexOf(e); return i < 0 ? 99 : i; };

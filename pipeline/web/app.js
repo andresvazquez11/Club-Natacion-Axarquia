@@ -1,5 +1,6 @@
 /* Enrutador. Cuatro secciones: Mi nadador (#mi, #nadador/<id>), Club, Campeonatos y Rankings (+ Comparar y «elegir nadador»).
    resolverRuta() es pura: traduce una dirección (también las antiguas #benicio…, #inicio) a la pantalla que toca. */
+const SYNC_LS = 'cna_sync';   // última vez con conexión (para el aviso «sin conexión»)
 const SUB_NADADOR = ['resumen', 'resultados', 'progreso', 'marcas', 'evolucion', 'ranking', 'espana', 'andalucia', 'relevos', 'club', 'entrenos'];
 const SUB_EQUIV = {pruebas: 'marcas', historial: 'evolucion', rivales: 'ranking', minimas: 'espana'};
 function resolverRuta(hash, ben, sw) {
@@ -201,6 +202,9 @@ function arrancar() {
   document.addEventListener('click', e => { if (e.target.closest('[data-actualizar]')) abrirActualizar(); });
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
+    else if (e.target.classList && e.target.classList.contains('fbar') && e.target.classList.contains('hoja')) fbarAlternar(e.target.querySelector('[data-fbar-t]'));   // toque en el fondo oscuro: cierra la hoja
+    const cp = e.target.closest('[data-copiar]');
+    if (cp) { navigator.clipboard.writeText(cp.dataset.copiar).then(() => compartirAviso('Enlace copiado: pégalo en tu calendario.'), () => compartirAviso('No se pudo copiar: ' + cp.dataset.copiar)); return; }
     if (e.target.closest('[data-glosario]')) abrirGlosario();
     const bt = e.target.closest('[data-temporada]'); if (bt && SW[bt.dataset.temporada]) abrirTemporada(SW[bt.dataset.temporada]);   // resumen de la temporada
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
@@ -211,9 +215,11 @@ function arrancar() {
   if ('serviceWorker' in navigator) {
     // al tocar un aviso con la web abierta, el service worker pide ir a la competición o al resultado
     navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'ir' && /^https:\/\//.test(ev.data.url)) location.href = ev.data.url; });
-    // en la app instalada (pantalla de inicio) se registra el service worker, que pide siempre la página nueva al servidor
-    try { if (navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
+    // el service worker pide siempre la página nueva al servidor y, sin cobertura, enseña lo último descargado
+    try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
   }
+  sinConexionIniciar();
+  bienvenidaIniciar();
   if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
     const app = document.getElementById('app'); let pend = false;
     new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false; compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
@@ -274,3 +280,26 @@ function abrirActualizar() {
   });
 }
 if (document.getElementById('app')) arrancar();   // (en las pruebas no hay página: solo se cargan las funciones)
+
+/* Sin conexión (piscina sin cobertura): aviso fijo con la hora de lo último descargado. La web y los datos se guardan en el móvil
+   (sw.js) cada vez que hay conexión; sin ella se enseña esa copia. */
+function sinConexionHora() {
+  try {
+    const t = +localStorage.getItem(SYNC_LS); if (!t) return '';
+    const d = new Date(t), hoy = new Date(), hm = d.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+    return d.toDateString() === hoy.toDateString() ? 'hoy a las ' + hm : d.toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}) + ' a las ' + hm;
+  } catch (e) { return ''; }
+}
+function sinConexionPintar() {
+  let b = document.getElementById('sin-red');
+  if (navigator.onLine !== false) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'sin-red'; b.className = 'sin-red'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  const h = sinConexionHora();
+  b.textContent = 'Sin conexión: se ve lo último descargado' + (h ? ' (' + h + ')' : '') + '.';
+}
+function sinConexionIniciar() {
+  if (navigator.onLine !== false) { try { localStorage.setItem(SYNC_LS, String(Date.now())); } catch (e) { /* nada */ } }
+  window.addEventListener('offline', sinConexionPintar);
+  window.addEventListener('online', () => { try { localStorage.setItem(SYNC_LS, String(Date.now())); } catch (e) { /* nada */ } sinConexionPintar(); });
+  sinConexionPintar();
+}

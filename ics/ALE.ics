@@ -1,0 +1,126 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//C.N. Axarquia//calendario//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:C.N. Axarquía · Alevín
+X-WR-TIMEZONE:Europe/Madrid
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:cna-3144@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20261219
+DTEND;VALUE=DATE:20261220
+SUMMARY:3ª Jornada Liga Alevín – Zona oriental
+LOCATION:Piscina Municipal de Las Gabias\, Las Gabias (Granada)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Piscina%20Municipal%20de%20Las%20Gabias%2C%20Las%20Gabias%20%28Gr
+ anada%29\nSeries\, horarios y resultados en la web del club: https://
+ andresvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=
+ 3144\nZonal
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3144
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3187@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART:20270129T080000
+DTEND:20270131T180000
+SUMMARY:XXXV Campeonato Andalucía Alevín invierno
+LOCATION:Complejo Deportivo Ciudad de Cádiz\, Cádiz
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Complejo%20Deportivo%20Ciudad%20de%20C%C3%A1diz%2C%20C%C3%A1diz\n
+ Series\, horarios y resultados en la web del club: https://andresvazq
+ uez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3187\nAnda
+ lucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3187
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900001@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270227
+DTEND;VALUE=DATE:20270228
+SUMMARY:4ª Jornada Liga Prebenjamín – Benjamín – Alevín - Mál
+ aga
+LOCATION:Torre del Mar (Vélez - Málaga)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Torre%20del%20Mar%20%28V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, 
+ horarios y resultados en la web del club: https://andresvazquez11.git
+ hub.io/Club-Natacion-Axarquia/club.html#directo?c=900001\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900001
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900002@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270410
+DTEND;VALUE=DATE:20270411
+SUMMARY:5ª Jornada Liga Prebenjamín – Benjamín – Alevín - Mál
+ aga
+LOCATION:Torre del Mar (Vélez - Málaga)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Torre%20del%20Mar%20%28V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, 
+ horarios y resultados en la web del club: https://andresvazquez11.git
+ hub.io/Club-Natacion-Axarquia/club.html#directo?c=900002\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900002
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3145@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270515
+DTEND;VALUE=DATE:20270516
+SUMMARY:6ª Jornada Liga Alevín – Zona oriental
+LOCATION:Facultad de Ciencias del Deporte (Granada)\, Granada
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Facultad%20de%20Ciencias%20del%20Deporte%20%28Granada%29%2C%20Gra
+ nada\nSeries\, horarios y resultados en la web del club: https://andr
+ esvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3145
+ \nZonal
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3145
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900003@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270529
+DTEND;VALUE=DATE:20270530
+SUMMARY:Final Liga Prebenjamín – Benjamín – Alevín - Málaga
+LOCATION:Torre del Mar (Vélez - Málaga)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Torre%20del%20Mar%20%28V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, 
+ horarios y resultados en la web del club: https://andresvazquez11.git
+ hub.io/Club-Natacion-Axarquia/club.html#directo?c=900003\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900003
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3191@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART:20270618T080000
+DTEND:20270620T180000
+SUMMARY:XLI Campeonato Andalucía Alevín verano
+LOCATION:Piscina Municipal Los Montecillos\, Dos Hermanas (Sevilla)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Piscina%20Municipal%20Los%20Montecillos%2C%20Dos%20Hermanas%20%28
+ Sevilla%29\nSeries\, horarios y resultados en la web del club: https:
+ //andresvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?
+ c=3191\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3191
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900004@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270708
+DTEND;VALUE=DATE:20270712
+SUMMARY:Campeonato de España Alevín (sede por confirmar)
+DESCRIPTION:Series\, horarios y resultados en la web del club: https:/
+ /andresvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?c
+ =900004\nEspaña
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900004
+END:VEVENT
+END:VCALENDAR

@@ -88,6 +88,31 @@ class TestSemanaYSeries(unittest.TestCase):
         self.assertEqual(A.calcular(d, {}, '2026-12-14', 7)[0], [])                                    # de madrugada no
         self.assertEqual(A.calcular(d, {}, '2026-12-07', 10)[0], [])                                   # la semana anterior todavía no
 
+    def test_la_vispera_avisa_una_sola_vez_por_la_tarde_con_hora_y_lugar(self):
+        c = proxima(5, '3ª Jornada Liga Alevín – Zona oriental', '2026-12-19', lugar='Granada'); c['inicio'] = '2026-12-19T09:00'
+        d = {'competiciones': [c]}
+        m, est = A.calcular(d, {'enviados': ['w|5']}, '2026-12-18', 18)
+        self.assertEqual(len(m), 1); x = m[0]
+        self.assertEqual((x['tipo'], x['cats'], x['titulo']), ('semana', ['ALE'], 'Mañana hay competición'))
+        self.assertIn('mañana a las 09:00', x['cuerpo']); self.assertIn('Granada', x['cuerpo'])
+        self.assertEqual(A.calcular(d, est, '2026-12-18', 19)[0], [])                       # no se repite
+        self.assertEqual(A.calcular(d, {'enviados': ['w|5']}, '2026-12-18', 12)[0], [])     # por la mañana no: es la tarde de antes
+        self.assertEqual(A.calcular(d, {'enviados': ['w|5']}, '2026-12-17', 18)[0], [])     # dos días antes tampoco
+
+    def test_el_resultado_dice_mejor_marca_personal_solo_si_mejora_la_previa_en_esa_piscina(self):
+        f = fila(1, 4, 'BENICIO VAZQUEZ', '6200218', 7381, 1)
+        f['ins'] = 8000
+        d = {'competiciones': [{'id': 77, 'estado': 'en_curso', 'desde': '2026-11-28', 'lenex': {'piscina': '25 m', 'pruebas': [prueba('p1', 1, '100 Libre', [f])]}}]}
+        hist = {'6200218': {'2526': {'ev': {'100 Libre': {'date': '2026-05-01', 'pl': {'25m': 7826, '50m': 7100}}}},
+                            '2627': {'ev': {'100 Libre': {'date': '2026-11-28', 'pl': {'25m': 7381}}}}}}      # la marca de hoy ya está en el historial: no cuenta como previa
+        m, _ = A.calcular(d, {'comps': {'77': '2026-11-28'}}, '2026-11-28', 12, hist)
+        self.assertIn('¡mejor marca personal! (−4,45 s)', m[0]['cuerpo'])
+        m, _ = A.calcular(d, {'comps': {'77': '2026-11-28'}}, '2026-11-28', 12, None)         # sin historial no se afirma nada
+        self.assertNotIn('mejor marca', m[0]['cuerpo'])
+        f['ins'] = 7000                                                                          # la inscripción ya era más rápida: tampoco
+        m, _ = A.calcular(d, {'comps': {'77': '2026-11-28'}}, '2026-11-28', 12, hist)
+        self.assertNotIn('mejor marca', m[0]['cuerpo'])
+
     def test_series_y_horarios_personal_con_prueba_dia_hora_serie_y_calle(self):
         pr = [dict(prueba('a', 1, '100 Braza', [fila(2, 7, 'BENICIO X', '6200218')], hora='10:30'), fecha='2026-12-19'),
               dict(prueba('b', 9, '50 Espalda', [fila(1, 6, 'BENICIO X', '6200218')], hora='12:10'), fecha='2026-12-19')]

@@ -41,9 +41,9 @@ function vistaRankings(app, p) {
     <details class="note note-corta"><summary><b>Cómo funciona:</b> ranking por año o categoría, como en la RFEN. Toca «Cambiar» para elegir ›</summary>
       <p>El ranking es por año de nacimiento o por categoría (Prebenjamín 2018-19 · Benjamín 2016-17 · Alevín 2014-15 · Infantil 2012-13 · Júnior 2009-11) y <b>Absoluto = todas las edades</b>. Los nadadores del club salen resaltados en amarillo (el tuyo, con una barra). Pulsa una línea para ver el resto de sus datos y, si es del club, su ficha.</p></details>
     <div class="flt">${filtrosBarra(`<b>${g === 'M' ? 'Masculino' : 'Femenino'}</b> · ${scTxt(sc)} · <b>${esc(ev)}</b> · ${NIVEL_NOM[lv]}`,
-      `<p class="fbar-ayuda">Elige sexo, año o categoría, prueba y nivel. Cuando termines, toca «Ver ranking».</p><div class="fgrid">${selHTML('g', 'Sexo', [['M', 'Masculino'], ['F', 'Femenino']], g)}${selHTML('sc', 'Año o categoría', [...years.map(a => [a, a]), ...cats.map(a => [a, scTxt(a)])], sc)}</div>
+      `<p class="fbar-ayuda">Elige sexo, año o categoría, prueba y nivel. Cuando termines, toca «Ver ranking».</p><div class="fgrid">${chipsSel('g', 'Sexo', [['M', 'Masculino'], ['F', 'Femenino']], g)}${selHTML('sc', 'Año o categoría', [...years.map(a => [a, a]), ...cats.map(a => [a, scTxt(a)])], sc)}</div>
       ${pruebaSel('ev', pruebas, ev, Object.fromEntries(pruebas.map(x => [x, ((DATA.lists[`${g}|${sc}|${x}`] || {})['t' + lv] || 0) + ' nad.'])), 'Prueba', true)}
-      <div class="fgrid">${selHTML('lv', 'Nivel', LV.map(([k, l]) => [k, l]), lv)}</div>`, 'rk', true, 'Ver ranking')}</div>
+      <div class="fgrid">${chipsSel('lv', 'Nivel', LV.map(([k, l]) => [k, l]), lv)}</div>`, 'rk', true, 'Ver ranking')}</div>
     ${L ? rkTuNadadorHTML(L[lv], lv, ev, sc) : ''}
     <div class="card">${tabla}</div>`;
   app.querySelectorAll('[data-rk-ir]').forEach(b => b.onclick = () => { const el = app.querySelector('.rk-r.sid-' + b.dataset.rkIr); if (!el) return;

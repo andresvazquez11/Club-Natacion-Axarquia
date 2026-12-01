@@ -210,10 +210,6 @@ function mejorConv(s, e) {
   return m;
 }
 
-/* mejor marca por piscina (sin parciales) */
-function bestPoolMarks(e) {
-  const o = {}; e.h.forEach(x => { if (x[8]) return; if (!o[x[2]] || x[1] < o[x[2]][1]) o[x[2]] = x; }); return o;
-}
 /* mejor marca por piscina válida para las mínimas del Cto. de España: en el periodo y con crono electrónico (x[10] = 'E').
    También devuelve la mejor marca manual del periodo si es mejor (no acredita, se avisa). */
 function bestMinimas(e) {
@@ -237,6 +233,10 @@ function chipsHTML(name, opts, cur) {
   return `<div class="chips" data-chips="${name}">${opts.map(([v, t, n]) =>
     `<button class="chip ${String(v) === String(cur) ? 'on' : ''}" data-v="${v}">${t}${n !== undefined ? ` <span class="n">${n}</span>` : ''}</button>`).join('')}</div>`;
 }
+/* Opciones cortas (sexo, nivel…) como chips dentro de la hoja de filtros, con su etiqueta encima (mismo data-chips que el desplegable) */
+function chipsSel(name, label, opts, cur) {
+  return `<div class="fsel fsel-chips"><span>${label}</span>${chipsHTML(name, opts, cur)}</div>`;
+}
 /* Filtros compactos: un desplegable por filtro, agrupados en una barra resumida («Masc · 2015 · 100 Braza · Andalucía»).
    Con «Cambiar» se abren los desplegables; al elegir, la pantalla se vuelve a pintar y la barra se queda cerrada.
    selHTML: un desplegable (mismo nombre que los chips: onChips(root, name, fn) sirve para los dos). */
@@ -255,7 +255,7 @@ function filtrosBarra(resumen, panel, clave, porDefecto = false, okTxt = 'Ver re
 function fbarAlternar(el) {
   const bar = el.closest('.fbar'); if (!bar) return;
   const p = bar.querySelector('.fbar-p'), ab = p.hidden;
-  p.hidden = !ab; bar.classList.toggle('abierta', ab);
+  p.hidden = !ab; bar.classList.toggle('abierta', ab); bar.classList.toggle('hoja', ab);   // al pulsar «Cambiar» se abre como hoja desde abajo; si sale abierta de inicio, queda en la pantalla
   const b = bar.querySelector('.fbar-b'); b.setAttribute('aria-expanded', ab); b.querySelector('.fbar-c').textContent = ab ? 'Cerrar' : 'Cambiar';
   if (bar.dataset.fbarK) FBAR_EST[bar.dataset.fbarK] = ab;
   if (!ab) bar.scrollIntoView({block: 'nearest'});
@@ -399,9 +399,7 @@ function relevosDe(s, pools = ['mix']) {
   });
   return out;
 }
-const relNom = r => `${r.n}${r.g === 'X' ? '' : r.g === 'M' ? ' masculino' : ' femenino'}`;
 const relId = r => (r.g + '-' + r.n).replace(/[^A-Za-z0-9]+/g, '-');
-const plLbl = pl => pl === 'mix' ? '25 y 50 m' : pl.replace('m', ' m');
 /* marca original (y su piscina) de un relevista: en el modo «25 y 50 m juntas» las marcas van convertidas a 50 m */
 function relOrig(x) {
   const fila = x.rol === 'F' ? x.P.falta.find(f => f[2] === x.cs && f[1] === x.leg) : x.P.eq.find(e => e[2] === x.leg && e[3] === x.cs);

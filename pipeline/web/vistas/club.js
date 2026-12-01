@@ -225,7 +225,7 @@ function clubRecords(app, p, c, head) {
       `<p class="fbar-ayuda">Elige categoría (la edad que tenía el nadador al hacer la marca), edad y sexo. Cuando termines, toca «Ver ranking».</p>
        <div class="fgrid">${selHTML('cat', 'Categoría', catsR.map(([k, l, e]) => [k, `${l} (${e})`]), ck)}
        ${edadesCat.length > 1 ? selHTML('ed', 'Edad (federativa)', [['', 'Toda la categoría'], ...edadesCat.map(e => [e, `${e} años`])], ed) : ''}
-       ${selHTML('rg', 'Sexo', [['M', 'Chicos'], ['F', 'Chicas']], g)}
+       ${chipsSel('rg', 'Sexo', [['M', 'Chicos'], ['F', 'Chicas']], g)}
        </div>`, 'rec', true, 'Ver ranking')}</div>
     <div class="flt"><span class="flt-l">Piscina</span><div class="seg" data-rpl><button data-v="mix" class="${pl === 'mix' ? 'on' : ''}">25 y 50 m juntas</button><button data-v="50m" class="${pl === '50m' ? 'on' : ''}">Solo 50 m</button><button data-v="25m" class="${pl === '25m' ? 'on' : ''}">Solo 25 m</button></div></div>
     ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Ordenadas por su equivalencia entre piscinas (puntos World Aquatics). Cada marca con su piscina real y, entre paréntesis, su equivalente en la otra.</p>' : ''}

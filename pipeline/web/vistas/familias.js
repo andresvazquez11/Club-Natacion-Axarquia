@@ -41,7 +41,6 @@ const lugarSpan = (titulo, d1, d2, previo = '', pre = '') => `<span class="fam-l
 
 const famSeg = cs => secs(cs);                                   // 1.15 → «1.15»
 const famEs = n => String(n).replace('.', ',');
-const famPiscina = pl => String(pl || '').replace(/m$/, ' m');
 
 /* ── Compartir un resultado (imagen + mensaje para WhatsApp) ──────────────────────────────────────────
    Pensado para quien lo recibe (un familiar que no estaba allí): de quién se trata, en qué competición, dónde y cuándo,
@@ -459,13 +458,6 @@ function famFraseTramos(sp) {
 }
 
 
-/* Los parciales con números: hasta 8 filas (si hay más tramos se agrupan) con el tiempo de cada tramo y el acumulado */
-function famTablaParciales(sp, paso) {
-  const n = sp.length, g = Math.ceil(n / 8); let acu = 0, filas = '';
-  for (let ini = 0; ini < n; ini += g) { const fin = Math.min(ini + g, n), tramo = sp.slice(ini, fin).reduce((a, b) => a + b, 0); acu += tramo;
-    filas += `<tr><td>${Math.round(ini * paso)}–${Math.round(fin * paso)} m</td><td class="num"><b>${fmt(tramo)}</b></td><td class="num">${fmt(acu)}</td></tr>`; }
-  return `<div class="tw" style="margin-top:8px"><table class="rt"><tr><th>Tramo</th><th class="num">Tiempo del tramo</th><th class="num">Acumulado</th></tr>${filas}</table></div>`;
-}
 
 /* ── Próxima competición (arriba del Resumen de la ficha) ──
    Qué día y a qué hora, dónde (con «Cómo llegar»), qué nada su hijo y a qué hora/serie/calle cuando salen las series, los documentos de la

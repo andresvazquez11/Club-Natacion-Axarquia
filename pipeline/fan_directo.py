@@ -1001,10 +1001,8 @@ def _ics_plegar(linea, ancho=70):
     return '\r\n '.join(out)
 
 
-def ics_de(c):
-    """Competición → evento de calendario (.ics). Se sirve como archivo de la web: el iPhone abre «Añadir al calendario» solo con enlaces a un
-    archivo real (los datos incrustados en el enlace no los abre). Hora local flotante; sin hora, evento de día completo.
-    Lleva la ubicación (instalación y localidad), un enlace de «Cómo llegar» (mapa) y el enlace a la competición en nuestra página."""
+def _partes_ics(c):
+
     ini, fin = c.get('inicio') or '', c.get('fin') or ''
     if len(ini) > 10:
         if len(fin) <= 10:
@@ -1021,12 +1019,59 @@ def ics_de(c):
     partes.append(f"Series, horarios y resultados en la web del club: {enlace}")
     if c.get('ambito'):
         partes.append(c['ambito'])
-    L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//C.N. Axarquia//estadisticas//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', f"UID:cna-{c['id']}@cna-axarquia",
-         'DTSTAMP:20260101T000000Z', *t, f"SUMMARY:{_ics_txt(c.get('titulo'))}"]
+    return t, donde, partes, enlace
+
+
+def ics_de(c):
+    """Competición → evento de calendario (.ics). Se sirve como archivo de la web: el iPhone abre «Añadir al calendario» solo con enlaces a un
+    archivo real (los datos incrustados en el enlace no los abre). Hora local flotante; sin hora, evento de día completo.
+    Lleva la ubicación (instalación y localidad), un enlace de «Cómo llegar» (mapa) y el enlace a la competición en nuestra página."""
+    t, donde, partes, enlace = _partes_ics(c)
+    L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//C.N. Axarquia//estadisticas//ES', 'CALSCALE:GREGORIAN', *_evento_ics(c, t, donde, partes, enlace), 'END:VCALENDAR']
+    return '\r\n'.join(_ics_plegar(x) for x in L) + '\r\n'
+
+
+def _evento_ics(c, t, donde, partes, enlace):
+    L = ['BEGIN:VEVENT', f"UID:cna-{c['id']}@cna-axarquia", 'DTSTAMP:20260101T000000Z', *t, f"SUMMARY:{_ics_txt(c.get('titulo'))}"]
     if donde:
         L.append(f"LOCATION:{_ics_txt(donde)}")
-    L += [f"DESCRIPTION:{_ics_txt(chr(10).join(partes))}", f"URL:{enlace}", 'END:VEVENT', 'END:VCALENDAR']
+    L += [f"DESCRIPTION:{_ics_txt(chr(10).join(partes))}", f"URL:{enlace}", 'END:VEVENT']
+    return L
+
+
+CAL_SUSCRIPCION = {'CNA': 'Todas las competiciones', 'PRE': 'Prebenjamín', 'BEN': 'Benjamín', 'ALE': 'Alevín', 'INF': 'Infantil', 'JUN': 'Júnior', 'ABS': 'Absoluto'}
+
+
+def calendario_de(d, cat='CNA'):
+    """Calendario para SUSCRIBIRSE (un solo enlace que el móvil vuelve a leer solo): todas las competiciones del directo (o las de una categoría;
+    las que no dicen categoría van en todas). Si una competición cambia de día o se cancela, el calendario del móvil se corrige solo."""
+    from avisos import cats_de
+    L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//C.N. Axarquia//calendario//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+         f"X-WR-CALNAME:C.N. Axarquía · {CAL_SUSCRIPCION[cat]}", 'X-WR-TIMEZONE:Europe/Madrid', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H']
+    for c in sorted(d.get('competiciones', []), key=lambda x: x.get('desde') or ''):
+        if not c.get('desde') or c.get('estado') == 'terminada':
+            continue
+        if cat != 'CNA':
+            cs = cats_de(c.get('titulo'))
+            if cs and cat not in cs:
+                continue
+        L += _evento_ics(c, *_partes_ics(c))
+    L.append('END:VCALENDAR')
     return '\r\n'.join(_ics_plegar(x) for x in L) + '\r\n'
+
+
+def escribir_calendarios(d, carpeta):
+    """ics/CNA.ics (todas) e ics/<CAT>.ics por categoría. Solo se reescribe si cambia. Devuelve cuántos cambian."""
+    n = 0
+    for cat in CAL_SUSCRIPCION:
+        ruta, txt = os.path.join(carpeta, f'{cat}.ics'), calendario_de(d, cat)
+        if os.path.exists(ruta) and open(ruta, encoding='utf-8', newline='').read() == txt:
+            continue
+        os.makedirs(carpeta, exist_ok=True)
+        with open(ruta, 'w', encoding='utf-8', newline='') as fh:
+            fh.write(txt)
+        n += 1
+    return n
 
 
 def escribir_ics(d, carpeta):
@@ -1097,7 +1142,7 @@ def main():
             json.dump(arch, f, ensure_ascii=False, separators=(',', ':'))
         print(f"Parciales del club: {sum(len(v) for v in arch['n'].values())} carreras → {ruta_arch}")
     nuevas = guardar_carreras(nuevo, os.path.join(os.path.dirname(a.salida), 'carreras'), nuestros_de(a.nadadores))
-    n_ics = escribir_ics(nuevo, os.path.join(os.path.dirname(a.salida), 'ics'))
+    n_ics = escribir_ics(nuevo, os.path.join(os.path.dirname(a.salida), 'ics')) + escribir_calendarios(nuevo, os.path.join(os.path.dirname(a.salida), 'ics'))
     if n_ics:
         print(f'Calendario (.ics): {n_ics} competiciones nuevas o cambiadas')
     if nuevas:

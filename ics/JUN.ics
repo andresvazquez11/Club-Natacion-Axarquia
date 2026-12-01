@@ -1,0 +1,97 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//C.N. Axarquia//calendario//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:C.N. Axarquía · Júnior
+X-WR-TIMEZONE:Europe/Madrid
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:cna-3186@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART:20261210T080000
+DTEND:20261213T180000
+SUMMARY:XLII Campeonato Andalucía Infantil - Júnior invierno
+LOCATION:Complejo Deportivo Ciudad de Cádiz\, Cádiz
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Complejo%20Deportivo%20Ciudad%20de%20C%C3%A1diz%2C%20C%C3%A1diz\n
+ Series\, horarios y resultados en la web del club: https://andresvazq
+ uez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3186\nAnda
+ lucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3186
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3188@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART:20270205T080000
+DTEND:20270206T180000
+SUMMARY:II Campeonato FAN invierno P50
+LOCATION:Complejo Deportivo Ciudad de Cádiz\, Cádiz
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Complejo%20Deportivo%20Ciudad%20de%20C%C3%A1diz%2C%20C%C3%A1diz\n
+ Series\, horarios y resultados en la web del club: https://andresvazq
+ uez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3188\nAnda
+ lucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3188
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3189@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART:20270318T080000
+DTEND:20270320T180000
+SUMMARY:XLI Campeonato Andalucía Absoluto invierno Open
+LOCATION:Inacua Málaga\, Málaga
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Inacua%20M%C3%A1laga%2C%20M%C3%A1laga\nSeries\, horarios y result
+ ados en la web del club: https://andresvazquez11.github.io/Club-Natac
+ ion-Axarquia/club.html#directo?c=3189\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3189
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3190@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART:20270507T080000
+DTEND:20270508T180000
+SUMMARY:II Campeonato FAN primavera P25
+LOCATION:Piscina Municipal La Rinconada\, La Rinconada (Sevilla)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Piscina%20Municipal%20La%20Rinconada%2C%20La%20Rinconada%20%28Sev
+ illa%29\nSeries\, horarios y resultados en la web del club: https://a
+ ndresvazquez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3
+ 190\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3190
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3198@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270703
+DTEND;VALUE=DATE:20270704
+SUMMARY:Final Campeonato Andalucía clubes 26-27
+LOCATION:A designar\, A designar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=A%20designar%2C%20A%20designar\nSeries\, horarios y resultados en
+  la web del club: https://andresvazquez11.github.io/Club-Natacion-Axa
+ rquia/club.html#directo?c=3198\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3198
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3197@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART:20270729T080000
+DTEND:20270731T180000
+SUMMARY:XXXVI Campeonato Andalucía Absoluto - Júnior verano Open
+LOCATION:Inacua Málaga\, Málaga
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Inacua%20M%C3%A1laga%2C%20M%C3%A1laga\nSeries\, horarios y result
+ ados en la web del club: https://andresvazquez11.github.io/Club-Natac
+ ion-Axarquia/club.html#directo?c=3197\nAndalucía
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3197
+END:VEVENT
+END:VCALENDAR
