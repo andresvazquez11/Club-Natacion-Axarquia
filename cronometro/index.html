@@ -915,10 +915,23 @@ const DB = {
       S.plantillas.push({id:ref.id,...data});
       ref.set(data).catch(console.error);
     }
+  },
+  guardarPlantillaNombrada(nombre, calles, estilo, dist, parciales) {
+    const data = {coach:coachName, coachEmail:miEmail(), nombre, ts:Date.now(), estilo:estilo||null, dist:dist||null, parciales:!!parciales, calles};
+    const ref = _db.collection('plantillas').doc();
+    S.plantillas.push({id:ref.id,...data});
+    ref.set(data).catch(console.error);
+  },
+  borrarPlantilla(id) {
+    S.plantillas = S.plantillas.filter(p=>p.id!==id);
+    _db.collection('plantillas').doc(id).delete().catch(console.error);
   }
 };
 function miPlantilla() {
-  return S.plantillas.filter(esMio).sort((a,b)=>b.ts-a.ts)[0] || null;
+  return S.plantillas.filter(p=>esMio(p)&&!p.nombre).sort((a,b)=>b.ts-a.ts)[0] || null;
+}
+function misPlantillasNombradas() {
+  return S.plantillas.filter(p=>esMio(p)&&p.nombre).sort((a,b)=>a.nombre.localeCompare(b.nombre));
 }
 function plantillaDesdeSA() {
   return SA.grupos.map(g=>({nombre:g.nombre, nIds:g.nads.map(n=>n.nId)}));
@@ -1034,7 +1047,7 @@ function navPreparar(eqId) {
   PS = {eqId, estilo:null, dist:null, notas:'',
         sinGrupo:[], grupos:[{key:'calle1', nombre:'Calle 1', nads:[]}],
         sel:new Set(), grupoSearch:{}, clubCat:null, parciales:false, ciclo:null, auto:false, desc:null, descAuto:false, relojAtras:true, inicio:'agua', comp:false, porNadador:false, extras:new Set(),
-        oferta: plantillaUsable()};
+        oferta: plantillaUsable(), showOpts:false, guardando:false, nombreGuardar:'', dispMenuOpen:false};
   boardReset();
   route = {screen:'preparar', eqId};
   pedirWakeLock();
@@ -1057,7 +1070,9 @@ function usarPlantilla() {
   if (o.estilo) PS.estilo = o.estilo;
   if (o.dist) PS.dist = Number(o.dist);
   PS.parciales = !!o.parciales;
+  if (o.estilo || o.dist) PS.showOpts = true;
   PS.oferta = null;
+  boardReset();
   render();
 }
 
@@ -3049,30 +3064,73 @@ function renderPreparar() {
     ${renderBoard(boardPS, {extraLanes:`<button class="b-add-lane" data-action="nueva-calle">➕ Añadir calle</button>`})}
     ${porNadHTML('ps')}
     <button class="salida-btn mt16" style="${canStart?'':'opacity:.4'}" data-action="plan-guardar" ${canStart?'':'disabled'}>💾 Guardar entreno preparado</button>`;
+  // Desplegable de disposiciones con nombre
+  const plantillasNombradas = misPlantillasNombradas();
+  const plantillasHtml = plantillasNombradas.length ? `
+    <div style="margin-bottom:12px">
+      <button class="btn btn-surf" style="display:flex;align-items:center;gap:10px;text-align:left;padding:11px 14px" data-action="toggle-disp-menu">
+        <span style="font-size:16px">📋</span>
+        <span style="flex:1;font-weight:600">${PS.dispMenuOpen ? 'Cerrar lista' : 'Cargar disposición guardada'}</span>
+        <span style="color:var(--mut)">${PS.dispMenuOpen ? '▲' : '▼'}</span>
+      </button>
+      ${PS.dispMenuOpen ? `<div style="border:1px solid var(--brd);border-top:none;border-radius:0 0 12px 12px;overflow:hidden">
+        ${plantillasNombradas.map(p=>`<div style="display:flex;align-items:center;border-bottom:1px solid var(--brd)">
+          <button style="flex:1;background:none;border:none;color:var(--txt);padding:11px 14px;text-align:left;cursor:pointer;font-family:inherit;font-size:14px;font-weight:600" data-action="cargar-plantilla" data-id="${esc(p.id)}">${esc(p.nombre)}${p.estilo||p.dist?`<span style="font-size:12px;font-weight:400;color:var(--mut);margin-left:8px">${[p.estilo,p.dist?p.dist+'m':''].filter(Boolean).join(' · ')}</span>`:''}
+          </button>
+          <button style="background:none;border:none;border-left:1px solid var(--brd);color:var(--mut);padding:11px 12px;cursor:pointer;font-size:14px" data-action="borrar-plantilla" data-id="${esc(p.id)}">✕</button>
+        </div>`).join('')}
+      </div>` : ''}
+    </div>` : '';
+
+  // Opciones colapsables
+  const optsLabel = [PS.estilo, PS.dist?PS.dist+'m':null, PS.parciales?'parciales':null].filter(Boolean).join(' · ') || 'Sesión libre';
+  const optsContent = PS.showOpts ? `
+    <div style="border:1px solid var(--brd);border-top:none;border-radius:0 0 12px 12px;padding:14px;margin-bottom:16px">
+      ${relevoHTML(PS, 'ps')}
+      ${PS.relevo ? '' : rotaHTML(PS, 'ps')}
+      ${PS.relevo && PS.relevo.tipo === 'estilos' ? '' : `<span class="label">${PS.relevo?'Estilo de todas las postas':'Estilo'}</span>
+      <div class="picker-row p4">${estBtns}</div>`}
+      ${PS.rota ? '' : `<span class="label">${PS.relevo?'Distancia de cada posta':'Distancia'}</span>
+      <div class="picker-row p3">${distBtns}</div>`}
+      ${PS.relevo || PS.rota ? '' : (() => { const ok = distMax(PS) > 50; const on = ok && PS.parciales; return `<div class="toggle-row${ok?'':' dis'}" ${ok?'data-action="toggle-parciales"':''}>
+        <div style="flex:1"><div style="font-weight:600">⏱ Tiempos parciales cada 50 m</div>
+        <div class="muted" style="font-size:12px">${ok?(PS.porCalle?'Un toque cada 50 m; el último es la llegada':`${Math.round(PS.dist/50)} toques por nadador; el último es la llegada`):'Para 100 m o más'}</div></div>
+        <div class="sw${on?' on':''}"></div></div>`; })()}
+      ${PS.relevo ? '' : cicloHTML(PS, 'ps')}
+      ${PS.relevo ? '' : `<span class="label mt16">Entre series · todo el entreno</span>${entreHTML(PS, 'ps')}`}
+      ${PS.relevo ? '' : ritmoHTML(PS, 'ps')}
+      ${inicioHTML(PS, 'ps')}
+      ${renderQuienMas()}
+      <input class="input" id="notas-input" placeholder="Notas opcionales..." value="${esc(PS.notas)}">
+    </div>` : '';
+
+  // Botón guardar disposición
+  const guardarHtml = PS.guardando ? `
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+      <input id="nombre-plantilla-input" class="input" placeholder="Nombre (ej: Velocidad, Braza fondo…)" style="flex:1;min-width:0" value="${esc(PS.nombreGuardar)}">
+      <button class="btn btn-blue" style="width:auto;padding:11px 14px;white-space:nowrap" data-action="confirmar-guardar-plantilla">Guardar</button>
+      <button class="btn btn-surf" style="width:auto;padding:11px 14px" data-action="cancelar-guardar-plantilla">✕</button>
+    </div>` :
+    `<button style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;background:none;border:1px dashed var(--brd);border-radius:10px;padding:10px;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit" data-action="iniciar-guardar-plantilla">💾 Guardar esta disposición de calles</button>`;
+
   return `
     <button class="back-btn" data-action="equipo-back">← ${esc(eq?eq.nombre:'Inicio')}</button>
     <div class="h1">Preparar sesión</div>
+    ${plantillasHtml}
     ${ofertaHtml}
-    ${relevoHTML(PS, 'ps')}
-    ${PS.relevo ? '' : rotaHTML(PS, 'ps')}
-    ${PS.relevo && PS.relevo.tipo === 'estilos' ? '' : `<span class="label">${PS.relevo?'Estilo de todas las postas':'Estilo'}</span>
-    <div class="picker-row p4">${estBtns}</div>`}
-    ${PS.rota ? '' : `<span class="label">${PS.relevo?'Distancia de cada posta':'Distancia'}</span>
-    <div class="picker-row p3">${distBtns}</div>`}
-    ${PS.relevo || PS.rota ? '' : (() => { const ok = distMax(PS) > 50; const on = ok && PS.parciales; return `<div class="toggle-row${ok?'':' dis'}" ${ok?'data-action="toggle-parciales"':''}>
-      <div style="flex:1"><div style="font-weight:600">⏱ Tiempos parciales cada 50 m</div>
-      <div class="muted" style="font-size:12px">${ok?(PS.porCalle?'Un toque cada 50 m; el último es la llegada':`${Math.round(PS.dist/50)} toques por nadador; el último es la llegada`):'Para 100 m o más'}</div></div>
-      <div class="sw${on?' on':''}"></div></div>`; })()}
-    ${PS.relevo ? '' : cicloHTML(PS, 'ps')}
-    ${PS.relevo ? '' : `<span class="label mt16">Entre series · todo el entreno</span>${entreHTML(PS, 'ps')}`}
-    ${PS.relevo ? '' : ritmoHTML(PS, 'ps')}
-    ${inicioHTML(PS, 'ps')}
-    ${renderQuienMas()}
-    <input class="input mb16" id="notas-input" placeholder="Notas opcionales..." value="${esc(PS.notas)}">
     <span class="label">Calles (${PS.grupos.length})</span>
     ${renderBoard(boardPS, {extraLanes:`<button class="b-add-lane" data-action="nueva-calle">➕ Añadir calle</button>`})}
     ${porNadHTML('ps')}
-    <button class="salida-btn mt16" style="${canStart?'':'opacity:.4'}" data-action="iniciar-sesion" ${canStart?'':'disabled'}>▶ Iniciar sesión</button>`;
+    <button class="salida-btn mt16" style="${canStart?'':'opacity:.4'}" data-action="iniciar-sesion" ${canStart?'':'disabled'}>▶ Iniciar sesión${optsLabel!=='Sesión libre'?' · '+optsLabel:''}</button>
+    ${guardarHtml}
+    <div style="margin-top:12px">
+      <button style="display:flex;align-items:center;gap:10px;width:100%;background:var(--surf);border:1px solid var(--brd);border-radius:${PS.showOpts?'12px 12px 0 0':'12px'};padding:11px 14px;cursor:pointer;font-size:14px;font-family:inherit;color:var(--txt);margin-bottom:0" data-action="toggle-opts">
+        <span style="font-size:16px">⚙</span>
+        <span style="flex:1"><span style="font-weight:600">Opciones</span><span style="font-size:13px;color:var(--mut);margin-left:8px">${esc(optsLabel)}</span></span>
+        <span style="color:var(--mut);font-size:18px">${PS.showOpts?'▲':'▼'}</span>
+      </button>
+      ${optsContent}
+    </div>`;
 }
 
 // ── Screen: En-Curso ─────────────────────────────────────────
@@ -4416,6 +4474,49 @@ document.getElementById('app').addEventListener('click', async function(e) {
     case 'nueva-sesion': navPreparar(null); break;
     case 'usar-plantilla': saveNotas(); usarPlantilla(); break;
     case 'descartar-plantilla': saveNotas(); if (PS) { PS.oferta = null; render(); } break;
+    case 'toggle-opts': saveNotas(); if (PS) { PS.showOpts = !PS.showOpts; render(); } break;
+    case 'toggle-disp-menu': saveNotas(); if (PS) { PS.dispMenuOpen = !PS.dispMenuOpen; render(); } break;
+    case 'cargar-plantilla': {
+      saveNotas();
+      const p = S.plantillas.find(p=>p.id===btn.dataset.id);
+      if (p && PS) {
+        const calles = p.calles.map(c=>({
+          nombre:c.nombre,
+          nads:(c.nIds||[]).map(id=>S.nadadores.find(n=>n.id===id)).filter(Boolean).map(n=>({id:n.id,n:n.n}))
+        })).filter(c=>c.nads.length);
+        if (calles.length) {
+          PS.grupos = calles.map((c,i)=>({key:'calle'+i+'-'+Date.now()+i, nombre:c.nombre, nads:c.nads.map(n=>({...n}))}));
+          if (p.estilo) PS.estilo = p.estilo;
+          if (p.dist) PS.dist = Number(p.dist);
+          PS.parciales = !!p.parciales;
+          if (p.estilo || p.dist) PS.showOpts = true;
+          PS.dispMenuOpen = false;
+          boardReset();
+        }
+      }
+      render(); break;
+    }
+    case 'borrar-plantilla':
+      if (confirm('¿Eliminar esta disposición guardada?')) { DB.borrarPlantilla(btn.dataset.id); render(); }
+      break;
+    case 'iniciar-guardar-plantilla':
+      saveNotas();
+      if (PS) { PS.guardando = true; render(); setTimeout(()=>{const i=document.getElementById('nombre-plantilla-input');if(i)i.focus();},50); }
+      break;
+    case 'cancelar-guardar-plantilla':
+      if (PS) { PS.guardando = false; PS.nombreGuardar = ''; render(); }
+      break;
+    case 'confirmar-guardar-plantilla': {
+      saveNotas();
+      const inp = document.getElementById('nombre-plantilla-input');
+      const nombre = (inp ? inp.value : PS&&PS.nombreGuardar||'').trim();
+      if (!nombre || !PS) break;
+      const callesConNads = PS.grupos.filter(g=>g.nads.length>0);
+      if (!callesConNads.length) break;
+      DB.guardarPlantillaNombrada(nombre, callesConNads.map(g=>({nombre:g.nombre, nIds:g.nads.map(n=>n.id)})), PS.estilo, PS.dist, PS.parciales);
+      PS.guardando = false; PS.nombreGuardar = '';
+      render(); break;
+    }
     case 'crear-equipo': {
       const inp = document.getElementById('eq-input');
       const v = inp?inp.value.trim():'';
@@ -4564,6 +4665,13 @@ document.getElementById('app').addEventListener('keydown', async function(e) {
   } else if (e.target.id==='nad-input') {
     const v=e.target.value.trim(); if(!v) return;
     e.target.value=''; await DB.crearNadador(route.eqId, v);
+  } else if (e.target.id==='nombre-plantilla-input') {
+    const v=e.target.value.trim(); if(!v||!PS) return;
+    const callesConNads = PS.grupos.filter(g=>g.nads.length>0);
+    if (!callesConNads.length) return;
+    DB.guardarPlantillaNombrada(v, callesConNads.map(g=>({nombre:g.nombre, nIds:g.nads.map(n=>n.id)})), PS.estilo, PS.dist, PS.parciales);
+    PS.guardando = false; PS.nombreGuardar = '';
+    render();
   }
 });
 
@@ -4645,6 +4753,10 @@ document.getElementById('app').addEventListener('input', function(e) {
   // Campo de notas
   if (e.target.id==='notas-input' && PS) {
     PS.notas = e.target.value;
+  }
+  // Nombre de disposición a guardar
+  if (e.target.id==='nombre-plantilla-input' && PS) {
+    PS.nombreGuardar = e.target.value;
   }
 });
 
