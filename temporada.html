@@ -3925,7 +3925,9 @@ function tabRankingFicha(s, sk, ev) {
     ${bloque('diana', `Dónde está hoy en ${e.e} <span class="h-n">${e.pool} · ${fmt(e.cs)}</span>`, `<ul class="ins">${txt}</ul>`)}
     <details class="card rel-det"><summary>${ico('meta')}Ver los 10 primeros de Málaga, Andalucía y España</summary>
       <div class="grid g3" style="margin-top:10px">${LV.map(([lv, l]) => rivalLista(s, e, sk, lv, l)).join('')}</div></details>
-    ${bloque('tendencia', 'Su puesto semana a semana', '<div id="hist-host"><p class="empty">Cargando el ranking semanal…</p></div>')}`;
+    ${sk === 'y' || !s.cat ? bloque('tendencia', `Su puesto semana a semana <span class="h-n">entre los nacidos en ${s.y}</span>`, '<div id="hist-host"><p class="empty">Cargando el ranking semanal…</p></div>')
+      : bloque('tendencia', 'Su puesto semana a semana', `<p class="small">El seguimiento semanal solo se calcula <b>entre los nacidos en ${s.y}</b>, no en ${esc(s.catl)} completa: lo de arriba (dónde está hoy) sí cambia con el botón, esta gráfica no.</p>
+        <div data-sk style="margin-top:8px"><button class="btn ghost" data-v="y">Ver su puesto semana a semana entre los nacidos en ${s.y}</button></div>`)}`;
 }
 
 /* Sus relevos: los de su categoría en los que es titular (primero, destacados) y, en el resto, lo que le falta para entrar */
@@ -4444,7 +4446,7 @@ function vistaSub(app, s, sub, p) {
   if (sub === 'resultados' && typeof carRelevosFicha === 'function') carRelevosFicha(app, s);
   if (s.ev.length) {
     if (sub === 'evolucion') { pintarHistorial(s, 'historial', p, keep); pintarAnalisis(s); }
-    if (sub === 'ranking') pintarHistorial(s, 'ranking', Object.assign({}, p, {rev}), keep);
+    if (sub === 'ranking' && document.getElementById('hist-host')) pintarHistorial(s, 'ranking', Object.assign({}, p, {rev}), keep);
     if (sub === 'andalucia' && s.cat === 'ALE') pintarClasif(s);
   }
   app.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => { location.hash = el.dataset.goto; });
