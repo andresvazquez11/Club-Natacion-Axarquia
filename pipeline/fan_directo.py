@@ -726,9 +726,9 @@ EXTRAS = [
     # Los campeonatos de España por comunidades no se ponen hasta saber que participa alguien del club.
     # Campeonatos de España (RFEN 2026-27). Sin «aprox» las fechas de la normativa oficial; con «aprox» las semanas del calendario FAN
     {'id': 900010, 'titulo': 'XLIII Campeonato de España Júnior y XXVII Absoluto Open P50', 'ambito': 'España', 'desde': '2027-03-03', 'hasta': '2027-03-07',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sabadell', 'manual': True},
     {'id': 900011, 'titulo': 'XLVI Campeonato de España Infantil de invierno', 'ambito': 'España', 'desde': '2027-03-12', 'hasta': '2027-03-14',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Cádiz', 'manual': True},
     {'id': 900012, 'titulo': 'XLVIII Campeonato de España Infantil de verano', 'ambito': 'España', 'desde': '2027-07-12', 'hasta': '2027-07-18',
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True},
     {'id': 900013, 'titulo': 'XLVIII Campeonato de España Júnior de verano', 'ambito': 'España', 'desde': '2027-07-19', 'hasta': '2027-07-25',

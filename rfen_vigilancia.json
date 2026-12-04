@@ -1,0 +1,98 @@
+{
+ "leido": "2026-12-04 18:03",
+ "competiciones": {
+  "26-465": {
+   "codigo": "26-465",
+   "titulo": "XXXVI COPA DE ESPAÑA DE CLUBES DE NATACION - DIVISIÓN DE HONOR",
+   "fecha": "18/12/26",
+   "lugar": "SABADELL",
+   "url": "https://rfen.es/noticia/xxxvi-copa-de-espana-de-clubes-de-natacion---division-de-honor-359472/"
+  },
+  "26-466": {
+   "codigo": "26-466",
+   "titulo": "XXXVI COPA DE ESPAÑA DE CLUBES DE NATACION - PRIMERA DIVISIÓN",
+   "fecha": "18/12/26",
+   "lugar": "PONTEVEDRA",
+   "url": "https://rfen.es/noticia/xxxvi-copa-de-espana-de-clubes-de-natacion---primera-division-359471/"
+  },
+  "27-400": {
+   "codigo": "27-400",
+   "titulo": "XV CAMPEONATO DE ESPAÑA DE NATACION POR FFAA- CATEGORÍAS JUNIOR E INFANTIL",
+   "fecha": "12/02/27",
+   "lugar": "PONTEVEDRA",
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1791190101_1026.pdf"
+  },
+  "27-454": {
+   "codigo": "27-454",
+   "titulo": "XIII CAMPEONATO DE ESPAÑA DE NATACIÓN POR FFAA - NATACIÓN INCLUSIVA – EDAD ESCOLAR – CSD",
+   "fecha": "19/02/27",
+   "lugar": "Málaga",
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1793347905_5674.pdf"
+  },
+  "27-402": {
+   "codigo": "27-402",
+   "titulo": "XXVII CAMPEONATO DE ESPAÑA ABSOLUTO “OPEN” P50 - ASTRALPOOL - XLIII CTO DE ESPAÑA JUNIOR P50",
+   "fecha": "5/03/27",
+   "lugar": "Sabadell",
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1795172021_9019.pdf"
+  },
+  "27-401": {
+   "codigo": "27-401",
+   "titulo": "XLVI CAMPEONATO DE ESPAÑA DE NATACIÓN INFANTIL – INVIERNO",
+   "fecha": "12/03/27",
+   "lugar": "Cádiz",
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1794312221_8153.pdf"
+  },
+  "27-477": {
+   "codigo": "27-477",
+   "titulo": "CXIV CAMPEONATO DE ESPAÑA ABSOLUTO TRIALS P50 - ASTRALPOOL",
+   "fecha": "27/05/27",
+   "lugar": "Palma de Mallorca",
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1796206000_7479.pdf"
+  },
+  "27-406": {
+   "codigo": "27-406",
+   "titulo": "XIV CAMPEONATO DE ESPAÑA NATACIÓN ALEVÍN P50",
+   "fecha": "8/07/27",
+   "lugar": "POR DETERMINAR",
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1791877937_5376.pdf"
+  },
+  "CTO. DEL MUNDO ABSOLUTO P25": {
+   "codigo": "",
+   "titulo": "CTO. DEL MUNDO ABSOLUTO P25",
+   "fecha": "1/12/26",
+   "lugar": "BEIJING",
+   "url": "https://www.worldaquatics.com/competitions/5052/world-aquatics-swimming-championships-25m-2026"
+  },
+  "US OPEN P50": {
+   "codigo": "",
+   "titulo": "US OPEN P50",
+   "fecha": "2/12/26",
+   "lugar": "Austin",
+   "url": "https://www.omegatiming.com/2026/2026-toyota-u-s-open-championships-live-results"
+  }
+ },
+ "pdfs": {
+  "https://cdn.rfen.es/sectionFiles/1768829234_3787.pdf": {
+   "url": "https://cdn.rfen.es/sectionFiles/1768829234_3787.pdf"
+  },
+  "https://intranet.rfen.es/upload/sectionFiles/1791190101_1026.pdf": {
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1791190101_1026.pdf"
+  },
+  "https://intranet.rfen.es/upload/sectionFiles/1793347905_5674.pdf": {
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1793347905_5674.pdf"
+  },
+  "https://intranet.rfen.es/upload/sectionFiles/1795172021_9019.pdf": {
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1795172021_9019.pdf"
+  },
+  "https://intranet.rfen.es/upload/sectionFiles/1794312221_8153.pdf": {
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1794312221_8153.pdf"
+  },
+  "https://intranet.rfen.es/upload/sectionFiles/1796206000_7479.pdf": {
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1796206000_7479.pdf"
+  },
+  "https://intranet.rfen.es/upload/sectionFiles/1791877937_5376.pdf": {
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1791877937_5376.pdf"
+  }
+ }
+}

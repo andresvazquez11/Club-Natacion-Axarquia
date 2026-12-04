@@ -56,11 +56,11 @@ DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270303
 DTEND;VALUE=DATE:20270308
 SUMMARY:XLIII Campeonato de España Júnior y XXVII Absoluto Open P50
-LOCATION:Sede a confirmar
+LOCATION:Sabadell
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
- l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
- .html#directo?c=900010\nEspaña
+ ery=Sabadell\nSeries\, horarios y resultados en la web del club: http
+ s://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html#direct
+ o?c=900010\nEspaña
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=900010
 END:VEVENT
