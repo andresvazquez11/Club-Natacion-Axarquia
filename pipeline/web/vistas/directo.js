@@ -334,7 +334,8 @@ async function dirAlMomento(d) {
     } catch (e) { /* si falla, se queda lo último de directo.json */ }
   }));
 }
-const dirFechas = c => c.desde === c.hasta ? dfmt(c.desde) : `${dfmt(c.desde)} – ${dfmt(c.hasta)}`;
+const dirFechas = c => (c.desde === c.hasta ? dfmt(c.desde) : `${dfmt(c.desde)} – ${dfmt(c.hasta)}`) + (c.aprox ? '*' : '');
+const dirNotaAprox = c => c.aprox ? '<div class="tiny muted">* Fecha aproximada: se corregirá en cuanto la federación la publique.</div>' : '';
 const dirSexo = x => ({F: 'Fem.', M: 'Masc.', X: 'Mixto'})[x] || '';
 const DIR_ESTADO = {DSQ: 'Descalificado', DNS: 'No presentado', DNF: 'No terminó', SICK: 'Baja', WDR: 'Retirado', EXH: 'Exhibición'};
 const dirTiempo = f => f.t ? (f.tt ? `<span class="tt tt-${f.tt}${f.pb ? ' tt-pb' : ''}" ${f.pb ? 'title="Mejor marca personal"' : ''}>${fmt(f.t)}</span>` : fmt(f.t)) : f.estado ? `<span class="muted">${esc(DIR_ESTADO[f.estado] || f.estado)}</span>` : '<span class="muted">—</span>';
@@ -721,7 +722,7 @@ function dirFichaCompeticion(c) {
   return `<a class="volver" href="#directo">${ico('flecha-atras')}Todas las competiciones</a>
     <div class="card sub-cab"><span class="ante">${dirFechas(c)} · ${esc(c.ambito || '')}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</span><h1>${esc(c.titulo)}</h1>
       <div class="dir-cats">${dirCatEtiquetas(c.titulo).map(l => `<span class="dir-cat">${esc(l)}</span>`).join('')}${c.estado !== 'terminada' ? `<span class="dir-cuando">${esc(ccFalta(c))}</span>` : ''}</div>
-      ${dirDondeCuando(c)}</div>
+      ${dirDondeCuando(c)}${dirNotaAprox(c)}</div>
     ${dirAccionesComp(c)}
     <div class="card"><p class="small" style="margin:0">${c.estado === 'terminada' || c.archivo ? 'Competición terminada: las series y los resultados completos están en la web de la federación; los tiempos de cada nadador del club, en su ficha.' : 'Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición. Si tienes los avisos activados, te avisamos al móvil en cuanto salgan.'}</p></div>
     ${docs.length ? `<div class="card"><div class="h">Documentos de la federación</div><div class="dir-docs">${docs.join('')}</div></div>` : ''}`;
@@ -738,7 +739,7 @@ function dirTarjeta(c) {
       <div class="dir-cats">${dirCatEtiquetas(c.titulo).map(l => { const k = (DIR_CATS.find(x => x[1] === l) || [])[0], propia = k && (mias.has(k) || (k === 'ABS' && ['INF', 'JUN', 'ABS'].some(x => mias.has(x)))); return `<span class="dir-cat${propia ? ' mia' : ''}">${esc(l)}</span>`; }).join('')}${cuando ? `<span class="dir-cuando">${esc(cuando)}</span>` : ''}</div></div></div>
     ${c.alMomento ? `<div class="tiny muted" data-alm="${Number(c.id)}">${dirAlMomentoTxt(c)}</div>` : ''}
     <div class="tiny muted">${dirFechas(c)} · ${esc(c.ambito)}${c.instalacion || c.inicio ? '' : lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</div>
-    ${c.instalacion || c.inicio ? dirDondeCuando(c) : ''}
+    ${c.instalacion || c.inicio ? dirDondeCuando(c) : ''}${dirNotaAprox(c)}
     ${(c.estado === 'proxima' || c.estado === 'en_curso') ? dirAccionesComp(c) : ''}
     ${c.archivo ? '<p class="small muted" style="margin:6px 0">Competición terminada. Las series y los resultados completos están en la web de la federación; los tiempos de cada nadador del club, en su ficha.</p>' : nos.length ? `<p class="small" style="margin:6px 0">${nos.length} ${nos.length === 1 ? 'participación' : 'participaciones'} del club${hechas ? ` · ${hechas} con resultado` : dirDePdf(c) ? ' · series publicadas, aún sin resultados' : ''}</p>`
       : c.lenex ? '<p class="small muted" style="margin:6px 0">Sin nadadores del club.</p>'
@@ -907,7 +908,7 @@ function dirCalendarioHTML(comps, mes, qCat) {
   const ley = [...DIR_CATS.map(([k, l]) => `<span class="cal-ley-i"><i style="background:${DIR_COLOR_CAT[k]}"></i>${l}</span>`), `<span class="cal-ley-i"><i style="background:${DIR_COLOR_TODAS}"></i>Todas</span>`, '<span class="cal-ley-i"><i class="cal-ley-v"></i>En directo</span>'].join('');
   return `${banner}<div class="card cal"><div class="cal-cab"><a class="btn ghost" href="${nav(-1)}" aria-label="Mes anterior">‹</a><b>${DIR_MESES[M - 1]} ${Y}</b><a class="btn ghost" href="${nav(1)}" aria-label="Mes siguiente">›</a></div>
     <div class="cal-wh">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<div class="cal-s${ancho(i)}">${d}</div>`).join('')}</div>${semanas.join('')}
-    <div class="cal-ley tiny muted">${ley}</div><p class="tiny muted" style="margin:6px 0 0">Toca una competición para ver sus datos. Las ya terminadas salen más apagadas.</p></div>
+    <div class="cal-ley tiny muted">${ley}</div><p class="tiny muted" style="margin:6px 0 0">Toca una competición para ver sus datos. Las ya terminadas salen más apagadas.${delMes.some(c => c.aprox) ? ' * Fecha aproximada: se corregirá en cuanto la federación la publique.' : ''}</p></div>
     ${delMes.length ? `<div class="cal-agenda">${delMes.map(c => { const lug = dirLugarCorto(c), cats = dirCatEtiquetas(c.titulo).join(' · ');
       const d1 = new Date(c.desde + 'T00:00:00'), d2 = new Date((c.hasta || c.desde) + 'T00:00:00'), f1 = `${d1.getDate()} ${MES[d1.getMonth()]}`, fecha = c.desde === (c.hasta || c.desde) ? f1 : `${d1.getDate()}–${d2.getDate()} ${MES[d2.getMonth()]}`;
       return `<a class="cal-ag ${c.estado}" style="--c:${dirColorComp(c)}" href="#directo?c=${Number(c.id)}"><span class="cal-ag-f">${esc(fecha)}</span><span class="cal-ag-t"><b>${esc(dirNombreCorto(c.titulo))}</b><small>${esc([lug, cats].filter(Boolean).join(' · '))}</small></span><span class="cal-ag-c${c.estado === 'terminada' ? ' ok' : ''}">${c.estado === 'terminada' ? 'terminada' : esc(ccFalta(c))}</span></a>`; }).join('')}</div>` : ''}

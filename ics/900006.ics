@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//C.N. Axarquia//estadisticas//ES
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:cna-900006@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270508
+DTEND;VALUE=DATE:20270509
+SUMMARY:6ª Jornada Liga Prebenjamín – Benjamín - Málaga
+LOCATION:Sede a confirmar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
+ l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
+ .html#directo?c=900006\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900006
+END:VEVENT
+END:VCALENDAR

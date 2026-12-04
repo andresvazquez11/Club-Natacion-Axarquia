@@ -700,15 +700,42 @@ def nuestros_de(ruta):
 # Competiciones que aún no están en el calendario de la FAN pero ya se conocen (las pone el club a mano). id ≥ 900000 para no
 # chocar con los de la FAN. Cuando la FAN publique la suya, se borra de aquí.
 EXTRAS = [
-    # Calendario de Alevín del club (pizarra del entrenador, 29-nov-2026). Ligas de Málaga en Torre del Mar que la FAN aún no ha publicado:
+    # Competiciones que la FAN o la RFEN aún no han publicado con fecha y sede. Se deducen del calendario oficial por semanas (circular FAN NAT.02/26)
+    # y de las normativas de la RFEN 2026-27. «aprox»: la fecha es aproximada (se enseña con asterisco); «reemplaza»: en cuanto la FAN publique la competición
+    # (título que cumpla la expresión y fecha a menos de 10 días) esta entrada desaparece sola y manda la de la FAN. Las de la RFEN se actualizan a mano.
+    # Regla de las ligas: la semana del calendario FAN → su sábado (comprobada con las jornadas ya publicadas).
+    # Calendario de Alevín del club (pizarra del entrenador, 29-nov-2026): ligas de Málaga en Torre del Mar que la FAN aún no ha publicado
     {'id': 900001, 'titulo': '4ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-02-27', 'hasta': '2027-02-27',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True},
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True, 'reemplaza': r'4ª Jornada Liga Prebenjam'},
     {'id': 900002, 'titulo': '5ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-04-10', 'hasta': '2027-04-10',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True},
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True, 'reemplaza': r'5ª Jornada Liga Prebenjam'},
     {'id': 900003, 'titulo': 'Final Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-05-29', 'hasta': '2027-05-29',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True},
-    {'id': 900004, 'titulo': 'Campeonato de España Alevín (sede por confirmar)', 'ambito': 'España', 'desde': '2027-07-08', 'hasta': '2027-07-11',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': '', 'manual': True},
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True, 'reemplaza': r'Final Liga Prebenjam'},
+    {'id': 900004, 'titulo': 'XIV Campeonato de España Alevín', 'ambito': 'España', 'desde': '2027-07-08', 'hasta': '2027-07-11',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
+    {'id': 900005, 'titulo': '3ª Jornada Liga Prebenjamín – Benjamín - Málaga', 'ambito': 'Málaga', 'desde': '2027-01-16', 'hasta': '2027-01-16',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True, 'reemplaza': r'3ª Jornada Liga Prebenjam'},
+    {'id': 900006, 'titulo': '6ª Jornada Liga Prebenjamín – Benjamín - Málaga', 'ambito': 'Málaga', 'desde': '2027-05-08', 'hasta': '2027-05-08',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True, 'reemplaza': r'6ª Jornada Liga Prebenjam'},
+    {'id': 900007, 'titulo': '3ª Jornada Campeonato Andalucía clubes - Málaga', 'ambito': 'Málaga', 'desde': '2027-01-23', 'hasta': '2027-01-24',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True, 'reemplaza': r'3ª Jornada Campeonato Andaluc'},
+    {'id': 900008, 'titulo': '4ª Jornada Campeonato Andalucía clubes - Málaga', 'ambito': 'Málaga', 'desde': '2027-02-20', 'hasta': '2027-02-21',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True, 'reemplaza': r'4ª Jornada Campeonato Andaluc'},
+    {'id': 900009, 'titulo': '5ª Jornada Campeonato Andalucía clubes - Málaga', 'ambito': 'Málaga', 'desde': '2027-04-17', 'hasta': '2027-04-18',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True, 'reemplaza': r'5ª Jornada Campeonato Andaluc'},
+    # Campeonatos de España (RFEN 2026-27). Sin «aprox» las fechas de la normativa oficial; con «aprox» las semanas del calendario FAN
+    {'id': 900010, 'titulo': 'XLIII Campeonato de España Júnior y XXVII Absoluto Open P50', 'ambito': 'España', 'desde': '2027-03-03', 'hasta': '2027-03-07',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
+    {'id': 900011, 'titulo': 'XLVI Campeonato de España Infantil de invierno', 'ambito': 'España', 'desde': '2027-03-12', 'hasta': '2027-03-14',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
+    {'id': 900012, 'titulo': 'XLVIII Campeonato de España Infantil de verano', 'ambito': 'España', 'desde': '2027-07-12', 'hasta': '2027-07-18',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True},
+    {'id': 900013, 'titulo': 'XLVIII Campeonato de España Júnior de verano', 'ambito': 'España', 'desde': '2027-07-19', 'hasta': '2027-07-25',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True},
+    {'id': 900014, 'titulo': 'XV Campeonato de España por comunidades Júnior e Infantil (selección andaluza)', 'ambito': 'España', 'desde': '2027-02-12', 'hasta': '2027-02-14',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
+    {'id': 900015, 'titulo': 'Campeonato de España por comunidades Alevín (selección andaluza, CSD)', 'ambito': 'España', 'desde': '2027-02-15', 'hasta': '2027-02-21',
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True},
 ]
 
 
@@ -774,7 +801,10 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
         if not c.get('lugar') and c['id'] in LUGARES:
             c['lugar'] = LUGARES[c['id']]
     ids = {c['id'] for c in comps}
-    comps += [dict(e) for e in EXTRAS if e['id'] not in ids and e['hasta'] >= (hoy - timedelta(days=ANTES)).isoformat()]
+    def supera(e):      # la FAN ya publicó esta competición: manda la suya
+        r = e.get('reemplaza')
+        return bool(r) and any(not c.get('manual') and re.search(r, c['titulo'], re.I) and abs((date.fromisoformat(c['desde']) - date.fromisoformat(e['desde'])).days) <= 10 for c in comps)
+    comps += [dict(e) for e in EXTRAS if e['id'] not in ids and e['hasta'] >= (hoy - timedelta(days=ANTES)).isoformat() and not supera(e)]
     for c in comps:
         c['estado'] = estado_de(c, hoy)
         # los resultados se leen de la web de la competición (SPLASH); si aún no la hay, de las series en PDF

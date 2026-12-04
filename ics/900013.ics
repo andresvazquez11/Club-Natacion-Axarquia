@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//C.N. Axarquia//estadisticas//ES
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:cna-900013@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270719
+DTEND;VALUE=DATE:20270726
+SUMMARY:XLVIII Campeonato de España Júnior de verano
+LOCATION:Sede a confirmar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
+ l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
+ .html#directo?c=900013\nEspaña
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900013
+END:VEVENT
+END:VCALENDAR

@@ -23,6 +23,20 @@ URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3186
 END:VEVENT
 BEGIN:VEVENT
+UID:cna-900007@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270123
+DTEND;VALUE=DATE:20270125
+SUMMARY:3ª Jornada Campeonato Andalucía clubes - Málaga
+LOCATION:Sede a confirmar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
+ l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
+ .html#directo?c=900007\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900007
+END:VEVENT
+BEGIN:VEVENT
 UID:cna-3188@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART:20270205T080000
@@ -38,6 +52,49 @@ URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3188
 END:VEVENT
 BEGIN:VEVENT
+UID:cna-900014@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270212
+DTEND;VALUE=DATE:20270215
+SUMMARY:XV Campeonato de España por comunidades Júnior e Infantil (s
+ elección andaluza)
+LOCATION:Sede a confirmar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
+ l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
+ .html#directo?c=900014\nEspaña
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900014
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900008@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270220
+DTEND;VALUE=DATE:20270222
+SUMMARY:4ª Jornada Campeonato Andalucía clubes - Málaga
+LOCATION:Sede a confirmar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
+ l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
+ .html#directo?c=900008\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900008
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900010@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270303
+DTEND;VALUE=DATE:20270308
+SUMMARY:XLIII Campeonato de España Júnior y XXVII Absoluto Open P50
+LOCATION:Sede a confirmar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
+ l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
+ .html#directo?c=900010\nEspaña
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900010
+END:VEVENT
+BEGIN:VEVENT
 UID:cna-3189@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART:20270318T080000
@@ -50,6 +107,20 @@ DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
  ion-Axarquia/club.html#directo?c=3189\nAndalucía
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3189
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900009@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270417
+DTEND;VALUE=DATE:20270419
+SUMMARY:5ª Jornada Campeonato Andalucía clubes - Málaga
+LOCATION:Sede a confirmar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
+ l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
+ .html#directo?c=900009\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900009
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-3190@cna-axarquia
@@ -79,6 +150,20 @@ DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
  rquia/club.html#directo?c=3198\nAndalucía
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3198
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-900013@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270719
+DTEND;VALUE=DATE:20270726
+SUMMARY:XLVIII Campeonato de España Júnior de verano
+LOCATION:Sede a confirmar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
+ l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
+ .html#directo?c=900013\nEspaña
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900013
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-3197@cna-axarquia

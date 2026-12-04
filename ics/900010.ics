@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//C.N. Axarquia//estadisticas//ES
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:cna-900010@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270303
+DTEND;VALUE=DATE:20270308
+SUMMARY:XLIII Campeonato de España Júnior y XXVII Absoluto Open P50
+LOCATION:Sede a confirmar
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
+ l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
+ .html#directo?c=900010\nEspaña
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=900010
+END:VEVENT
+END:VCALENDAR
