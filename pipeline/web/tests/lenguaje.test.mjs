@@ -42,3 +42,14 @@ test('lugarDe: el lugar sale de la federación y no se confunde con otra competi
   assert.equal(l('2ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga', '2026-11-28'), '');   // un día antes de otra competición: no se confunde
   assert.equal(l('XIII Campeonato Andalucía Larga Distancia', '2026-11-29'), 'Los Barrios');
 });
+
+test('lugTexto: lo que escribe lugaresRellenar ya está en lenguaje sencillo (si no, «MALAGA» colgaba la página en un bucle)', () => {
+  for (const lugar of ['MALAGA', 'Malaga', 'CORDOBA', 'Torre Del Mar', 'Natacion']) {
+    ctx.__l = evalIn(ctx, `lugTitulo(${JSON.stringify(lugar)})`);
+    const w = evalIn(ctx, "lugTexto('', __l)");
+    ctx.__w = w;
+    assert.equal(evalIn(ctx, 'lenguajeTexto(__w)'), w, `«${lugar}» no es estable: ${w}`);   // punto fijo: aplicar el lenguaje de nuevo no cambia nada
+  }
+  ctx.__l = evalIn(ctx, "lugTitulo('MALAGA')");
+  assert.equal(evalIn(ctx, "lugTexto('Lugar: ', __l)"), 'Lugar: Málaga');
+});

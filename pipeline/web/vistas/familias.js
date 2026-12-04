@@ -28,12 +28,15 @@ function lugarDe(titulo, d1, d2) {
   if (!z) { const C = LUG_LISTA.filter(y => Date.parse(y.d1) <= B && Date.parse(y.d2) >= A); if (C.length === 1) z = C[0]; }
   return z ? lugTitulo(z.lugar) : '';
 }
+/* Texto que se escribe en el sitio del lugar. Pasa por el lenguaje sencillo («Malaga» → «Málaga») para que coincida con lo que deja
+   lenguajeAplicar: si no, los dos se deshacían el cambio uno al otro sin parar y la página se quedaba colgada. */
+const lugTexto = (pre, l) => typeof lenguajeTexto === 'function' ? lenguajeTexto(pre + l) : pre + l;
 async function lugaresRellenar(raiz) {
   if (!raiz || !raiz.querySelector || !raiz.querySelector('[data-lg]')) return;
   await lugaresCargar();
   raiz.querySelectorAll('[data-lg]').forEach(el => {
     const [t, d1, d2] = el.dataset.lg.split('|'), l = lugarDe(t, d1, d2);
-    const t2 = (el.dataset.pre || '') + l;
+    const t2 = lugTexto(el.dataset.pre || '', l);
     if (l && el.textContent !== t2) el.textContent = t2;   // solo si cambia: el observador de #app vuelve a llamar aquí y no debe entrar en bucle
   });
 }

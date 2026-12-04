@@ -121,8 +121,11 @@ function lenguajeAplicar(raiz) {
 }
 function lenguajeFamilias() {
   const app = document.getElementById('app'); if (!app || typeof MutationObserver === 'undefined') return;
-  let pendiente = false;
-  new MutationObserver(() => { if (pendiente) return; pendiente = true; Promise.resolve().then(() => { pendiente = false; lenguajeAplicar(app); if (typeof lugaresRellenar === 'function') lugaresRellenar(app); }); }).observe(app, {childList: true, subtree: true});
+  let pendiente = false, rondas = 0, t0 = 0;
+  new MutationObserver(() => { if (pendiente) return; pendiente = true; Promise.resolve().then(() => { pendiente = false;
+    // cortafuegos: si dos retoques se deshacen el uno al otro, esto se repetiría sin parar y colgaría la página; tras 40 vueltas seguidas en 2 s se deja de insistir
+    const ahora = Date.now(); if (ahora - t0 > 2000) { t0 = ahora; rondas = 0; } if (++rondas > 40) return;
+    lenguajeAplicar(app); if (typeof lugaresRellenar === 'function') lugaresRellenar(app); }); }).observe(app, {childList: true, subtree: true});
 }
 
 let pilaNav = [];

@@ -7327,12 +7327,15 @@ function lugarDe(titulo, d1, d2) {
   if (!z) { const C = LUG_LISTA.filter(y => Date.parse(y.d1) <= B && Date.parse(y.d2) >= A); if (C.length === 1) z = C[0]; }
   return z ? lugTitulo(z.lugar) : '';
 }
+/* Texto que se escribe en el sitio del lugar. Pasa por el lenguaje sencillo («Malaga» → «Málaga») para que coincida con lo que deja
+   lenguajeAplicar: si no, los dos se deshacían el cambio uno al otro sin parar y la página se quedaba colgada. */
+const lugTexto = (pre, l) => typeof lenguajeTexto === 'function' ? lenguajeTexto(pre + l) : pre + l;
 async function lugaresRellenar(raiz) {
   if (!raiz || !raiz.querySelector || !raiz.querySelector('[data-lg]')) return;
   await lugaresCargar();
   raiz.querySelectorAll('[data-lg]').forEach(el => {
     const [t, d1, d2] = el.dataset.lg.split('|'), l = lugarDe(t, d1, d2);
-    const t2 = (el.dataset.pre || '') + l;
+    const t2 = lugTexto(el.dataset.pre || '', l);
     if (l && el.textContent !== t2) el.textContent = t2;   // solo si cambia: el observador de #app vuelve a llamar aquí y no debe entrar en bucle
   });
 }
@@ -9597,8 +9600,11 @@ function lenguajeAplicar(raiz) {
 }
 function lenguajeFamilias() {
   const app = document.getElementById('app'); if (!app || typeof MutationObserver === 'undefined') return;
-  let pendiente = false;
-  new MutationObserver(() => { if (pendiente) return; pendiente = true; Promise.resolve().then(() => { pendiente = false; lenguajeAplicar(app); if (typeof lugaresRellenar === 'function') lugaresRellenar(app); }); }).observe(app, {childList: true, subtree: true});
+  let pendiente = false, rondas = 0, t0 = 0;
+  new MutationObserver(() => { if (pendiente) return; pendiente = true; Promise.resolve().then(() => { pendiente = false;
+    // cortafuegos: si dos retoques se deshacen el uno al otro, esto se repetiría sin parar y colgaría la página; tras 40 vueltas seguidas en 2 s se deja de insistir
+    const ahora = Date.now(); if (ahora - t0 > 2000) { t0 = ahora; rondas = 0; } if (++rondas > 40) return;
+    lenguajeAplicar(app); if (typeof lugaresRellenar === 'function') lugaresRellenar(app); }); }).observe(app, {childList: true, subtree: true});
 }
 
 let pilaNav = [];
