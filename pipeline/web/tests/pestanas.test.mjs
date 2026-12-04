@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
-const ctx = cargar(['comunes.js', 'iconos.js', 'vistas/accesos.js', 'vistas/familias.js', 'vistas/ficha.js'], { swimmers: [], cats: [{ key: 'ALE', label: 'Alevín' }], lists: {}, relevos: { cats: [{ key: 'ALE' }] }, claves_by: { '7': 1 } });
+const ctx = cargar(['comunes.js', 'iconos.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js', 'vistas/familias.js', 'vistas/ficha.js'], { swimmers: [], cats: [{ key: 'ALE', label: 'Alevín' }], lists: {}, relevos: { cats: [{ key: 'ALE' }] }, claves_by: { '7': 1 } });
 const tabs = (sub, s) => { ctx.__s = s; ctx.__sub = sub; return evalIn(ctx, 'fichaTabsHTML(__s, __sub)'); };
 
 test('ficha: 6 pestañas principales y pastillas debajo en Rankings y Objetivos', () => {
@@ -22,7 +22,7 @@ test('rankingsNavHTML: Rankings, Campeonatos y Comparar nadadores juntos', () =>
 });
 
 test('calendario: enlace al archivo .ics de la competición y resumen de la temporada', () => {
-  const ctx2 = cargar(['comunes.js', 'iconos.js', 'vistas/accesos.js', 'vistas/familias.js', 'vistas/ficha.js', 'vistas/directo.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] }, fecha: '29/11/2026' });
+  const ctx2 = cargar(['comunes.js', 'iconos.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js', 'vistas/familias.js', 'vistas/ficha.js', 'vistas/directo.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] }, fecha: '29/11/2026' });
   ctx2.__c = { id: 3186 };
   assert.equal(evalIn(ctx2, 'dirIcsHref(__c)'), 'ics/3186.ics');
   ctx2.__s2 = { id: 5, n: 'Ana Pérez', ev: [{ e: '50 Libre', rk: { y: {} }, h: [['2026-05-01', 3400, '25m', 'Liga', 'X', 0, 1, 5, null], ['2026-10-10', 3300, '25m', 'Liga', 'X', 0, 2, 5, null], ['2026-11-10', 3250, '25m', 'Liga', 'X', 0, 1, 5, null]] }] };

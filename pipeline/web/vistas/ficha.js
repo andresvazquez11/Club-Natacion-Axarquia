@@ -78,6 +78,7 @@ function objetivos(s) {
     return riv;
   });
   if (riv) O.push(['barras', `Superar a <b>${esc(riv.a[0])}</b> (${club(riv.a[1])}) en <b>${riv.e.e}</b> y ser ${riv.pos - 1}º de ${riv.lv === 'ma' ? 'Málaga' : 'Andalucía'}: <b>${secs(riv.d)} s</b>`, Math.max(4, 100 - riv.d / 10), 'ranking?rev=' + encodeURIComponent(riv.e.e)]);
+  objetivosCtos(s).forEach(o => O.push(o));
   // top-10 de España más cercano
   let t10 = null;
   s.ev.forEach(e => { const r = (e.rk.y || {}).es; if (!r || r[0] <= 10) return;
@@ -866,12 +867,13 @@ function vistaSub(app, s, sub, p) {
   const tit = (accesosDe(s).concat([['resumen', 'Resumen'], ['resultados', 'Resultados'], ['progreso', 'Cuánto ha mejorado']]).find(a => a[0] === sub) || [])[1] || '';
 
   const body = sub === 'entrenos' ? subEntrenos()
-    : !s.ev.length ? '<div class="vacio">Todavía no tiene marcas esta temporada</div>'
+    : !s.ev.length && sub !== 'espana' && sub !== 'andalucia' ? '<div class="vacio">Todavía no tiene marcas esta temporada</div>'
     : sub === 'resultados' ? resultadosHTML(s)
     : sub === 'progreso' ? progresoHTML(s)
     : sub === 'marcas' ? (!p.ev && window.innerWidth < 700 ? marcasFamiliasHTML(s) : tabPruebas(s, sk, p))   // en el móvil, la lista sencilla; la tabla ancha, en pantallas grandes
     : sub === 'ranking' ? tabRankingFicha(s, sk, rev)
-    : sub === 'espana' ? tabMinimas(s)
+    : sub === 'espana' ? (s.cat === 'ALE' ? tabMinimas(s) : tabCtos(s, 'es'))
+    : sub === 'andalucia' && s.cat !== 'ALE' ? tabCtos(s, 'an')
     : sub === 'andalucia' ? bloque(FLAG_AN, '¿Entra en el Campeonato de Andalucía?', '<div id="clasif-host"><p class="empty">Cargando la clasificación…</p></div>')
     : sub === 'relevos' ? subRelevos(s)
     : sub === 'club' ? (p.ev ? subClubDetalle(s, p) : subClub(s))
@@ -894,7 +896,7 @@ function vistaSub(app, s, sub, p) {
   if (s.ev.length) {
     if (sub === 'evolucion') { pintarHistorial(s, 'historial', p, keep); pintarAnalisis(s); }
     if (sub === 'ranking') pintarHistorial(s, 'ranking', Object.assign({}, p, {rev}), keep);
-    if (sub === 'andalucia') pintarClasif(s);
+    if (sub === 'andalucia' && s.cat === 'ALE') pintarClasif(s);
   }
   app.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => { location.hash = el.dataset.goto; });
   app.querySelectorAll('[data-ver-todo]').forEach(b => b.onclick = () => { const c = b.parentElement;

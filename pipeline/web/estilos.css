@@ -80,7 +80,7 @@ html.ligero .agua .agua-luz,html.ligero .agua .agua-luz.agitada{animation:none!i
 .cab .brand span{display:none}
 .brand-logo{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover}
 .cab-bus{flex:1 1 auto;min-width:0;max-width:520px;margin-left:auto}
-.cab-bus .search{min-height:40px;font-size:.85rem}
+.cab-bus .search{min-height:40px;font-size:16px}
 .modo-b{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 10px;border-radius:12px;flex:none;
   background:var(--modo-bg);color:var(--modo-ink);font-weight:700;font-size:.72rem}
 .modo-b .ico{width:14px;height:14px}
@@ -1562,3 +1562,12 @@ html.clara .tabs a:not(.on){background:rgba(255,255,255,.88)}
 html.acuatico .seg{background:rgba(4,20,56,.62);border:1px solid var(--surf-bd);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html.clara .seg{background:rgba(255,255,255,.7);border:1px solid var(--surf-bd)}
 .ficha-sub{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+/* iPhone: un campo de texto con letra menor de 16 px hace zoom al tocarlo y se queda ampliado (recorta la pantalla). Siempre 16 px. */
+input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{font-size:max(16px,1em)}
+.club-buscar .search,.dir-buscar{font-size:max(16px,1.05rem)}
+/* Campeonatos de su categoría (Cto. España / Cto. Andalucía de los que no son Alevín) */
+.note.cto{margin:12px 0 0}.cto-cab{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.cto-st{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.cto-st.good{color:var(--good,#34d399)}.cto-st.bad{color:var(--muted)}.cto-st.sun{color:var(--sun,#fbbf24)}
+.cto-pl{line-height:1.35;margin:2px 0}.cto-pasados{margin-top:14px}.cto-pasados summary{cursor:pointer;font-weight:700;padding:6px 0}
+.cto-det{margin-top:8px}.cto-det summary{cursor:pointer;font-weight:800;padding:8px 0;color:var(--link)}

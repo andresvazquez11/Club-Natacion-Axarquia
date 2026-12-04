@@ -64,13 +64,13 @@ test('primer tramo desconocido se trata como #inicio', () => {
   assert.equal(r('#constructor').sec, 'club');
 });
 
-test('objetivos sin claves pero con relevos en su categoría va a relevos', () => {
+test('«objetivos» (enlace antiguo): el Alevín va a España y todas las demás categorías a Andalucía', () => {
   const c2 = cargar(['comunes.js', 'iconos.js', 'app.js'],
     { swimmers: [], cats: [], lists: {}, relevos: { cats: [{ key: 'BEN', rel: [] }] }, claves_by: { '7': {} } });
   const x = h => { c2.__h = h; c2.__s = SW; return evalIn(c2, 'resolverRuta(__h, null, __s)'); };
-  assert.equal(x('#nadador/9/objetivos').sub, 'relevos');       // BEN sin claves, con relevos
-  assert.equal(x('#nadador/9/objetivos').redirigir, '#nadador/9/relevos');
-  assert.equal(x('#nadador/7/objetivos').sub, 'andalucia');     // con claves: Andalucía
+  assert.equal(x('#nadador/9/objetivos').sub, 'andalucia');     // BEN: Andalucía
+  assert.equal(x('#nadador/9/objetivos').redirigir, '#nadador/9/andalucia');
+  assert.equal(x('#nadador/7/objetivos').sub, 'andalucia');
   assert.equal(x('#nadador/8/objetivos').sub, 'espana');        // Alevín: España
 });
 

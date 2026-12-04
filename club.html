@@ -92,7 +92,7 @@ html.ligero .agua .agua-luz,html.ligero .agua .agua-luz.agitada{animation:none!i
 .cab .brand span{display:none}
 .brand-logo{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover}
 .cab-bus{flex:1 1 auto;min-width:0;max-width:520px;margin-left:auto}
-.cab-bus .search{min-height:40px;font-size:.85rem}
+.cab-bus .search{min-height:40px;font-size:16px}
 .modo-b{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 10px;border-radius:12px;flex:none;
   background:var(--modo-bg);color:var(--modo-ink);font-weight:700;font-size:.72rem}
 .modo-b .ico{width:14px;height:14px}
@@ -1574,6 +1574,15 @@ html.clara .tabs a:not(.on){background:rgba(255,255,255,.88)}
 html.acuatico .seg{background:rgba(4,20,56,.62);border:1px solid var(--surf-bd);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html.clara .seg{background:rgba(255,255,255,.7);border:1px solid var(--surf-bd)}
 .ficha-sub{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+/* iPhone: un campo de texto con letra menor de 16 px hace zoom al tocarlo y se queda ampliado (recorta la pantalla). Siempre 16 px. */
+input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{font-size:max(16px,1em)}
+.club-buscar .search,.dir-buscar{font-size:max(16px,1.05rem)}
+/* Campeonatos de su categoría (Cto. España / Cto. Andalucía de los que no son Alevín) */
+.note.cto{margin:12px 0 0}.cto-cab{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.cto-st{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.cto-st.good{color:var(--good,#34d399)}.cto-st.bad{color:var(--muted)}.cto-st.sun{color:var(--sun,#fbbf24)}
+.cto-pl{line-height:1.35;margin:2px 0}.cto-pasados{margin-top:14px}.cto-pasados summary{cursor:pointer;font-weight:700;padding:6px 0}
+.cto-det{margin-top:8px}.cto-det summary{cursor:pointer;font-weight:800;padding:8px 0;color:var(--link)}
 
 </style>
 </head>
@@ -2049,6 +2058,14 @@ function rankingsNavHTML(actual) {
   return `<nav class="tabs seccion-nav" aria-label="Rankings, campeonatos y comparar">${[['rankings', 'Rankings', '#rankings', 'barras'], ['campeonatos', 'Campeonatos', '#campeonatos', 'copa'], ['comparar', 'Comparar nadadores', '#comparar', 'balanza']]
     .map(([k, l, h, i]) => `<a href="${h}" class="${k === actual ? 'on' : ''}"${k === actual ? ' aria-current="page"' : ''}>${ico(i)}<span>${l}</span></a>`).join('')}</nav>`;
 }
+
+/* ── minimas_ctos.js ── */
+/* Mínimas de los campeonatos de su categoría (temporada 2026-27). Tiempos en centésimas. Generado a partir de las circulares oficiales:
+   · FAN NAT.22/26 (15-10-2026): mínimas de los Campeonatos de Andalucía. Cada prueba: [A 50 m, A 25 m, B 50 m, B 25 m] (cronometraje electrónico).
+   · RFEN normativas 27-401 (Infantil invierno), 27-407 (Infantil verano), 27-402 (Open P50 y Júnior, 12-10-2026) y Júnior de verano (04-11-2026).
+     Tabla «A» = piscina de 50 m y «B» = piscina de 25 m (valen las dos). RFEN: piscina → sexo → año → prueba. */
+const MIN_FAN = {"2014":{"M":{"50 Libre":[3084,2937,3238,3082],"100 Libre":[6852,6625,7194,6954],"200 Libre":[15061,14570,15814,15254],"400 Libre":[31770,30683,33359,32215],"800 Libre":[64729,63107,67966,66240],"50 Espalda":[3609,3391,3790,3562],"100 Espalda":[8177,7634,8586,8014],"200 Espalda":[17958,16868,18856,17713],"50 Braza":[4116,3960,4322,4158],"100 Braza":[9250,8996,9712,9452],"200 Braza":[20077,19126,21080,20107],"50 Mariposa":[3559,3407,3737,3581],"100 Mariposa":[8190,7898,8599,8293],"200 Mariposa":[19866,19250,20859,20200],"200 Estilos":[18037,17448,18939,18217],"400 Estilos":[38346,37174,39880,38663]},"F":{"50 Libre":[3195,3090,3355,3245],"100 Libre":[7028,6787,7380,7132],"200 Libre":[15232,14854,15994,15592],"400 Libre":[31772,31249,33361,32829],"800 Libre":[66088,64711,69393,67979],"50 Espalda":[3853,3621,4046,3802],"100 Espalda":[8236,7793,8730,8257],"200 Espalda":[17785,16961,18852,17977],"50 Braza":[4269,4156,4482,4362],"100 Braza":[9321,9070,9787,9520],"200 Braza":[20184,19453,21194,20424],"50 Mariposa":[3570,3467,3820,3711],"100 Mariposa":[8231,7954,8889,8590],"200 Mariposa":[20934,20506,22818,22357],"200 Estilos":[18043,17460,19126,18525],"400 Estilos":[38166,37007,40456,39239]}},"2013":{"M":{"50 Libre":[2855,2719,2998,2853],"100 Libre":[6344,6132,6662,6443],"200 Libre":[13945,13485,14642,14156],"400 Libre":[29417,28387,30888,29808],"800 Libre":[61065,59532,64119,62500],"1500 Libre":[117079,113904,122933,119604],"50 Espalda":[3342,3140,3509,3295],"100 Espalda":[7301,6814,7666,7162],"200 Espalda":[16034,15061,16836,15826],"50 Braza":[3742,3599,3929,3778],"100 Braza":[8259,8032,8671,8429],"200 Braza":[17926,17090,18822,17963],"50 Mariposa":[3206,3069,3319,3177],"100 Mariposa":[7000,6752,7350,7091],"200 Mariposa":[16284,15770,17098,16572],"200 Estilos":[16105,15569,16910,16355],"400 Estilos":[34238,33161,35950,34845]},"F":{"50 Libre":[3132,3029,3289,3182],"100 Libre":[6891,6656,7235,6986],"200 Libre":[14934,14556,15680,15288],"400 Libre":[30847,30341,32389,31872],"800 Libre":[64163,62848,67371,65966],"1500 Libre":[123413,121861,128350,126741],"50 Espalda":[3670,3447,3853,3621],"100 Espalda":[7844,7419,8236,7793],"200 Espalda":[16938,16142,17785,16961],"50 Braza":[4065,3955,4269,4156],"100 Braza":[8877,8632,9321,9070],"200 Braza":[19223,18523,20184,19453],"50 Mariposa":[3400,3304,3570,3467],"100 Mariposa":[7765,7500,8153,7873],"200 Mariposa":[17445,17095,18318,17944],"200 Estilos":[17022,16480,17873,17308],"400 Estilos":[36005,34908,37806,36970]}},"2012":{"M":{"50 Libre":[2772,2638,2911,2771],"100 Libre":[6160,5954,6467,6251],"200 Libre":[13473,13034,14147,13686],"400 Libre":[28560,27575,29988,28952],"800 Libre":[59287,57779,62251,60651],"1500 Libre":[114224,111093,119935,116716],"50 Espalda":[3213,3018,3374,3167],"100 Espalda":[7054,6586,7407,6913],"200 Espalda":[15492,14551,16266,15289],"50 Braza":[3598,3459,3778,3632],"100 Braza":[7880,7659,8274,8048],"200 Braza":[17319,16501,18185,17330],"50 Mariposa":[3025,2895,3176,3042],"100 Mariposa":[6763,6526,7101,6851],"200 Mariposa":[15508,15020,16284,15770],"200 Estilos":[15485,14979,16259,15734],"400 Estilos":[32921,31895,34567,33479]},"F":{"50 Libre":[3077,2983,3231,3124],"100 Libre":[6756,6515,7093,6851],"200 Libre":[14641,14228,15373,14981],"400 Libre":[30451,29936,31973,31460],"800 Libre":[62905,62320,66050,64711],"1500 Libre":[120994,119418,127043,125392],"50 Espalda":[3598,3396,3778,3549],"100 Espalda":[7690,7289,8075,7636],"200 Espalda":[16606,16045,17436,16617],"50 Braza":[3986,3850,4185,4072],"100 Braza":[8703,8549,9138,8891],"200 Braza":[18846,18089,19789,19078],"50 Mariposa":[3334,3277,3500,3393],"100 Mariposa":[7539,7189,7916,7643],"200 Mariposa":[16615,15983,17445,17095],"200 Estilos":[16688,16152,17522,16957],"400 Estilos":[35299,34223,37064,35946]}},"2011":{"M":{"50 Libre":[2678,2548,2812,2676],"100 Libre":[5951,5750,6249,6040],"200 Libre":[13018,12585,13669,13220],"400 Libre":[27461,26513,28834,27842],"800 Libre":[57448,55983,60321,58768],"1500 Libre":[110682,107715,116216,113085],"50 Espalda":[3105,2915,3260,3063],"100 Espalda":[6783,6331,7122,6649],"200 Espalda":[14896,13992,15641,14695],"50 Braza":[3460,3328,3633,3494],"100 Braza":[7469,7262,7843,7625],"200 Braza":[16653,15871,17486,16663],"50 Mariposa":[2854,2732,2996,2869],"100 Mariposa":[6503,6273,6828,6588],"200 Mariposa":[14770,14313,15508,15020],"100 Estilos":[null,6538,null,6864],"200 Estilos":[14890,14391,15634,15112],"400 Estilos":[31655,30664,33237,32193]},"F":{"50 Libre":[3026,2928,3177,3073],"100 Libre":[6623,6399,6954,6715],"200 Libre":[14354,13996,15071,14696],"400 Libre":[30001,29509,31501,30996],"800 Libre":[61672,60412,64755,63445],"1500 Libre":[118621,117065,124552,122960],"50 Espalda":[3527,3314,3704,3480],"100 Espalda":[7481,7075,7855,7432],"200 Espalda":[16154,15402,16962,16170],"50 Braza":[3877,3773,4071,3962],"100 Braza":[8466,8236,8889,8647],"200 Braza":[18387,17721,19306,18608],"50 Mariposa":[3243,3149,3405,3307],"100 Mariposa":[7333,7083,7700,7437],"200 Mariposa":[16162,15833,16970,16635],"100 Estilos":[null,7314,null,7680],"200 Estilos":[16233,15710,17045,16493],"400 Estilos":[34338,33289,36055,34937]}},"2010":{"M":{"50 Libre":[2665,2536,2798,2663],"100 Libre":[5806,5612,6096,5895],"200 Libre":[12763,12342,13401,12964],"400 Libre":[26792,25858,28131,27145],"800 Libre":[55775,54358,58564,57058],"1500 Libre":[108512,105585,113937,110843],"50 Espalda":[3029,2845,3180,2985],"100 Espalda":[6586,6150,6915,6456],"200 Espalda":[14462,13588,15185,14266],"50 Braza":[3366,3236,3534,3400],"100 Braza":[7287,7084,7652,7441],"200 Braza":[16247,15482,17059,16262],"50 Mariposa":[2784,2666,2923,2798],"100 Mariposa":[6326,6102,6642,6407],"200 Mariposa":[14409,13953,15130,14662],"100 Estilos":[null,6378,null,6697],"200 Estilos":[14526,14043,15253,14740],"400 Estilos":[30883,29906,32427,31404]},"F":{"50 Libre":[2966,2868,3115,3013],"100 Libre":[6493,6269,6818,6584],"200 Libre":[14100,13741,14805,14433],"400 Libre":[29413,28932,30883,30364],"800 Libre":[60462,59211,63486,62179],"1500 Libre":[116295,114815,122110,120518],"50 Espalda":[3458,3249,3631,3412],"100 Espalda":[7334,6938,7701,7283],"200 Espalda":[15837,15090,16629,15845],"50 Braza":[3801,3699,3991,3883],"100 Braza":[8300,8072,8715,8477],"200 Braza":[18026,17368,18927,18245],"50 Mariposa":[3186,3095,3345,3249],"100 Mariposa":[7190,6945,7549,7290],"200 Mariposa":[15845,15524,16637,16303],"100 Estilos":[null,7171,null,7529],"200 Estilos":[15994,15480,16793,16254],"400 Estilos":[33665,32629,35348,34278]}},"2009":{"M":{"50 Libre":[2618,2492,2749,2616],"100 Libre":[5692,5503,5977,5779],"200 Libre":[12512,12101,13138,12710],"400 Libre":[26266,25349,27580,26618],"800 Libre":[54682,53279,57416,55945],"1500 Libre":[106384,103489,111703,108692],"50 Espalda":[2970,2789,3118,2929],"100 Espalda":[6456,6020,6779,6327],"200 Espalda":[14178,13324,14887,13992],"50 Braza":[3268,3143,3431,3300],"100 Braza":[7144,6946,7502,7295],"200 Braza":[15851,15098,16643,15859],"50 Mariposa":[2729,2613,2866,2744],"100 Mariposa":[6171,5952,6480,6249],"200 Mariposa":[14058,13618,14761,14301],"100 Estilos":[null,6253,null,6566],"200 Estilos":[14172,13699,14881,14380],"400 Estilos":[30277,29332,31791,30802]},"F":{"50 Libre":[2937,2840,3084,2983],"100 Libre":[6429,6209,6750,6520],"200 Libre":[13960,13608,14658,14292],"400 Libre":[29121,28632,30578,30068],"800 Libre":[59864,58645,62857,61582],"1500 Libre":[115144,113678,120901,119322],"50 Espalda":[3417,3211,3588,3371],"100 Espalda":[7226,6833,7587,7179],"200 Espalda":[15680,14943,16464,15692],"50 Braza":[3745,3643,3932,3828],"100 Braza":[8218,7992,8629,8394],"200 Braza":[17848,17201,18740,18058],"50 Mariposa":[3139,3048,3295,3200],"100 Mariposa":[7083,6838,7437,7183],"200 Mariposa":[15611,15292,16392,16061],"100 Estilos":[null,7100,null,7455],"200 Estilos":[15835,15324,16627,16089],"400 Estilos":[33331,32318,34998,33927]}},"S20":{"M":{"50 Libre":[2590,2465,2693,2563],"100 Libre":[5608,5420,5832,5638],"200 Libre":[12327,11921,12821,12399],"400 Libre":[25929,25026,26966,26032],"800 Libre":[53873,52486,55490,54088],"1500 Libre":[104812,101961,107956,105045],"50 Espalda":[2926,2747,3043,2857],"100 Espalda":[6361,5939,6615,6176],"200 Espalda":[13969,13122,14528,13647],"50 Braza":[3219,3096,3348,3220],"100 Braza":[7039,6843,7320,7115],"200 Braza":[15617,14882,16241,15471],"50 Mariposa":[2689,2574,2797,2679],"100 Mariposa":[6080,5862,6323,6098],"200 Mariposa":[13850,13447,14404,13953],"100 Estilos":[null,6167,null,6413],"200 Estilos":[13963,13496,14521,14033],"400 Estilos":[29859,28924,31053,30073]},"F":{"50 Libre":[2894,2800,3009,2909],"100 Libre":[6334,6116,6587,6363],"200 Libre":[13822,13471,14237,13881],"400 Libre":[28833,28362,29698,29205],"800 Libre":[59271,58064,61049,59800],"1500 Libre":[114004,112513,117424,115918],"50 Espalda":[3367,3164,3501,3289],"100 Espalda":[7119,6735,7404,7002],"200 Espalda":[15449,14723,16067,15311],"50 Braza":[3690,3591,3837,3735],"100 Braza":[8096,7872,8420,8192],"200 Braza":[17584,16946,18111,17447],"50 Mariposa":[3092,3002,3216,3123],"100 Mariposa":[6979,6741,7258,7010],"200 Mariposa":[15380,15073,15995,15675],"100 Estilos":[null,7029,null,7311],"200 Estilos":[15678,15174,16306,15779],"400 Estilos":[33001,31997,34321,33265]}},"ABS":{"M":{"50 Libre":[2564,2440,2666,2538],"100 Libre":[5553,5367,5775,5583],"200 Libre":[12205,11804,12694,12278],"400 Libre":[25673,24785,26699,25765],"800 Libre":[53340,51992,54940,53532],"1500 Libre":[103774,100972,106887,103797],"50 Espalda":[2897,2720,3013,2829],"100 Espalda":[6298,5881,6550,6117],"200 Espalda":[13831,12997,14384,13510],"50 Braza":[3187,3065,3315,3188],"100 Braza":[6969,6775,7248,7045],"200 Braza":[15462,14731,16080,15318],"50 Mariposa":[2662,2549,2769,2651],"100 Mariposa":[6020,5805,6261,6039],"200 Mariposa":[13713,13287,14262,13811],"100 Estilos":[null,6106,null,6350],"200 Estilos":[13824,13362,14377,13896],"400 Estilos":[29563,28641,30746,29784]},"F":{"50 Libre":[2865,2771,2979,2882],"100 Libre":[6271,6057,6522,6299],"200 Libre":[13685,13339,14096,13741],"400 Libre":[28548,28085,29404,28913],"800 Libre":[58684,57472,59858,58608],"1500 Libre":[112875,111395,116261,114737],"50 Espalda":[3333,3131,3467,3256],"100 Espalda":[7048,6666,7330,6933],"200 Espalda":[15296,14581,15907,15166],"50 Braza":[3653,3555,3799,3696],"100 Braza":[8016,7795,8337,8107],"200 Braza":[17410,16772,17932,17277],"50 Mariposa":[3062,2974,3184,3093],"100 Mariposa":[6910,6672,7186,6940],"200 Mariposa":[15228,14924,15837,15513],"100 Estilos":[null,6960,null,7238],"200 Estilos":[15523,15029,16144,15621],"400 Estilos":[32675,31669,33982,32929]}}};
+const MIN_RFEN = {"inf":{"50m":{"M":{"2012":{"50 Libre":2600,"100 Libre":5690,"200 Libre":12550,"400 Libre":26995,"800 Libre":55800,"1500 Libre":106100,"50 Espalda":3000,"100 Espalda":6500,"200 Espalda":14010,"50 Braza":3300,"100 Braza":7290,"200 Braza":15910,"50 Mariposa":2795,"100 Mariposa":6250,"200 Mariposa":14250,"200 Estilos":14200,"400 Estilos":30510},"2013":{"50 Libre":2695,"100 Libre":5880,"200 Libre":13000,"400 Libre":27700,"800 Libre":57000,"1500 Libre":109500,"50 Espalda":3095,"100 Espalda":6720,"200 Espalda":14600,"50 Braza":3410,"100 Braza":7590,"200 Braza":16580,"50 Mariposa":2900,"100 Mariposa":6550,"200 Mariposa":14975,"200 Estilos":14700,"400 Estilos":31600}},"F":{"2012":{"50 Libre":2825,"100 Libre":6125,"200 Libre":13390,"400 Libre":28200,"800 Libre":58250,"1500 Libre":110400,"50 Espalda":3225,"100 Espalda":6950,"200 Espalda":14845,"50 Braza":3600,"100 Braza":7810,"200 Braza":17050,"50 Mariposa":3025,"100 Mariposa":6800,"200 Mariposa":15255,"200 Estilos":15285,"400 Estilos":32345},"2013":{"50 Libre":2875,"100 Libre":6210,"200 Libre":13500,"400 Libre":28800,"800 Libre":59100,"1500 Libre":113100,"50 Espalda":3315,"100 Espalda":7090,"200 Espalda":15210,"50 Braza":3615,"100 Braza":8010,"200 Braza":17290,"50 Mariposa":3050,"100 Mariposa":6970,"200 Mariposa":15605,"200 Estilos":15500,"400 Estilos":32900}}},"25m":{"M":{"2012":{"50 Libre":2475,"100 Libre":5500,"200 Libre":12135,"400 Libre":26050,"800 Libre":54360,"1500 Libre":103200,"50 Espalda":2815,"100 Espalda":6065,"200 Espalda":13160,"50 Braza":3175,"100 Braza":7085,"200 Braza":15155,"50 Mariposa":2675,"100 Mariposa":6025,"200 Mariposa":13800,"200 Estilos":13720,"400 Estilos":29540},"2013":{"50 Libre":2565,"100 Libre":5680,"200 Libre":12570,"400 Libre":26730,"800 Libre":55530,"1500 Libre":106510,"50 Espalda":2905,"100 Espalda":6270,"200 Espalda":13715,"50 Braza":3280,"100 Braza":7375,"200 Braza":15790,"50 Mariposa":2775,"100 Mariposa":6315,"200 Mariposa":14500,"200 Estilos":14205,"400 Estilos":30600}},"F":{"2012":{"50 Libre":2730,"100 Libre":5915,"200 Libre":13050,"400 Libre":27725,"800 Libre":56955,"1500 Libre":108930,"50 Espalda":3030,"100 Espalda":6570,"200 Espalda":14145,"50 Braza":3500,"100 Braza":7595,"200 Braza":16425,"50 Mariposa":2935,"100 Mariposa":6565,"200 Mariposa":14945,"200 Estilos":14790,"400 Estilos":31345},"2013":{"50 Libre":2780,"100 Libre":5995,"200 Libre":13155,"400 Libre":28315,"800 Libre":57785,"1500 Libre":111595,"50 Espalda":3115,"100 Espalda":6705,"200 Espalda":14490,"50 Braza":3515,"100 Braza":7790,"200 Braza":16655,"50 Mariposa":2960,"100 Mariposa":6730,"200 Mariposa":15285,"200 Estilos":15000,"400 Estilos":31880}}}},"jun":{"50m":{"M":{"2009":{"50 Libre":2440,"100 Libre":5350,"200 Libre":11800,"400 Libre":25030,"800 Libre":52525,"1500 Libre":100035,"50 Espalda":2820,"100 Espalda":6055,"200 Espalda":13250,"50 Braza":3100,"100 Braza":6795,"200 Braza":14870,"50 Mariposa":2625,"100 Mariposa":5850,"200 Mariposa":13190,"200 Estilos":13260,"400 Estilos":28670},"2010":{"50 Libre":2490,"100 Libre":5430,"200 Libre":12010,"400 Libre":25495,"800 Libre":53040,"1500 Libre":101625,"50 Espalda":2895,"100 Espalda":6160,"200 Espalda":13495,"50 Braza":3145,"100 Braza":6900,"200 Braza":15090,"50 Mariposa":2685,"100 Mariposa":5925,"200 Mariposa":13360,"200 Estilos":13500,"400 Estilos":29100},"2011":{"50 Libre":2535,"100 Libre":5540,"200 Libre":12190,"400 Libre":25970,"800 Libre":53760,"1500 Libre":103200,"50 Espalda":2925,"100 Espalda":6290,"200 Espalda":13675,"50 Braza":3200,"100 Braza":7030,"200 Braza":15400,"50 Mariposa":2700,"100 Mariposa":6090,"200 Mariposa":13830,"200 Estilos":13715,"400 Estilos":29700}},"F":{"2009":{"50 Libre":2735,"100 Libre":5950,"200 Libre":12825,"400 Libre":26990,"800 Libre":55100,"1500 Libre":106200,"50 Espalda":3135,"100 Espalda":6695,"200 Espalda":14420,"50 Braza":3465,"100 Braza":7555,"200 Braza":16385,"50 Mariposa":2930,"100 Mariposa":6515,"200 Mariposa":14350,"200 Estilos":14635,"400 Estilos":30800},"2010":{"50 Libre":2770,"100 Libre":6010,"200 Libre":12950,"400 Libre":27200,"800 Libre":55510,"1500 Libre":107300,"50 Espalda":3155,"100 Espalda":6770,"200 Espalda":14550,"50 Braza":3495,"100 Braza":7610,"200 Braza":16450,"50 Mariposa":2965,"100 Mariposa":6570,"200 Mariposa":14575,"200 Estilos":14800,"400 Estilos":31320},"2011":{"50 Libre":2795,"100 Libre":6085,"200 Libre":13090,"400 Libre":27500,"800 Libre":56690,"1500 Libre":108800,"50 Espalda":3175,"100 Espalda":6835,"200 Espalda":14790,"50 Braza":3515,"100 Braza":7680,"200 Braza":16600,"50 Mariposa":2995,"100 Mariposa":6670,"200 Mariposa":14875,"200 Estilos":14985,"400 Estilos":31615}}},"25m":{"M":{"2009":{"50 Libre":2320,"100 Libre":5170,"200 Libre":11410,"400 Libre":24155,"800 Libre":51170,"1500 Libre":97300,"50 Espalda":2650,"100 Espalda":5650,"200 Espalda":12445,"50 Braza":2980,"100 Braza":6605,"200 Braza":14165,"50 Mariposa":2515,"100 Mariposa":5640,"200 Mariposa":12775,"200 Estilos":12810,"400 Estilos":27760},"2010":{"50 Libre":2370,"100 Libre":5245,"200 Libre":11610,"400 Libre":24600,"800 Libre":51670,"1500 Libre":98850,"50 Espalda":2720,"100 Espalda":5750,"200 Espalda":12675,"50 Braza":3025,"100 Braza":6705,"200 Braza":14375,"50 Mariposa":2570,"100 Mariposa":5715,"200 Mariposa":12935,"200 Estilos":13045,"400 Estilos":28175},"2011":{"50 Libre":2415,"100 Libre":5355,"200 Libre":11785,"400 Libre":25060,"800 Libre":52375,"1500 Libre":100380,"50 Espalda":2745,"100 Espalda":5870,"200 Espalda":12845,"50 Braza":3075,"100 Braza":6830,"200 Braza":14670,"50 Mariposa":2585,"100 Mariposa":5870,"200 Mariposa":13395,"200 Estilos":13250,"400 Estilos":28760}},"F":{"2009":{"50 Libre":2645,"100 Libre":5745,"200 Libre":12495,"400 Libre":26535,"800 Libre":53875,"1500 Libre":104790,"50 Espalda":2945,"100 Espalda":6330,"200 Espalda":13740,"50 Braza":3370,"100 Braza":7345,"200 Braza":15785,"50 Mariposa":2845,"100 Mariposa":6290,"200 Mariposa":14055,"200 Estilos":14160,"400 Estilos":29845},"2010":{"50 Libre":2680,"100 Libre":5805,"200 Libre":12620,"400 Libre":26745,"800 Libre":54275,"1500 Libre":105875,"50 Espalda":2965,"100 Espalda":6400,"200 Espalda":13865,"50 Braza":3400,"100 Braza":7400,"200 Braza":15845,"50 Mariposa":2880,"100 Mariposa":6345,"200 Mariposa":14275,"200 Estilos":14320,"400 Estilos":30350},"2011":{"50 Libre":2705,"100 Libre":5875,"200 Libre":12755,"400 Libre":27040,"800 Libre":55430,"1500 Libre":107355,"50 Espalda":2980,"100 Espalda":6465,"200 Espalda":14090,"50 Braza":3420,"100 Braza":7470,"200 Braza":15990,"50 Mariposa":2910,"100 Mariposa":6440,"200 Mariposa":14570,"200 Estilos":14500,"400 Estilos":30635}}}},"open":{"50m":{"M":{"ABS":{"50 Libre":2365,"100 Libre":5170,"200 Libre":11375,"400 Libre":24450,"800 Libre":50800,"1500 Libre":97900,"50 Espalda":2720,"100 Espalda":5875,"200 Espalda":12950,"50 Braza":2965,"100 Braza":6495,"200 Braza":14410,"50 Mariposa":2500,"100 Mariposa":5600,"200 Mariposa":12840,"200 Estilos":12920,"400 Estilos":27890},"S20":{"50 Libre":2415,"100 Libre":5275,"200 Libre":11650,"400 Libre":24870,"800 Libre":51760,"1500 Libre":98800,"50 Espalda":2775,"100 Espalda":5950,"200 Espalda":13100,"50 Braza":3045,"100 Braza":6615,"200 Braza":14690,"50 Mariposa":2575,"100 Mariposa":5700,"200 Mariposa":13050,"200 Estilos":13085,"400 Estilos":28390}},"F":{"ABS":{"50 Libre":2685,"100 Libre":5850,"200 Libre":12695,"400 Libre":26730,"800 Libre":54590,"1500 Libre":105000,"50 Espalda":3095,"100 Espalda":6575,"200 Espalda":14255,"50 Braza":3395,"100 Braza":7450,"200 Braza":16150,"50 Mariposa":2840,"100 Mariposa":6380,"200 Mariposa":14100,"200 Estilos":14400,"400 Estilos":30395},"S20":{"50 Libre":2700,"100 Libre":5900,"200 Libre":12750,"400 Libre":26825,"800 Libre":54700,"1500 Libre":105400,"50 Espalda":3115,"100 Espalda":6625,"200 Espalda":14310,"50 Braza":3415,"100 Braza":7495,"200 Braza":16275,"50 Mariposa":2885,"100 Mariposa":6460,"200 Mariposa":14180,"200 Estilos":14480,"400 Estilos":30500}}},"25m":{"M":{"ABS":{"50 Libre":2250,"100 Libre":4995,"200 Libre":10995,"400 Libre":23595,"800 Libre":49490,"1500 Libre":95225,"50 Espalda":2555,"100 Espalda":5485,"200 Espalda":12165,"50 Braza":2850,"100 Braza":6310,"200 Braza":13725,"50 Mariposa":2395,"100 Mariposa":5400,"200 Mariposa":12435,"200 Estilos":12485,"400 Estilos":27005},"S20":{"50 Libre":2300,"100 Libre":5100,"200 Libre":11265,"400 Libre":24000,"800 Libre":50425,"1500 Libre":96100,"50 Espalda":2605,"100 Espalda":5555,"200 Espalda":12305,"50 Braza":2930,"100 Braza":6430,"200 Braza":13990,"50 Mariposa":2465,"100 Mariposa":5495,"200 Mariposa":12635,"200 Estilos":12645,"400 Estilos":27490}},"F":{"ABS":{"50 Libre":2595,"100 Libre":5650,"200 Libre":12370,"400 Libre":26280,"800 Libre":53375,"1500 Libre":103605,"50 Espalda":2905,"100 Espalda":6215,"200 Espalda":13580,"50 Braza":3305,"100 Braza":7245,"200 Braza":15555,"50 Mariposa":2755,"100 Mariposa":6160,"200 Mariposa":13810,"200 Estilos":13935,"400 Estilos":29455},"S20":{"50 Libre":2610,"100 Libre":5695,"200 Libre":12425,"400 Libre":26375,"800 Libre":53485,"1500 Libre":104000,"50 Espalda":2925,"100 Espalda":6265,"200 Espalda":13635,"50 Braza":3320,"100 Braza":7290,"200 Braza":15675,"50 Mariposa":2800,"100 Mariposa":6235,"200 Mariposa":13890,"200 Estilos":14010,"400 Estilos":29555}}}}};
 
 /* ── iconos.js ── */
 /* Iconos de línea (DESIGN.md §6): rejilla 24, trazo 1.75, puntas y uniones redondas, sin relleno.
@@ -3195,8 +3212,8 @@ function vistaCampeonatos(app, p) {
 /* Accesos de la pantalla: [sub, etiqueta, icono]. Los condicionales solo aparecen si hay datos. */
 function accesosDe(s) {
   const out = [['marcas', 'Marcas', 'crono'], ['evolucion', 'Temporadas', 'tendencia'], ['ranking', 'Rankings', 'barras']];
-  if (s.cat === 'ALE') out.push(['espana', 'Cto. España', 'meta']);
-  if ((DATA.claves_by || {})[String(s.id)]) out.push(['andalucia', 'Cto. Andalucía', 'carriles']);
+  if (ctosDe(s, 'es').length || s.cat === 'ALE') out.push(['espana', 'Cto. España', 'meta']);
+  out.push(['andalucia', 'Cto. Andalucía', 'carriles']);
   if (REL.cats.some(c => c.key === s.cat)) out.push(['relevos', 'Sus relevos', 'relevo']);
   out.push(['club', 'En el club', 'grupo'], ['comparar', 'Comparar', 'balanza']);
   if (typeof esEntrenadorLocal === 'function' && esEntrenadorLocal()) out.push(['entrenos', 'Entrenamientos', 'pizarra']);
@@ -3322,6 +3339,189 @@ function competicionesDe(s) {
   return G;
 }
 
+/* ── vistas/ctos.js ── */
+/* Campeonatos de cada categoría (temporada 2026-27): fechas, requisitos y mínimas, con lo cerca que está cada nadador.
+   Fuentes: circulares de la FAN NAT.01 a NAT.22/26 (fan.es → Secretaría → Circulares → Natación) y normativas de la RFEN 2026-27
+   (aspectos generales de natación 17-07-2026; 27-401, 27-402, Júnior y Infantil de verano publicadas el 12-10 y el 04-11-2026).
+   Las mínimas están en minimas_ctos.js. El Alevín tiene sus pantallas propias (tabMinimas y la clasificación de Andalucía). */
+
+/* amb: 'es' (RFEN) o 'an' (FAN). cats: categorías a las que afecta. tabla: qué tabla de mínimas usa
+   ('fan' = circular NAT.22; 'inf', 'jun', 'open' = RFEN). anios: años de nacimiento con mínima propia.
+   desde/hasta: marcas válidas (14 meses antes). ins: último día de inscripción. d1/d2: fechas (ISO). fechaTxt si falta el día exacto. */
+const CTOS = [
+  {id: 'an-infjun', amb: 'an', cats: ['INF', 'JUN'], nombre: 'XLII Campeonato de Andalucía Infantil-Júnior de invierno', d1: '2026-12-10', d2: '2026-12-13',
+   lugar: 'Cádiz (C.D. Ciudad de Cádiz)', ins: '2026-11-24', desde: '2025-10-10', tabla: 'fan', circ: 'NAT.09/26',
+   reglas: ['Hasta <b>4 pruebas individuales</b> y todos los relevos.', 'Entran con la <b>mínima A</b>; las series que quedan libres se completan con la <b>mínima B</b> (primero Júnior de más edad, después Infantil de más edad).',
+     'Puntúan solo con la mínima B refrendada. Máximo 4 nadadores por club y prueba puntúan.', 'Mañana: eliminatorias; tarde: finales A y B por categoría.']},
+  {id: 'an-absinv', amb: 'an', cats: ['JUN', 'ABS'], nombre: 'XLI Campeonato de Andalucía Absoluto Open de invierno', d1: '2027-03-18', d2: '2027-03-20',
+   lugar: 'Málaga (Inacua)', ins: '2027-02-23', desde: '2026-01-12', tabla: 'fan', circ: 'NAT.12/26', soloA: ['JUN'],
+   reglas: ['Hasta <b>4 pruebas individuales</b> y todos los relevos.', 'Los nacidos en 2008 y 2007 (Sub-20) tienen mínimas propias, pero no forman categoría aparte.',
+     'Los <b>Júnior no pueden entrar con la mínima B</b>: necesitan la A (también para puntuar).', 'Relevos: se inscriben con la suma de las marcas de cuatro relevistas en pruebas individuales.']},
+  {id: 'an-infver', amb: 'an', cats: ['INF'], nombre: 'XXI Campeonato de Andalucía Infantil de verano', d1: '2027-06-25', d2: '2027-06-27',
+   lugar: 'Torremolinos (P. Virgen del Carmen II)', ins: '2027-06-08', desde: '2026-04-25', tabla: 'fan', circ: 'NAT.14/26',
+   reglas: ['Hasta <b>4 pruebas individuales</b> y todos los relevos.', 'Mínima A para entrar; la B completa las plazas libres (primero 2012, luego 2013). Puntúan con la mínima B.',
+     'Relevos: se pueden inscribir con la suma de cuatro marcas individuales o con marcas de relevo (válidas desde el 1-09-2026).']},
+  {id: 'an-absver', amb: 'an', cats: ['JUN', 'ABS'], nombre: 'XXXVI Campeonato de Andalucía Absoluto-Júnior Open de verano', d1: '2027-07-29', d2: '2027-07-31',
+   lugar: 'Málaga (Inacua)', ins: '2027-07-13', desde: '2026-05-30', tabla: 'fan', circ: 'NAT.17/26',
+   reglas: ['Hasta <b>4 pruebas individuales</b> y todos los relevos.', 'Categorías: Absoluta (2008 y anteriores) y Júnior (2009, 2010 y 2011). Los de 2008 y 2007 tienen mínimas distintas a las de 2006 y anteriores.',
+     'La mínima B completa plazas libres (orden: Absoluto, Sub-20, Júnior 2009, 2010, 2011). Puntúan con la mínima B en la final.',
+     'La dirección técnica puede <b>invitar a Infantiles</b> a menos del 3 % de la mínima internacional de referencia (sin puntuar, pero optando a medalla).']},
+  {id: 'an-fan', amb: 'an', cats: ['INF', 'JUN', 'ABS'], nombre: 'Campeonatos FAN de invierno (50 m) y de primavera (25 m)', d1: '2027-02-05', d2: '2027-05-08',
+   fechaTxt: '5-6 feb 2027 en Cádiz (50 m) · 7-8 may 2027 en La Rinconada, Sevilla (25 m)', ins: '2027-01-19', desde: '2025-12-06', tabla: null, circ: 'NAT.11/26',
+   reglas: ['Nacidos en 2013 y anteriores. <b>No hay mínima</b>: entran los <b>100 mejores del ranking</b> de cada prueba según el Campeonato de Andalucía de Clubes (jornadas 1ª y 2ª para el de invierno; 3ª, 4ª y 5ª para el de primavera).',
+     'Hasta 4 pruebas individuales. La dirección técnica forma los relevos FAN «A» y «B».']},
+  {id: 'an-ben', amb: 'an', cats: ['BEN'], nombre: 'XXXVII Campeonato de Andalucía Benjamín de verano (Final, zona oriental)', d1: '2027-07-17', d2: '2027-07-18',
+   lugar: 'Torremolinos (P. Virgen del Carmen II) — Málaga está en la zona oriental', ins: '2027-07-06', desde: '2026-05-17', tabla: null, circ: 'NAT.16/26',
+   reglas: ['Nacidos en 2016 y 2017. <b>No hay mínima</b> y se admiten inscripciones sin marca.', 'Hasta <b>3 pruebas individuales</b> (máximo 2 en la misma sesión) y todos los relevos.',
+     'Plazas limitadas en las pruebas largas: 150 y 200 libre (20 de 2016 y 10 de 2017) y 300 libre (16 y 8). 50 y 100 sin límite.',
+     'Todas las pruebas son contrarreloj. Medalla a los tres primeros de cada prueba y año; por clubes, suma de individuales y relevos (máximo 4 nadadores por club y prueba puntúan).']},
+  {id: 'an-pre', amb: 'an', cats: ['PRE'], nombre: 'VII Desafío de Andalucía Prebenjamín (zona oriental)', d1: '2027-07-03', d2: '2027-07-03',
+   lugar: 'Vélez-Málaga (P.M. J. Eduardo Hernández)', ins: '2027-06-22', desde: '2026-05-03', tabla: null, circ: 'NAT.15/26',
+   reglas: ['Nacidos en 2018 y 2019. Abierto a todos los clubes con licencia en vigor: se puede nadar <b>todas las pruebas</b> individuales y de relevos.',
+     'Puntúan los 16 primeros de cada prueba; los relevos valen doble. Todos los participantes en pruebas individuales reciben un gorro de la FAN.']},
+  {id: 'es-infinv', amb: 'es', cats: ['INF'], nombre: 'XLVI Campeonato de España Infantil de invierno (27-401)', d1: '2027-03-12', d2: '2027-03-14',
+   lugar: 'Sede por determinar · piscina de 50 m', ins: '2027-02-24', desde: '2026-01-12', hasta: '2027-02-21', tabla: 'inf', sin: ['1500 Libre'], circ: 'RFEN 27-401',
+   reglas: ['Hasta <b>5 pruebas individuales</b> (no hay relevos).', 'Valen las marcas con cronometraje <b>electrónico o semiautomático</b> en piscina de 50 m (tabla A) o de 25 m (tabla B).',
+     'Eliminatorias por la mañana y finales A y B por la tarde. Puntúan solo quienes refrenden la mínima.']},
+  {id: 'es-infver', amb: 'es', cats: ['INF'], nombre: 'XLVIII Campeonato de España Infantil de verano (27-407)', d1: '2027-07-12', d2: '2027-07-18',
+   fechaTxt: 'Semana del 12 al 18 de julio de 2027 (día exacto y sede por confirmar)', ins: null, desde: '2026-05-15', hasta: '2027-06-27', tabla: 'inf', circ: 'RFEN 27-407',
+   reglas: ['Las mínimas ya están publicadas (04-11-2026); la normativa completa (sede, fechas y programa) todavía no.', 'Marcas con cronometraje electrónico o semiautomático, en 50 m (tabla A) o 25 m (tabla B).']},
+  {id: 'es-junio', amb: 'es', cats: ['JUN'], nombre: 'XLIII Campeonato de España Júnior de invierno (27-402)', d1: '2027-03-03', d2: '2027-03-07',
+   lugar: 'Sede por determinar · piscina de 50 m', ins: '2027-02-17', desde: '2026-01-03', hasta: '2027-02-14', tabla: 'jun', circ: 'RFEN 27-402',
+   reglas: ['Hasta <b>5 pruebas individuales</b>; relevos con la suma de cuatro marcas individuales o marca de relevo.', 'Se nada junto al Open: finales «D» (nacidos 2011), «C» (2009-2010).',
+     'Valen las marcas con crono electrónico o semiautomático en 50 m (tabla A) o 25 m (tabla B). Puntúan solo quienes refrenden la mínima.']},
+  {id: 'es-junver', amb: 'es', cats: ['JUN'], nombre: 'XLVIII Campeonato de España Júnior de verano', d1: '2027-07-19', d2: '2027-07-25',
+   fechaTxt: 'Semana del 19 al 25 de julio de 2027 (día exacto y sede por confirmar)', ins: null, desde: '2026-05-22', hasta: '2027-07-04', tabla: 'jun', circ: 'RFEN (mínimas 04-11-2026)',
+   reglas: ['Las mínimas ya están publicadas (misma tabla que el de invierno); la normativa completa todavía no.']},
+  {id: 'es-open', amb: 'es', cats: ['ABS'], nombre: 'XXVII Campeonato de España Absoluto Open P50 (27-402)', d1: '2027-03-03', d2: '2027-03-07',
+   lugar: 'Sede por determinar · piscina de 50 m', ins: '2027-02-17', desde: '2026-01-03', hasta: '2027-02-14', tabla: 'open', circ: 'RFEN 27-402',
+   reglas: ['Se puede nadar <b>todas las pruebas</b> en las que se tenga la mínima.', 'Categorías: Absoluta (todas las edades) y Sub-20 (2007-2008). Las mínimas Sub-20 también valen para menores.',
+     'Marcas con crono electrónico o semiautomático en 50 m (tabla A) o 25 m (tabla B).']},
+  {id: 'es-ccaa', amb: 'es', cats: ['ALE', 'INF', 'JUN'], nombre: 'Campeonatos de España por comunidades (selección andaluza)', d1: '2027-02-08', d2: '2027-02-21',
+   fechaTxt: 'Infantil-Júnior: 12-14 feb 2027 · Alevín (CSD): semana del 8 al 21 de feb de 2027', ins: null, desde: null, tabla: null, circ: 'FAN NAT.21/26 y RFEN 27-400',
+   reglas: ['No se entra por mínima: <b>convoca la dirección técnica de la FAN</b> (Selección Andaluza).',
+     'Competición de referencia: el Campeonato de Andalucía Infantil-Júnior de invierno (Infantil y Júnior) y el Campeonato de Andalucía Alevín de invierno (Alevín).',
+     'También cuentan las jornadas de tecnificación de la FAN, el compromiso en el club y la técnica.']},
+  {id: 'liga', amb: 'an', cats: ['PRE', 'BEN', 'ALE'], nombre: 'X Liga Prebenjamín-Benjamín-Alevín (Delegación de Málaga)', d1: '2026-10-19', d2: '2027-05-29',
+   fechaTxt: 'Jornadas de octubre a mayo; próximas en Málaga: 27 feb, 10 abr y Final provincial el 29 may de 2027', ins: null, desde: null, tabla: null, circ: 'NAT.04/26 y NAT.05/26',
+   reglas: ['Prebenjamín y Benjamín: seis jornadas y la final provincial. Alevín: cuatro jornadas, dos zonales y la final.', 'En la final, cada Alevín nada 3 pruebas y cada Prebenjamín o Benjamín 2; todos los participantes reciben medalla.',
+     'Las pruebas marcadas en la Liga sirven de <b>ranking participativo</b> para los campeonatos de Andalucía.']},
+];
+
+/* nombre de la columna de la tabla de mínimas de la FAN para un año de nacimiento */
+const claveFan = y => y >= 2009 ? String(y) : y >= 2007 ? 'S20' : 'ABS';
+const claveOpen = y => y <= 2006 ? 'ABS' : 'S20';
+
+/* campeonatos de la categoría de un nadador, ordenados por fecha. amb = 'an' | 'es' */
+function ctosDe(s, amb) {
+  return CTOS.filter(c => c.amb === amb && c.cats.includes(s.cat) && true)
+    .sort((a, b) => a.d1 < b.d1 ? -1 : 1);
+}
+
+/* mínimas de un campeonato para un nadador: {pools: {'50m': {A: cs, B: cs}, '25m': {…}}} por prueba, o null si no usa tabla */
+function minimasCto(s, c) {
+  if (!c.tabla) return null;
+  const out = {};
+  if (c.tabla === 'fan') {
+    const t = (MIN_FAN[claveFan(s.y)] || {})[s.g] || {};
+    Object.keys(t).forEach(ev => { const [a50, a25, b50, b25] = t[ev], soloA = (c.soloA || []).includes(s.cat);
+      out[ev] = {'50m': {A: a50, B: soloA ? null : b50}, '25m': {A: a25, B: soloA ? null : b25}}; });
+  } else {
+    const k = c.tabla === 'open' ? claveOpen(s.y) : String(s.y), t50 = (((MIN_RFEN[c.tabla] || {})['50m'] || {})[s.g] || {})[k] || {}, t25 = (((MIN_RFEN[c.tabla] || {})['25m'] || {})[s.g] || {})[k] || {};
+    Object.keys(t50).forEach(ev => { if ((c.sin || []).includes(ev)) return; out[ev] = {'50m': {A: t50[ev], B: null}, '25m': {A: null, B: t25[ev] === undefined ? null : t25[ev]}}; });
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/* mejor marca válida por piscina de una prueba dentro del periodo. En la FAN el crono manual se convierte a electrónico (+0,19 s; +0,29 s en 50 m);
+   en la RFEN solo valen las de crono electrónico o semiautomático (las manuales se enseñan aparte y no acreditan). */
+function mejorEnPeriodo(e, c) {
+  const o = {}, man = {}, desde = c.desde || '0000-00-00', hasta = c.hasta || c.d1, fan = c.amb === 'an';
+  e.h.forEach(x => { if (x[8] || x[0] < desde || x[0] > hasta) return;
+    const elec = x[10] === 'E'; let cs = x[1];
+    if (!elec && fan) cs += /^50 /.test(e.e) ? 29 : 19;
+    const t = elec || fan ? o : man, ant = t[x[2]];
+    if (!ant || cs < ant[1]) t[x[2]] = [x[0], cs, x[3], x[1]]; });
+  return {o, man};
+}
+
+/* filas de un campeonato con mínimas: por prueba, qué nivel (A/B) ha conseguido o lo que le falta para el más fácil */
+function filasCto(s, c) {
+  const mins = minimasCto(s, c); if (!mins) return null;
+  const evMap = Object.fromEntries(s.ev.map(e => [e.e, e]));
+  const orden = Object.keys(mins);
+  const rows = orden.map(ev => {
+    const e = evMap[ev], bm = e ? mejorEnPeriodo(e, c) : {o: {}, man: {}}, r = {ev, e, min: mins[ev], best: bm.o, man: bm.man, nivel: null, gap: null, pct: null, pool: null};
+    ['50m', '25m'].forEach(pl => { const x = bm.o[pl], m = mins[ev][pl]; if (!x) return;
+      ['A', 'B'].forEach(n => { if (m[n] === null || m[n] === undefined) return;
+        const d = x[1] - m[n], p = d / m[n] * 100;
+        if (d <= 0 && (r.nivel === null || n < r.nivel)) r.nivel = n;
+        if (d > 0 && r.nivel === null && (r.pct === null || p < r.pct)) { r.pct = p; r.gap = d; r.pool = pl; r.objN = n; } }); });
+    if (r.nivel !== null) { r.pct = null; r.gap = null; }
+    return r; });
+  return {rows, ok: rows.filter(r => r.nivel !== null).length, okA: rows.filter(r => r.nivel === 'A').length};
+}
+
+/* estado temporal de un campeonato respecto a hoy (hoy se puede fijar para las pruebas) */
+function estadoCto(c, hoy) {
+  hoy = hoy || new Date().toISOString().slice(0, 10);
+  if (c.d2 < hoy) return {cls: 'bad', txt: 'Ya celebrado'};
+  if (c.ins && c.ins < hoy) return {cls: 'sun', txt: 'Inscripción cerrada'};
+  if (c.ins) return {cls: 'good', txt: 'Inscripción hasta el ' + dfmt(c.ins)};
+  return {cls: 'muted', txt: 'Fechas por confirmar'};
+}
+const fechaCto = c => c.fechaTxt || (c.d1 === c.d2 ? dfmt(c.d1) : `${dfmt(c.d1)} al ${dfmt(c.d2)}`);
+
+/* ── pantalla: «Cto. España» y «Cto. Andalucía» de un nadador que no es Alevín ── */
+function tabCtos(s, amb) {
+  const lista = ctosDe(s, amb), hoy = new Date().toISOString().slice(0, 10);
+  const flag = amb === 'es' ? FLAG_ES : FLAG_AN, titulo = amb === 'es' ? 'Campeonatos de España de su categoría' : 'Campeonatos de Andalucía de su categoría';
+  if (!lista.length) return bloque(flag, titulo, `<p class="empty">En <b>${esc(s.catl)}</b> no hay Campeonato de España: ${amb === 'es' ? 'el objetivo es el de Andalucía y la Liga' : 'mira los de España'}.</p>`,
+    amb === 'es' ? 'La RFEN organiza campeonatos de España desde la categoría Alevín.' : '');
+  const proximos = lista.filter(c => c.d2 >= hoy), pasados = lista.filter(c => c.d2 < hoy);
+  let primera = true;
+  const tarjeta = c => {
+    const st = estadoCto(c, hoy), F = s.ev.length ? filasCto(s, c) : null, ocultas = c.d2 < hoy;
+    const cab = `<div class="cto-cab"><h3 style="margin:0">${esc(c.nombre)}</h3><span class="cto-st ${st.cls}">${esc(st.txt)}</span></div>
+      <p class="small" style="margin:4px 0 0"><b>${esc(fechaCto(c))}</b>${c.lugar ? ' · ' + esc(c.lugar) : ''}</p>
+      <p class="tiny muted" style="margin:2px 0 0">Circular ${esc(c.circ)}${c.desde ? ` · Marcas válidas desde el ${dfmt(c.desde)}${c.hasta ? ' hasta el ' + dfmt(c.hasta) : ''}` : ''}${c.ins && !ocultas ? ` · Inscripción hasta el ${dfmt(c.ins)}` : ''}</p>
+      <ul class="small" style="margin:8px 0 0 18px">${c.reglas.map(r => `<li>${r}</li>`).join('')}</ul>`;
+    if (!c.tabla) return `<div class="note cto">${cab}</div>`;
+    if (!F) return `<div class="note cto">${cab}<p class="small muted" style="margin-top:8px">No hay mínima para ${esc(s.catl).toLowerCase()} de ${s.y} en este campeonato.</p></div>`;
+    const tiene = F.rows.some(r => r.e), abierta = primera && !ocultas; if (!ocultas) primera = false;
+    const kp = F.rows.filter(r => r.pct !== null).sort((a, b) => a.pct - b.pct).slice(0, 3);
+    const cel = (r, pl) => { const m = r.min[pl], x = r.best[pl], mm = r.man[pl];
+      const mn = c.amb === 'an' ? [m.A !== null ? 'A ' + fmt(m.A) : '', m.B !== null && m.B !== undefined ? 'B ' + fmt(m.B) : ''].filter(Boolean).join(' · ') : fmt(m.A !== null ? m.A : m.B);
+      return `<div class="cto-pl"><span class="tiny muted">${pl === '50m' ? '50 m' : '25 m'}</span> mínima <b>${mn}</b><br><span class="${x ? '' : 'muted'}">${x ? `su mejor <b>${fmt(x[1])}</b> ${dtag(x[0])}${x[3] !== x[1] ? ' <span class="tiny muted">(manual +' + (x[1] - x[3]) / 100 + ')</span>' : ''}` : '—'}</span>${mm && !x ? `<div class="tiny muted">${fmt(mm[1])} con crono manual (${dfmt(mm[0])}): no acredita</div>` : ''}</div>`; };
+    const estado = r => !r.e ? '<span class="muted">Sin marca</span>' : r.nivel === 'A' ? '<span class="good"><b>✓ Mínima A</b></span>' : r.nivel === 'B' ? `<span class="good"><b>✓ Mínima B</b></span>${c.amb === 'an' ? '<div class="tiny muted">entra si quedan plazas libres</div>' : ''}`
+      : r.pct === null ? '<span class="muted">Sin marca en el periodo</span>' : `faltan <b>${secs(r.gap)} s</b> <span class="of">(${r.pct.toFixed(1)}%, ${r.pool === '50m' ? '50 m' : '25 m'}${c.amb === 'an' ? ', mínima ' + r.objN : ''})</span><div class="meter"><i style="width:${Math.max(4, 100 - r.pct * 5)}%"></i></div>`;
+    const clave = r => r.nivel !== null ? -1 : r.pct !== null ? r.pct : 1e9, orden = [...F.rows].sort((a, b) => clave(a) - clave(b));
+    return `<div class="note cto">${cab}
+      <div class="kpis" style="margin:10px 0"><div class="kpi hl"><b>${F.ok}/${F.rows.length}</b><span>pruebas con mínima${c.amb === 'an' ? ` (${F.okA} con la A)` : ''}</span></div>
+        ${kp.map(r => `<div class="kpi"><b>${secs(r.gap)} s</b><span>${r.ev} · le faltan (${r.pct.toFixed(1)}%)</span></div>`).join('')}</div>
+      ${tiene ? '' : '<p class="small muted">Todavía no tiene marcas en este periodo.</p>'}
+      <details class="cto-det"${abierta ? ' open' : ''}><summary>Mínimas prueba a prueba</summary><table class="rt cards"><tr><th>Prueba</th><th>Mínima y su mejor 50 m</th><th>Mínima y su mejor 25 m</th><th>Estado</th></tr>
+      ${orden.map(r => `<tr><td class="t" data-l=""><b>${r.ev}</b></td><td data-l="50 m">${cel(r, '50m')}</td><td data-l="25 m">${cel(r, '25m')}</td><td data-l="Estado">${estado(r)}</td></tr>`).join('')}</table></details></div>`;
+  };
+  const intro = amb === 'es' ? 'Lo que pide la RFEN en la temporada 2026-27 (normativas oficiales).' : 'Lo que pide la FAN en la temporada 2026-27 (circulares oficiales).';
+  return bloque(flag, titulo, (proximos.map(tarjeta).join('') || '<p class="empty">Ya no quedan campeonatos esta temporada.</p>') +
+    (pasados.length ? `<details class="cto-pasados"><summary>Ya celebrados (${pasados.length})</summary>${pasados.map(tarjeta).join('')}</details>` : ''), intro);
+}
+
+/* objetivos para el resumen de los nadadores que no son Alevín: la prueba más cercana a una mínima del próximo campeonato con tabla */
+function objetivosCtos(s) {
+  const O = [], hoy = new Date().toISOString().slice(0, 10);
+  if (s.cat === 'ALE' || !s.ev.length) return O;
+  [['es', FLAG_ES, 'España', 'espana'], ['an', FLAG_AN, 'Andalucía', 'andalucia']].forEach(([amb, fl, nom, sub]) => {
+    const c = ctosDe(s, amb).find(x => x.tabla && x.d2 >= hoy && (!x.ins || x.ins >= hoy)); if (!c) return;
+    const F = filasCto(s, c); if (!F) return;
+    const cerca = F.rows.filter(r => r.pct !== null).sort((a, b) => a.pct - b.pct)[0];
+    if (cerca) O.push([fl, `Mínima del Cto. de ${nom} en <b>${cerca.ev}</b>: le faltan <b>${secs(cerca.gap)} s</b> (${cerca.pool === '50m' ? '50 m' : '25 m'})`, Math.max(4, 100 - cerca.pct * 5), sub]);
+    else if (F.ok) O.push([fl, `Ya tiene <b>${F.ok}</b> mínima${F.ok > 1 ? 's' : ''} del Cto. de ${nom}`, 100, sub]);
+  });
+  return O;
+}
+
 /* ── vistas/ficha.js ── */
 /* Pantalla del nadador («Mi nadador» y la de cualquier otro): resumen y sub-pantallas de sus accesos */
 
@@ -3403,6 +3603,7 @@ function objetivos(s) {
     return riv;
   });
   if (riv) O.push(['barras', `Superar a <b>${esc(riv.a[0])}</b> (${club(riv.a[1])}) en <b>${riv.e.e}</b> y ser ${riv.pos - 1}º de ${riv.lv === 'ma' ? 'Málaga' : 'Andalucía'}: <b>${secs(riv.d)} s</b>`, Math.max(4, 100 - riv.d / 10), 'ranking?rev=' + encodeURIComponent(riv.e.e)]);
+  objetivosCtos(s).forEach(o => O.push(o));
   // top-10 de España más cercano
   let t10 = null;
   s.ev.forEach(e => { const r = (e.rk.y || {}).es; if (!r || r[0] <= 10) return;
@@ -4191,12 +4392,13 @@ function vistaSub(app, s, sub, p) {
   const tit = (accesosDe(s).concat([['resumen', 'Resumen'], ['resultados', 'Resultados'], ['progreso', 'Cuánto ha mejorado']]).find(a => a[0] === sub) || [])[1] || '';
 
   const body = sub === 'entrenos' ? subEntrenos()
-    : !s.ev.length ? '<div class="vacio">Todavía no tiene marcas esta temporada</div>'
+    : !s.ev.length && sub !== 'espana' && sub !== 'andalucia' ? '<div class="vacio">Todavía no tiene marcas esta temporada</div>'
     : sub === 'resultados' ? resultadosHTML(s)
     : sub === 'progreso' ? progresoHTML(s)
     : sub === 'marcas' ? (!p.ev && window.innerWidth < 700 ? marcasFamiliasHTML(s) : tabPruebas(s, sk, p))   // en el móvil, la lista sencilla; la tabla ancha, en pantallas grandes
     : sub === 'ranking' ? tabRankingFicha(s, sk, rev)
-    : sub === 'espana' ? tabMinimas(s)
+    : sub === 'espana' ? (s.cat === 'ALE' ? tabMinimas(s) : tabCtos(s, 'es'))
+    : sub === 'andalucia' && s.cat !== 'ALE' ? tabCtos(s, 'an')
     : sub === 'andalucia' ? bloque(FLAG_AN, '¿Entra en el Campeonato de Andalucía?', '<div id="clasif-host"><p class="empty">Cargando la clasificación…</p></div>')
     : sub === 'relevos' ? subRelevos(s)
     : sub === 'club' ? (p.ev ? subClubDetalle(s, p) : subClub(s))
@@ -4219,7 +4421,7 @@ function vistaSub(app, s, sub, p) {
   if (s.ev.length) {
     if (sub === 'evolucion') { pintarHistorial(s, 'historial', p, keep); pintarAnalisis(s); }
     if (sub === 'ranking') pintarHistorial(s, 'ranking', Object.assign({}, p, {rev}), keep);
-    if (sub === 'andalucia') pintarClasif(s);
+    if (sub === 'andalucia' && s.cat === 'ALE') pintarClasif(s);
   }
   app.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => { location.hash = el.dataset.goto; });
   app.querySelectorAll('[data-ver-todo]').forEach(b => b.onclick = () => { const c = b.parentElement;
@@ -9257,8 +9459,7 @@ function resolverRuta(hash, ben, sw) {
     const sub0 = (enNadador ? parts[2] : parts[1]) || 'resumen';
     const base = enNadador ? '#nadador/' + parts[1] : '#mi';
     // «objetivos» (enlace antiguo): España si es Alevín; si no, Andalucía si tiene claves, y si no, sus relevos (si su categoría tiene)
-    const objetivo = () => !s ? 'andalucia' : s.cat === 'ALE' ? 'espana'
-      : (DATA.claves_by || {})[String(s.id)] ? 'andalucia' : REL.cats.some(c => c.key === s.cat) ? 'relevos' : 'andalucia';
+    const objetivo = () => s && s.cat === 'ALE' ? 'espana' : 'andalucia';
     let sub = sub0 === 'objetivos' ? objetivo() : SUB_EQUIV[sub0] || sub0;
     if (!SUB_NADADOR.includes(sub)) sub = 'resumen';
     const canon = base + (sub === 'resumen' ? '' : '/' + sub) + query;

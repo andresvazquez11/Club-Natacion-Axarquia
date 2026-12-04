@@ -21,8 +21,7 @@ function resolverRuta(hash, ben, sw) {
     const sub0 = (enNadador ? parts[2] : parts[1]) || 'resumen';
     const base = enNadador ? '#nadador/' + parts[1] : '#mi';
     // «objetivos» (enlace antiguo): España si es Alevín; si no, Andalucía si tiene claves, y si no, sus relevos (si su categoría tiene)
-    const objetivo = () => !s ? 'andalucia' : s.cat === 'ALE' ? 'espana'
-      : (DATA.claves_by || {})[String(s.id)] ? 'andalucia' : REL.cats.some(c => c.key === s.cat) ? 'relevos' : 'andalucia';
+    const objetivo = () => s && s.cat === 'ALE' ? 'espana' : 'andalucia';
     let sub = sub0 === 'objetivos' ? objetivo() : SUB_EQUIV[sub0] || sub0;
     if (!SUB_NADADOR.includes(sub)) sub = 'resumen';
     const canon = base + (sub === 'resumen' ? '' : '/' + sub) + query;
