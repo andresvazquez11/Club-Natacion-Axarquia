@@ -1,10 +1,13 @@
 /* Pestañas «Historial» (6 temporadas + análisis) y «Ranking» (puesto semana a semana) de la ficha.
    Los datos están en historial.json, junto a la página, y se cargan solo al abrir estas pestañas. */
-let HIST = null, HIST_ERR = false, RANK = null;
-function cargarRanking() {
-  if (RANK) return Promise.resolve(RANK);
-  return fetch('ranking.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => (RANK = d));
+let HIST = null, HIST_ERR = false, RANK = null, RANK_CAT = null;
+function cargarRanking(cat) {
+  if (cat ? RANK_CAT : RANK) return Promise.resolve(cat ? RANK_CAT : RANK);
+  return fetch(cat ? 'ranking_cat.json' : 'ranking.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => (cat ? (RANK_CAT = d) : (RANK = d)));
 }
+/* aviso cuando no hay seguimiento semanal de la categoría completa (aún no calculado, o su categoría no lo permite) */
+const rkSinCat = s => `<p class="small">Todavía no hay seguimiento semanal de <b>${esc(s.catl)} completa</b> para este nadador: de momento solo se calcula entre los <b>nacidos en ${s.y}</b>. Lo de arriba (dónde está hoy) sí cambia con el botón.</p>
+  <div data-sk style="margin-top:8px"><button class="btn ghost" data-v="y">Ver su puesto semana a semana entre los nacidos en ${s.y}</button></div>`;
 function cargarHistorial() {
   if (HIST) return Promise.resolve(HIST);
   return fetch('historial.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -17,9 +20,11 @@ const tempDe = w => { const d = new Date(w), y = d.getMonth() >= 8 ? d.getFullYe
 
 function pintarHistorial(s, tab, p, keep) {
   const host = document.getElementById('hist-host');
-  (tab === 'historial' ? cargarHistorial() : cargarRanking()).then(H => {
+  const cat = tab === 'ranking' && p.sk === 'c' && s.cat;
+  (tab === 'historial' ? cargarHistorial() : cat ? cargarRanking(true).catch(() => null) : cargarRanking()).then(H => {
     if (!document.body.contains(host)) return;           // el usuario ya cambió de pantalla
-    host.innerHTML = tab === 'historial' ? tabHistorial(s, p, H) : tabRanking(s, p, H);
+    host.innerHTML = tab === 'historial' ? tabHistorial(s, p, H) : H ? tabRanking(s, p, H) : rkSinCat(s);
+    host.querySelectorAll('[data-sk] button').forEach(b => b.onclick = () => keep({sk: b.dataset.v}));
     if (RESTORE_Y !== null) window.scrollTo(0, RESTORE_Y);   // contenido cargado aparte: recuperar la altura
     onChips(host, 'ht', v => keep({ht: v}));
     onChips(host, 'hev', v => keep({hev: v}));
@@ -202,7 +207,7 @@ function rankChart(pts, modo, zoom = 1) {
 /* Detalle de la semana i: su marca y por qué cambió de puesto */
 function rankDetalle(s, H, ev, modo, lv, i) {
   const col = RCOL[modo][lv], mine = H.p[String(s.id)][ev], C = (H.c[String(s.id)] || {})[ev] || [], X = ((H.x[String(s.id)] || {})[ev] || {});
-  const tots = H.t[`${s.g}|${s.y}|${ev}`] || [];
+  const tots = H.t[`${s.g}|${H.cat ? s.cat : s.y}|${ev}`] || [];
   const pos = i => mine[i] ? mine[i][col] : 0, tot = i => tots[i] ? tots[i][col] : 0;
   const mc = i => { const c = C[i]; if (!c) return null; const k = modo === 'T' ? 0 : 2; return c[k] ? [c[k], c[k + 1]] : null; };
   const ord = o => { const d = new Date((o - 719163) * 864e5); return d.toISOString().slice(0, 10); };   // ordinal Python → fecha
@@ -235,14 +240,14 @@ function rankDetalle(s, H, ev, modo, lv, i) {
 
 function tabRanking(s, p, H) {
   const R = H, mine = R.p[String(s.id)];
-  if (!mine) return '<p class="empty">Todavía no hay fotos del ranking de este nadador.</p>';
+  if (!mine) return R.cat ? rkSinCat(s) : '<p class="empty">Todavía no hay fotos del ranking de este nadador.</p>';
   const lv = ['es', 'an', 'ma'].includes(p.rlv) ? p.rlv : 'es';
   if (!mine[p.rev]) return `<p class="empty">Todavía no hay fotos semanales del ranking de ${esc(p.rev || '')}.</p>`;
   const ev = p.rev;
   // sin elegir modo: el oficial de la temporada; si aún no tiene marca esta temporada, los últimos 12 meses
   const u = mine[ev][R.s.length - 1];
   const modo = p.rmo === 'A' || p.rmo === 'T' ? p.rmo : (u && u[RCOL.T[lv]] ? 'T' : 'A'), col = RCOL[modo][lv];
-  const tots = R.t[`${s.g}|${s.y}|${ev}`] || [];
+  const tots = R.t[`${s.g}|${R.cat ? s.cat : s.y}|${ev}`] || [];
   const pts = R.s.map((w, i) => [w, mine[ev][i] ? mine[ev][i][col] : 0, tots[i] ? tots[i][col] : 0]);
   const con = pts.filter(x => x[1]);
   let resumen = '<p class="empty">Sin marca en este modo y nivel.</p>', tabla = '';
@@ -263,7 +268,7 @@ function tabRanking(s, p, H) {
         return `<tr class="${x[1] ? 'click' : ''}" ${x[1] ? `data-rk="${pts.length - 1 - i}"` : ''}><td>${dfmt(x[0])}</td><td class="num">${x[1] ? posB(x[1]) : '<span class="muted">sin marca</span>'}</td><td class="num">${x[2] || ''}</td>
           <td class="num">${!x[1] || !nx ? '' : d > 0 ? `<span class="good">▲ ${d}</span>` : d < 0 ? `<span class="bad">▼ ${-d}</span>` : '='}</td></tr>`; }).join('')}</table></div></div>`;
   }
-  return `<p class="small muted" style="margin-bottom:10px">Puesto de ${esc(s.n.split(' ')[0])} en ${ev} cada semana entre los nacidos en ${s.y}. Se reconstruye hacia atrás con las fechas de las marcas (desde septiembre de 2025) y cada semana se guarda una foto nueva.</p>
+  return `<p class="small muted" style="margin-bottom:10px">Puesto de ${esc(s.n.split(' ')[0])} en ${ev} cada semana entre ${R.cat ? esc(s.catl) + ' completa' : 'los nacidos en ' + s.y}. Se reconstruye hacia atrás con las fechas de las marcas (desde septiembre de 2025) y cada semana se guarda una foto nueva.</p>
     <div class="bar-row"><div class="seg" data-rmo><button data-v="T" class="${modo === 'T' ? 'on' : ''}">Temporada (oficial)</button><button data-v="A" class="${modo === 'A' ? 'on' : ''}">Últimos 12 meses</button></div>
       <div class="seg" data-rlv>${LV.map(([k, l]) => `<button data-v="${k}" class="${k === lv ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${resumen}

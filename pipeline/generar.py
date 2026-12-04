@@ -32,6 +32,7 @@ MARCAS_2526 = os.path.join(BASE_DIR, 'marcas_2526.json.gz')
 CLUB_OUT = os.environ.get('CNA_CLUB_OUT', os.path.join(os.path.dirname(os.path.abspath(HTML_OUT)), 'club.html'))   # 25-26 cerrada: no hace falta volver a descargarla
 HIST_RANK = os.environ.get('CNA_HIST_RANK', os.path.join(os.path.dirname(BASE_DIR), 'historico_ranking.json.gz'))
 HIST_OUT = os.environ.get('CNA_HIST_OUT', os.path.join(os.path.dirname(os.path.abspath(HTML_OUT)), 'historial.json'))
+RANK_CAT_OUT = os.path.join(os.path.dirname(os.path.abspath(HIST_OUT)), 'ranking_cat.json')
 RANK_OUT = os.path.join(os.path.dirname(os.path.abspath(HIST_OUT)), 'ranking.json')   # se carga solo en la pestaña Ranking
 COMP_BASE = os.path.join(BASE_DIR, 'comparables_base.json.gz')
 COMP_OUT = os.path.join(os.path.dirname(os.path.abspath(HIST_OUT)), 'comparar.json')  # se carga solo en «Comparar»
@@ -885,6 +886,18 @@ def escribir_historial(swimmers, rows_new, marcas, info):
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     with open(RANK_OUT, 'w', encoding='utf-8') as f:
         json.dump(H.para_pagina(fotos, club), f, ensure_ascii=False, separators=(',', ':'))
+    # ranking semanal entre toda la categoría (Júnior completa, etc.): archivo aparte; si falla, no afecta al resto
+    try:
+        grupos = {ck: yrs for ck, _, yrs in _CATS if ck in ('BEN', 'ALE', 'INF', 'JUN')}
+        sem_cat = H.domingos(date(2025, 10, 5), actual)
+        fcat, club_cat = H.fotos_categoria(marcas, info, club, sem_cat, grupos)
+        pag = H.para_pagina(fcat, club_cat)
+        pag['cat'] = 1
+        with open(RANK_CAT_OUT, 'w', encoding='utf-8') as f:
+            json.dump(pag, f, ensure_ascii=False, separators=(',', ':'))
+        print(f'Ranking por categoría: {len(club_cat)} nadadores · {os.path.getsize(RANK_CAT_OUT) / 1e6:.1f} MB → {RANK_CAT_OUT}')
+    except Exception as e:
+        print('Aviso: no se pudo calcular el ranking por categoría:', repr(e))
     print(f'Historial: {sum(len(v) for v in por_nad.values())} temporadas-nadador · {len(fotos)} semanas de ranking · '
           f'{os.path.getsize(HIST_OUT) / 1e6:.1f} MB → {HIST_OUT}')
 

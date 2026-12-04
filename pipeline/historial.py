@@ -556,6 +556,24 @@ def fotos(marcas, prov, club, semanas):
     return res
 
 
+def fotos_categoria(marcas, prov, club, semanas, grupos):
+    """Lo mismo que fotos(), pero comparando con toda la categoría (p. ej. Júnior = nacidos 2009-2011) en vez de con los de su año.
+    grupos = {'JUN': [2009, 2010, 2011], …}. Solo se calcula un grupo si hay marcas de todos sus años para ese sexo (si falta un año el
+    ranking saldría mal: mejor no darlo). Devuelve (fotos, club_cat) con club_cat = {pid: (sexo, categoría)}; las pruebas y las
+    cifras van con la clave «sexo|CATEGORÍA|prueba», en el mismo formato que fotos()."""
+    hay = {(g, y) for g, y, _ in marcas}
+    anio_cat = {(g, y): ck for ck, yrs in grupos.items() for g in 'MF' if all((g, a) in hay for a in yrs) for y in yrs}
+    club_cat = {pid: (g, anio_cat[(g, y)]) for pid, (g, y) in club.items() if (g, y) in anio_cat}
+    agrup = defaultdict(list)
+    for (g, y, ev), M in marcas.items():
+        ck = anio_cat.get((g, y))
+        if ck:
+            agrup[(g, ck, ev)].extend(M)
+    for v in agrup.values():
+        v.sort(key=lambda m: (m[0], m[1], m[2]))
+    return fotos(agrup, prov, club_cat, semanas), club_cat
+
+
 def fusionar_fotos(guardadas, nuevas, sobrescribir=()):
     """Las semanas ya guardadas no se tocan (salvo las de `sobrescribir`, p. ej. la semana en curso)."""
     out = dict(guardadas)
@@ -591,6 +609,7 @@ def para_pagina(fotos_guardadas, club):
             T.setdefault(k, [0] * len(semanas))[i] = v
         N.update(F.get('n', {}))
     return {'s': semanas, 'cols': [f'{m}{lv}' for m, lv in COLS], 'p': P, 'c': C, 'x': X, 't': T, 'n': N}
+
 
 
 # ═══════════════════════════════════════════════════════════════════════════
