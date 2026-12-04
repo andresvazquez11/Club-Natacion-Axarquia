@@ -1547,3 +1547,18 @@ html.clara body::after{content:"";position:fixed;inset:-15%;z-index:0;pointer-ev
 html.clara .card,html.clara .acc,html.clara .pr{backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5)}
 html.clara .acc .ico{color:#0a6cff;filter:drop-shadow(0 0 6px rgba(10,108,255,.35))}
 html.clara .tabs a.on,html.clara .chip.on{background:linear-gradient(135deg,#0a6cff,#7c5cff);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(60,100,255,.4)}
+
+/* ═══ Barras de botones sin «tarjeta» negra detrás (5-dic-2026) ═══
+   Las pestañas flotan sobre la piscina: cada botón lleva su propio cristal y no hay caja rectangular detrás.
+   Los grupos «seg» (Todas / Solo 25 m / Solo 50 m…) se ajustan al contenido y, si no caben, reparten el ancho por filas. */
+.tabs{background:none;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.tabs a{backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+html.acuatico .tabs a:not(.on){background:rgba(4,20,56,.8)}
+html.clara .tabs a:not(.on){background:rgba(255,255,255,.88)}
+.seccion-nav{margin:10px calc(-1 * var(--gut));padding:4px var(--gut)}
+@media (min-width:900px){.seccion-nav{margin:10px 0;padding:0}}
+.seg{display:flex;width:fit-content;max-width:100%;border-radius:24px;padding:4px;gap:4px}
+.seg button{flex:1 1 auto;padding:0 14px;line-height:1.15}
+html.acuatico .seg{background:rgba(4,20,56,.62);border:1px solid var(--surf-bd);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html.clara .seg{background:rgba(255,255,255,.7);border:1px solid var(--surf-bd)}
+.ficha-sub{margin-left:0;margin-right:0;padding-left:0;padding-right:0}

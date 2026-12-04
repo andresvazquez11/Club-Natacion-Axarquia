@@ -4399,15 +4399,29 @@ function tiempoToque(btn) {
   const t = _press.get(id); _press.delete(id);
   return (t && Date.now()-t < 1500) ? t : Date.now();
 }
-// Deslizar desde el borde izquierdo hacia la derecha = volver. Solo en pantallas de consulta: nunca en un entreno en marcha ni al prepararlo
+// Deslizar de izquierda a derecha (desde cualquier punto de la pantalla) = volver. Usa el botón «Volver» de la pantalla actual.
+// Nunca en un entreno en marcha ni al prepararlo (ahí «volver» descartaría lo hecho), ni sobre listas que se desplazan de lado, campos o gráficos.
+const SIN_DESLIZAR = ['en-curso', 'preparar'];
 const VOLVER_DESLIZANDO = {'papelera-ver': () => ({screen: 'limpieza'}), resultados: () => ({screen: 'home'}), 'hist-det': () => ({screen: 'historial'}), evolucion: () => ({screen: 'nadadores'}), 'evolucion-nad': () => route.desde || {screen: 'nadadores'}};
+function _desliza(el) { // ¿el toque empezó en algo que ya usa el gesto horizontal?
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    if (/^(INPUT|TEXTAREA|SELECT|SVG|CANVAS)$/i.test(n.tagName) || n.isContentEditable) return true;
+    const o = getComputedStyle(n).overflowX; if ((o === 'auto' || o === 'scroll') && n.scrollWidth > n.clientWidth + 2) return true;
+  }
+  return false;
+}
 let _sw = null;
 document.addEventListener('touchstart', e => {
-  const t = e.touches[0]; _sw = e.touches.length === 1 && t.clientX < 28 && VOLVER_DESLIZANDO[route.screen] ? {x: t.clientX, y: t.clientY, t: Date.now()} : null;
+  const t = e.touches[0];
+  _sw = e.touches.length === 1 && !SIN_DESLIZAR.includes(route.screen) && !_desliza(e.target) ? {x: t.clientX, y: t.clientY, t: Date.now()} : null;
 }, {passive: true});
 document.addEventListener('touchend', e => {
   if (!_sw) return; const t = e.changedTouches[0], dx = t.clientX - _sw.x, dy = Math.abs(t.clientY - _sw.y), rapido = Date.now() - _sw.t < 900; _sw = null;
-  if (dx > 70 && dx > dy * 1.8 && rapido) { const f = VOLVER_DESLIZANDO[route.screen]; if (f) { nav(f()); window.scrollTo(0, 0); } }
+  if (!(dx > 70 && dx > dy * 1.8 && rapido)) return;
+  const f = VOLVER_DESLIZANDO[route.screen];
+  if (f) { nav(f()); window.scrollTo(0, 0); return; }
+  const b = document.querySelector('#app .volver-top, #app .back-btn'); // cualquier otra pantalla con botón «Volver»
+  if (b) b.click();
 }, {passive: true});
 document.addEventListener('touchcancel', () => { _sw = null; }, {passive: true});
 document.getElementById('app').addEventListener('click', async function(e) {
