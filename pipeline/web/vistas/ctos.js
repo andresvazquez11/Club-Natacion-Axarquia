@@ -154,11 +154,20 @@ function tabCtos(s, amb, ids) {
     if (!F) return `<div class="note cto">${cab}<p class="small muted" style="margin-top:8px">No hay mínima para ${esc(s.catl).toLowerCase()} de ${s.y} en este campeonato.</p></div>`;
     const tiene = F.rows.some(r => r.e), abierta = primera && !ocultas; if (!ocultas) primera = false;
     const kp = F.rows.filter(r => r.pct !== null).sort((a, b) => a.pct - b.pct).slice(0, 3);
+    /* diferencia (cs) entre su mejor marca y una mínima: negativa = la supera */
+    const dif = (x, m) => x && m !== null && m !== undefined ? x[1] - m : null;
+    const chip = (n, m, x) => { if (m === null || m === undefined) return ''; const d = dif(x, m), ok = d !== null && d <= 0;
+      return `<span class="cto-m ${n}${ok ? ' ok' : ''}" title="Mínima ${n === 'U' ? '' : n}">${n === 'U' ? '' : `<b>${n}</b> `}${fmt(m)}${d === null ? '' : ` <i class="${ok ? 'good' : 'bad'}">${d === 0 ? '=' : ok ? '−' : '+'}${d === 0 ? '' : secs(d)}</i>`}</span>`; };
     const cel = (r, pl) => { const m = r.min[pl], x = r.best[pl], mm = r.man[pl];
-      const mn = c.amb === 'an' ? [m.A !== null ? 'A ' + fmt(m.A) : '', m.B !== null && m.B !== undefined ? 'B ' + fmt(m.B) : ''].filter(Boolean).join(' · ') : fmt(m.A !== null ? m.A : m.B);
-      return `<div class="cto-pl"><span class="tiny muted">${pl === '50m' ? '50 m' : '25 m'}</span> mínima <b>${mn}</b><br><span class="${x ? '' : 'muted'}">${x ? `su mejor <b>${fmt(x[1])}</b> ${dtag(x[0])}${x[3] !== x[1] ? ' <span class="tiny muted">(manual +' + (x[1] - x[3]) / 100 + ')</span>' : ''}` : '—'}</span>${mm && !x ? `<div class="tiny muted">${fmt(mm[1])} con crono manual (${dfmt(mm[0])}): no acredita</div>` : ''}</div>`; };
-    const estado = r => !r.e ? '<span class="muted">Sin marca</span>' : r.nivel === 'A' ? '<span class="good"><b>✓ Mínima A</b></span>' : r.nivel === 'B' ? `<span class="good"><b>✓ Mínima B</b></span>${c.amb === 'an' ? '<div class="tiny muted">entra si quedan plazas libres</div>' : ''}`
-      : r.pct === null ? '<span class="muted">Sin marca en el periodo</span>' : `faltan <b>${secs(r.gap)} s</b> <span class="of">(${r.pct.toFixed(1)}%, ${r.pool === '50m' ? '50 m' : '25 m'}${c.amb === 'an' ? ', mínima ' + r.objN : ''})</span><div class="meter"><i style="width:${Math.max(4, 100 - r.pct * 5)}%"></i></div>`;
+      const chips = c.amb === 'an' ? chip('A', m.A, x) + chip('B', m.B, x) : chip('U', m.A !== null ? m.A : m.B, x);
+      return `<div class="cto-pl"><span class="tiny muted">${pl === '50m' ? '50 m' : '25 m'}</span> ${chips}<br><span class="${x ? '' : 'muted'}">${x ? `su mejor <b>${fmt(x[1])}</b> ${dtag(x[0])}${x[3] !== x[1] ? ' <span class="tiny muted">(manual +' + (x[1] - x[3]) / 100 + ')</span>' : ''}` : '—'}</span>${mm && !x ? `<div class="tiny muted">${fmt(mm[1])} con crono manual (${dfmt(mm[0])}): no acredita</div>` : ''}</div>`; };
+    /* lo que le sobra (o le falta) respecto a una mínima, en la mejor de sus dos piscinas */
+    const margen = (r, n) => { const d = ['50m', '25m'].map(pl => dif(r.best[pl], r.min[pl][n])).filter(v => v !== null); return d.length ? Math.min(...d) : null; };
+    const estado = r => { if (!r.e) return '<span class="muted">Sin marca</span>';
+      if (r.nivel === 'A') { const d = margen(r, 'A'); return `<span class="cto-n A good"><b>✓ Mínima A</b></span>${d !== null ? `<div class="tiny"><span class="good">${d === 0 ? 'justo la mínima' : 'le sobran ' + secs(d) + ' s'}</span></div>` : ''}`; }
+      if (r.nivel === 'B') { const d = margen(r, 'A'), dB = margen(r, 'B');
+        return `<span class="cto-n B good"><b>✓ Mínima B</b></span>${dB !== null ? `<div class="tiny"><span class="good">${dB === 0 ? 'justo la mínima' : 'le sobran ' + secs(dB) + ' s'}</span></div>` : ''}${c.amb === 'an' && d !== null && d > 0 ? `<div class="tiny">para la A: <span class="bad">faltan ${secs(d)} s</span></div>` : ''}${c.amb === 'an' ? '<div class="tiny muted">entra si quedan plazas libres</div>' : ''}`; }
+      return r.pct === null ? '<span class="muted">Sin marca en el periodo</span>' : `faltan <b class="bad">${secs(r.gap)} s</b> <span class="of">(${r.pct.toFixed(1)}%, ${r.pool === '50m' ? '50 m' : '25 m'}${c.amb === 'an' ? ', mínima ' + r.objN : ''})</span><div class="meter"><i style="width:${Math.max(4, 100 - r.pct * 5)}%"></i></div>`; };
     const clave = r => r.nivel !== null ? -1 : r.pct !== null ? r.pct : 1e9, orden = [...F.rows].sort((a, b) => clave(a) - clave(b));
     return `<div class="note cto">${cab}
       <div class="kpis" style="margin:10px 0"><div class="kpi hl"><b>${F.ok}/${F.rows.length}</b><span>pruebas con mínima${c.amb === 'an' ? ` (${F.okA} con la A)` : ''}</span></div>

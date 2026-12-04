@@ -1570,4 +1570,11 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .cto-st{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
 .cto-st.good{color:var(--good,#34d399)}.cto-st.bad{color:var(--muted)}.cto-st.sun{color:var(--sun,#fbbf24)}
 .cto-pl{line-height:1.35;margin:2px 0}.cto-pasados{margin-top:14px}.cto-pasados summary{cursor:pointer;font-weight:700;padding:6px 0}
+.cto-m{display:inline-block;padding:1px 8px;border-radius:9px;font-size:.78rem;margin:1px 3px 1px 0;white-space:nowrap;border:1.5px solid transparent;background:rgba(127,127,127,.14)}
+.cto-m i{font-style:normal;font-weight:800}
+.cto-m.A,.cto-m.U{border-color:var(--link);font-weight:700}
+.cto-m.ok{background:var(--good-bg)}
+.cto-n{display:inline-block;padding:1px 9px;border-radius:9px;border:1.5px solid transparent}
+.cto-n.A{border-color:currentColor;background:var(--good-bg)}
+.cto-n.B{background:rgba(127,127,127,.14)}
 .cto-det{margin-top:8px}.cto-det summary{cursor:pointer;font-weight:800;padding:8px 0;color:var(--link)}
