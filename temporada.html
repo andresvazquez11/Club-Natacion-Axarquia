@@ -8643,7 +8643,7 @@ function dirSuscripcionHTML(cat) {
 /* Cómo llegar (mapa) y Añadir al calendario: en la ficha de una competición y en el Resumen */
 function dirAccionesComp(c) {
   const lugar = [c.instalacion, lugarC(c) || c.lugar].filter((x, i, A) => x && A.indexOf(x) === i).join(', ');
-  const mapa = lugar ? `<a class="btn btn-ama" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${ico('ubicacion')}Cómo llegar</a>` : '';
+  const mapa = lugar && !/confirmar|designar|determinar/i.test(lugar) ? `<a class="btn btn-ama" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${ico('ubicacion')}Cómo llegar</a>` : '';
   const cal = c.estado !== 'terminada' ? `<a class="btn btn-ama" href="${dirIcsHref(c)}">${ico('calendario')}Añadir al calendario</a>` : '';
   const cats = dirCatEtiquetas(c.titulo).map(l => (DIR_CATS.find(x => x[1] === l) || [])[0]).filter(Boolean);
   const susc = c.estado !== 'terminada' ? dirSuscripcionHTML(cats.length === 1 ? cats[0] : '') : '';

@@ -723,6 +723,7 @@ EXTRAS = [
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True, 'reemplaza': r'4ª Jornada Campeonato Andaluc'},
     {'id': 900009, 'titulo': '5ª Jornada Campeonato Andalucía clubes - Málaga', 'ambito': 'Málaga', 'desde': '2027-04-17', 'hasta': '2027-04-18',
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True, 'reemplaza': r'5ª Jornada Campeonato Andaluc'},
+    # Los campeonatos de España por comunidades no se ponen hasta saber que participa alguien del club.
     # Campeonatos de España (RFEN 2026-27). Sin «aprox» las fechas de la normativa oficial; con «aprox» las semanas del calendario FAN
     {'id': 900010, 'titulo': 'XLIII Campeonato de España Júnior y XXVII Absoluto Open P50', 'ambito': 'España', 'desde': '2027-03-03', 'hasta': '2027-03-07',
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
@@ -731,10 +732,6 @@ EXTRAS = [
     {'id': 900012, 'titulo': 'XLVIII Campeonato de España Infantil de verano', 'ambito': 'España', 'desde': '2027-07-12', 'hasta': '2027-07-18',
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True},
     {'id': 900013, 'titulo': 'XLVIII Campeonato de España Júnior de verano', 'ambito': 'España', 'desde': '2027-07-19', 'hasta': '2027-07-25',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True},
-    {'id': 900014, 'titulo': 'XV Campeonato de España por comunidades Júnior e Infantil (selección andaluza)', 'ambito': 'España', 'desde': '2027-02-12', 'hasta': '2027-02-14',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
-    {'id': 900015, 'titulo': 'Campeonato de España por comunidades Alevín (selección andaluza, CSD)', 'ambito': 'España', 'desde': '2027-02-15', 'hasta': '2027-02-21',
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True, 'aprox': True},
 ]
 
