@@ -540,6 +540,8 @@ function pintarClasif(s) {
     const amb = `${s.g}|${s.y}`;
     host.innerHTML = Object.entries(H.clasif || {}).map(([clave, C]) => {
       const A = C.amb[amb], ev = C.pruebas, FAN = fan[clave] || [];
+      if (!C.amb[amb] && s.y === 2014 && C.pruebas.includes('200 Libre')) return `<div class="card" style="margin-bottom:12px"><h3>${C.nombre} <span class="muted small">· circular FAN ${C.circular}</span></h3>
+        <p class="small" style="margin:0">Los nacidos en <b>2014</b> (segundo año) <b>no entran por ranking</b> en este campeonato, sino por <b>mínimas A y B</b>: sus mínimas, prueba a prueba, están justo debajo. El ranking de los 120 mejores es solo para los nacidos en 2015.</p></div>`;
       const cab = `<h3>${C.nombre} <span class="muted small">· circular FAN ${C.circular}</span></h3>
         <p class="small muted" style="margin-bottom:10px">Entran los <b>${C.corte} mejores de Andalucía nacidos en ${s.y}</b> en la <b>suma de puntos AQUA</b> de ${ev.join(', ')} (marcas desde el ${dfmt(C.desde)}).</p>`;
       if (!A) return `<div class="card" style="margin-bottom:12px">${cab}<p class="empty">${s.y === 2014 && C.pruebas.includes('200 Libre') ? 'Los nacidos en 2014 entran por mínimas en este campeonato.' : 'Todavía no hay marcas válidas de su año para este campeonato.'}</p></div>`;
@@ -874,7 +876,7 @@ function vistaSub(app, s, sub, p) {
     : sub === 'ranking' ? tabRankingFicha(s, sk, rev)
     : sub === 'espana' ? (s.cat === 'ALE' ? tabMinimas(s) : tabCtos(s, 'es'))
     : sub === 'andalucia' && s.cat !== 'ALE' ? tabCtos(s, 'an')
-    : sub === 'andalucia' ? bloque(FLAG_AN, '¿Entra en el Campeonato de Andalucía?', '<div id="clasif-host"><p class="empty">Cargando la clasificación…</p></div>')
+    : sub === 'andalucia' ? bloque(FLAG_AN, '¿Entra en el Campeonato de Andalucía?', '<div id="clasif-host"><p class="empty">Cargando la clasificación…</p></div>') + (s.y === 2014 ? tabCtos(s, 'an', ['an-alever']) : '')
     : sub === 'relevos' ? subRelevos(s)
     : sub === 'club' ? (p.ev ? subClubDetalle(s, p) : subClub(s))
     : `<div class="card"><div id="hist-host"><p class="empty">Cargando el historial…</p></div></div><div id="an-host">${analisisCompletoHTML(s)}</div>`;   // evolucion

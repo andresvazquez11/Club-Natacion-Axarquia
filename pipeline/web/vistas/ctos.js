@@ -60,6 +60,12 @@ const CTOS = [
    reglas: ['No se entra por mínima: <b>convoca la dirección técnica de la FAN</b> (Selección Andaluza).',
      'Competición de referencia: el Campeonato de Andalucía Infantil-Júnior de invierno (Infantil y Júnior) y el Campeonato de Andalucía Alevín de invierno (Alevín).',
      'También cuentan las jornadas de tecnificación de la FAN, el compromiso en el club y la técnica.']},
+  {id: 'an-alever', amb: 'an', cats: ['ALE'], soloAnios: [2014], nombre: 'XLI Campeonato de Andalucía Alevín de verano · nacidos en 2014 (2º año)', d1: '2027-06-18', d2: '2027-06-20',
+   lugar: 'Dos Hermanas (P.M. Los Montecillos)', ins: '2027-06-08', desde: '2026-04-18', tabla: 'fan', circ: 'NAT.13/26 y NAT.22/26',
+   reglas: ['Los nacidos en <b>2014</b> no entran por ranking: necesitan la <b>mínima A</b> de cada prueba (hasta <b>4 pruebas individuales</b>).',
+     'Las series que no se completan con mínima A se cubren con nadadores que tengan la <b>mínima B</b>.',
+     'Los nacidos en 2015 sí entran por ranking (los 120 mejores de la suma de puntos AQUA de 100 mariposa, espalda, braza y 200 libre). En el de invierno entran los dos años por ranking.',
+     'Hay además marcas tope en 400 y 800 libre, 200 mariposa y 400 estilos (mira la circular NAT.13/26).']},
   {id: 'liga', amb: 'an', cats: ['PRE', 'BEN', 'ALE'], nombre: 'X Liga Prebenjamín-Benjamín-Alevín (Delegación de Málaga)', d1: '2026-10-19', d2: '2027-05-29',
    fechaTxt: 'Jornadas de octubre a mayo; próximas en Málaga: 27 feb, 10 abr y Final provincial el 29 may de 2027', ins: null, desde: null, tabla: null, circ: 'NAT.04/26 y NAT.05/26',
    reglas: ['Prebenjamín y Benjamín: seis jornadas y la final provincial. Alevín: cuatro jornadas, dos zonales y la final.', 'En la final, cada Alevín nada 3 pruebas y cada Prebenjamín o Benjamín 2; todos los participantes reciben medalla.',
@@ -72,7 +78,7 @@ const claveOpen = y => y <= 2006 ? 'ABS' : 'S20';
 
 /* campeonatos de la categoría de un nadador, ordenados por fecha. amb = 'an' | 'es' */
 function ctosDe(s, amb) {
-  return CTOS.filter(c => c.amb === amb && c.cats.includes(s.cat) && true)
+  return CTOS.filter(c => c.amb === amb && c.cats.includes(s.cat) && (!c.soloAnios || c.soloAnios.includes(s.y)))
     .sort((a, b) => a.d1 < b.d1 ? -1 : 1);
 }
 
@@ -131,8 +137,8 @@ function estadoCto(c, hoy) {
 const fechaCto = c => c.fechaTxt || (c.d1 === c.d2 ? dfmt(c.d1) : `${dfmt(c.d1)} al ${dfmt(c.d2)}`);
 
 /* ── pantalla: «Cto. España» y «Cto. Andalucía» de un nadador que no es Alevín ── */
-function tabCtos(s, amb) {
-  const lista = ctosDe(s, amb), hoy = new Date().toISOString().slice(0, 10);
+function tabCtos(s, amb, ids) {
+  const lista = ctosDe(s, amb).filter(c => !ids || ids.includes(c.id)), hoy = new Date().toISOString().slice(0, 10);
   const flag = amb === 'es' ? FLAG_ES : FLAG_AN, titulo = amb === 'es' ? 'Campeonatos de España de su categoría' : 'Campeonatos de Andalucía de su categoría';
   if (!lista.length) return bloque(flag, titulo, `<p class="empty">En <b>${esc(s.catl)}</b> no hay Campeonato de España: ${amb === 'es' ? 'el objetivo es el de Andalucía y la Liga' : 'mira los de España'}.</p>`,
     amb === 'es' ? 'La RFEN organiza campeonatos de España desde la categoría Alevín.' : '');

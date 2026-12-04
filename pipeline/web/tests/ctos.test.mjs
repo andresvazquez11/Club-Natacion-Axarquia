@@ -49,3 +49,11 @@ test('estadoCto: celebrado, cerrado, abierto y por confirmar', () => {
   assert.match(ev('estadoCto', { d2: '2027-03-14', ins: '2027-02-24' }, '2026-12-04').txt, /^Inscripción hasta/);
   assert.equal(ev('estadoCto', { d2: '2027-07-18', ins: null }, '2026-12-04').txt, 'Fechas por confirmar');
 });
+
+test('Alevín de verano: los 2014 entran por mínimas A/B (NAT.13 y NAT.22), los 2015 no tienen esa tabla', () => {
+  assert.deepEqual(ev('ctosDe', nad('ALE', 2014), 'an').map(c => c.id), ['liga', 'an-alever']);
+  assert.deepEqual(ev('ctosDe', nad('ALE', 2015), 'an').map(c => c.id), ['liga']);
+  const c = ev('ctosDe', nad('ALE', 2014), 'an')[1];
+  const m = ev('minimasCto', nad('ALE', 2014, 'F'), c);
+  assert.deepEqual(m['100 Libre']['50m'], { A: 7028, B: 7380 }); assert.deepEqual(m['100 Libre']['25m'], { A: 6787, B: 7132 });
+});
