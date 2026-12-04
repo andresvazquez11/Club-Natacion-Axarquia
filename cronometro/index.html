@@ -441,6 +441,44 @@ body.arrastrando,body.arrastrando *{user-select:none !important;-webkit-user-sel
 .ed-btn select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer;}
 .ed-add{width:100%;min-height:44px;margin-top:6px;border:1px dashed var(--brd);border-radius:10px;background:none;color:var(--blu-l);font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;}
 .ed-res{display:flex;align-items:center;padding:10px;background:var(--surf);border-radius:9px;cursor:pointer;min-height:44px;}
+
+/* ═══ Estilo Aurora (decidido 4-dic-2026), alineado con la web de estadísticas ═══ */
+/* base común: misma tipografía que la web (SF Pro / sistema), pesos 700-800 en vez de 900, esquinas de 16-18 px, rótulos pequeños */
+html:root{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;--brd:rgba(143,208,242,.22)}
+html body{font-family:var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+html .h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
+html .label{font-size:11px;font-weight:800;letter-spacing:.06em;color:#9fe8ff}
+html .card,html .serie-sigue,html .grupo-card{border-radius:18px;padding:14px 15px}
+html .btn,html .volver-top,html .input{border-radius:14px}
+html .btn{font-weight:700}
+html .salida-card.salida-lista{border-radius:18px;border-width:2px}
+html .salida-banda{letter-spacing:.06em;font-weight:800}
+html .lanes-grid .sw-card{border-radius:14px}
+html .live-clk,html .gclock,html .rtime,html .serie-sigue b,html .ult-k b,html .t-chip,html .sw-last,html .orden-c .t,html .ciclo-cd b{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+html .tabbar{backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+html .tab-btn.on,html .pill.sel,html .pick-btn.on{font-weight:800}
+
+/* luz de colores que se mueve despacio detrás, tarjetas de cristal con borde brillante, degradados cian-violeta */
+html:root{--bg:#070a1f;--surf:rgba(14,26,66,.55)}
+html body{background:#050a22}
+html::before{content:"";position:fixed;inset:-15%;z-index:0;pointer-events:none;
+  background:radial-gradient(50% 26% at 8% 14%,rgba(0,225,205,.5),transparent 72%),radial-gradient(46% 26% at 96% 34%,rgba(150,100,255,.55),transparent 72%),
+  radial-gradient(50% 28% at 6% 64%,rgba(60,140,255,.5),transparent 72%),radial-gradient(46% 26% at 94% 90%,rgba(255,90,180,.38),transparent 72%);animation:cr-aur 22s ease-in-out infinite alternate}
+@keyframes cr-aur{from{transform:translate(0,0) scale(1)}to{transform:translate(-4%,3%) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){html::before{animation:none}}
+html #app{position:relative;z-index:1}
+html .card,html .serie-sigue,html .grupo-card{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid rgba(160,200,255,.32);box-shadow:0 0 24px rgba(90,130,255,.14),inset 0 1px 0 rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html .btn-green,html .salida-btn{background:linear-gradient(135deg,#5ee6a8,#6ee7ff);color:#04243a;font-weight:800;box-shadow:0 8px 24px rgba(80,220,200,.35)}
+html .btn-blue{background:linear-gradient(135deg,#6ee7ff,#a78bfa);color:#06113a;font-weight:800}
+html .btn-surf{background:rgba(255,255,255,.08);border-color:rgba(160,200,255,.35);backdrop-filter:blur(10px)}
+html .tab-btn.on,html .pill.sel,html .pick-btn.on{background:linear-gradient(135deg,#6ee7ff,#a78bfa);color:#06113a;border-color:transparent;box-shadow:0 0 16px rgba(130,160,255,.55)}
+html .live-clk,html .gclock,html .serie-sigue b{background:linear-gradient(90deg,#7fe3ff,#c4a8ff 70%,#ff9bd2);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;width:fit-content}
+html .lanes-grid .sw-card:not(.espera):not(.done){box-shadow:0 0 0 2px color-mix(in srgb,var(--sc) 75%,transparent) inset,0 0 18px color-mix(in srgb,var(--sc) 35%,transparent)}
+html .tabbar{background:rgba(5,10,34,.82);border-top:1px solid rgba(160,200,255,.2)}
+html .tabbar .on{color:#7fe3ff}
+
+html .aviso-nov{background:linear-gradient(135deg,rgba(20,60,140,.92),rgba(70,50,160,.92));border:1px solid rgba(160,200,255,.4);border-radius:16px;box-shadow:0 10px 30px rgba(0,10,50,.5),0 0 20px rgba(110,140,255,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html .aviso-nov button{background:linear-gradient(135deg,#6ee7ff,#a78bfa);color:#06113a;border-radius:12px}
 </style>
 <div id="app"><div class="center-msg"><h2>Cargando...</h2></div></div>
 <script>
