@@ -225,6 +225,13 @@ function arrancar() {
     new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false; compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
   }
   window.addEventListener('hashchange', route);
+  /* Efectos: la pantalla nueva sale del botón tocado; deslizar a la derecha (no desde el borde, que es del navegador) vuelve a la anterior */
+  const appEl = document.getElementById('app'), baseRuta = h => String(h || '').split('?')[0].split('/').slice(0, 2).join('/');
+  let baseAntes = baseRuta(location.hash);
+  window.addEventListener('hashchange', () => { const b = baseRuta(location.hash); if (b !== baseAntes) EFECTOS.entrar(appEl, '#nav a, .tabs a, .chip, .seg button, select, .fbar'); baseAntes = b; });
+  EFECTOS.deslizarVolver({app: appEl, margen: 24, esperar: true,
+    puede: () => !!anteriorNav(pilaNav) && !document.getElementById('modal').classList.contains('open') && !document.querySelector('.fbar.abierta'),
+    volver: () => { location.hash = anteriorNav(pilaNav); }});
   route();
 }
 
