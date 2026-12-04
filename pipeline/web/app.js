@@ -223,8 +223,10 @@ function arrancar() {
   sinConexionIniciar();
   bienvenidaIniciar();
   if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
-    const app = document.getElementById('app'); let pend = false;
-    new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false; compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
+    const app = document.getElementById('app'); let pend = false, rondas = 0, t0 = 0;
+    new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false;
+      const ahora = Date.now(); if (ahora - t0 > 2000) { t0 = ahora; rondas = 0; } if (++rondas > 40) return;   // cortafuegos (ver lenguajeFamilias): nunca un bucle infinito
+      compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
   }
   window.addEventListener('hashchange', route);
   /* Efectos: la pantalla nueva sale del botón tocado; deslizar a la derecha (no desde el borde, que es del navegador) vuelve a la anterior */

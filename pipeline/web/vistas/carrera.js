@@ -257,7 +257,8 @@ function carPintar(host, c, op = {}) {
     E.last = ts;
     const kd = `${E.T}|${E.tab}|${host.clientWidth}`;      // en pausa y sin cambios no se redibuja (el lienzo no trabaja 60 veces por segundo para nada)
     if (E.play || kd !== E.kd) { E.kd = kd; repeticion(); }
-    requestAnimationFrame(t => bucle(t, my));
+    // en marcha, un fotograma tras otro; en pausa o esperando, solo 10 veces por segundo (antes 60 para no hacer nada: gastaba batería y calentaba)
+    if (E.play || E.espera) requestAnimationFrame(t => bucle(t, my)); else setTimeout(() => requestAnimationFrame(t => bucle(t, my)), 100);
   }
   host.onclick = ev => {
     const b = ev.target.closest('button'); if (!b) return;

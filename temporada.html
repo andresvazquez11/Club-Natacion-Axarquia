@@ -1598,6 +1598,10 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
   html.acuatico body::after,html.clara body::after{animation:none}
 }
 
+/* Móvil: el aro rojo del botón «En directo» animaba una sombra (obliga a repintar en cada fotograma, sin parar, mientras se ve la competición);
+   se queda fijo y solo late el puntito, que es solo opacidad. */
+@media (hover:none) and (pointer:coarse){ .dir-b.vivo{animation:none} }
+
 </style>
 </head>
 <body>
@@ -6759,7 +6763,8 @@ function carPintar(host, c, op = {}) {
     E.last = ts;
     const kd = `${E.T}|${E.tab}|${host.clientWidth}`;      // en pausa y sin cambios no se redibuja (el lienzo no trabaja 60 veces por segundo para nada)
     if (E.play || kd !== E.kd) { E.kd = kd; repeticion(); }
-    requestAnimationFrame(t => bucle(t, my));
+    // en marcha, un fotograma tras otro; en pausa o esperando, solo 10 veces por segundo (antes 60 para no hacer nada: gastaba batería y calentaba)
+    if (E.play || E.espera) requestAnimationFrame(t => bucle(t, my)); else setTimeout(() => requestAnimationFrame(t => bucle(t, my)), 100);
   }
   host.onclick = ev => {
     const b = ev.target.closest('button'); if (!b) return;
@@ -9702,8 +9707,10 @@ function arrancar() {
   sinConexionIniciar();
   bienvenidaIniciar();
   if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
-    const app = document.getElementById('app'); let pend = false;
-    new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false; compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
+    const app = document.getElementById('app'); let pend = false, rondas = 0, t0 = 0;
+    new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false;
+      const ahora = Date.now(); if (ahora - t0 > 2000) { t0 = ahora; rondas = 0; } if (++rondas > 40) return;   // cortafuegos (ver lenguajeFamilias): nunca un bucle infinito
+      compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
   }
   window.addEventListener('hashchange', route);
   /* Efectos: la pantalla nueva sale del botón tocado; deslizar a la derecha (no desde el borde, que es del navegador) vuelve a la anterior */
