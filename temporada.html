@@ -1533,6 +1533,33 @@ body:has(#sin-red) #app{padding-top:34px}
 .fbar-p .chips{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0}
 .fbar-p .fgrid>.fsel-chips{min-width:0}
 
+/* ═══ Estilo visual: la piscina de siempre + luz aurora por encima ═══ */
+html{--r:18px;--r-acc:16px}
+/* Modo acuático (decidido 4-dic-2026): la piscina que se mueve (fondo de siempre) + luz aurora por encima, bordes con brillo */
+html.acuatico .agua{display:block}
+html.acuatico{--surf:rgba(4,20,56,.46);--surf-bd:rgba(150,205,255,.42);--shadow:0 0 26px rgba(80,140,255,.16),inset 0 1px 0 rgba(255,255,255,.12);
+  --link:#7fe3ff;--lab:#9fe8ff;--on-bg:linear-gradient(135deg,#6ee7ff,#a78bfa);--on-ink:#06113a;--nav-bg:rgba(3,12,38,.9);--cab-bg:rgba(3,12,38,.86);--nav-on:#7fe3ff}
+html.acuatico body::after{content:"";position:fixed;inset:-15%;z-index:0;pointer-events:none;opacity:1;
+  background:radial-gradient(46% 24% at 8% 26%,rgba(0,235,205,.8),transparent 72%),radial-gradient(44% 24% at 96% 40%,rgba(160,100,255,.85),transparent 72%),
+  radial-gradient(46% 24% at 6% 62%,rgba(70,150,255,.8),transparent 72%),radial-gradient(44% 24% at 94% 86%,rgba(255,90,180,.7),transparent 72%);animation:fus 22s ease-in-out infinite alternate}
+@keyframes fus{from{transform:translate(0,0) scale(1)}to{transform:translate(-4%,3%) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){html.acuatico body::after{animation:none}}
+html.acuatico .card,html.acuatico .acc,html.acuatico .pr{backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+html.acuatico .acc .ico{color:#7fe3ff;filter:drop-shadow(0 0 8px rgba(127,227,255,.7))}
+html.acuatico .tabs a.on,html.acuatico .chip.on{background:linear-gradient(135deg,#6ee7ff,#a78bfa);border-color:transparent;color:#06113a;box-shadow:0 0 18px rgba(130,160,255,.6)}
+
+/* Modo claro: agua clara de siempre + luz pastel, cristal blanco con borde brillante */
+html.clara .agua{display:block}
+html.clara{--surf:rgba(255,255,255,.58);--surf-bd:rgba(255,255,255,.95);--shadow:0 10px 30px rgba(40,110,210,.16),inset 0 1px 0 #fff;
+  --link:#0a5fe0;--on-bg:linear-gradient(135deg,#0a6cff,#7c5cff);--on-ink:#fff;--nav-bg:rgba(255,255,255,.9);--cab-bg:rgba(255,255,255,.88);--nav-on:#0a5fe0}
+html.clara body::after{content:"";position:fixed;inset:-15%;z-index:0;pointer-events:none;opacity:.9;
+  background:radial-gradient(46% 24% at 6% 26%,rgba(0,215,235,.55),transparent 72%),radial-gradient(44% 24% at 98% 40%,rgba(170,120,255,.5),transparent 72%),
+  radial-gradient(46% 24% at 4% 64%,rgba(80,160,255,.5),transparent 72%),radial-gradient(44% 24% at 96% 88%,rgba(255,130,190,.45),transparent 72%);animation:fus 22s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){html.clara body::after{animation:none}}
+html.clara .card,html.clara .acc,html.clara .pr{backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5)}
+html.clara .acc .ico{color:#0a6cff;filter:drop-shadow(0 0 6px rgba(10,108,255,.35))}
+html.clara .tabs a.on,html.clara .chip.on{background:linear-gradient(135deg,#0a6cff,#7c5cff);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(60,100,255,.4)}
+
 </style>
 </head>
 <body>
