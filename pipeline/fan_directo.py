@@ -13,7 +13,7 @@ Uso: python pipeline/fan_directo.py [--salida directo.json] [--nadadores cronome
 """
 import argparse, html, io, json, os, re, sys, time, unicodedata, urllib.request, zipfile
 import xml.etree.ElementTree as ET
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sitio import url_sitio      # dirección de la web (sitio.json)
@@ -394,8 +394,12 @@ RE_PRUEBA = re.compile(r'^Prueba (\d+),? (Fem|Masc|Mixto)\.?,? (\d+(?:\s*x\s*\d+
 RE_HORA = re.compile(r'^(\d{2})/(\d{2})/(\d{4}) - (\d{1,2}):(\d{2})\b')
 RE_SERIE = re.compile(r'^Serie (\d+) de (\d+)')
 RE_TIEMPO = r'(NT|\d{1,2}:\d{2}\.\d{2}|\d{1,2}\.\d{2})'
-RE_NADADOR = re.compile(r'^(\d{1,2}) ([^,]+), (.+?) ?(\d{2}) (.+?) ' + RE_TIEMPO + r'(?: (25m|50m))?\s*$')
-RE_EQUIPO = re.compile(r'^(\d{1,2}) (.+?) ' + RE_TIEMPO + r'(?: (25m|50m))?\s*$')
+RE_NADADOR = re.compile(r'^(\d{1,2}) ([^,]+), (.+?) ?(\d{2}) (.+?) ' + RE_TIEMPO + r'(?: \d+)?(?: (25m|50m))?\s*$')      # (puntos FINA/WA opcionales: «6:05.42 375 50m»)
+RE_EQUIPO = re.compile(r'^(\d{1,2}) (.+?) ' + RE_TIEMPO + r'(?: \d+)?(?: (25m|50m))?\s*$')
+# Cabecera de cada sesión y sus horas («1 - JUEVES -1ª SESION 10/12/2026», «Apertura Instalación - 09:45», «Final Entrega Bajas - 10:30»)
+RE_SESION = re.compile(r'^(\d+) - ([^\W\d_]+)\s*-?\s*(\d+)ª\s*SESI[OÓ]N\s+(\d{2})/(\d{2})/(\d{4})', re.I)
+RE_PREP = re.compile(r'^(Apertura Instalaci[oó]n|Inicio Calentamiento|Inicio Calentamiento Espec[ií]fico|Final Entrega Bajas[^-]*|Final Calentamiento)\s+-\s+(\d{1,2}:\d{2})\s*$', re.I)
+PREP_CLAVE = {'apertura': 'apertura', 'inicio calentamiento': 'calentamiento', 'inicio calentamiento especifico': 'especifico', 'final entrega bajas': 'bajas', 'final calentamiento': 'finCalentamiento'}
 
 
 def cs_texto(t):
@@ -404,25 +408,51 @@ def cs_texto(t):
     return (int(m.group(1) or 0) * 60 + int(m.group(2))) * 100 + int(m.group(3)) if m else None
 
 
-def leer_series_texto(texto, grupo, nuestros):
-    """Texto de un PDF de series → [pruebas] con la misma forma que leer_lenex (sin tiempos todavía)"""
-    pruebas, actual, serie = {}, None, 0
+def leer_series_texto(texto, grupo, nuestros, sesiones=None):
+    """Texto de un PDF de series → [pruebas] con la misma forma que leer_lenex (sin tiempos todavía).
+    Si el PDF trae sesiones («1 - JUEVES -1ª SESION»), cada prueba lleva su nombre y, en «sesiones» (lista opcional), sus horas de
+    apertura, calentamiento y entrega de bajas. Una misma prueba puede salir dos veces (Prelim y Final): son pruebas distintas."""
+    pruebas, actual, serie, ses = {}, None, 0, None
     for linea in (l.strip() for l in texto.splitlines()):
+        m = RE_SESION.match(linea)
+        if m:
+            ses = {'nombre': f'{m.group(2).capitalize()} · {m.group(3)}ª sesión', 'fecha': f'{m.group(6)}-{m.group(5)}-{m.group(4)}'}
+            if sesiones is not None:
+                sesiones.append(ses)
+            actual, serie = None, 0
+            continue
+        m = RE_PREP.match(linea)
+        if m and ses is not None:
+            k = re.sub(r'\s+', ' ', m.group(1).lower().replace('ó', 'o').replace('í', 'i')).strip()
+            k = 'final entrega bajas' if k.startswith('final entrega bajas') else k.replace('instalacion', '').strip()
+            ses[PREP_CLAVE.get(k, k)] = f'{int(m.group(2).split(":")[0]):02d}:{m.group(2).split(":")[1]}'
+            continue
         m = RE_PRUEBA.match(linea)
         if m:
             num = int(m.group(1))
+            if actual is not None and actual['num'] == num and re.match(r'^Prueba \d+,', linea):      # cabecera que SPLASH repite en cada página
+                continue
             estilo = m.group(4).capitalize()
             dist = re.sub(r'\s*x\s*', 'x', m.group(3).lower())
             nombre = f'{dist} {estilo}'
-            actual = pruebas.setdefault(num, {'id': f'{grupo}-{num}', 'num': num, 'nombre': nombre, 'sexo': SEXO_PDF.get(m.group(2).lower(), ''),
-                                              'hora': '', 'fecha': '', 'sesion': grupo, 'estado': '', 'filas': [], 'categoria': (m.group(5) or '').strip()})
+            actual = {'id': f'{grupo}-{num}', 'num': num, 'nombre': nombre, 'sexo': SEXO_PDF.get(m.group(2).lower(), ''),
+                      'hora': '', 'fecha': '', 'sesion': ses['nombre'] if ses else grupo, 'estado': '', 'filas': [], 'categoria': (m.group(5) or '').strip()}
             serie = 0
+            nueva = True
             continue
         if actual is None:
             continue
         m = RE_HORA.match(linea)
         if m:
             actual['fecha'], actual['hora'] = f'{m.group(3)}-{m.group(2)}-{m.group(1)}', f'{int(m.group(4)):02d}:{m.group(5)}'
+            r = re.search(r'Lista de salida\s+(\w+)', linea)
+            ronda = r.group(1) if r else ''
+            if ronda.lower().startswith('final'):
+                actual['categoria'] = f"{actual['categoria']} · Final".strip(' ·')
+                actual['id'] += '-F'
+            if nueva:      # la prueba se da de alta al conocer su hora y ronda (Prelim y Final del mismo número son dos pruebas)
+                actual = pruebas.setdefault((actual['num'], ronda.lower()[:5], actual['fecha']), actual)
+                nueva = False
             continue
         m = RE_SERIE.match(linea)
         if m:
@@ -452,14 +482,23 @@ def leer_series_texto(texto, grupo, nuestros):
     return [p for p in pruebas.values() if p['filas']]
 
 
-def leer_series_pdf(docs, nuestros):
-    """Documentos «Series…» de una competición (PDF) → lenex de series, o None si no hay o no se pueden leer"""
+def leer_series_pdf(docs, nuestros, previo=None, ahora=None):
+    """Documentos «Series…» de una competición (PDF) → lenex de series, o None si no hay o no se pueden leer.
+    «previo»: lo leído la vez anterior; si es del mismo documento y reciente (< 3 h) se reutiliza, para no bajar un PDF de varios MB en cada vuelta."""
+    urls = [d['url'] for d in docs if re.match(r'series', d.get('t', ''), re.I)]
+    ahora = ahora or datetime.now(timezone.utc)
+    if previo and previo.get('origen') == 'pdf' and previo.get('urls') == urls and previo.get('leido'):
+        try:
+            if ahora - datetime.fromisoformat(previo['leido']) < timedelta(hours=3):
+                return previo
+        except ValueError:
+            pass
     try:
         from pypdf import PdfReader
     except ImportError:
         print('Aviso: falta pypdf para leer las series en PDF', file=sys.stderr)
         return None
-    pruebas, lugar_pdf = [], ''
+    pruebas, lugar_pdf, sesiones = [], '', []
     for d in docs:
         if not re.match(r'series', d.get('t', ''), re.I):
             continue
@@ -470,14 +509,14 @@ def leer_series_pdf(docs, nuestros):
             print('Aviso: no se pudo leer', d.get('t'), e, file=sys.stderr)
             continue
         grupo = re.sub(r'^series\.?\s*', '', d['t'], flags=re.I).strip() or 'Series'
-        pruebas += leer_series_texto(texto, grupo, nuestros)
+        pruebas += leer_series_texto(texto, grupo, nuestros, sesiones)
         if not lugar_pdf:
             m = re.search(r'^\s*([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ .\-]{2,40}),\s*\d{1,2}/\d{1,2}/\d{4}\s*$', texto, re.M)   # «TORRE DEL MAR, 28/11/2026»
             lugar_pdf = m.group(1).strip() if m else ''
     if not pruebas:
         return None
     pruebas.sort(key=lambda p: (p['fecha'], p['hora'], p['num']))
-    return {'nombre': '', 'lugar': lugar_pdf, 'piscina': '', 'sesiones': [], 'pruebas': pruebas, 'origen': 'pdf'}
+    return {'nombre': '', 'lugar': lugar_pdf, 'piscina': '', 'sesiones': sesiones, 'pruebas': pruebas, 'origen': 'pdf', 'urls': urls, 'leido': ahora.isoformat(timespec='seconds')}
 
 
 # ── Web de la competición sin results.lxf: SPLASH publica un PDF por prueba ──
@@ -820,7 +859,8 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
                 except Exception as e2:
                     print('Sin resultados todavía', webs[0], e2, file=sys.stderr)
         if not c.get('lenex') and c['estado'] != 'terminada' and c.get('docs'):
-            series = leer_series_pdf(c['docs'], nuestros)
+            ant_s = next((x.get('lenex') for x in (previo or {}).get('competiciones', []) if x.get('id') == c.get('id')), None)
+            series = leer_series_pdf(c['docs'], nuestros, ant_s)
             if series:
                 c['lenex'] = series
     previas = {c['id']: c for c in (previo or {}).get('competiciones', [])}

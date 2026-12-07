@@ -148,6 +148,25 @@ class TestSeriesPdf(unittest.TestCase):
             (2, 4, 'Lucía Romero Gil', 2015, 4101, '6313922')])                  # la prueba sigue en otra página
         self.assertEqual((P[1]['filas'][0]['n'], P[1]['filas'][0]['rfen']), ('C.N. Axarquia (relevo)', 'club'))
 
+    def test_series_de_un_campeonato_con_sesiones_puntos_y_finales(self):
+        # extracto real del PDF «Series» del Campeonato de Andalucía Infantil-Júnior (Cádiz, dic-2026): columna de puntos,
+        # sesiones con calentamiento, cabecera repetida en cada página, y la Final de la prueba 3 aún sin nadadores
+        with open(os.path.join(os.path.dirname(__file__), 'datos', 'fan_series_andalucia.txt'), encoding='utf-8') as fh:
+            texto = fh.read()
+        ses = []
+        P = F.leer_series_texto(texto, 'Series', {('erika cambiasso pinzon', 2013): '77'}, ses)
+        self.assertEqual([(p['num'], p['nombre'], p['sexo'], p['fecha'], p['hora'], p['sesion']) for p in P],
+                         [(1, '400 Estilos', 'F', '2026-12-10', '11:00', 'Jueves · 1ª sesión'),
+                          (2, '400 Estilos', 'M', '2026-12-10', '11:26', 'Jueves · 1ª sesión'),
+                          (9, '4x100 Estilos', 'F', '2026-12-10', '19:30', 'Jueves · 1ª sesión')])      # (la Final de la 3 aún no tiene nadadores: no sale)
+        self.assertEqual(ses[0], {'nombre': 'Jueves · 1ª sesión', 'fecha': '2026-12-10', 'apertura': '09:45', 'calentamiento': '09:55',
+                                  'especifico': '10:20', 'bajas': '10:30', 'finCalentamiento': '10:45'})
+        f = P[0]['filas']
+        self.assertEqual(len(f), 40)                                  # las 4 series, también tras el salto de página
+        self.assertEqual((f[1]['serie'], f[1]['calle'], f[1]['n'], f[1]['ins'], f[1]['rfen']), (1, 1, 'Erika Cambiasso Pinzon', 36429, '77'))
+        ax = [x for x in P[2]['filas'] if x['rfen'] == 'club']
+        self.assertEqual((len(P[2]['filas']), ax[0]['serie'], ax[0]['calle'], ax[0]['ins']), (16, 2, 3, 28315))   # relevo con la cabecera repetida
+
     def test_tiempos_de_texto(self):
         self.assertEqual(F.cs_texto('1:03.33'), 6333)
         self.assertEqual(F.cs_texto('49.88'), 4988)

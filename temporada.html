@@ -8313,6 +8313,12 @@ async function dirAlMomento(d) {
   }));
 }
 const dirFechas = c => (c.desde === c.hasta ? dfmt(c.desde) : `${dfmt(c.desde)} – ${dfmt(c.hasta)}`) + (c.aprox ? '*' : '');
+/* horas de la sesión que trae el PDF de series (calentamiento y entrega de bajas): «Calentamiento 9:55 · bajas hasta 10:30» */
+const dirSesPrep = (c, nombre) => {
+  const s = ((c && c.lenex && c.lenex.sesiones) || []).find(x => x.nombre === nombre); if (!s || !s.calentamiento) return '';
+  const h = t => t.replace(/^0/, '');
+  return `<div class="tiny muted dir-prep">Abren la instalación a las ${esc(h(s.apertura || s.calentamiento))} · calentamiento ${esc(h(s.calentamiento))}${s.bajas ? ` · entrega de bajas hasta las ${esc(h(s.bajas))}` : ''}</div>`;
+};
 const dirNotaAprox = c => c.aprox ? '<div class="tiny muted">* Fecha aproximada: se corregirá en cuanto la federación la publique.</div>' : '';
 const dirSexo = x => ({F: 'Fem.', M: 'Masc.', X: 'Mixto'})[x] || '';
 const DIR_ESTADO = {DSQ: 'Descalificado', DNS: 'No presentado', DNF: 'No terminó', SICK: 'Baja', WDR: 'Retirado', EXH: 'Exhibición'};
@@ -8946,7 +8952,7 @@ function dirDetalle(c, f) {
   // agrupadas por día y sesión, en orden de hora
   let ant = '', cuerpo = '';
   pruebas.forEach(p => { const g = `${p.fecha || ''}|${p.sesion || ''}`;
-    if (g !== ant) { cuerpo += `<div class="h h-sub dir-ses">${varios && p.fecha ? dfmt(p.fecha) + ' · ' : ''}${p.sesion ? (dirSesTexto(c) ? esc(p.sesion) : 'Sesión ' + esc(p.sesion)) : 'Pruebas'}</div>`; ant = g; }
+    if (g !== ant) { cuerpo += `<div class="h h-sub dir-ses">${varios && p.fecha ? dfmt(p.fecha) + ' · ' : ''}${p.sesion ? (dirSesTexto(c) ? esc(p.sesion) : 'Sesión ' + esc(p.sesion)) : 'Pruebas'}</div>${dirSesPrep(c, p.sesion)}`; ant = g; }
     cuerpo += fila(p); });
   return `<a class="volver" href="#directo">${ico('flecha-atras')}Todas las competiciones</a>
     <div class="card sub-cab"><span class="ante">${c.estado === 'en_curso' ? '<span class="dir-punto"></span>EN DIRECTO · ' : ''}${dirFechas(c)} · ${esc(c.ambito)}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</span><h1>${esc(c.titulo)}</h1>
