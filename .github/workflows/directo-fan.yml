@@ -25,6 +25,7 @@ jobs:
     permissions:
       contents: write
       actions: write                # para lanzar «Actualizar informe» cuando termina un grupo con nadadores del club
+      issues: write                 # para avisar (te llega por correo) si el directo no lee algo que la FAN ya publicó
     env:
       TZ: Europe/Madrid
     steps:
@@ -82,4 +83,19 @@ jobs:
         run: |
           if [ "$(cat "$RUNNER_TEMP/volcar")" = "si" ]; then
             gh workflow run actualizar-temporada.yml --ref main && echo "Lanzada la actualización de la web"
+          fi
+
+      # Fallos que no dan error (la FAN publica series o resultados y no se lee nada): abre UNA incidencia al día, que te llega por correo.
+      - name: Vigilar el directo
+        if: steps.gate.outputs.toca == 'si' && always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 pipeline/vigilar_directo.py --problemas "$RUNNER_TEMP/problemas.md"
+          if [ -f "$RUNNER_TEMP/problemas.md" ]; then
+            T="Directo FAN: no se lee algo que la FAN ya publicó ($(date +'%d/%m/%Y'))"
+            if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
+              gh issue create --title "$T" --body-file "$RUNNER_TEMP/problemas.md"
+            fi
           fi
