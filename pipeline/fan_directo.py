@@ -150,6 +150,13 @@ def web_de_candresultados(url):
     return carpeta_web(u) if re.match(r'https://(www\.)?fanatacion\.es/resultados/[A-Za-z0-9_\-/]+$', u.rstrip('/')) else None
 
 
+def enlace_campeonato(html_txt):
+    """Dirección del botón «WEB CAMPEONATO» de la página de un evento (sea del dominio que sea), o None.
+    Sirve para avisar si la FAN enlaza una web que no sabemos leer (como pasó con candresultados.fanatacion.com)."""
+    m = re.search(r'<a\s[^>]*href="([^"]+)"[^>]*>(?:\s|<[^>]+>)*WEB\s+CAMPEONATO', html_txt or '', re.I)
+    return html.unescape(m.group(1)) if m else None
+
+
 def documentos(html_txt):
     """Página de un evento → ([webs de resultados], [{t, url}] documentos: series, horario, resultados…).
     Una jornada puede tener varias webs (grupos: …/FAN_1/, …/FAN_2/, …/IMPULSO/): se devuelven todas, en orden."""
@@ -840,6 +847,7 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
                 pagina = obtener(c['url'])
                 webs, c['docs'] = documentos(pagina)
                 c['web'], c['webs'] = (webs[0] if webs else None), webs
+                c['enlaceWeb'] = enlace_campeonato(pagina)      # lo que enlaza la FAN como «web campeonato» (el vigilante avisa si no lo entendemos)
                 de = datos_evento(pagina)      # dónde y cuándo se celebra: dato clave para las familias
                 for k in ('lugar', 'instalacion', 'inicio', 'fin'):
                     c[k] = de[k] or (anteriores.get(c['id']) or {}).get(k) or ''

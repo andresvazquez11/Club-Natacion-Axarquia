@@ -137,6 +137,12 @@ Serie 1 de 1
 
 
 class TestWebNuevaFan(unittest.TestCase):
+    def test_enlace_web_campeonato(self):
+        h = '<h4><a href="https://candresultados.fanatacion.com/x/" target="_blank"><strong>WEB CAMPEONATO</strong></a></h4><a href="/otro">Series</a>'
+        self.assertEqual(F.enlace_campeonato(h), 'https://candresultados.fanatacion.com/x/')
+        self.assertIsNone(F.enlace_campeonato('<a href="/otro">Series</a>'))
+
+
     def test_web_campeonato_en_candresultados(self):
         # dic-2026: la «web campeonato» pasa a candresultados.fanatacion.com (JavaScript) y su API dice la carpeta de los PDF de siempre
         paginas = {'https://candresultados.fanatacion.com/infjuniorcadiz2026/': '<div id="app" data-api="https://candresultados.fanatacion.com/wp-json/fanres/v1/x"></div>',

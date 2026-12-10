@@ -4,9 +4,11 @@ Si encuentra alguno escribe un texto (--problemas FICHERO) y el proceso abre una
 No cambia ningún dato: solo avisa. Salida 0 siempre (un fallo del vigilante no debe parar el directo).
 
 Reglas, para cada competición de la FAN (no las puestas a mano) desde 2 días antes hasta el último día:
-  1. Hay un PDF «Series…» y no se ha leído ninguna prueba.
-  2. Está en curso, tiene web de resultados y no se ha leído nada de ella.
-  3. Ya pasó el primer día y no hay ni un solo resultado leído.
+  1. La FAN enlaza una «web campeonato» y no la entendemos (sin web de resultados detectada).
+  2. Empieza mañana o ya está en curso, y no hay web de resultados (la FAN suele publicarla unos días antes).
+  3. Hay un PDF «Series…» y no se ha leído ninguna prueba.
+  4. Está en curso, tiene web de resultados y no se ha leído nada de ella.
+  5. Ya pasó el primer día y no hay ni un solo resultado leído.
 """
 import json
 import os
@@ -34,7 +36,12 @@ def problemas(directo, hoy):
             continue
         ps = pruebas(c)
         hay_series = any(str(d.get('t', '')).lower().startswith('series') for d in c.get('docs') or [])
-        if hay_series and not ps and not c.get('web'):
+        if c.get('enlaceWeb') and not c.get('web'):
+            fallos.append((c['id'], c['titulo'], f"La FAN enlaza una «web campeonato» ({c['enlaceWeb']}) que no sabemos leer: no se detecta la carpeta de resultados "
+                           '(mirar `documentos` y `web_de_candresultados` en `pipeline/fan_directo.py`).'))
+        elif not c.get('web') and (c.get('estado') == 'en_curso' or desde - hoy <= timedelta(days=1)) and (hay_series or c.get('estado') == 'en_curso'):
+            fallos.append((c['id'], c['titulo'], 'Empieza mañana o ya está en curso y no hay web de resultados detectada (¿la FAN aún no la ha publicado, o la enlaza de otra forma?).'))
+        elif hay_series and not ps and not c.get('web'):
             fallos.append((c['id'], c['titulo'], 'La FAN publica el PDF de series, pero no se ha leído ninguna prueba (¿formato nuevo del PDF? '
                            'mirar `leer_series_texto` en `pipeline/fan_directo.py`).'))
         elif c.get('estado') == 'en_curso' and c.get('web') and not ps:
