@@ -152,11 +152,22 @@ async function paginaFan(url) {
   return null;
 }
 // «web campeonato» de la página del evento, terminada en «/» (si enlaza a un archivo, su carpeta)
-function webDe(html) {
+// Desde dic-2026 la FAN también enlaza una web nueva (candresultados.fanatacion.com, se pinta con JavaScript) que lee los mismos PDF de
+// fanatacion.es/resultados/…/: su API dice la carpeta en «pdfsrc».
+const CAND_RE = /href="(https:\/\/candresultados\.fanatacion\.com\/[A-Za-z0-9_\-]+\/?)"/;
+const carpetaWeb = w => w.endsWith('/') ? w : w.split('/').pop().includes('.') ? w.slice(0, w.lastIndexOf('/') + 1) : w + '/';
+async function webDe(html) {
   const m = WEB_RE.exec(html || '');
-  if (!m) return null;
-  const w = m[1];
-  return w.endsWith('/') ? w : w.split('/').pop().includes('.') ? w.slice(0, w.lastIndexOf('/') + 1) : w + '/';
+  if (m) return carpetaWeb(m[1]);
+  const c = CAND_RE.exec(html || '');
+  if (!c) return null;
+  try {
+    const pag = await (await fetch(c[1], {headers: {'User-Agent': UA}})).text();
+    const a = /data-api="(https:\/\/candresultados\.fanatacion\.com\/[^"]+)"/.exec(pag);
+    if (!a) return null;
+    const u = (((await (await fetch(a[1].replace(/&amp;/g, '&'), {headers: {'User-Agent': UA}})).json()).pdfsrc) || {}).url || '';
+    return /^https:\/\/(www\.)?fanatacion\.es\/resultados\/[A-Za-z0-9_\-\/]+$/.test(u.replace(/\/$/, '')) ? carpetaWeb(u) : null;
+  } catch (e) { return null; }
 }
 
 const REPO = 'andresvazquez11/Club-Natacion-Axarquia';
@@ -299,7 +310,7 @@ export default {
       if (!res) {
         const html = await paginaFan(ORIGEN_EVENTOS + evento);
         if (html === null) return new Response('La federación no responde', {status: 502, headers: cors});
-        res = new Response(JSON.stringify({web: webDe(html)}), {headers: {'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120'}});
+        res = new Response(JSON.stringify({web: await webDe(html)}), {headers: {'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120'}});
         ctx.waitUntil(caches.default.put(clave, res.clone()));
       }
       return new Response(res.body, {headers: {...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60'}});

@@ -140,6 +140,16 @@ def lugar_evento(html_txt):
     return datos_evento(html_txt)['lugar']
 
 
+def web_de_candresultados(url):
+    """La FAN estrena (dic-2026) una «web campeonato» en candresultados.fanatacion.com que se pinta con JavaScript, pero los resultados siguen
+    saliendo como PDF en fanatacion.es/resultados/…/ (StartList_N / ResultList_N). Su API dice esa carpeta («pdfsrc»): se devuelve, o None."""
+    m = re.search(r'data-api="(https://candresultados\.fanatacion\.com/[^"]+)"', obtener(url))
+    if not m:
+        return None
+    u = ((json.loads(obtener(html.unescape(m.group(1)))).get('pdfsrc')) or {}).get('url') or ''
+    return carpeta_web(u) if re.match(r'https://(www\.)?fanatacion\.es/resultados/[A-Za-z0-9_\-/]+$', u.rstrip('/')) else None
+
+
 def documentos(html_txt):
     """Página de un evento → ([webs de resultados], [{t, url}] documentos: series, horario, resultados…).
     Una jornada puede tener varias webs (grupos: …/FAN_1/, …/FAN_2/, …/IMPULSO/): se devuelven todas, en orden."""
@@ -148,6 +158,14 @@ def documentos(html_txt):
         u = carpeta_web(html.unescape(u))
         if u not in webs:
             webs.append(u)
+    for u in re.findall(r'href="(https?://candresultados\.fanatacion\.com/[A-Za-z0-9_\-]+/?)"', html_txt):      # web nueva de la FAN (se pinta con JavaScript)
+        try:
+            w = web_de_candresultados(html.unescape(u))
+        except Exception as e:
+            print('Aviso: no se pudo leer la web nueva de la FAN', u, e, file=sys.stderr)
+            continue
+        if w and w not in webs:
+            webs.append(w)
     docs = []
     for url, t in re.findall(r'href="([^"]*phocadownload[^"]*download=[^"]+)"[^>]*>\s*([^<]{2,80})<', html_txt):
         url = html.unescape(url)

@@ -136,6 +136,22 @@ Serie 1 de 1
 '''
 
 
+class TestWebNuevaFan(unittest.TestCase):
+    def test_web_campeonato_en_candresultados(self):
+        # dic-2026: la «web campeonato» pasa a candresultados.fanatacion.com (JavaScript) y su API dice la carpeta de los PDF de siempre
+        paginas = {'https://candresultados.fanatacion.com/infjuniorcadiz2026/': '<div id="app" data-api="https://candresultados.fanatacion.com/wp-json/fanres/v1/x"></div>',
+                   'https://candresultados.fanatacion.com/wp-json/fanres/v1/x': '{"pdfsrc": {"url": "https://fanatacion.es/resultados/andalucia/26_27/CTO_INF_JUN_INV26/", "err": ""}}'}
+        antes = F.obtener
+        F.obtener = lambda u, binario=False, intentos=3: paginas[u]
+        try:
+            webs, _ = F.documentos('<a href="https://candresultados.fanatacion.com/infjuniorcadiz2026/" target="_blank"><strong>WEB CAMPEONATO</strong></a>')
+            self.assertEqual(webs, ['https://fanatacion.es/resultados/andalucia/26_27/CTO_INF_JUN_INV26/'])
+            paginas['https://candresultados.fanatacion.com/wp-json/fanres/v1/x'] = '{"pdfsrc": {"url": "https://otro.com/x/", "err": ""}}'
+            self.assertEqual(F.documentos('<a href="https://candresultados.fanatacion.com/infjuniorcadiz2026/">W</a>')[0], [])   # carpeta ajena: no se fía
+        finally:
+            F.obtener = antes
+
+
 class TestSeriesPdf(unittest.TestCase):
     def test_lista_de_salida(self):
         P = F.leer_series_texto(SERIES, 'FAN Grupo 1', {('lucia romero gil', 2015): '6313922'})
