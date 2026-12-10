@@ -641,7 +641,7 @@ tr.dir-nuestro td{background:color-mix(in srgb,var(--hl) 14%,transparent)}
 .dir-cuenta b{font-size:1.2rem;font-variant-numeric:tabular-nums;color:var(--ink)}
 .dir-cuenta.ya{background:color-mix(in srgb,#e5484d 14%,transparent);border-color:#e5484d}
 .dir-prueba{font-size:1.05rem}
-.dir-datos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 6px}
+.dir-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px;margin:10px 0 6px}
 .dir-datos div{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:10px;background:var(--inset,rgba(127,127,127,.12))}
 .dir-datos small{font-size:.62rem;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px}
 .dir-datos b{font-size:1.05rem;font-variant-numeric:tabular-nums}

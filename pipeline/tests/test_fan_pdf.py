@@ -55,6 +55,19 @@ class TestResultadosPdf(unittest.TestCase):
         self.assertEqual(F.cabecera_web(html), ('Torre Del Mar', '24/10/2026', '25 m'))
 
 
+class TestTiempoDeReaccion(unittest.TestCase):
+    def test_reaccion_aparte_del_club(self):
+        # ResultList del Andalucía Infantil-Júnior (dic-2026): entre el club y el tiempo hay una columna de reacción («+0,78»), a veces pegada al club
+        with open(os.path.join(DATOS, 'fan_resultlist_reaccion.txt'), encoding='utf-8') as fh:
+            [p] = F.leer_resultados_texto(fh.read(), 'G', {})
+        f = p['filas']
+        self.assertEqual((f[0]['n'], f[0]['club'], f[0]['t'], f[0]['rt']), ('Alejandra Gamboa Duran', 'Navial', 32407, 78))
+        self.assertEqual((f[1]['club'], f[1]['rt']), ('C.N.Mairena Aljarafe', None))                # sin reacción publicada
+        self.assertEqual((f[6]['club'], f[6]['rt']), ('C.D. Natacion Ciudad De Algeciras', 70))      # pegada al club («Algeciras+0,70»)
+        self.assertEqual(len({x['club'] for x in f}), len({x['club'] for x in f if '+' not in x['club']}))
+        self.assertEqual((F.rt_texto('-0,05'), F.rt_texto('0,78'), F.rt_lenex('+78'), F.rt_lenex(''), F.rt_lenex('-5')), (-5, None, 78, None, -5))
+
+
 class TestVariasWebs(unittest.TestCase):
     def test_documentos_devuelve_todas_las_webs(self):
         h = ('<a href="https://fanatacion.es/resultados/malaga/2627/PBA/1_LIGA_PBA/FAN_1/">G1</a>'

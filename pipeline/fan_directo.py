@@ -328,6 +328,12 @@ def tramos_de_equipo(parc, total, dist):
     return [laps[i * n:(i + 1) * n] for i in range(4)]
 
 
+def rt_lenex(v):
+    """reactiontime de Lenex («+78» = 0,78 s, en centésimas) → 78; None si no hay"""
+    m = re.match(r'^([+-]?)(\d+)$', str(v or '').strip())
+    return (-1 if m.group(1) == '-' else 1) * int(m.group(2)) if m else None
+
+
 def leer_lenex(datos, nuestros):
     """results.lxf (zip con un .lef XML) → competición compacta para la web.
     nuestros: {(nombre normalizado, año): licencia RFEN} de los nadadores del club."""
@@ -365,7 +371,7 @@ def leer_lenex(datos, nuestros):
         cat, puesto = ev['_cats'].get(res.get('resultid'), ('', None))
         f = {'serie': ev['_heats'].get(res.get('heatid'), 0), 'calle': int(res.get('lane') or 0), 'n': nombre, 'club': club,
              'nac': nac, 't': cs_de(res.get('swimtime')), 'ins': cs_de(res.get('entrytime')), 'puesto': puesto, 'cat': cat,
-             'estado': res.get('status') or '', 'rfen': rfen,
+             'estado': res.get('status') or '', 'rfen': rfen, 'rt': rt_lenex(res.get('reactiontime')),
              'parc': [cs_de(sp.get('swimtime')) for sp in res.iter('SPLIT')] or None}
         # relevos: los 4 relevistas en orden, con el tiempo de su posta (sale de los parciales)
         pos = sorted(res.iter('RELAYPOSITION'), key=lambda p: int(p.get('number') or 0))
@@ -418,6 +424,7 @@ SEXO_PDF = {'fem': 'F', 'masc': 'M', 'mixto': 'X'}
 RE_PRUEBA = re.compile(r'^Prueba (\d+),? (Fem|Masc|Mixto)\.?,? (\d+(?:\s*x\s*\d+)?)m ([A-Za-zÁÉÍÓÚáéíóúÑñ]+)(?:\s+(.+?))?\s*$', re.I)   # 5: categoría («Alevín»)
 RE_HORA = re.compile(r'^(\d{2})/(\d{2})/(\d{4}) - (\d{1,2}):(\d{2})\b')
 RE_SERIE = re.compile(r'^Serie (\d+) de (\d+)')
+RE_FINAL = re.compile(r'^Final(?: [AB])?, (.+?)\s*$')      # en las listas de las finales: «Final, Infantil Fem.» / «Final A, Junior Masc.» (cada una es una serie)
 RE_TIEMPO = r'(NT|\d{1,2}:\d{2}\.\d{2}|\d{1,2}\.\d{2})'
 RE_NADADOR = re.compile(r'^(\d{1,2}) ([^,]+), (.+?) ?(\d{2}) (.+?) ' + RE_TIEMPO + r'(?: \d+)?(?: (25m|50m))?\s*$')      # (puntos FINA/WA opcionales: «6:05.42 375 50m»)
 RE_EQUIPO = re.compile(r'^(\d{1,2}) (.+?) ' + RE_TIEMPO + r'(?: \d+)?(?: (25m|50m))?\s*$')
@@ -425,6 +432,12 @@ RE_EQUIPO = re.compile(r'^(\d{1,2}) (.+?) ' + RE_TIEMPO + r'(?: \d+)?(?: (25m|50
 RE_SESION = re.compile(r'^(\d+) - ([^\W\d_]+)\s*-?\s*(\d+)ª\s*SESI[OÓ]N\s+(\d{2})/(\d{2})/(\d{4})', re.I)
 RE_PREP = re.compile(r'^(Apertura Instalaci[oó]n|Inicio Calentamiento|Inicio Calentamiento Espec[ií]fico|Final Entrega Bajas[^-]*|Final Calentamiento)\s+-\s+(\d{1,2}:\d{2})\s*$', re.I)
 PREP_CLAVE = {'apertura': 'apertura', 'inicio calentamiento': 'calentamiento', 'inicio calentamiento especifico': 'especifico', 'final entrega bajas': 'bajas', 'final calentamiento': 'finCalentamiento'}
+
+
+def rt_texto(t):
+    """'+0,78' → 78 (centésimas de segundo, con signo); None si no hay"""
+    m = re.match(r'^([+-])(\d)[.,](\d{2})$', t or '')
+    return (-1 if m.group(1) == '-' else 1) * (int(m.group(2)) * 100 + int(m.group(3))) if m else None
 
 
 def cs_texto(t):
@@ -437,7 +450,7 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
     """Texto de un PDF de series → [pruebas] con la misma forma que leer_lenex (sin tiempos todavía).
     Si el PDF trae sesiones («1 - JUEVES -1ª SESION»), cada prueba lleva su nombre y, en «sesiones» (lista opcional), sus horas de
     apertura, calentamiento y entrega de bajas. Una misma prueba puede salir dos veces (Prelim y Final): son pruebas distintas."""
-    pruebas, actual, serie, ses = {}, None, 0, None
+    pruebas, actual, serie, ses, nfinal, grupo_final = {}, None, 0, None, 0, ''
     for linea in (l.strip() for l in texto.splitlines()):
         m = RE_SESION.match(linea)
         if m:
@@ -462,7 +475,7 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
             nombre = f'{dist} {estilo}'
             actual = {'id': f'{grupo}-{num}', 'num': num, 'nombre': nombre, 'sexo': SEXO_PDF.get(m.group(2).lower(), ''),
                       'hora': '', 'fecha': '', 'sesion': ses['nombre'] if ses else grupo, 'estado': '', 'filas': [], 'categoria': (m.group(5) or '').strip()}
-            serie = 0
+            serie, nfinal, grupo_final = 0, 0, ''
             nueva = True
             continue
         if actual is None:
@@ -483,6 +496,11 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
         if m:
             serie = int(m.group(1))
             continue
+        m = RE_FINAL.match(linea)
+        if m and 'final' in actual['categoria'].lower():      # una final por categoría: cada bloque es una serie
+            nfinal += 1
+            serie, grupo_final = nfinal, m.group(1)
+            continue
         if not serie:
             continue
         m = RE_NADADOR.match(linea)
@@ -492,7 +510,7 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
             club = m.group(5).strip()
             rfen = (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None
             actual['filas'].append({'serie': serie, 'calle': int(m.group(1)), 'n': nombre, 'club': club, 'nac': nac, 't': None,
-                                    'ins': cs_texto(m.group(6)), 'puesto': None, 'cat': '', 'estado': '', 'rfen': rfen, 'parc': None})
+                                    'ins': cs_texto(m.group(6)), 'puesto': None, 'cat': grupo_final, 'estado': '', 'rfen': rfen, 'parc': None})
             continue
         m = RE_EQUIPO.match(linea)
         if m and 'x' in actual['nombre']:      # relevos: una línea por equipo
@@ -548,11 +566,12 @@ def leer_series_pdf(docs, nuestros, previo=None, ahora=None):
 # La página (index) enlaza «StartList_N.pdf» (lista de salida) y, cuando la prueba ya se ha nadado, «ResultList_N.pdf»:
 #   «Prueba 16 Masc., 200m Estilos Alevín» · «24/10/2026 - 9:49 Resultados» · «1. CAPELLI, Thomas 14 C.N. Axarquia 2:43.87 19,00 -»
 #   y debajo los parciales «50m: 34.38 34.38 100m: 1:16.95 42.57 …» (acumulado y del tramo).
-RE_RES = re.compile(r'^(?:(\d+)\. )?([^,]+), (.+?)\s?(\d{2}) (.+?) ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
+RE_RT = r'(?:\s*([+-]\d[.,]\d{2}))?'      # tiempo de reacción: «+0,78» (pegado al club o con espacio; no siempre está)
+RE_RES = re.compile(r'^(?:(\d+)\. )?([^,]+), (.+?)\s?(\d{2}) (.+?)' + RE_RT + ' ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
 # Resultados provisionales (la prueba aún se está nadando): sin número de puesto («BHULLER GUTIERREZ, Lana Kaur 18 C.N.Cerrado Calderon 19.04 - -»)
 # y los que no han nadado con el estado delante («Baja SANCHEZ PELAEZ, Vera 18 C.N. Axarquia - -», «WDR PIÑAR LOPEZ, Silvia 18 C.N. Mijas - -»)
 RE_SIN_PRE = re.compile(r'^(WDR|BAJA|DSQ|DNS|DNF|NP|Desc\w*)\s+([^,\d][^,]*), (.+?)\s?(\d{2}) (.+?)\s+-', re.I)
-RE_RES_EQ = re.compile(r'^(\d+)\. (.+?) ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
+RE_RES_EQ = re.compile(r'^(\d+)\. (.+?)' + RE_RT + ' ' + RE_TIEMPO + r'(?: [\d.,]+)?(?: .*)?$')
 RE_SIN = re.compile(r'^(?:\d+\.\s*)?([^,\d][^,]*), (.+?)\s?(\d{2}) (.+?) (DSQ|DNS|DNF|BAJA|Baja|NP|Desc\w*|Desca\w*)\b', re.I)
 # Relevistas, dos por línea bajo su equipo, con el parcial de 50 m (si la posta es más larga) y el tiempo de su posta:
 #   «DIAZ GUERRA, Javier 10 31.02 1:05.01 RAMIREZ PORRAS, Carlos 09 28.81 1:03.16» (a veces el año va pegado: «Samuel10»).
@@ -580,6 +599,10 @@ def leer_resultados_texto(texto, grupo, nuestros):
         m = RE_HORA.match(linea)
         if m:
             actual['fecha'], actual['hora'] = f'{m.group(3)}-{m.group(2)}-{m.group(1)}', f'{int(m.group(4)):02d}:{m.group(5)}'
+            r = re.search(r'Resultados\s+(\w+)', linea)
+            if r and r.group(1).lower().startswith('final') and not actual['id'].endswith('-F'):      # la Final de una prueba que ya tuvo Prelim
+                actual['categoria'] = f"{actual['categoria']} · Final".strip(' ·')
+                actual['id'] += '-F'
             continue
         if RE_PARC.match(linea) and ultima is not None:          # parciales del último nadador (acumulados)
             ultima['parc'] = [cs_texto(t) for _, t in re.findall(r'(\d+)m: ' + RE_TIEMPO, linea)] or None
@@ -588,7 +611,7 @@ def leer_resultados_texto(texto, grupo, nuestros):
         m = None if relevo else RE_RES.match(linea)
         if m:
             nombre, nac, club = f'{m.group(3).strip()} {m.group(2).strip().title()}', 2000 + int(m.group(4)) if int(m.group(4)) < 50 else 1900 + int(m.group(4)), m.group(5).strip()
-            ultima = {'serie': 0, 'calle': 0, 'n': nombre, 'club': club, 'nac': nac, 't': cs_texto(m.group(6)), 'ins': None,
+            ultima = {'serie': 0, 'calle': 0, 'n': nombre, 'club': club, 'nac': nac, 't': cs_texto(m.group(7)), 'ins': None, 'rt': rt_texto(m.group(6)),
                       'puesto': int(m.group(1)) if m.group(1) else 1 + sum(1 for x in actual['filas'] if x['t']), 'cat': '', 'estado': '', 'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None}
             actual['filas'].append(ultima)
             continue
@@ -597,7 +620,7 @@ def leer_resultados_texto(texto, grupo, nuestros):
             club = m.group(2).strip()
             dup = re.match(r'^(.+?) \d+ \1$', club)      # «C.N. Axarquia 14 C.N. Axarquia» → «C.N. Axarquia»
             club = dup.group(1) if dup else club
-            ultima = {'serie': 0, 'calle': 0, 'n': f'{club} (relevo)', 'club': club, 'nac': None, 't': cs_texto(m.group(3)), 'ins': None,
+            ultima = {'serie': 0, 'calle': 0, 'n': f'{club} (relevo)', 'club': club, 'nac': None, 't': cs_texto(m.group(4)), 'ins': None, 'rt': rt_texto(m.group(3)),
                       'puesto': int(m.group(1)), 'cat': '', 'estado': '', 'rfen': 'club' if CLUB in club.upper() else None, 'parc': None}
             actual['filas'].append(ultima)
             continue
@@ -656,7 +679,7 @@ def completar_series(p, previa, pedir):
     mapa = {(norm(f['n']), f.get('nac')): (f['serie'], f.get('calle') or 0, f.get('ins')) for f in (previa or {}).get('filas', []) if f.get('serie')}
     if not mapa and any(f.get('t') for f in p['filas']):
         try:
-            mapa = {k: (v[0], v[1], None) for k, v in pedir().items()}
+            mapa = {k: (v[0], v[1], v[2] if len(v) > 2 else None) for k, v in pedir().items()}
         except Exception as e:
             print('Aviso: sin lista de salida de', p.get('id'), e, file=sys.stderr)
     def poner(mapa):
@@ -667,13 +690,30 @@ def completar_series(p, previa, pedir):
                 if sc[2] and not f.get('ins'):
                     f['ins'] = sc[2]
     poner(mapa)
+    if any(f.get('t') and not f.get('ins') for f in p['filas']) and not (previa or {}).get('insc'):      # el inscrito sale de la lista de salida; se intenta una sola vez por prueba
+        p['insc'] = True
+        try:
+            lista = pedir()
+            for f in p['filas']:
+                sc = lista.get((norm(f['n']), f.get('nac')))
+                if sc and len(sc) > 2 and sc[2] and not f.get('ins'):
+                    f['ins'] = sc[2]
+        except Exception as e:
+            print('Aviso: sin inscritos de', p.get('id'), e, file=sys.stderr)
+    elif (previa or {}).get('insc'):
+        p['insc'] = True
     # alguien que no estaba en la versión anterior (inscrito más tarde): se busca en la lista de salida actual
     if any(f.get('t') and not f.get('serie') for f in p['filas']):
         try:
-            poner({k: (v[0], v[1], None) for k, v in pedir().items()})
+            poner({k: (v[0], v[1], v[2] if len(v) > 2 else None) for k, v in pedir().items()})
         except Exception as e:
             print('Aviso: sin lista de salida de', p.get('id'), e, file=sys.stderr)
     return p
+
+
+def clave_prueba(p):
+    """Qué prueba es, sea cual sea el PDF o la web de donde salga: número, sexo, nombre y si es la Final"""
+    return (p.get('num'), p.get('sexo'), p.get('nombre'), 'final' in (p.get('categoria') or '').lower())
 
 
 def anadir_pendientes(p, previa):
@@ -688,14 +728,41 @@ def anadir_pendientes(p, previa):
             p['filas'].append(dict(f))
 
 
-def leer_web_pdf(webs, nuestros, previo=None):
+def leer_web_pdf(webs, nuestros, previo=None, semilla=None):
     """Webs de la competición (las que enlaza la FAN; una por grupo) → lenex con los ResultList (resultados) y, en las
     pruebas aún sin nadar, los StartList (series y calles). Con varias webs, cada una es un grupo («FAN 1», «Impulso»…).
-    previo: lenex anterior de esta competición, para no volver a descargar las listas de salida ya leídas."""
+    previo: lenex anterior de esta competición, para no volver a descargar las listas de salida ya leídas.
+    semilla: lenex de las series en PDF (solo si hace falta): de ahí salen los ids («Series-N») y las sesiones con nombre, que se guardan en «ids»."""
     from pypdf import PdfReader
     webs = [webs] if isinstance(webs, str) else list(webs)
-    ya = {p['id']: p for p in (previo or {}).get('pruebas', []) if p.get('src') == 'series' and 'categoria' in p}
-    antes = {p['id']: p for p in (previo or {}).get('pruebas', [])}   # versión anterior de cada prueba: de ahí salen su serie y su calle   # sin categoría = leída con la versión anterior: se relee
+    prev = (previo or {}).get('pruebas', [])
+    ya = {p['pdfn']: p for p in prev if p.get('src') == 'series' and 'categoria' in p and p.get('pdfn')}   # listas de salida ya leídas (por nombre de PDF); sin categoría = versión anterior: se relee
+    antes = {p['id']: p for p in prev}   # versión anterior de cada prueba: de ahí salen su serie, su calle y su inscrito
+    # con una sola web, una prueba también se reconoce por número, sexo y ronda: así hereda el id, la sesión, la serie y el inscrito de las
+    # series en PDF leídas antes de que hubiera web de resultados (sus ids eran «Series-N»; los avisos ya enviados se apuntan con ellos)
+    por_clave = {clave_prueba(p): p for p in prev} if len(webs) == 1 else {}
+    if previo and previo.get('ids') is not None:
+        base_ids, sesiones = previo['ids'], previo.get('sesiones') or []
+    elif semilla and len(webs) == 1:
+        base_ids = [[p['num'], p.get('sexo'), p['nombre'], 'final' in (p.get('categoria') or '').lower(), p['id'], p['sesion']] for p in semilla['pruebas']]
+        sesiones = semilla.get('sesiones') or []
+    else:
+        base_ids, sesiones = [], (previo or {}).get('sesiones') or []
+    ids = {(a, b, c, bool(d)): (i, ses) for a, b, c, d, i, ses in base_ids}
+    def sesion_de(fecha, hora):      # la sesión que abrió la instalación más tarde antes de esa hora (para las finales, que no estaban en las series)
+        c = [x for x in sesiones if x.get('fecha') == fecha and (x.get('apertura') or '99:99') <= (hora or '00:00')]
+        return c[-1]['nombre'] if c else None
+    previa_de = lambda p: antes.get(p['id']) or por_clave.get(clave_prueba(p))
+    def heredar(p, previa):
+        ref = ids.get(clave_prueba(p))
+        if ref:
+            p['id'], p['sesion'] = ref
+        elif previa:
+            p['id'], p['sesion'] = previa['id'], previa.get('sesion') or p['sesion']
+        else:
+            p['sesion'] = sesion_de(p.get('fecha'), p.get('hora')) or p['sesion']
+        return p
+    num_clave = lambda n: (int(re.match(r'\d+', n).group()), n)
     pruebas, lugares, piscina = [], [], ''
     for w in webs:
         try:
@@ -708,13 +775,12 @@ def leer_web_pdf(webs, nuestros, previo=None):
         if lugar and lugar not in lugares:
             lugares.append(lugar)
         grupo = etiqueta_web(w) if len(webs) > 1 else (lugar or etiqueta_web(w))
-        res = sorted({int(n) for n in re.findall(r'href="ResultList_(\d+)\.pdf"', idx)})
-        sal = sorted({int(n) for n in re.findall(r'href="StartList_(\d+)\.pdf"', idx)} - set(res))
+        res = sorted({n for n in re.findall(r'href="ResultList_(\d+[A-Z]?)\.pdf"', idx)}, key=num_clave)      # «1F» = final; «19A» = 2.ª lista de una prueba larga
+        sal = sorted({n for n in re.findall(r'href="StartList_(\d+[A-Z]?)\.pdf"', idx)} - set(res), key=num_clave)
         for tipo, nums in (('ResultList', res), ('StartList', sal)):
             for n in nums:
-                pid = f'{grupo}-{n}'
-                if tipo == 'StartList' and pid in ya:
-                    pruebas.append(ya[pid])
+                if tipo == 'StartList' and n in ya:
+                    pruebas.append(ya[n])
                     continue
                 try:
                     pdf = PdfReader(io.BytesIO(obtener(f'{w}{tipo}_{n}.pdf', binario=True)))
@@ -724,13 +790,25 @@ def leer_web_pdf(webs, nuestros, previo=None):
                     continue
                 if tipo == 'ResultList':
                     for p in leer_resultados_texto(texto, grupo, nuestros):
-                        pruebas.append(completar_series(p, antes.get(p['id']), lambda w=w, n=n: series_de_web(w, n, grupo, nuestros)))
-
+                        previa = previa_de(p)
+                        pruebas.append(heredar(completar_series(p, previa, lambda w=w, n=n: series_de_web(w, n, grupo, nuestros)), previa))
                 else:
                     for p in leer_series_texto(texto, grupo, nuestros):
-                        p['src'] = 'series'
-                        pruebas.append(p)
+                        p['src'], p['pdfn'] = 'series', n
+                        pruebas.append(heredar(p, previa_de(p)))
                 time.sleep(0.2)
+    # una prueba partida en dos PDF (StartList_19 y StartList_19A) vuelve a ser una sola
+    unidas = {}
+    for p in pruebas:
+        q = unidas.get(p['id'])
+        if q is None:
+            unidas[p['id']] = p
+        else:
+            vistos = {(norm(f['n']), f.get('nac')) for f in q['filas']}
+            q['filas'] += [f for f in p['filas'] if (norm(f['n']), f.get('nac')) not in vistos]
+            q['filas'].sort(key=lambda f: (f.get('serie') or 0, f.get('calle') or 0))
+            q['nadadas'] = sum(1 for f in q['filas'] if f.get('t') or f.get('estado'))
+    pruebas = list(unidas.values())
     # solo la ÚLTIMA prueba con resultados de cada grupo se está nadando; en las anteriores, quien no aparece no se presentó
     ultimas = {}
     for p in pruebas:
@@ -741,7 +819,7 @@ def leer_web_pdf(webs, nuestros, previo=None):
     if not pruebas:
         return None
     pruebas.sort(key=lambda p: (p['fecha'], p['hora'], p['num']))
-    return {'nombre': '', 'lugar': ' · '.join(lugares), 'piscina': piscina, 'sesiones': [], 'pruebas': pruebas, 'origen': 'web-pdf'}
+    return {'nombre': '', 'lugar': ' · '.join(lugares), 'piscina': piscina, 'sesiones': sesiones, 'ids': base_ids, 'pruebas': pruebas, 'origen': 'web-pdf'}
 
 
 def estado_de(c, hoy):
@@ -881,7 +959,9 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
                 print('Sin results.lxf', webs[0], e, file=sys.stderr)
                 ant = next((x.get('lenex') for x in (previo or {}).get('competiciones', []) if x.get('id') == c.get('id')), None)
                 try:
-                    c['lenex'] = leer_web_pdf(webs, nuestros, ant if ant and ant.get('origen') == 'web-pdf' else None)
+                    ant = ant if ant and ant.get('origen') in ('web-pdf', 'pdf') else None
+                    semilla = leer_series_pdf(c['docs'], nuestros, ant) if len(webs) == 1 and c.get('docs') and not (ant and ant.get('ids') is not None) else None   # una sola vez: de aquí salen ids y sesiones
+                    c['lenex'] = leer_web_pdf(webs, nuestros, ant, semilla)
                 except Exception as e2:
                     print('Sin resultados todavía', webs[0], e2, file=sys.stderr)
         if not c.get('lenex') and c['estado'] != 'terminada' and c.get('docs'):
@@ -955,7 +1035,7 @@ def series_de_web(w, num, grupo, nuestros=None):
     from pypdf import PdfReader
     pdf = PdfReader(io.BytesIO(obtener(f'{w}StartList_{num}.pdf', binario=True)))
     texto = '\n'.join(pag.extract_text() or '' for pag in pdf.pages)
-    return {(norm(f['n']), f.get('nac')): (f['serie'], f['calle']) for p in leer_series_texto(texto, grupo, nuestros or {}) for f in p['filas']}
+    return {(norm(f['n']), f.get('nac')): (f['serie'], f['calle'], f.get('ins')) for p in leer_series_texto(texto, grupo, nuestros or {}) for f in p['filas']}
 
 
 def web_de_grupo(webs, grupo):
@@ -998,7 +1078,7 @@ def relevos_de(L):
         if not re.match(r'^\d+x\d+ ', p.get('nombre') or ''):
             continue
         eq = [[f.get('club') or '', f.get('t'), f.get('puesto'), f.get('parc'),
-               [[r.get('n'), r.get('nac'), r.get('rfen'), r.get('t'), r.get('sp')] for r in (f.get('rel') or [])], f.get('estado') or '', f.get('cat') or '', f.get('serie') or 0]
+               [[r.get('n'), r.get('nac'), r.get('rfen'), r.get('t'), r.get('sp')] for r in (f.get('rel') or [])], f.get('estado') or '', f.get('cat') or '', f.get('serie') or 0] + ([f['rt']] if f.get('rt') is not None else [])
               for f in p.get('filas', []) if f.get('t')]
         if len(eq) >= 2:
             out.append({'num': p.get('num'), 'nombre': p['nombre'], 'sexo': p.get('sexo') or '', 'cat': p.get('categoria') or '',
@@ -1052,7 +1132,7 @@ def guardar_carreras(d, carpeta, nuestros=None, series_fn=series_de_web, avisar=
             pruebas.append({'num': p.get('num'), 'nombre': p['nombre'], 'sexo': p.get('sexo') or '', 'cat': p.get('categoria') or '',
                             'fecha': p.get('fecha') or '', 'sesion': p.get('sesion') or '',
                             'filas': [[f.get('serie') or 0, f.get('calle') or 0, f['n'], f.get('club') or '', f.get('nac'), f.get('t'),
-                                       f.get('parc'), f.get('puesto'), f.get('estado') or '', f.get('rfen'), '', f.get('cat') or ''] for f in filas]})
+                                       f.get('parc'), f.get('puesto'), f.get('estado') or '', f.get('rfen'), '', f.get('cat') or ''] + ([f['rt']] if f.get('rt') is not None else []) for f in filas]})
         if avisar and pruebas:
             completo = True
         if not pruebas or not completo:

@@ -101,7 +101,7 @@ function dirLeerLenex(xml) {
     const [cat, puesto] = ev._cats.get(res.getAttribute('resultid')) || ['', null];
     const parc = [...res.querySelectorAll('SPLIT')].map(x => dirCs(x.getAttribute('swimtime')));
     const f = {serie: ev._heats.get(res.getAttribute('heatid')) || 0, calle: +res.getAttribute('lane') || 0, n: nombre, club, nac,
-      t: dirCs(res.getAttribute('swimtime')), ins: dirCs(res.getAttribute('entrytime')), puesto, cat, estado: res.getAttribute('status') || '', rfen, parc: parc.length ? parc : null};
+      t: dirCs(res.getAttribute('swimtime')), ins: dirCs(res.getAttribute('entrytime')), puesto, cat, estado: res.getAttribute('status') || '', rfen, rt: dirRtLenex(res.getAttribute('reactiontime')), parc: parc.length ? parc : null};
     // relevos: los 4 relevistas en orden, con el tiempo de su posta (sale de los parciales), como leer_lenex en Python
     const pos = [...res.querySelectorAll('RELAYPOSITION')].sort((a, b) => (+a.getAttribute('number') || 0) - (+b.getAttribute('number') || 0));
     if (pos.length && atletas) {
@@ -163,14 +163,18 @@ const DIR_TPDF = String.raw`(NT|\d{1,2}:\d{2}\.\d{2}|\d{1,2}\.\d{2})`;
 const DIR_RE = {
   prueba: /^Prueba (\d+),? (Fem|Masc|Mixto)\.?,? (\d+(?:\s*x\s*\d+)?)m ([A-Za-zÁÉÍÓÚáéíóúÑñ]+)(?:\s+(.+?))?\s*$/i,   // 5: categoría
   hora: /^(\d{2})\/(\d{2})\/(\d{4}) - (\d{1,2}):(\d{2})\b/,
-  res: new RegExp(String.raw`^(\d+)\. ([^,]+), (.+?) (\d{2}) (.+?) ${DIR_TPDF}(?: [\d.,]+)?(?: .*)?$`),
-  resEq: new RegExp(String.raw`^(\d+)\. (.+?) ${DIR_TPDF}(?: [\d.,]+)?(?: .*)?$`),
+  /* 6 = tiempo de reacción («+0,78», pegado al club o con espacio; no siempre está); 7 = tiempo. En los equipos: 3 = reacción, 4 = tiempo */
+  res: new RegExp(String.raw`^(\d+)\. ([^,]+), (.+?) (\d{2}) (.+?)(?:\s*([+-]\d[.,]\d{2}))? ${DIR_TPDF}(?: [\d.,]+)?(?: .*)?$`),
+  resEq: new RegExp(String.raw`^(\d+)\. (.+?)(?:\s*([+-]\d[.,]\d{2}))? ${DIR_TPDF}(?: [\d.,]+)?(?: .*)?$`),
   sin: /^(?:\d+\.\s*)?([^,\d][^,]*), (.+?) (\d{2}) (.+?) (DSQ|DNS|DNF|BAJA|NP|Desc\w*)\b/i,
   parc: new RegExp(String.raw`(\d+)m: ${DIR_TPDF}`, 'g'),
   // relevistas, dos por línea y por columnas (1.ª línea: postas 1 y 3; 2.ª: 2 y 4), como RE_RELEVISTA en Python
   relevista: /([^,\d]+?), ([^,\d]+?) ?(\d{2})((?: (?:\d{1,2}:\d{2}\.\d{2}|\d{1,2}\.\d{2}))+)/g,
 };
 const dirCsTexto = t => { const m = /^(?:(\d+):)?(\d+)\.(\d{2})$/.exec(t || ''); return m ? ((+m[1] || 0) * 60 + +m[2]) * 100 + +m[3] : null; };
+/* tiempo de reacción en centésimas con signo: «+0,78» → 78 (PDF) · «+78» (Lenex); null si no hay */
+const dirRtTexto = t => { const m = /^([+-])(\d)[.,](\d{2})$/.exec(t || ''); return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 100 + +m[3]) : null; };
+const dirRtLenex = v => { const m = /^([+-]?)(\d+)$/.exec(String(v || '').trim()); return m ? (m[1] === '-' ? -1 : 1) * +m[2] : null; };
 const dirTitulo = s => s.toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu, (a, b, c) => b + c.toUpperCase());
 const dirAnio = yy => (+yy < 50 ? 2000 : 1900) + +yy;
 /* nadadores del club por nombre y año → licencia (como nuestros_de en Python) */
@@ -182,7 +186,7 @@ const dirNuestro = (nombre, nac, club) => {
 };
 function dirLeerResultadosTexto(texto, grupo) {
   const pruebas = new Map(); let actual = null, ultima = null;
-  const fila = o => Object.assign({serie: 0, calle: 0, nac: null, t: null, ins: null, puesto: null, cat: '', estado: '', rfen: null, parc: null}, o);
+  const fila = o => Object.assign({serie: 0, calle: 0, nac: null, t: null, ins: null, puesto: null, cat: '', estado: '', rfen: null, parc: null, rt: null}, o);
   for (const linea of String(texto).split('\n').map(l => l.trim().replace(/\s+/g, ' '))) {
     let m = DIR_RE.prueba.exec(linea);
     if (m) {
@@ -197,11 +201,11 @@ function dirLeerResultadosTexto(texto, grupo) {
     const relevo = actual.nombre.includes('x');
     if (!relevo && (m = DIR_RE.res.exec(linea))) {
       const nombre = `${m[3].trim()} ${dirTitulo(m[2].trim())}`, nac = dirAnio(m[4]), club = m[5].trim();
-      actual.filas.push(ultima = fila({n: nombre, club, nac, t: dirCsTexto(m[6]), puesto: +m[1], rfen: dirNuestro(nombre, nac, club)})); continue;
+      actual.filas.push(ultima = fila({n: nombre, club, nac, t: dirCsTexto(m[7]), rt: dirRtTexto(m[6]), puesto: +m[1], rfen: dirNuestro(nombre, nac, club)})); continue;
     }
     if (relevo && (m = DIR_RE.resEq.exec(linea))) {
       const club = m[2].trim().replace(/^(.+?) \d+ \1$/, '$1');      // «C.N. Axarquia 14 C.N. Axarquia» → «C.N. Axarquia»
-      actual.filas.push(ultima = fila({n: `${club} (relevo)`, club, t: dirCsTexto(m[3]), puesto: +m[1], rfen: /AXARQ/i.test(club) ? 'club' : null})); continue;
+      actual.filas.push(ultima = fila({n: `${club} (relevo)`, club, t: dirCsTexto(m[4]), rt: dirRtTexto(m[3]), puesto: +m[1], rfen: /AXARQ/i.test(club) ? 'club' : null})); continue;
     }
     if (relevo && ultima && (ultima.rel || []).length < 4) {      // relevistas del último equipo
       const nad = [...linea.matchAll(DIR_RE.relevista)];
@@ -502,8 +506,10 @@ function dirParciales(f, dist) {
 }
 const dirDist = nombre => { const m = /^(?:(\d+)\s*[x×]\s*)?(\d+)/i.exec(nombre || ''); return m ? (+m[1] || 1) * +m[2] : 0; };   // «4x50 Libre» → 200
 /* Filas debajo de un resultado: relevistas (en los relevos) y parciales; n = columnas que ocupan */
-const dirDebajo = (f, dist, cls, n, rfen) => { const rel = dirRelevistas(f, rfen), parc = dirParciales(f, dist);
-  return {filas: (rel ? 1 : 0) + (parc ? 1 : 0), html: `${rel ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc dir-rel">Relevistas: ${rel}</td></tr>` : ''}${parc ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc">Parciales: ${parc}</td></tr>` : ''}`}; };
+/* Tiempo de reacción en la salida (centésimas con signo → «+0,78 s»); '' si la federación no lo publica */
+const dirReaccion = rt => rt == null || !isFinite(rt) ? '' : `${rt < 0 ? '−' : '+'}${(Math.abs(rt) / 100).toFixed(2).replace('.', ',')} s`;
+const dirDebajo = (f, dist, cls, n, rfen) => { const rel = dirRelevistas(f, rfen), parc = dirParciales(f, dist), rea = dirReaccion(f.rt), hay = parc || rea;
+  return {filas: (rel ? 1 : 0) + (hay ? 1 : 0), html: `${rel ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc dir-rel">Relevistas: ${rel}</td></tr>` : ''}${hay ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc">${rea ? `Reacción en la salida: <b>${rea}</b>` : ''}${rea && parc ? ' · ' : ''}${parc ? `Parciales: ${parc}` : ''}</td></tr>` : ''}`}; };
 const dirRowspan = d => d.filas ? ` rowspan="${d.filas + 1}"` : '';
 /* El club va bajo el nombre (no en columna aparte) para que la tabla entre entera en la pantalla del móvil */
 /* Una fila de nadador con tiempo es pulsable: abre su carrera en esa competición (sus «Marcas» si es del club, o una ventana con su carrera) */
@@ -621,7 +627,7 @@ function dirSeguirHTML(c, rfen, op = {}) {
         <div class="dir-seg-txt">${dirNombrePrueba(x.p)}<div class="dir-seg-corto">${corto}</div></div><span class="dir-chev" aria-hidden="true">›</span></summary>
       <div class="dir-seg-cuerpo">
       <div class="tiny muted" style="margin:0 0 6px">Prueba ${x.p.num}${x.p.sesion ? (dirSesTexto(c) ? ` · ${esc(x.p.sesion)}` : ` · sesión ${esc(x.p.sesion)}`) : ''}</div>
-      <div class="dir-datos"><div><small>Serie</small><b>${x.posSerie} de ${x.series}</b></div><div><small>Calle</small><b>${x.f.calle}</b></div><div><small>Inscrito</small><b>${x.f.ins ? fmt(x.f.ins) : '—'}</b></div></div>
+      <div class="dir-datos"><div><small>Serie</small><b>${x.posSerie} de ${x.series}</b></div><div><small>Calle</small><b>${x.f.calle}</b></div><div><small>Inscrito</small><b>${x.f.ins ? fmt(x.f.ins) : '—'}</b></div>${x.f.rt != null ? `<div><small>Reacción</small><b>${dirReaccion(x.f.rt)}</b></div>` : ''}</div>
       ${dirCuentaHTML(c, x)}
       ${est}
       ${x.estado === 'hecha' ? phHTML(s, c, x.p, x.f) : ''}

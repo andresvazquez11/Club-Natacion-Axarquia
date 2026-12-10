@@ -75,3 +75,12 @@ test('dirConjunta: FAN 1 + FAN 2 juntos por prueba, sexo y categoría; Impulso a
   const r = JSON.parse(evalIn(ctx, 'dirConjunta(__c), JSON.stringify(__c.lenex.pruebas.flatMap(p => p.filas.map(f => [f.n, f.conj || 0, f.conjN || 0])))'));
   assert.deepEqual(r, [['a', 2, 4], ['b', 4, 4], ['c', 3, 4], ['d', 1, 4], ['e', 0, 0], ['f', 0, 0]]);
 });
+
+test('dirLeerResultadosTexto: el tiempo de reacción va aparte del club', () => {
+  const RT = fs.readFileSync(path.join(AQUI, '..', '..', 'tests', 'datos', 'fan_resultlist_reaccion.txt'), 'utf8');
+  const [p] = leer(RT, 'G');
+  assert.deepEqual([p.filas[0].club, p.filas[0].t, p.filas[0].rt], ['Navial', 32407, 78]);
+  assert.deepEqual([p.filas[1].club, p.filas[1].rt], ['C.N.Mairena Aljarafe', null]);
+  assert.deepEqual([p.filas[6].club, p.filas[6].rt], ['C.D. Natacion Ciudad De Algeciras', 70]);
+  assert.deepEqual(JSON.parse(evalIn(ctx, "JSON.stringify([dirReaccion(78), dirReaccion(-5), dirReaccion(null), dirRtLenex('+78')])")), ['+0,78 s', '−0,05 s', '', 78]);
+});
