@@ -218,11 +218,11 @@ class TestArchivarParciales(unittest.TestCase):
         a = F.archivar_parciales(self.d([{'rfen': '1', 't': 8990, 'parc': [4000], 'serie': 1}], '100 Libre'), a)   # tiempo corregido
         self.assertEqual([x[4] for x in a['n']['1']], [8990])
 
-    def test_ganador_de_su_serie(self):
+    def test_ganador_de_la_prueba(self):
         a = F.archivar_parciales(self.d([{'rfen': '1', 't': 9000, 'parc': [4000], 'serie': 1},
                                          {'rfen': None, 'n': 'Eva Sol', 't': 8500, 'parc': [3900, 8500], 'serie': 1},
                                          {'rfen': None, 'n': 'Otra', 't': 8000, 'parc': [3800], 'serie': 2}], '100 Libre'))
-        self.assertEqual(a['n']['1'][0][9], ['Eva', [3900, 8500]])
+        self.assertEqual(a['n']['1'][0][9], ['Otra', [3800, 8000], 'p'])   # el de toda la prueba, no el de su serie
 
     def test_relevos_fuera(self):
         self.assertEqual(F.archivar_parciales(self.d([{'rfen': '1', 't': 9000, 'parc': [4000]}], '4x50 Libre'))['n'], {})

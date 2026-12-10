@@ -1603,7 +1603,7 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 @media (hover:none) and (pointer:coarse){ .dir-b.vivo{animation:none} }
 
 /* Resultados en el móvil: los tiempos por tramo de cada fila van ocultos hasta que se piden (o se pulsa al nadador) */
-.dir-parc:not(.dir-rel){display:none}.dir-ver-parc .dir-parc:not(.dir-rel){display:table-row}
+
 
 </style>
 </head>
@@ -3789,7 +3789,7 @@ function parcCarreras(P, s, ev) {
     return r && {comp: String(x[0]), nom: `${dfmt(x[1])} · ${c[0] || 'Competición'}`, corto: `${x[1].slice(8)}/${x[1].slice(5, 7)}`, sp: r.sp, paso: r.paso, t: x[4], pool: c[3],
       kpis: [x[8] ? ['Frente a su inscripción', gDif(x[4] - x[8]), `inscrito con ${fmt(x[8])}`, x[4] <= x[8] ? 'good' : 'bad'] : null,
         x[6] ? ['Puesto', `${x[6]}º`, x[7] ? `serie ${x[7]}` : ''] : null],
-      alt: gr && gr.sp.length === r.sp.length ? {nom: `Ganador de su serie (${x[9][0]}, ${fmt(x[9][1][x[9][1].length - 1])})`, sp: gr.sp} : null};
+      alt: gr && gr.sp.length === r.sp.length ? {nom: `${x[9][2] === 'p' ? 'Ganador de la prueba' : 'Ganador de su serie'} (${x[9][0]}, ${fmt(x[9][1][x[9][1].length - 1])})`, sp: gr.sp} : null};
   }).filter(Boolean);
   if (C.length) C = C.filter(x => x.pool === C[C.length - 1].pool);
   return C;
@@ -6974,9 +6974,12 @@ function carCompararFinalHTML(q, yoRf, rivalIdx) {
 /* Ficha del nadador: tarjeta «Comparar sus parciales con otros nadadores» de las competiciones guardadas (ev = prueba) */
 async function carCompararFicha(host, s, ev, comp, dentro) {
   if (typeof fmt !== 'function') return;
-  const lista = carLista(await carIndice()); if (!lista.length || !host.isConnected) return;
+  const lista = carLista(await carIndice()), vivas = (typeof DIR !== 'undefined' && DIR && DIR.competiciones) || [];
+  vivas.forEach(v => { if (!lista.some(x => String(x[0]) === String(v.id))) lista.push([String(v.id), v.titulo || '', v.desde || '']); });   // la del directo (hoy) aún no está guardada
+  lista.sort((a, b) => String(b[2]).localeCompare(String(a[2])));
+  if (!lista.length || !host.isConnected) return;
   const out = [];
-  for (const x of lista) { const c = await carCompeticion(x[0]); if (!c) continue;
+  for (const x of lista) { const v = vivas.find(y => String(y.id) === String(x[0])), c = v ? await carCompletaComp(host, v) : await carCompeticion(x[0]); if (!c) continue;
     carPruebas(c).filter(q => q.p.nombre === ev && q.todos.some(n => n.rfen === String(s.id))).forEach(q => out.push({c, q, fin: !q.todos.some(n => n.rfen === String(s.id) && n.acu.length > 1)})); }
   if (dentro && comp) { const q = out.filter(x => String(x.c.id) === String(comp)); out.length = 0; out.push(...q); }   // en «Su última carrera»: solo la carrera elegida
   if (!host.isConnected || !out.length) return;
@@ -8551,9 +8554,9 @@ function dirClasifInterior(id) {
     pares.length ? `<div class="chips sub dir-unif">${boton('grupos', false, 'Solo este grupo')}${boton('grupos', true, 'Todos los grupos juntos')}</div>` : ''].join('');
   const hayS = p.filas.some(f => f.serie) && new Set(p.filas.map(f => f.serie)).size > 1, m = hayS ? dirMarcha(p) : null;
   const ord = hayS ? `<div class="chips sub dir-unif">${boton('serie', false, 'Por puesto')}${boton('serie', true, 'Por serie')}</div>` : '';
-  const conParc = p.filas.some(f => f.parc && f.parc.length > 1), vp = conParc ? `<div class="chips sub dir-unif"><button type="button" class="chip" data-unif="parc:${DIR_UNIF.parc ? 0 : 1}">${DIR_UNIF.parc ? 'Ocultar tiempos por tramo' : 'Ver tiempos por tramo'}</button></div>` : '';
+  const vp = '';
   const cuerpo = hayS && DIR_UNIF.serie ? dirSeries(p, m, false) : ctl + dirClasifHTML(c, p, rfen, marcar, ano, {anos: varios && DIR_UNIF.anos, grupos: pares.length && DIR_UNIF.grupos});
-  return ord + vp + `<div class="${DIR_UNIF.parc ? 'dir-ver-parc' : ''}">${cuerpo}</div>`;
+  return ord + vp + cuerpo;
 }
 /* La clasificación de una prueba con sus botones de unir; se vuelve a pintar sola al pulsarlos */
 function dirClasifBloque(c, p, rfen, marcar, ano) {

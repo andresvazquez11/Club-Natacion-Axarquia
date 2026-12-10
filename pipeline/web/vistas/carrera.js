@@ -465,9 +465,12 @@ function carCompararFinalHTML(q, yoRf, rivalIdx) {
 /* Ficha del nadador: tarjeta «Comparar sus parciales con otros nadadores» de las competiciones guardadas (ev = prueba) */
 async function carCompararFicha(host, s, ev, comp, dentro) {
   if (typeof fmt !== 'function') return;
-  const lista = carLista(await carIndice()); if (!lista.length || !host.isConnected) return;
+  const lista = carLista(await carIndice()), vivas = (typeof DIR !== 'undefined' && DIR && DIR.competiciones) || [];
+  vivas.forEach(v => { if (!lista.some(x => String(x[0]) === String(v.id))) lista.push([String(v.id), v.titulo || '', v.desde || '']); });   // la del directo (hoy) aún no está guardada
+  lista.sort((a, b) => String(b[2]).localeCompare(String(a[2])));
+  if (!lista.length || !host.isConnected) return;
   const out = [];
-  for (const x of lista) { const c = await carCompeticion(x[0]); if (!c) continue;
+  for (const x of lista) { const v = vivas.find(y => String(y.id) === String(x[0])), c = v ? await carCompletaComp(host, v) : await carCompeticion(x[0]); if (!c) continue;
     carPruebas(c).filter(q => q.p.nombre === ev && q.todos.some(n => n.rfen === String(s.id))).forEach(q => out.push({c, q, fin: !q.todos.some(n => n.rfen === String(s.id) && n.acu.length > 1)})); }
   if (dentro && comp) { const q = out.filter(x => String(x.c.id) === String(comp)); out.length = 0; out.push(...q); }   // en «Su última carrera»: solo la carrera elegida
   if (!host.isConnected || !out.length) return;

@@ -998,7 +998,7 @@ def archivar_parciales(d, previo=None):
     y la RFEN no publica parciales, así que se van juntando aquí durante la temporada (lo lee la web: ficha y club).
     → {'c': {id: [título, desde, lugar, piscina]},
        'n': {licencia: [[id, fecha, prueba, sexo, tiempo, [acumulados… hasta el final], puesto, serie, inscripción,
-                         [nombre, [acumulados]] del ganador de su serie o None si ganó él]]}}
+                         [nombre, [acumulados], 'p'] del ganador de la prueba (en lo antiguo, de su serie) o None si ganó él]]}}
     Solo carreras individuales con tiempo y al menos dos acumulados que crecen. Lo ya guardado se conserva."""
     arch = {'c': dict((previo or {}).get('c', {})), 'n': {k: list(v) for k, v in (previo or {}).get('n', {}).items()}}
     for c in d.get('competiciones', []):
@@ -1017,10 +1017,10 @@ def archivar_parciales(d, previo=None):
                 if len(acu) < 2 or any(b <= a for a, b in zip(acu, acu[1:])):
                     continue
                 arch['c'][str(c['id'])] = [c.get('titulo') or '', c.get('desde') or '', L.get('lugar') or '', pool]
-                rivales = [y for y in p.get('filas', []) if y.get('serie') == f.get('serie') and y.get('t') and not y.get('estado')]
+                rivales = [y for y in p.get('filas', []) if y.get('t') and not y.get('estado')]   # el ganador de TODA la prueba (no solo de su serie)
                 g = min(rivales, key=lambda y: y['t']) if rivales else None
                 ga = g and [int(x) for x in (g.get('parc') or []) if x] + ([] if g.get('parc') and g['parc'][-1] == g['t'] else [int(g['t'])])
-                gan = [(g.get('n') or '').split(' ')[0], ga] if g and g is not f and len(ga) == len(acu) else None
+                gan = [(g.get('n') or '').split(' ')[0], ga, 'p'] if g and g is not f and len(ga) == len(acu) else None
                 fila = [c['id'], p['fecha'], p['nombre'], p.get('sexo') or '', int(t), acu, f.get('puesto'), f.get('serie'), f.get('ins'), gan]
                 L2 = arch['n'].setdefault(rf, [])
                 # la misma carrera (competición, prueba, día y tiempo) se reemplaza: puesto y parciales pueden corregirse

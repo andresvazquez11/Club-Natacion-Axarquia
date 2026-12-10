@@ -1591,4 +1591,4 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 @media (hover:none) and (pointer:coarse){ .dir-b.vivo{animation:none} }
 
 /* Resultados en el móvil: los tiempos por tramo de cada fila van ocultos hasta que se piden (o se pulsa al nadador) */
-.dir-parc:not(.dir-rel){display:none}.dir-ver-parc .dir-parc:not(.dir-rel){display:table-row}
+
