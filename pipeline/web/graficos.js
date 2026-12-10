@@ -232,7 +232,7 @@ function tablaMarcas(rows, e, pl, s) {
     h += `<tr class="${x[1] === e.cs && pl === e.pool ? 'me' : ''} ${s ? 'click' : ''}" ${s ? cmpAttr(s, x[0], x[3], e.e) : ''}>
       <td class="t" data-l="Fecha">${dtag(x[0])} ${s ? edadTag(x[0], s.y) : ''}</td>
       <td data-l="Competición" style="white-space:normal">${esc(x[3] || '—')}<div class="tiny muted">${esc(x[4] || '')}</div>${otros}</td>
-      <td class="num" data-l="Marca"><b>${isPb ? '<span class="sun">★ </span>' : ''}${fmt(x[1])}</b>${Array.isArray(x[10]) ? `<div class="tiny muted">real ${fmt(x[10][0])} · ${x[10][1].replace('m', ' m')}</div>` : ''}</td>
+      <td class="num" data-l="Marca"><b>${isPb ? '<span class="sun">★ </span>' : ''}${fmt(x[1])}</b> <span class="pool-tag${Array.isArray(x[10]) ? ' eq' : ''}">${pl.replace('m', ' m')}</span>${Array.isArray(x[10]) ? `<div class="tiny muted">real ${fmt(x[10][0])} <span class="pool-tag">${x[10][1].replace('m', ' m')}</span></div>` : ''}</td>
       <td data-l="Puesto">${x[6] ? posB(x[6]) + `<span class="of">de ${x[7]}</span>` : '<span class="muted">—</span>'}</td>
       <td class="num" data-l="Pts">${x[5] || '—'}</td>
       <td class="num" data-l="vs anterior">${k ? dd(x[1], prev) : '—'}</td>
@@ -255,7 +255,7 @@ function evolucionHTML(s, e) {
   const to = piscDestino();
   if (to) {     // todas las marcas convertidas a una piscina: un solo gráfico
     const rows = e.h.map(x => { const c = conv(x[1], x[2], to, s.g, e.e); return c === null ? null :
-      [x[0], c, to, x[3], x[4] + (x[2] !== to ? ` · original ${fmt(x[1])} en ${x[2]}` : ''), x[5], x[6], x[7], x[8], x[9], x[2] !== to ? [x[1], x[2]] : null]; })
+      [x[0], c, to, x[3], x[4], x[5], x[6], x[7], x[8], x[9], x[2] !== to ? [x[1], x[2]] : null]; })
       .filter(Boolean).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
     if (!rows.length) return '<p class="empty">Sin marcas.</p>';
     const tot = rows[0][1] - Math.min(...rows.map(x => x[1]));

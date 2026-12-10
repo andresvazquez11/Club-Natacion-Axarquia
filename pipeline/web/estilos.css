@@ -1592,3 +1592,5 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 
 /* Resultados en el móvil: los tiempos por tramo de cada fila van ocultos hasta que se piden (o se pulsa al nadador) */
 
+
+.pool-tag{display:inline-block;font:700 .62rem/1 inherit;padding:2px 5px;border-radius:5px;background:rgba(80,150,255,.18);color:#9cc4ff;vertical-align:middle;letter-spacing:.02em}.pool-tag.eq{background:transparent;box-shadow:inset 0 0 0 1px rgba(156,196,255,.4)}html.clara .pool-tag{background:#e3eefc;color:#1d5fa8}
