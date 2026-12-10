@@ -216,7 +216,7 @@ function tabPruebas(s, sk, p) {
             <a class="chip" href="${fichaHref(s, 'ranking')}?rev=${encodeURIComponent(e.e)}">${ico('barras')}Rivales y ranking</a>
             <a class="chip" href="${fichaHref(s, 'evolucion')}?hev=${encodeURIComponent(e.e)}">${ico('tendencia')}Por temporadas</a></div>
           <div data-parc-host></div>
-          ${evolucionHTML(s, e)}</div>` : ''}</div>`; }).join('')}</div>${p.ev && piscDestino() ? '' : notaConv()}${perfilActividadHTML(s)}`;
+          <div class="bar-row" style="margin-top:10px">${piscSeg()}</div>${evolucionHTML(s, e)}</div>` : ''}</div>`; }).join('')}</div>${p.ev && piscDestino() ? '' : notaConv()}${perfilActividadHTML(s)}`;
 }
 
 /* Sus carreras de competición con parciales en una prueba (parciales.json, desde la 26-27), en la piscina de la última:
