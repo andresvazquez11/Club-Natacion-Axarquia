@@ -9,7 +9,7 @@ const carEs = (v, d = 1) => v.toFixed(d).replace('.', ',');
 const carClubCorto = c => /axarq/i.test(c || '') ? 'CNA' : String(c || '').replace(/^(C\.D\.N\.|C\.N\.|Club Natacion|Club Natación|C\.D\.)\s*/i, '').replace(/ Malaga$/i, '').trim();
 /* Color de un nadador: el suyo propio si lo trae (simulacros del entrenamiento: todos son del club y hay que distinguirlos); si no, el de su club */
 const CAR_NAD = ['#4aa3ff', '#ff9f43', '#f472b6', '#40d39c', '#c084fc', '#ffe14a', '#ff6b6b', '#7ee0e0'];
-const carCol = n => n.color || carColor(n.club);
+const carCol = n => n.color || (n.club === 'CNA' ? CAR_ORO : '#7da3d4');   // sin colores por club: solo se distingue al CNA (dorado) del resto
 const carColor = c => CAR_CLUB[c] || CAR_OTROS[[...c].reduce((a, ch) => a + ch.charCodeAt(0), 0) % CAR_OTROS.length];
 /* «Abel Moreno Delgado» → «Abel M.» (sin las partículas de, del, las…) */
 function carNombre(n) {
@@ -56,31 +56,15 @@ function carTop8(lista, destacar) {
 const carGap = (n, tw) => n.dist - carDist(n, tw);
 
 /* ── Dibujo ── */
-function carAgua(x, X, Y, W, H) { const g = x.createLinearGradient(0, Y, 0, Y + H); g.addColorStop(0, '#35b8ea'); g.addColorStop(1, '#1676b8'); x.fillStyle = g; x.fillRect(X, Y, W, H); }
-function carCorchera(x, X, Y, W) { x.save(); x.lineWidth = 3; for (let i = 0; i < W; i += 7) { x.strokeStyle = (Math.floor(i / 7) % 2) ? '#f5f5f5' : '#e8453c'; x.beginPath(); x.moveTo(X + i, Y); x.lineTo(X + Math.min(i + 7, W), Y); x.stroke(); } x.restore(); }
-function carProa(x, k, ph, largo) {
-  x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1.2; x.lineCap = 'round';
-  x.beginPath(); x.moveTo(largo * k, 0); x.lineTo((largo - 18) * k, -10 * k); x.moveTo(largo * k, 0); x.lineTo((largo - 18) * k, 10 * k); x.stroke();
-  for (let i = 0; i < 5; i++) { x.fillStyle = `rgba(255,255,255,${.55 - .09 * i})`; x.beginPath(); x.arc((-22 - i * 6) * k, Math.sin(ph * 2 + i * 1.7) * 2.6 * k, (2.3 - .28 * i) * k, 0, 7); x.fill(); }
-}
-/* Nadador visto desde arriba: gorro del color del club, gafas, brazos de crol y patada; anillo dorado si es del CNA */
+function carAgua(x, X, Y, W, H) { const g = x.createLinearGradient(0, Y, 0, Y + H); g.addColorStop(0, '#12315c'); g.addColorStop(1, '#0d2446'); x.fillStyle = g; x.fillRect(X, Y, W, H); }
+function carCorchera(x, X, Y, W) { x.save(); x.strokeStyle = 'rgba(190,210,240,.22)'; x.lineWidth = 1; x.beginPath(); x.moveTo(X, Y + .5); x.lineTo(X + W, Y + .5); x.stroke(); x.restore(); }
+/* Nadador como un marcador limpio (cápsula con el color del grupo y una estela fina); anillo dorado si es del CNA */
 function carNadador(x, px, py, dir, col, k, ph, cna, quieto) {
-  x.save(); x.translate(px, py); x.scale(dir, 1); x.lineCap = 'round'; x.lineJoin = 'round';
-  if (quieto) ph = 1.1;   // ya ha llegado: brazos y piernas quietos y sin estela
-  else carProa(x, k, ph, 17);
-  const pk = quieto ? 0 : Math.sin(ph * 2.4) * 2.4 * k; x.strokeStyle = '#e9c9a6'; x.lineWidth = 2 * k;
-  x.beginPath(); x.moveTo(-8 * k, -1.3 * k); x.lineTo(-22 * k, -1.3 * k + pk); x.moveTo(-8 * k, 1.3 * k); x.lineTo(-22 * k, 1.3 * k - pk); x.stroke();
-  x.fillStyle = cna ? '#173f78' : '#2a384f'; x.beginPath(); x.moveTo(8 * k, -5.4 * k); x.quadraticCurveTo(-1 * k, -6.2 * k, -9 * k, -3 * k); x.lineTo(-9 * k, 3 * k); x.quadraticCurveTo(-1 * k, 6.2 * k, 8 * k, 5.4 * k); x.closePath(); x.fill();
-  x.fillStyle = col; x.globalAlpha = .9; x.fillRect(-5 * k, -.9 * k, 10 * k, 1.8 * k); x.globalAlpha = 1;
-  for (const s of [-1, 1]) {
-    const a = .5 + .5 * Math.sin(ph + (s > 0 ? Math.PI : 0)), hx = (-1 + 23 * a) * k, hy = s * (8.5 - 4.5 * a) * k;
-    x.strokeStyle = '#e9c9a6'; x.lineWidth = 1.9 * k; x.beginPath(); x.moveTo(5 * k, s * 4.8 * k); x.quadraticCurveTo((5 + hx / k) / 2 * k, s * (9.5 - 2 * a) * k, hx, hy); x.stroke();
-    x.fillStyle = '#e9c9a6'; x.beginPath(); x.arc(hx, hy, 1.5 * k, 0, 7); x.fill();
-  }
-  x.fillStyle = col; x.beginPath(); x.ellipse(11.5 * k, 0, 5.2 * k, 4.6 * k, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = .9; x.stroke();
-  x.fillStyle = 'rgba(255,255,255,.4)'; x.beginPath(); x.ellipse(10.4 * k, -1.4 * k, 2.4 * k, 1.2 * k, 0, 0, 7); x.fill();
-  x.strokeStyle = '#0d1830'; x.lineWidth = 1.4 * k; x.beginPath(); x.moveTo(15 * k, -2.8 * k); x.lineTo(15 * k, 2.8 * k); x.stroke();
-  if (cna) { x.strokeStyle = CAR_ORO; x.lineWidth = 1.5; x.beginPath(); x.arc(11.5 * k, 0, 8 * k, 0, 7); x.stroke(); }
+  x.save(); x.translate(px, py); x.scale(dir, 1); x.lineCap = 'round';
+  if (!quieto) { const g = x.createLinearGradient(-30 * k, 0, 6 * k, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.35)'); x.fillStyle = g; x.fillRect(-30 * k, -1 * k, 36 * k, 2 * k); }
+  x.fillStyle = col; x.beginPath(); x.roundRect(-9 * k, -4.2 * k, 22 * k, 8.4 * k, 4.2 * k); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.arc(9 * k, 0, 2.3 * k, 0, 7); x.fill();
+  if (cna) { x.strokeStyle = CAR_ORO; x.lineWidth = 1.4; x.beginPath(); x.roundRect(-11.5 * k, -6.7 * k, 27 * k, 13.4 * k, 6.7 * k); x.stroke(); }
   x.restore();
 }
 function carLienzo(c, h, dpr) {
@@ -148,7 +132,7 @@ function carPintar(host, c, op = {}) {
     const cl = [...new Set(pr().todos.map(n => n.club))].sort((a, b) => (a === 'CNA' ? -1 : b === 'CNA' ? 1 : a.localeCompare(b)));
     q('[data-car-leg]').innerHTML = pr().todos.some(n => n.color)
       ? pr().todos.slice().sort((a, b) => a.t - b.t).map(n => `<span><i style="background:${carCol(n)}"></i>${esc(n.n)}</span>`).join('')
-      : cl.map(k => `<span><i style="background:${carColor(k)}"></i>${esc(k)}</span>`).join('') + '<span>Anillo dorado: nadador del CNA</span>';
+      : '';
     q('[data-car-rtit]').textContent = `Repetición de la serie ${serieAnim()}${E.tab === 'final' ? ' (la del mejor del CNA)' : ''}`;
   }
   function foto() {
@@ -173,9 +157,9 @@ function carPintar(host, c, op = {}) {
     const paso = PL > 25 ? 10 : 5; for (let m = 0; m <= PL; m += paso) x.fillText(m ? m + ' m' : 'pared', Rr - m * pm, ult + 18);
     x.fillText('metros que le faltaban a cada uno cuando tocó el primero', (L + Rr) / 2, ult + 36);
     x.fillStyle = '#eaf1fb'; x.font = '700 14px -apple-system,Arial'; x.textAlign = 'left';
-    x.fillText('FOTO FINISH · ' + (E.tab === 'final' ? 'resultado final (8 mejores)' : 'serie ' + E.tab), 8, 22);
+    x.fillText('Foto finish · ' + (E.tab === 'final' ? 'resultado final (8 mejores)' : 'serie ' + E.tab), 8, 22);
     x.fillStyle = '#8ea3c4'; x.font = '11px -apple-system,Arial';
-    x.fillText(est ? 'Más rápido en el centro · ★ = nadador del CNA' : 'Ordenados como en una serie: el más rápido en el centro y los demás hacia fuera · ★ = nadador del CNA', 8, 38);
+    x.fillText(est ? 'Más rápido en el centro · ★ CNA' : 'Ordenados como en una serie: el más rápido en el centro · ★ nadador del CNA', 8, 38);
     if (!est) { x.textAlign = 'right'; x.fillText('a qué distancia quedó', W - 8, 38); }
     n.forEach((nn, k) => {
       const f = orden.indexOf(slot[k]), ry = top + f * lh, t0 = franja(f), y = t0 + alto / 2, g = k === 0 ? 0 : carGap(nn, tw), pf = carPosFinal(nn.dist - g, PL, nn.dist), px = L + pf.x * pm - (pf.dir > 0 ? 16 : -16), gan = k === 0, cna = nn.club === 'CNA', col = carCol(nn), mio = nn.rfen && nn.rfen === E.dest;
@@ -190,7 +174,7 @@ function carPintar(host, c, op = {}) {
         x.fillStyle = lug <= 3 ? CAR_MEDALLA[lug - 1] : '#34507f'; x.beginPath(); x.arc(18, ty, 11, 0, 7); x.fill(); x.strokeStyle = 'rgba(10,18,38,.6)'; x.lineWidth = 1.5; x.stroke();
         x.fillStyle = lug <= 3 ? '#14233f' : '#eaf1fb'; x.font = `800 ${lug > 9 ? 11 : 13}px -apple-system,Arial`; x.textAlign = 'center'; x.fillText(lug, 18, ty + 4.5);
         x.font = (cna ? '800' : '600') + ' 13px -apple-system,Arial'; let nom = pre + nn.n; while (x.measureText(nom).width > anch - 14 && nom.length > 4) nom = nom.slice(0, -2);
-        const nombre = nom === pre + nn.n ? nom : nom.trimEnd() + '…', wn = x.measureText(nombre).width, sub = `${nn.club} · S${nn.serie} C${nn.calle} · ${fmt(nn.t)}`;
+        const nombre = nom === pre + nn.n ? nom : nom.trimEnd() + '…', wn = x.measureText(nombre).width, sub = `Serie ${nn.serie} · calle ${nn.calle} · ${fmt(nn.t)}`;
         x.font = '10.5px -apple-system,Arial'; const pw = Math.min(anch, Math.max(wn, x.measureText(sub).width) + 18);
         x.fillStyle = 'rgba(10,18,38,.8)'; x.beginPath(); x.roundRect(34, ry + 3, pw, 29, 8); x.fill(); x.fillStyle = col; x.beginPath(); x.roundRect(34, ry + 3, 4, 29, 2); x.fill();
         x.textAlign = 'left'; x.fillStyle = cna ? '#fff' : '#c6d3e8'; x.font = (cna ? '800' : '600') + ' 13px -apple-system,Arial'; x.fillText(nombre, 43, ry + 16);
@@ -211,7 +195,7 @@ function carPintar(host, c, op = {}) {
       const pre = cna ? '★ ' : ''; let nom = pre + nn.n; while (x.measureText(nom).width > anch && nom.length > 4) nom = nom.slice(0, -2);
       x.fillText(nom === pre + nn.n ? nom : nom.trimEnd() + '…', nx, est ? ty - 3 : y - 3);
       x.font = '11px -apple-system,Arial'; x.fillStyle = '#9fb3d1';
-      let sub = `${nn.club} · serie ${nn.serie} · calle ${nn.calle} · ${fmt(nn.t)}`; if (x.measureText(sub).width > anch) sub = `${nn.club} · S${nn.serie} C${nn.calle} · ${fmt(nn.t)}`;
+      let sub = `${nn.club} · serie ${nn.serie} · calle ${nn.calle} · ${fmt(nn.t)}`; if (x.measureText(sub).width > anch) sub = `Serie ${nn.serie} · calle ${nn.calle} · ${fmt(nn.t)}`;
       x.fillText(sub, nx, est ? ty + 12 : y + 13);
       if (gan) { x.save(); x.shadowColor = '#ffe98a'; x.shadowBlur = 18; }
       carNadador(x, px, y, pf.dir, col, est ? 1.05 : 1.2, 0, cna); if (gan) x.restore();
@@ -219,7 +203,7 @@ function carPintar(host, c, op = {}) {
       if (gan) { x.fillStyle = CAR_ORO; x.font = '800 17px -apple-system,Arial'; x.fillText('GANA', cxx, cy - 1); x.font = '700 12px -apple-system,Arial'; x.fillStyle = '#ffe98a'; x.fillText(fmt(nn.t), cxx, cy + 15); }
       else { x.fillStyle = '#fff'; x.font = (est ? '800 17px' : '800 19px') + ' -apple-system,Arial'; x.fillText('-' + carEs(g) + ' m', cxx, cy - 1); x.font = '600 12px -apple-system,Arial'; x.fillStyle = '#9fd0ff'; x.fillText('+' + carEs((nn.t - tw) / 100, 2) + ' s', cxx, cy + 15); }
     });
-    q('[data-car-nota]').textContent = 'Serie y calle reales. En el resultado final los nadadores de series distintas se comparan por tiempo, como si hubieran nadado juntos. La distancia es una estimación: se interpola entre sus parciales y su tiempo final (ritmo constante entre ellos). La banda de color es lo que le faltaba a cada uno cuando tocó el primero. Si quedó a más de un largo, aparece donde estaba de verdad: en el largo anterior, nadando en sentido contrario.';
+    q('[data-car-nota]').textContent = 'Distancia estimada a partir de los tiempos por tramo. En el resultado final se compara por tiempo, como si todos hubieran nadado juntos.';
   }
   function repeticion() {
     const an = q('[data-car-an]'); if (!an) return;

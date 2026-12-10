@@ -1589,3 +1589,6 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 /* Móvil: el aro rojo del botón «En directo» animaba una sombra (obliga a repintar en cada fotograma, sin parar, mientras se ve la competición);
    se queda fijo y solo late el puntito, que es solo opacidad. */
 @media (hover:none) and (pointer:coarse){ .dir-b.vivo{animation:none} }
+
+/* Resultados en el móvil: los tiempos por tramo de cada fila van ocultos hasta que se piden (o se pulsa al nadador) */
+.dir-parc:not(.dir-rel){display:none}.dir-ver-parc .dir-parc:not(.dir-rel){display:table-row}

@@ -23,6 +23,12 @@ class TestAvisos(unittest.TestCase):
     def test_formato_de_tiempo(self):
         self.assertEqual((A.fmt(10814), A.fmt(4152), A.fmt(6000)), ('1:48.14', '41.52', '1:00.00'))
 
+    def test_resultado_con_puesto_en_su_serie_y_total_provisional(self):
+        p = prueba('p1', 1, '100 Braza', [fila(1, 3, 'Ana Perez', None, 9000), fila(1, 4, 'BENICIO VAZQUEZ', '6200218', 9500, 2), fila(2, 4, 'Luis Gil', None, None), fila(2, 5, 'Pepe Gil', None, None)])
+        m, _ = A.calcular(comp([p]), {'comps': {'77': '2026-11-28'}}, '2026-11-28')
+        r = [x for x in m if x['tipo'] == 'res'][0]['cuerpo']
+        self.assertIn('2º de 2 en su serie', r); self.assertIn('2º de 2 en el total de la prueba (provisional: falta 1 serie)', r)
+
     def test_secuencia_nada_pronto_sale_ahora_resultado_y_resumen(self):
         def d(t1, t2, t3):   # 3 series de 100 Braza; el nadador del club (BENICIO, 6200218) está en la 3
             return comp([prueba('p1', 1, '100 Braza', [fila(1, 4, 'Ana Perez', None, t1), fila(2, 4, 'Luis Gil', None, t2), fila(3, 7, 'BENICIO VAZQUEZ', '6200218', t3, 3 if t3 else None)])])
@@ -34,7 +40,7 @@ class TestAvisos(unittest.TestCase):
         m, est = A.calcular(d(9000, None, None), est, '2026-11-28'); self.assertEqual(m, [])            # sigue «pronto», no se repite
         m, est = A.calcular(d(9000, 9100, None), est, '2026-11-28'); self.assertEqual([x['titulo'] for x in m], ['Benicio sale ahora'])
         m, est = A.calcular(d(9000, 9100, 10814), est, '2026-11-28')
-        self.assertEqual([x['tipo'] for x in m], ['res', 'resumen']); self.assertIn('100 Braza: 1:48.14 · 3º de 3 en la clasificación', m[0]['cuerpo'])
+        self.assertEqual([x['tipo'] for x in m], ['res', 'resumen']); self.assertIn('100 Braza: 1:48.14 · 3º de 3 en el total de la prueba', m[0]['cuerpo'])
         self.assertEqual(m[1]['titulo'], 'Benicio ha terminado: resumen de la jornada')
         self.assertEqual(m[1]['cuerpo'], '100 Braza 1:48.14 (3º de 3). Toca para ver el resumen completo.')
         self.assertEqual(m[1]['url'], 'club.html#nadador/6200218/resultados')

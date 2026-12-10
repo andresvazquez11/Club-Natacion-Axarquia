@@ -585,8 +585,9 @@ function dirClasifInterior(id) {
     pares.length ? `<div class="chips sub dir-unif">${boton('grupos', false, 'Solo este grupo')}${boton('grupos', true, 'Todos los grupos juntos')}</div>` : ''].join('');
   const hayS = p.filas.some(f => f.serie) && new Set(p.filas.map(f => f.serie)).size > 1, m = hayS ? dirMarcha(p) : null;
   const ord = hayS ? `<div class="chips sub dir-unif">${boton('serie', false, 'Por puesto')}${boton('serie', true, 'Por serie')}</div>` : '';
-  if (hayS && DIR_UNIF.serie) return ord + dirSeries(p, m, false);
-  return ord + ctl + dirClasifHTML(c, p, rfen, marcar, ano, {anos: varios && DIR_UNIF.anos, grupos: pares.length && DIR_UNIF.grupos});
+  const conParc = p.filas.some(f => f.parc && f.parc.length > 1), vp = conParc ? `<div class="chips sub dir-unif"><button type="button" class="chip" data-unif="parc:${DIR_UNIF.parc ? 0 : 1}">${DIR_UNIF.parc ? 'Ocultar tiempos por tramo' : 'Ver tiempos por tramo'}</button></div>` : '';
+  const cuerpo = hayS && DIR_UNIF.serie ? dirSeries(p, m, false) : ctl + dirClasifHTML(c, p, rfen, marcar, ano, {anos: varios && DIR_UNIF.anos, grupos: pares.length && DIR_UNIF.grupos});
+  return ord + vp + `<div class="${DIR_UNIF.parc ? 'dir-ver-parc' : ''}">${cuerpo}</div>`;
 }
 /* La clasificación de una prueba con sus botones de unir; se vuelve a pintar sola al pulsarlos */
 function dirClasifBloque(c, p, rfen, marcar, ano) {

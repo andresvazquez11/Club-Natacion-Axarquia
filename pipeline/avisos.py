@@ -204,7 +204,12 @@ def calcular(directo, estado, hoy, hora=12, hist=None):
                             cuerpo = f"{p['nombre']}: {ESTADOS.get(f['estado'], f['estado'].lower())}."
                         else:
                             mejora = pb_de(c, p, f)
-                            cuerpo = f"{p['nombre']}: {fmt(f['t'])}" + (f" · {f['puesto']}º de {len(validos)} en la clasificación" if f.get('puesto') and len(validos) >= f['puesto'] else '') \
+                            # puesto en su serie y en el total de la prueba (todos los nadadores por tiempo; provisional mientras queden series por nadar)
+                            con_t = [x for x in p['filas'] if x.get('t') and not x.get('estado')]
+                            en_serie = [x for x in con_t if f.get('serie') and x.get('serie') == f.get('serie')]
+                            k, r = 1 + sum(1 for x in en_serie if x['t'] < f['t']), 1 + sum(1 for x in con_t if x['t'] < f['t'])
+                            cuerpo = f"{p['nombre']}: {fmt(f['t'])}" + (f' · {k}º de {len(en_serie)} en su serie' if f.get('serie') and len(en_serie) > 1 else '') \
+                                + f" · {r}º de {len(con_t)} en el total de la prueba" + (f" (provisional: {'falta 1 serie' if len(pend) == 1 else f'faltan {len(pend)} series'})" if pend else '') \
                                 + (f' · ¡mejor marca personal! (−{segs(mejora)} s)' if mejora else '') + '.'
                         marcar('r|' + base, primera, {'tipo': 'res', 'ids': [rf], 'titulo': f'Resultado de {nom}', 'cuerpo': cuerpo, 'url': url, 'tag': 'res' + base})
                     elif f.get('serie'):
