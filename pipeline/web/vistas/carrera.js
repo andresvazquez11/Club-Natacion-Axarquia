@@ -22,7 +22,7 @@ function carNad(f, dist) {
   if (!f[5] || f[8]) return null;
   const p = (f[6] || []).filter(x => x), acu = p.length && p[p.length - 1] === f[5] ? p : p.concat([f[5]]);
   if (acu.some((v, i) => i && v <= acu[i - 1])) return null;
-  return {serie: f[0], calle: f[1], n: carNombre(f[2]), nombre: f[2], club: carClubCorto(f[3]), t: f[5], acu, dist, rfen: f[9] ? String(f[9]) : '', puesto: f[7], color: f[10] || ''};
+  return {serie: f[0], calle: f[1], n: carNombre(f[2]), nombre: f[2], club: carClubCorto(f[3]), t: f[5], acu, dist, rfen: f[9] ? String(f[9]) : '', puesto: f[7], color: f[10] || '', rt: f[12] == null ? null : f[12]};
 }
 /* Dónde está en el último instante (cuando toca el primero): metros recorridos d, piscina de LP m y prueba de D m.
    La pared de llegada se dibuja a la derecha: x = metros desde la pared de la izquierda; dir = 1 si nada hacia esa pared, -1 si va en sentido contrario
@@ -44,7 +44,7 @@ function carPruebas(c) {
   return (c.pruebas || []).map((p, i) => {
     const dist = carDistPrueba(p.nombre), todos = p.filas.map(f => carNad(f, dist)).filter(Boolean);
     return {i, p, dist, todos, titulo: `${p.nombre} · ${p.sexo === 'F' ? 'chicas' : p.sexo === 'M' ? 'chicos' : ''}${p.cat ? ' ' + p.cat.toLowerCase() : ''}`.replace(/ +/g, ' ').trim()};
-  }).filter(x => x.dist && x.todos.length >= (c.min || 4) && x.todos.some(n => n.club === 'CNA') && x.todos.every(n => n.serie));
+  }).filter(x => x.dist && x.todos.length >= (c.min || 4) && x.todos.every(n => n.serie));
 }
 /* Los 8 primeros del resultado (o de una serie); si hay un nadador destacado fuera de ellos, ocupa el último puesto con su lugar real */
 function carTop8(lista, destacar) {
@@ -132,6 +132,7 @@ function carPintar(host, c, op = {}) {
     if (typeof dirClasifBloque !== 'function' || typeof carFilaObj !== 'function') { det.hidden = true; return; }
     const ps = c.pruebas.map(x => ({...x, categoria: x.categoria || x.cat || '', filas: (x.filas || []).map(carFilaObj)})), p = ps[pr().i];
     if (!p) { det.hidden = true; return; }
+    det.dataset.carClave = `${p.sesion || ''}|${p.num}`;      // así pulsar un nadador de la tabla abre su carrera y la comparación (lo recoge directo.js)
     const cuerpo = det.querySelector('[data-car-tcuerpo]');
     cuerpo.innerHTML = dirClasifBloque({lenex: {pruebas: ps}}, p, E.dest, f => !!E.dest && f.rfen === E.dest, null);
   }
@@ -353,7 +354,7 @@ function carBloqueCarrera(card, c, rfen) {
       if (sp && typeof gParcPanel === 'function') {
         const ganador = q.todos.filter(n => n.serie === yo.serie && n !== yo).sort((a, b) => a.t - b.t)[0], gr = ganador && gParcCarrera(ganador.acu, q.dist);
         gParcPanel(cuerpo.querySelector('[data-cb-panel]'), [{nom: q.titulo, corto: dfmt(c.fecha).slice(0, 5), sp: sp.sp, paso: sp.paso, t: yo.t, pool: c.piscina,
-          kpis: [yo.puesto ? ['Puesto', `${yo.puesto}º`, yo.serie ? `serie ${yo.serie}` : ''] : null].filter(Boolean),
+          kpis: [yo.puesto ? ['Puesto', `${yo.puesto}º`, yo.serie ? `serie ${yo.serie}` : ''] : null, yo.rt != null && typeof dirReaccion === 'function' ? ['Reacción', dirReaccion(yo.rt), 'en la salida'] : null].filter(Boolean),
           alt: gr && gr.sp.length === sp.sp.length ? {nom: `Ganador de su serie (${ganador.n}, ${fmt(ganador.t)})`, sp: gr.sp} : null}]);
       }
     };

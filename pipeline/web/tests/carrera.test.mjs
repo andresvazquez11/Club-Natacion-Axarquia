@@ -34,13 +34,13 @@ test('carTop8: ordena por tiempo, máximo 8, y mete al destacado con su lugar re
   assert.deepEqual([con.length, con[7].rfen, con[7].lugar], [8, '10', 11]);
 });
 
-test('carPruebas: solo pruebas con 4 o más nadadores, alguno del CNA y todas con serie', () => {
+test('carPruebas: pruebas con 4 o más nadadores y todas con serie (con o sin nadadores del CNA)', () => {
   const f = (club, serie, t) => [serie, 1, 'Nom Ape', club, 2014, t, null, null, '', null];
   const c = { pruebas: [
     { num: 1, nombre: '100 Libre', sexo: 'M', cat: 'Alevín', filas: [f('C.N. Axarquia', 1, 7000), f('X', 1, 7100), f('Y', 1, 7200), f('Z', 1, 7300)] },
     { num: 2, nombre: '100 Libre', sexo: 'F', filas: [f('X', 1, 7000), f('Y', 1, 7100), f('Z', 1, 7200), f('W', 1, 7300)] },
     { num: 3, nombre: '50 Libre', sexo: 'M', filas: [f('C.N. Axarquia', 0, 3000), f('X', 0, 3100), f('Y', 0, 3200), f('Z', 0, 3300)] }] };
-  assert.deepEqual(ev('carPruebas', c).map(x => x.p.num), [1]);
+  assert.deepEqual(ev('carPruebas', c).map(x => x.p.num), [1, 2]);
   assert.equal(ev('carPruebas', c)[0].titulo, '100 Libre · chicos alevín');
 });
 

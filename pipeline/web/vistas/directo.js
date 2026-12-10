@@ -506,18 +506,19 @@ function dirParciales(f, dist) {
 }
 const dirDist = nombre => { const m = /^(?:(\d+)\s*[x×]\s*)?(\d+)/i.exec(nombre || ''); return m ? (+m[1] || 1) * +m[2] : 0; };   // «4x50 Libre» → 200
 /* Filas debajo de un resultado: relevistas (en los relevos) y parciales; n = columnas que ocupan */
-/* Tiempo de reacción en la salida (centésimas con signo → «+0,78 s»); '' si la federación no lo publica */
+/* Tiempo de reacción en la salida (centésimas con signo → «+0,78 s»); '' si la federación no lo publica. Se enseña solo en la tarjeta del nadador, no en las tablas */
 const dirReaccion = rt => rt == null || !isFinite(rt) ? '' : `${rt < 0 ? '−' : '+'}${(Math.abs(rt) / 100).toFixed(2).replace('.', ',')} s`;
-const dirDebajo = (f, dist, cls, n, rfen) => { const rel = dirRelevistas(f, rfen), parc = dirParciales(f, dist), rea = dirReaccion(f.rt), hay = parc || rea;
-  return {filas: (rel ? 1 : 0) + (hay ? 1 : 0), html: `${rel ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc dir-rel">Relevistas: ${rel}</td></tr>` : ''}${hay ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc">${rea ? `Reacción en la salida: <b>${rea}</b>` : ''}${rea && parc ? ' · ' : ''}${parc ? `Parciales: ${parc}` : ''}</td></tr>` : ''}`}; };
+const dirDebajo = (f, dist, cls, n, rfen) => { const rel = dirRelevistas(f, rfen), parc = dirParciales(f, dist);
+  return {filas: (rel ? 1 : 0) + (parc ? 1 : 0), html: `${rel ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc dir-rel">Relevistas: ${rel}</td></tr>` : ''}${parc ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc">Parciales: ${parc}</td></tr>` : ''}`}; };
 const dirRowspan = d => d.filas ? ` rowspan="${d.filas + 1}"` : '';
 /* El club va bajo el nombre (no en columna aparte) para que la tabla entre entera en la pantalla del móvil */
 /* Una fila de nadador con tiempo es pulsable: abre su carrera en esa competición (sus «Marcas» si es del club, o una ventana con su carrera) */
 const dirNadAttr = f => f.t && !f.estado && !f.rel && !/\(relevo\)/.test(f.n || '') ? ` data-nad="${esc(f.n)}|${f.nac || ''}|${esc(f.club || '')}|${f.rfen && f.rfen !== '?' && f.rfen !== 'club' ? esc(String(f.rfen)) : ''}" title="Ver su carrera, sus tiempos por tramo y compararla"` : '';
-const dirTablaFilas = (filas, marcar, dist = 0, rfen, prueba) => `<div class="tw"><table class="rt dir-t"><tr><th class="num">Calle</th><th>Nadador</th><th class="num">Inscrito</th><th class="num">Tiempo</th><th class="num">Puesto</th></tr>
-  ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, 4, rfen);
+const dirTablaFilas = (filas, marcar, dist = 0, rfen, prueba) => { const ins = filas.some(f => f.ins);   // sin ninguna inscripción conocida (la ventana de la carrera guardada), la columna se quita
+  return `<div class="tw"><table class="rt dir-t"><tr><th class="num">Calle</th><th>Nadador</th>${ins ? '<th class="num">Inscrito</th>' : ''}<th class="num">Tiempo</th><th class="num">Puesto</th></tr>
+  ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, ins ? 4 : 3, rfen);
     return `<tr${cls}${dirNadAttr(f)}><td class="num"${dirRowspan(d)}>${f.calle}</td><td><b>${dirNombre(f, prueba)}</b>${f.nac ? ` <span class="tiny muted">${f.nac}</span>` : ''}<div class="tiny muted dir-club">${esc(f.club)}</div></td>
-    <td class="num tiny">${f.ins ? fmt(f.ins) : '—'}</td><td class="num"><b>${dirTiempo(f)}</b></td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`;
+    ${ins ? `<td class="num tiny">${f.ins ? fmt(f.ins) : '—'}</td>` : ''}<td class="num"><b>${dirTiempo(f)}</b></td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
 /* Prueba terminada: clasificación por año de nacimiento (del más pequeño al mayor) y, dentro, por puesto/tiempo;
    las bajas y descalificados al final de su año */
 /* Puesto OFICIAL de la federación: «14º de 19 · 16-90 años». La federación clasifica por tramos de edad («14-90 años» = todos los de 14 años o más
@@ -582,7 +583,10 @@ function dirClasifInterior(id) {
   const boton = (clave, v, txt) => `<button type="button" class="chip${DIR_UNIF[clave] === v ? ' on' : ''}" data-unif="${clave}:${v ? 1 : 0}">${txt}</button>`;
   const ctl = [varios ? `<div class="chips sub dir-unif">${boton('anos', false, 'Por año')}${boton('anos', true, 'Todos los años juntos')}</div>` : '',
     pares.length ? `<div class="chips sub dir-unif">${boton('grupos', false, 'Solo este grupo')}${boton('grupos', true, 'Todos los grupos juntos')}</div>` : ''].join('');
-  return ctl + dirClasifHTML(c, p, rfen, marcar, ano, {anos: varios && DIR_UNIF.anos, grupos: pares.length && DIR_UNIF.grupos});
+  const hayS = p.filas.some(f => f.serie) && new Set(p.filas.map(f => f.serie)).size > 1, m = hayS ? dirMarcha(p) : null;
+  const ord = hayS ? `<div class="chips sub dir-unif">${boton('serie', false, 'Por puesto')}${boton('serie', true, 'Por serie')}</div>` : '';
+  if (hayS && DIR_UNIF.serie) return ord + dirSeries(p, m, false);
+  return ord + ctl + dirClasifHTML(c, p, rfen, marcar, ano, {anos: varios && DIR_UNIF.anos, grupos: pares.length && DIR_UNIF.grupos});
 }
 /* La clasificación de una prueba con sus botones de unir; se vuelve a pintar sola al pulsarlos */
 function dirClasifBloque(c, p, rfen, marcar, ano) {
@@ -1093,8 +1097,10 @@ function vistaDirecto(app, p) {
       bus.oninput = filtra; filtra(); }
     // en una competición en curso: colocarse en lo que se está nadando (solo al abrir, mientras no se haya movido la pantalla) y botón para volver a ello
     if (c && c.lenex && c.estado === 'en_curso' && dirActualEl(host)) {
-      host.insertAdjacentHTML('beforeend', `<button type="button" class="dir-ir-ya">${ico('flecha-abajo')}Ir a ${/^\d{3,12}$/.test(p.n || '') ? 'su prueba' : 'la serie'} en curso</button>`);
-      host.querySelector('.dir-ir-ya').onclick = () => dirIrActual(host, true);
+      const suyo = /^\d{3,12}$/.test(p.n || ''), nadando = !!host.querySelector('.dir-seg-en_marcha, .dir-p-en_marcha');
+      // viendo a un nadador cuya prueba aún no ha empezado: el botón lleva a lo que se está nadando ahora en la competición, no a su prueba pendiente
+      host.insertAdjacentHTML('beforeend', `<button type="button" class="dir-ir-ya">${ico('flecha-abajo')}${suyo && !nadando ? 'Ver qué se está nadando ahora' : `Ir a ${suyo ? 'su prueba' : 'la serie'} en curso`}</button>`);
+      host.querySelector('.dir-ir-ya').onclick = () => suyo && !nadando ? (location.hash = `#directo?c=${Number(c.id)}`) : dirIrActual(host, true);
       if (!desplazado && window.scrollY < 120) { desplazado = true; dirIrActual(host, false); }
     }
     if (forzar) window.scrollTo(0, y);
