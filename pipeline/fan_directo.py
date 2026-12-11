@@ -728,6 +728,18 @@ def anadir_pendientes(p, previa):
             p['filas'].append(dict(f))
 
 
+def conservar_previas(nuevo, ant):
+    """Si en esta lectura falta alguna prueba que ya se había leído de la web (una descarga que falló, un índice incompleto en ese instante),
+    se conserva la de antes: los resultados no desaparecen ni se vuelve a las pruebas sin nadar."""
+    if not nuevo or not ant or ant.get('origen') != 'web-pdf' or nuevo.get('origen') != 'web-pdf':
+        return
+    ids = {p['id'] for p in nuevo.get('pruebas', [])}
+    faltan = [p for p in ant.get('pruebas', []) if p.get('id') not in ids]
+    if faltan:
+        print(f"Se conservan {len(faltan)} pruebas leídas antes que ahora no salen", file=sys.stderr)
+        nuevo['pruebas'] = sorted(nuevo['pruebas'] + faltan, key=lambda p: (p.get('fecha') or '', p.get('hora') or '', p.get('num') or 0))
+
+
 def leer_web_pdf(webs, nuestros, previo=None, semilla=None):
     """Webs de la competición (las que enlaza la FAN; una por grupo) → lenex con los ResultList (resultados) y, en las
     pruebas aún sin nadar, los StartList (series y calles). Con varias webs, cada una es un grupo («FAN 1», «Impulso»…).
@@ -1037,8 +1049,13 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
                     ant = ant if ant and ant.get('origen') in ('web-pdf', 'pdf') else None
                     semilla = leer_series_pdf(c['docs'], nuestros, ant) if len(webs) == 1 and c.get('docs') and not (ant and ant.get('ids') is not None) else None   # una sola vez: de aquí salen ids y sesiones
                     c['lenex'] = leer_web_pdf(webs, nuestros, ant, semilla)
+                    if not c['lenex'] and ant and ant.get('origen') == 'web-pdf':
+                        c['lenex'] = ant
+                    conservar_previas(c['lenex'], ant)
                 except Exception as e2:
                     print('Sin resultados todavía', webs[0], e2, file=sys.stderr)
+                    if ant and ant.get('origen') == 'web-pdf':
+                        c['lenex'] = ant      # la web de la FAN falló esta vez: se conserva lo ya leído (no se vuelve a las series sin resultados)
         if not c.get('lenex') and c['estado'] != 'terminada' and c.get('docs'):
             ant_s = next((x.get('lenex') for x in (previo or {}).get('competiciones', []) if x.get('id') == c.get('id')), None)
             series = leer_series_pdf(c['docs'], nuestros, ant_s)

@@ -455,3 +455,12 @@ class TestCompletarConApi(unittest.TestCase):
             F.obtener = antes
         self.assertEqual([q['num'] for q in L['pruebas']], [1, 1, 1, 1, 23])
         self.assertEqual(L['pruebas'][4]['filas'][0]['rel'][0]['t'], 5927)
+
+
+class TestConservarPrevias(unittest.TestCase):
+    def test_no_se_pierden_pruebas_leidas(self):
+        from pipeline import fan_directo as f
+        ant = {'origen': 'web-pdf', 'pruebas': [{'id': 'A-1', 'fecha': '2026-12-10', 'hora': '11:00', 'num': 1, 'filas': []}, {'id': 'A-2', 'fecha': '2026-12-10', 'hora': '12:00', 'num': 2, 'filas': []}]}
+        nuevo = {'origen': 'web-pdf', 'pruebas': [{'id': 'A-2', 'fecha': '2026-12-10', 'hora': '12:00', 'num': 2, 'filas': []}]}
+        f.conservar_previas(nuevo, ant)
+        self.assertEqual([p['id'] for p in nuevo['pruebas']], ['A-1', 'A-2'])
