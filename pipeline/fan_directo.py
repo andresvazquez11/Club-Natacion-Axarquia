@@ -1043,9 +1043,11 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
             if series:
                 c['lenex'] = series
     for c in comps:      # la web nueva de la FAN va por delante de sus PDF: se rellenan las pruebas sin resultados
+        if c.get('estado') == 'en_curso':
+            print('API de la FAN:', c['id'], 'enlace', c.get('enlaceWeb') or 'NINGUNO', '· lenex', bool(c.get('lenex')), file=sys.stderr)
         if c.get('lenex') and 'candresultados' in (c.get('enlaceWeb') or ''):
             try:
-                completar_con_api(c['lenex'], c['enlaceWeb'], nuestros)
+                print('API de la FAN:', c['id'], completar_con_api(c['lenex'], c['enlaceWeb'], nuestros), 'pruebas completadas', file=sys.stderr)
             except Exception as e:
                 print('Aviso API de la FAN', c.get('enlaceWeb'), e, file=sys.stderr)
     previas = {c['id']: c for c in (previo or {}).get('competiciones', [])}
