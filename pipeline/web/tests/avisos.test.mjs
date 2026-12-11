@@ -103,7 +103,7 @@ test('avisos: alta, estado y baja guardan solo la dirección anónima y las elec
   assert.equal(r.status, 200); const a = await r.json();
   assert.deepEqual(a.ids, ['6200218']); assert.deepEqual(a.tipos, { antes: true, res: false, resumen: true, series: true, semana: true, club: true });
   assert.equal(e.AVISOS.m.size, 1);
-  const guardado = JSON.parse([...e.AVISOS.m.values()][0]); assert.deepEqual(Object.keys(guardado).sort(), ['cats', 'ids', 'sub', 't', 'tipos']);   // nada de nombres ni teléfonos
+  const guardado = JSON.parse([...e.AVISOS.m.values()][0]); assert.deepEqual(Object.keys(guardado).sort(), ['cats', 'ids', 'sr', 'sub', 't', 'tipos']);   // nada de nombres ni teléfonos
   r = await w.fetch(post('estado', { endpoint: m.sub.endpoint }), e, {}); assert.deepEqual((await r.json()).ids, ['6200218']);
   assert.equal((await w.fetch(post('alta', { sub: m.sub, ids: [] }, { origen: 'https://otra.web' }), e, {})).status, 403);
   assert.equal((await w.fetch(post('alta', { sub: { endpoint: 'https://evil.example.com/x', keys: { p256dh: 'a', auth: 'b' } } }), e, {})).status, 400);
@@ -189,4 +189,15 @@ test('dominio propio: el Worker acepta el origen que se indique en WEBS_CLUB (y 
   assert.equal((await w.fetch(op(nuevo), { ...env, WEBS_CLUB: nuevo, WEB_CLUB: nuevo + '/' })).headers.get('Access-Control-Allow-Origin'), nuevo);
   assert.equal((await w.fetch(op(nuevo), env)).headers.get('Access-Control-Allow-Origin'), 'https://andresvazquez11.github.io', 'sin la variable, solo el origen de siempre');
   assert.equal((await w.fetch(op(WEB), env)).headers.get('Access-Control-Allow-Origin'), WEB);
+});
+
+test('avisos: una serie terminada solo llega a quien pidió esa serie (y se guarda saneada)', async () => {
+  const e = envKV(), A = await movil(), B = await movil(), recibidos = [];
+  let r = await w.fetch(post('alta', { sub: A.sub, ids: [], sr: ['3186|Series-13|2', 'mala<>clave', '3186|Series-13|3'] }), e, {});
+  assert.deepEqual((await r.json()).sr, ['3186|Series-13|2', '3186|Series-13|3']);
+  await w.fetch(post('alta', { sub: Object.assign({}, B.sub, { endpoint: 'https://web.push.apple.com/B' }), ids: [], sr: ['3186|Series-13|3'] }), e, {});
+  globalThis.fetch = async (u) => { recibidos.push(u); return new Response(null, { status: 201 }); };
+  r = await w.fetch(post('enviar', { mensajes: [{ tipo: 'res', sr: ['3186|Series-13|2'], titulo: 'Serie 2 terminada', cuerpo: 'c' }] }, { origen: '', clave: 'clave-de-prueba' }), e, {});
+  assert.equal((await r.json()).enviados, 1);   // solo A pidió la serie 2
+  r = await w.fetch(post('estado', { endpoint: A.sub.endpoint }), e, {}); assert.deepEqual((await r.json()).sr, ['3186|Series-13|2', '3186|Series-13|3']);
 });

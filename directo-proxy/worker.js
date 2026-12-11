@@ -85,6 +85,7 @@ async function entrenadorAprobado(env, email, tk) {
 }
 
 const TIPOS_AVISO = ['antes', 'res', 'resumen', 'series', 'semana', 'club'];
+const SERIE_OK = /^[A-Za-z0-9 _\-|.]{3,80}$/;   // clave de una serie seguida: «competición|prueba|nº de serie»
 const CATEGORIAS_AVISO = ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'];
 const hexSha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 // sub válida = {endpoint de un servicio de avisos, keys: {p256dh, auth}}
@@ -249,7 +250,7 @@ export default {
           entrenador = true;
         }
         // un entrenador solo envía avisos del club (los de nadadores y competiciones los manda el proceso del directo)
-        const mensajes = (Array.isArray(cuerpo.mensajes) ? cuerpo.mensajes : []).slice(0, entrenador ? 1 : 60).filter(m => entrenador ? m.tipo === 'club' : TIPOS_AVISO.includes(m.tipo));
+        const mensajes = (Array.isArray(cuerpo.mensajes) ? cuerpo.mensajes : []).slice(0, entrenador ? 1 : 60).map(m => m && m.sr ? Object.assign({}, m, {sr: (Array.isArray(m.sr) ? m.sr : []).map(String).filter(x => SERIE_OK.test(x))}) : m).filter(m => entrenador ? m.tipo === 'club' : TIPOS_AVISO.includes(m.tipo));
         if (!mensajes.length) return json({error: 'Sin mensajes.'}, 400);
         const subs = []; let cursor;
         do { const l = await env.AVISOS.list({prefix: 's:', cursor}); for (const k of l.keys) { const v = await env.AVISOS.get(k.name, 'json'); if (v) subs.push([k.name, v]); } cursor = l.list_complete ? null : l.cursor; } while (cursor);
@@ -259,7 +260,8 @@ export default {
         for (const m of mensajes) for (const [clave, v] of subs) {
           // con ids: quien sigue a ese nadador; sin ids (competición de la semana, series generales, avisos del club): por categoría
           const cats = Array.isArray(m.cats) ? m.cats : [];
-          const quiere = !(v.tipos && v.tipos[m.tipo]) ? false
+          const quiere = (m.sr && m.sr.length) ? (v.sr || []).some(x => m.sr.includes(x))      // serie concreta: solo quien pidió esa serie
+            : !(v.tipos && v.tipos[m.tipo]) ? false
             : (m.ids && m.ids.length) ? m.ids.some(id => (v.ids || []).includes(String(id)))
             : !cats.length || (v.cats || []).some(c => cats.includes(c)) || (m.tipo === 'club' && !(v.cats || []).length);
           if (quiere) tareas.push([clave, v, limpio(m)]);
@@ -277,12 +279,13 @@ export default {
       if (!endpoint) return json({error: 'Falta el móvil.'}, 400);
       const clave = 's:' + await hexSha(endpoint);
       if (accion === 'baja') { await env.AVISOS.delete(clave); return json({ok: true}); }
-      if (accion === 'estado') { const v = await env.AVISOS.get(clave, 'json'); return json({ok: true, activo: !!v, ids: v ? v.ids : [], cats: v ? (v.cats || []) : [], tipos: v ? v.tipos : limpiaTipos(null)}); }
+      if (accion === 'estado') { const v = await env.AVISOS.get(clave, 'json'); return json({ok: true, activo: !!v, ids: v ? v.ids : [], cats: v ? (v.cats || []) : [], sr: v ? (v.sr || []) : [], tipos: v ? v.tipos : limpiaTipos(null)}); }
       if (!subValida(sub)) return json({error: 'Móvil no válido.'}, 400);
       const ids = [...new Set((Array.isArray(cuerpo.ids) ? cuerpo.ids : []).map(String).filter(x => /^\d{3,12}$/.test(x)))].slice(0, 8);
       const cats = [...new Set((Array.isArray(cuerpo.cats) ? cuerpo.cats : []).map(String).filter(x => CATEGORIAS_AVISO.includes(x)))];
-      await env.AVISOS.put(clave, JSON.stringify({sub: {endpoint, keys: {p256dh: sub.keys.p256dh, auth: sub.keys.auth}}, ids, cats, tipos: limpiaTipos(cuerpo.tipos), t: Date.now()}));
-      return json({ok: true, ids, cats, tipos: limpiaTipos(cuerpo.tipos)});
+      const sr = [...new Set((Array.isArray(cuerpo.sr) ? cuerpo.sr : []).map(String).filter(x => SERIE_OK.test(x)))].slice(-12);   // series que quiere seguir (las últimas 12)
+      await env.AVISOS.put(clave, JSON.stringify({sub: {endpoint, keys: {p256dh: sub.keys.p256dh, auth: sub.keys.auth}}, ids, cats, sr, tipos: limpiaTipos(cuerpo.tipos), t: Date.now()}));
+      return json({ok: true, ids, cats, sr, tipos: limpiaTipos(cuerpo.tipos)});
     }
     if (q.has('actualizar')) {
       const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});

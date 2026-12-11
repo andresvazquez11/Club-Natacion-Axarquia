@@ -160,7 +160,7 @@ async function pintar() {
 async function enviarElecciones(sub) {
   const e = eleccion(), L = leer(); L.ids = e.ids; guardar(L);
   const cats = [...new Set(e.ids.map(id => L.cats[id]).filter(Boolean))];   // categorías de los nadadores que sigue (avisos de competición por categoría)
-  const r = await llamar('alta', {sub: sub.toJSON(), ids: e.ids, cats, tipos: e.tipos});
+  const r = await llamar('alta', {sub: sub.toJSON(), ids: e.ids, cats, tipos: e.tipos, sr: (estadoServidor && estadoServidor.sr) || []});   // sr: series que sigue desde el directo (no se pierden al guardar aquí)
   if (!r.ok) throw new Error(r.error || ('error ' + r.http));
 }
 

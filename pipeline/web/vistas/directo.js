@@ -421,7 +421,7 @@ function dirCuentaTexto(t, serie, series) {
   const s = Math.floor(ms / 1000), hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
   return `<span>Faltan</span><b>${hh ? `${hh} h ${String(mm).padStart(2, '0')}` : mm} min ${String(ss).padStart(2, '0')} s</b><span>para que empiece su prueba (nada en la serie ${Number(serie)} de ${Number(series)})</span>`;
 }
-let DIR_CUENTA = null;
+let DIR_CUENTA = null, DIR_TARJ = '';
 function dirCuentaTic() {
   const els = document.querySelectorAll('[data-cuenta]');
   els.forEach(el => { const t = Number(el.dataset.cuenta); el.innerHTML = dirCuentaTexto(t, el.dataset.serie, el.dataset.series); el.classList.toggle('ya', t <= Date.now()); });
@@ -611,7 +611,7 @@ function dirSeguirHTML(c, rfen, op = {}) {
   const s = Object.hasOwn(SW, rfen) ? SW[rfen] : null, L = dirSusPruebas(c, rfen), varios = c.desde !== c.hasta;
   const cab = op.sinCab ? '' : `<a class="volver" href="#directo?c=${Number(c.id)}">${ico('flecha-atras')}Toda la competición</a>
     <div class="card sub-cab"><span class="ante">${c.estado === 'en_curso' ? '<span class="dir-punto"></span>EN DIRECTO · ' : ''}${esc(c.titulo)} · ${dirFechas(c)}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</span>
-      <h1>${s ? esc(s.n) : 'Nadador'}</h1></div>
+      <h1>${s ? esc(s.n) : 'Nadador'}</h1>${s ? avBtn('id:' + Number(s.id), 'Avisarme de ' + s.n.split(' ')[0]) : ''}</div>
     ${dirDePdf(c) ? DIR_AVISO_PDF : ''}
     ${dirSelector(c, rfen)}`;
   if (!L.length) return cab + `<div class="vacio">${s ? esc(s.n.split(' ')[0]) : 'Este nadador'} no aparece en las series publicadas de esta competición.</div>`;
@@ -799,7 +799,7 @@ function dirFiltrar(c, f) {
 // Series de una prueba, cada una con sus calles (la que se está nadando, marcada)
 /* Una serie ya nadada se ordena por tiempo (el que llegó primero arriba; sin tiempo al final); la que no ha salido, por calle */
 const dirOrdenSerie = L => L.some(f => f.t) ? L.slice().sort((a, b) => (!a.t - !b.t) || (!!a.estado - !!b.estado) || (a.t || 0) - (b.t || 0) || a.calle - b.calle) : L;
-const dirSeries = (p, m, vivo) => m.series.map(n => `<div class="ent-sel${n === m.hechas + 1 ? ' dir-serie-ya' : ''}">Serie ${n}${n <= m.hechas ? '' : vivo && n === m.hechas + 1 ? ' · <b class="dir-vivo-txt">nadándose</b>' : ''}</div>${dirTablaFilas(dirOrdenSerie(p.filas.filter(x => x.serie === n)), () => false, dirDist(p.nombre), undefined, p.nombre)}`).join('') + (m.hechas && m.estado !== 'hecha' ? `<details class="dir-mas" open><summary>Clasificación provisional (${p.filas.filter(f => f.t && !f.estado).length} con tiempo, faltan series)</summary>${dirClasificacion(Object.assign({}, p, {filas: p.filas.filter(f => f.t || f.estado)}), () => false)}</details>` : '');
+const dirSeries = (p, m, vivo) => m.series.map(n => `<div class="ent-sel${n === m.hechas + 1 ? ' dir-serie-ya' : ''}">Serie ${n}${n <= m.hechas ? '' : vivo && n === m.hechas + 1 ? ' · <b class="dir-vivo-txt">nadándose</b>' : ''}${n > m.hechas && p.id ? avBtn('sr:' + p.id + '|' + n, 'Avisarme cuando termine esta serie') : ''}</div>${dirTablaFilas(dirOrdenSerie(p.filas.filter(x => x.serie === n)), () => false, dirDist(p.nombre), undefined, p.nombre)}`).join('') + (m.hechas && m.estado !== 'hecha' ? `<details class="dir-mas" open><summary>Clasificación provisional (${p.filas.filter(f => f.t && !f.estado).length} con tiempo, faltan series)</summary>${dirClasificacion(Object.assign({}, p, {filas: p.filas.filter(f => f.t || f.estado)}), () => false)}</details>` : '');
 /* Botón «Compartir en WhatsApp» de una carrera: tiempo, veredicto (mejor marca / a X s de su mejor) y puesto oficial */
 /* Datos para compartir las carreras X (una o varias) de un nadador en una competición */
 function dirCompartirObj(s, c, X) {
@@ -1113,11 +1113,13 @@ function vistaDirecto(app, p) {
     if (!d) { host.innerHTML = '<div class="vacio">No se pudo cargar el calendario de competiciones. ¿Hay conexión?</div>'; return; }
     if (!pintado) { dirAplicarGuardado(d); render(d, false); pintado = true; firma = firmaDe(d); }   // se pinta ya, con lo que hay; lo del momento llega después
     await dirAlMomento(d);
+    if (p.tarjeta && p.c && DIR_TARJ !== p.c + p.tarjeta) { DIR_TARJ = p.c + p.tarjeta; const cc = d.competiciones.find(x => String(x.id) === String(p.c)); if (cc && typeof tarjetaAbrir === 'function') tarjetaAbrir(cc, p.tarjeta); }   // llegó desde un aviso: la tarjeta-foto
     d.competiciones.forEach(dirCerrarSiNadada);   // lo que llegó al momento puede cerrar la competición
     if (!location.hash.startsWith('#directo') || !host.isConnected) { clearInterval(DIR_RELOJ); return; }
     if (!dirEnCurso(d)) clearInterval(DIR_RELOJ);   // ya no hay nada en directo: se deja de refrescar
     const f = firmaDe(d);
     if (f !== firma) { firma = f; render(d, true); }
+    if (typeof avMarcar === 'function') avMarcar(host);
     else host.querySelectorAll('[data-alm]').forEach(el => { const c = d.competiciones.find(x => String(x.id) === el.dataset.alm); if (c && c.alMomento) el.textContent = dirAlMomentoTxt(c); });
   };
   DIR_REPINTAR = () => pintar(true);

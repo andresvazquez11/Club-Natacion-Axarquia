@@ -222,6 +222,21 @@ def calcular(directo, estado, hoy, hora=12, hist=None):
                         elif antes <= CERCA:
                             marcar('p|' + base, False, {'tipo': 'antes', 'ids': [rf], 'titulo': f'{nom} nada pronto', 'cuerpo': f"{donde}. Faltan {antes} serie{'' if antes == 1 else 's'}.", 'url': url, 'tag': 'ant' + base})
                 delante += len(pend)
+        # serie terminada: aviso solo para quien pidió esa serie (el intermediario lo reparte por «sr»); se abre la tarjeta-foto de la serie
+        for p in L['pruebas']:
+            pid = p.get('id') or p.get('num')
+            for n in sorted({f['serie'] for f in p.get('filas', []) if f.get('serie')}):
+                fs = [f for f in p['filas'] if f.get('serie') == n]
+                if fs and all(hecho(f) for f in fs):
+                    marcar(f'sf|{cid}|{pid}|{n}', primera, {'tipo': 'res', 'sr': [f'{cid}|{pid}|{n}'], 'titulo': f"Serie {n} terminada · {p['nombre']}",
+                           'cuerpo': serie_texto(p, n), 'url': f'club.html#directo?c={cid}&tarjeta=s:{pid}:{n}', 'tag': f'serie{cid}{pid}{n}'})
+        # jornada terminada (todas las pruebas de ese día con resultado): resumen del club con tarjeta-foto
+        for fecha in sorted({p.get('fecha') for p in L['pruebas'] if p.get('fecha')}):
+            dia = [p for p in L['pruebas'] if p.get('fecha') == fecha and p.get('filas')]
+            nuestros = [(p, f) for p in dia for f in p['filas'] if es_nuestro(f) and hecho(f)]
+            if dia and nuestros and all(hecho(f) for p in dia for f in p['filas']):
+                marcar(f'j|{cid}|{fecha}', primera, {'tipo': 'resumen', 'cats': cats_de(c.get('titulo')), 'titulo': f"Jornada terminada · resumen del club ({fecha[8:]}/{fecha[5:7]})",
+                       'cuerpo': jornada_texto(nuestros, lambda p, f: pb_de(c, p, f)), 'url': f'club.html#directo?c={cid}&tarjeta=j:{fecha}', 'tag': f'jor{cid}{fecha}'})
         for rf, pares in por_nadador.items():
             if pares and all(hecho(f) for _, f in pares):
                 nom = nombre_corto(pares[0][1].get('n'))
@@ -236,6 +251,23 @@ def calcular(directo, estado, hoy, hora=12, hist=None):
     if actuales:
         nuevo['enviados'] = [e for e in nuevo['enviados'] if e.split('|')[1] in actuales]
     return msgs, nuevo
+
+
+def serie_texto(p, n):
+    """Aviso de serie terminada: los tres primeros de la serie y, si no están entre ellos, los del club."""
+    fs = sorted([f for f in p['filas'] if f.get('serie') == n and f.get('t') and not f.get('estado')], key=lambda f: f['t'])
+    top = [f"{i + 1}º {nombre_corto(f.get('n'))} {fmt(f['t'])}" for i, f in enumerate(fs[:3])]
+    club = [f"{nombre_corto(f.get('n'))} {fs.index(f) + 1}º {fmt(f['t'])}" for f in fs[3:] if es_nuestro(f)]
+    return ('; '.join(top) + ('. Club: ' + '; '.join(club) if club else '') + '.' if top else 'Sin tiempos.') + ' Toca para ver la foto.'
+
+
+def jornada_texto(nuestros, pb=None):
+    """Aviso de fin de jornada: nadadores, carreras, mejores marcas y podios del club."""
+    ok = [(p, f) for p, f in nuestros if f.get('t') and not f.get('estado')]
+    nad, pbs = len({f['rfen'] for _, f in nuestros}), sum(1 for p, f in ok if pb and pb(p, f))
+    pod = sum(1 for _, f in ok if f.get('puesto') and f['puesto'] <= 3)
+    return f"{nad} nadador{'' if nad == 1 else 'es'} · {len(nuestros)} carrera{'' if len(nuestros) == 1 else 's'}" + (f' · {pbs} mejor{"" if pbs == 1 else "es"} marca{"" if pbs == 1 else "s"}' if pbs else '') \
+        + (f' · {pod} podio{"" if pod == 1 else "s"}' if pod else '') + '. Toca para ver la foto del resumen.'
 
 
 def resumen_texto(pares, pb=None):
