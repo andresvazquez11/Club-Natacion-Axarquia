@@ -822,6 +822,79 @@ def leer_web_pdf(webs, nuestros, previo=None, semilla=None):
     return {'nombre': '', 'lugar': ' · '.join(lugares), 'piscina': piscina, 'sesiones': sesiones, 'ids': base_ids, 'pruebas': pruebas, 'origen': 'web-pdf'}
 
 
+def completar_con_api(L, enlace, nuestros):
+    """La «web campeonato» nueva de la FAN (candresultados.fanatacion.com) publica los tiempos al momento, con parciales; los PDF de
+    fanatacion.es/resultados a veces se quedan parados horas (dic-2026: sin actualizar desde las 12:16 y la sesión de la tarde sin un solo tiempo).
+    Las pruebas del lenex que NO traen ni un resultado se rellenan desde su API (serie, calle, tiempo, puesto, parciales, relevistas).
+    Devuelve cuántas pruebas se han completado."""
+    m = re.search(r'data-api="(https://candresultados\.fanatacion\.com/[^"]+)"', obtener(enlace))
+    if not m or not L:
+        return 0
+    api = html.unescape(m.group(1)).rstrip('/')
+    sesiones = json.loads(obtener(api)).get('sessions') or []
+    hechas = 0
+    for ses in sesiones:
+        for e in ses.get('events') or []:
+            num = re.match(r'\d+', str(e.get('num')))
+            sexo = SEXO_PDF.get(next((k for k in SEXO_PDF if k in (e.get('name') or '').lower()), ''), '')
+            if not num or not e.get('count'):
+                continue
+            cand = [p for p in L['pruebas'] if p.get('num') == int(num.group()) and p.get('sexo') == sexo and p.get('fecha') == ses.get('date')]
+            if len(cand) > 1:
+                cand = [p for p in cand if ('final' in (p.get('categoria') or '').lower()) == (e.get('round') or '').lower().startswith('final')]
+            if len(cand) != 1 or cand[0].get('nadadas'):
+                continue
+            p = cand[0]
+            try:
+                ev = json.loads(obtener(f"{api}/prueba/{e['id']}"))
+            except Exception as ex:
+                print('Aviso API de la FAN, prueba', e.get('id'), ex, file=sys.stderr)
+                continue
+            relevo = bool(ev.get('relay'))
+            m2 = re.search(r'x\s*(\d+)', p.get('nombre') or '')
+            dist = int(m2.group(1)) if m2 else 0
+            filas = []
+            for g in ev.get('groups') or []:
+                for r in g.get('rows') or []:
+                    t, est = cs_texto(r.get('t')), (r.get('st') or '').lower()
+                    est = '' if t else ESTADO_TXT.get(est, 'DSQ' if est.startswith('desc') else est.upper())
+                    parc = {int(a): cs_texto(b) for a, b, _ in r.get('sp') or []}
+                    club = (r.get('c') or '').strip()
+                    base = {'serie': int(r['heat']) if str(r.get('heat') or '').isdigit() else 0, 'calle': int(r['lane']) if str(r.get('lane') or '').isdigit() else 0,
+                            'club': club, 't': t, 'ins': cs_texto(r.get('et')), 'puesto': int(r['place']) if t and str(r.get('place') or '').isdigit() else None,
+                            'estado': est}
+                    if re.match(r'^\d[.,]\d{2}$', str(r.get('rt') or '')):
+                        base['rt'] = rt_texto('+' + str(r['rt']).replace(',', '.'))
+                    if relevo:
+                        tramos = tramos_de_equipo(parc, t, dist) if t else None
+                        rel = []
+                        for i, mm in enumerate(r.get('m') or []):
+                            x = re.match(r'^(.*?),\s*(.*?)\s*\((\d{4})\)$', mm)
+                            nombre, nac = (f'{x.group(2)} {x.group(1)}', int(x.group(3))) if x else (mm, None)
+                            tr = tramos[i] if tramos and i < len(tramos) else None
+                            rel.append({'n': nombre, 'nac': nac, 'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None,
+                                        't': sum(tr) if tr else None, 'sp': tr if tr and len(tr) > 1 else None})
+                        fila = dict(base, n=f'{club} (relevo)', nac=None, cat='', rfen='club' if CLUB in club.upper() else None, parc=None)
+                        if rel and t:
+                            fila['rel'] = rel
+                    else:
+                        n = r.get('n') or ''
+                        ap, _, nom = n.partition(',')
+                        nombre, nac = (f'{nom.strip()} {ap.strip()}' if nom else n.strip()), (int(r['y']) if str(r.get('y') or '').isdigit() else None)
+                        fila = dict(base, n=nombre, nac=nac, cat=(g['name'] + '.') if g.get('name') else '',
+                                    rfen=(nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None,
+                                    parc=[v for _, v in sorted(parc.items())] if len(parc) > 1 and all(parc.values()) else None)
+                    filas.append(fila)
+            if not any(f['t'] or f['estado'] for f in filas):
+                continue
+            filas.sort(key=lambda f: (f['serie'], f['calle']))
+            p['filas'], p['nadadas'] = filas, sum(1 for f in filas if f['t'] or f['estado'])
+            if ev.get('hn') and (ev.get('hoff') or 0) < ev['hn']:
+                p['prov'] = True
+            hechas += 1
+    return hechas
+
+
 def estado_de(c, hoy):
     if c['desde'] > hoy.isoformat():
         return 'proxima'
@@ -969,6 +1042,12 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
             series = leer_series_pdf(c['docs'], nuestros, ant_s)
             if series:
                 c['lenex'] = series
+    for c in comps:      # la web nueva de la FAN va por delante de sus PDF: se rellenan las pruebas sin resultados
+        if c.get('lenex') and 'candresultados' in (c.get('enlaceWeb') or ''):
+            try:
+                completar_con_api(c['lenex'], c['enlaceWeb'], nuestros)
+            except Exception as e:
+                print('Aviso API de la FAN', c.get('enlaceWeb'), e, file=sys.stderr)
     previas = {c['id']: c for c in (previo or {}).get('competiciones', [])}
     for c in comps:      # clasificación por clubes (archivo de la FAN en la página de cada competición)
         cl = clasificacion_clubes(c.get('docs'), (previas.get(c['id']) or {}).get('clubes'))

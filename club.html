@@ -8147,13 +8147,30 @@ function avMarcar(raiz) {
     (raiz || document).querySelectorAll('[data-av]').forEach(b => { const [t, v] = [b.dataset.av.slice(0, 2), b.dataset.av.slice(3)];
       const on = t === 'sr' ? (e.est.sr || []).includes(cid + '|' + v) : (e.est.ids || []).includes(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); });
 }
-function avAviso(txt, enlace) {
+function avAviso(txt, enlace, etiqueta) {
   let t = document.getElementById('av-toast'); if (!t) { t = document.createElement('div'); t.id = 'av-toast'; document.body.appendChild(t); }
-  t.innerHTML = esc(txt) + (enlace ? ` <a href="${enlace}">Activar avisos</a>` : ''); t.classList.add('on'); clearTimeout(t.__t); t.__t = setTimeout(() => t.classList.remove('on'), enlace ? 7000 : 2800);
+  t.innerHTML = esc(txt) + (enlace ? ` <a href="${enlace}">${esc(etiqueta || 'Activar avisos')}</a>` : ''); t.classList.add('on'); clearTimeout(t.__t); t.__t = setTimeout(() => t.classList.remove('on'), enlace ? 7000 : 2800);
+}
+// Si este móvil aún no está suscrito, la campanita lo suscribe aquí mismo (pide el permiso y lo da de alta) sin mandar a otra página.
+const AV_CLAVE = 'BPl_pxlSKWX3FjsvxymbTjrom6OvIyGI46LaXLiIddg8OSp140itQTqFglqICNyeGB-3PVKj7JiLdJq2tGXHTso';      // VAPID (pública), la misma de avisos.html
+const AV_TIPOS = {antes: true, res: true, resumen: true, series: true, semana: true, club: true};
+const avB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function avActivar() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const instalada = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if ((ios && !instalada) || !('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) { avAviso('Para recibir avisos hay que instalar la app en la pantalla de inicio.', 'avisos.html', 'Cómo hacerlo'); return null; }
+  if (Notification.permission === 'denied') { avAviso('Los avisos están bloqueados para esta web en tu móvil.', 'avisos.html', 'Ver cómo'); return null; }
+  try {
+    const perm = await Notification.requestPermission();      // se pide al tocar la campanita (iOS lo exige)
+    if (perm !== 'granted') { avAviso('No has permitido los avisos.'); return null; }
+    const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    return await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: avB64(AV_CLAVE)});
+  } catch (x) { avAviso('No se pudieron activar los avisos.', 'avisos.html', 'Probar aquí'); return null; }
 }
 async function avAlternar(b) {
-  const e = await avEstado(true);
-  if (!e.sub) { avAviso('Primero activa los avisos en este móvil.', 'avisos.html'); return; }
+  let e, nuevo = false;
+  if (await avSub()) e = await avEstado(true);
+  else { b.disabled = true; const sub = await avActivar(); b.disabled = false; if (!sub) return; e = AV_ESTADO = {t: Date.now(), sub, est: null}; nuevo = true; }
   const [t, v] = [b.dataset.av.slice(0, 2), b.dataset.av.slice(3)], cid = new URLSearchParams(location.hash.split('?')[1] || '').get('c') || '';
   const est = e.est || {ids: [], cats: [], sr: [], tipos: {}}, ids = [...(est.ids || [])], sr = [...(est.sr || [])], cats = [...(est.cats || [])];
   const k = t === 'sr' ? cid + '|' + v : v, lista = t === 'sr' ? sr : ids, i = lista.indexOf(k), quita = i >= 0;
@@ -8161,10 +8178,10 @@ async function avAlternar(b) {
   if (t === 'id' && !quita) { const cat = Object.hasOwn(SW, v) ? SW[v].cat : ''; if (cat && !cats.includes(cat)) cats.push(cat); }
   b.disabled = true;
   try {
-    const r = await avLlamar('alta', {sub: e.sub.toJSON(), ids, cats, sr, tipos: est.tipos});
+    const r = await avLlamar('alta', {sub: e.sub.toJSON(), ids, cats, sr, tipos: Object.keys(est.tipos || {}).length ? est.tipos : AV_TIPOS});
     if (!r.ok) throw new Error(r.error || 'error');
     AV_ESTADO = null; b.classList.toggle('on', !quita); b.setAttribute('aria-pressed', quita ? 'false' : 'true');
-    avAviso(quita ? 'Aviso quitado.' : t === 'sr' ? 'Te avisaremos cuando termine esta serie.' : 'Te avisaremos de este nadador.');
+    avAviso((nuevo ? 'Avisos activados. ' : '') + (quita ? 'Aviso quitado.' : t === 'sr' ? 'Te avisaremos cuando termine esta serie.' : 'Te avisaremos de este nadador.'));
   } catch (x) { avAviso('No se pudo guardar. ¿Hay conexión?'); }
   b.disabled = false;
 }

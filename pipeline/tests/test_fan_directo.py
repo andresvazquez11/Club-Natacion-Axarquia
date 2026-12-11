@@ -382,3 +382,44 @@ class CalendarioIcs(unittest.TestCase):
             d = {'competiciones': [c, dict(c, id=9, estado='terminada')]}
             self.assertEqual(F.escribir_ics(d, tmp), 1)       # la terminada no se escribe
             self.assertEqual(F.escribir_ics(d, tmp), 0)       # sin cambios: no se reescribe
+
+
+class TestCompletarConApi(unittest.TestCase):
+    """La web nueva de la FAN (candresultados) trae los tiempos aunque sus PDF se queden parados: se rellenan las pruebas sin resultados."""
+    API = 'https://candresultados.fanatacion.com/wp-json/fanres/v1/cto'
+
+    def paginas(self):
+        fila = lambda n, t, place, heat, lane, c='C.N. Axarquia', st='': {'id': n, 't': t, 'st': st, 'rt': '0.74', 'heat': heat, 'lane': lane, 'et': '2:30.01', 'n': n, 'y': '2012', 'c': c,
+                                                                   'place': place, 'sp': [[50, '30.13', '30.13'], [100, '1:08.35', '38.22'], [150, '1:55.03', '46.68'], [200, '2:30.01', '34.98']] if t else []}
+        return {
+            'https://candresultados.fanatacion.com/x/': f'<div data-api="{self.API}"></div>',
+            self.API: json.dumps({'sessions': [{'num': '4', 'date': '2026-12-11', 'events': [{'id': '7', 'num': '13', 'name': '200 m Estilos Femenino', 'round': 'Final directa', 'count': 3}]}]}),
+            f'{self.API}/prueba/7': json.dumps({'relay': False, 'hn': 1, 'hoff': 1, 'groups': [{'name': 'Infantil Fem', 'rows': [
+                fila('Diaz-Jarguin Zoffmann, Marta', '2:30.01', '1', '2', '4', 'Navial'), fila('España Escobar, Sara', '2:31.50', '2', '2', '6'), fila('Baja Uno, Ana', '', '', '1', '1', st='BAJA')]}]}),
+        }
+
+    def correr(self, nadadas):
+        p = {'num': 13, 'sexo': 'F', 'fecha': '2026-12-11', 'nombre': '200 Estilos', 'categoria': 'Infantil-Junior Fem. · Final', 'nadadas': nadadas, 'filas': [{'n': 'Antigua', 't': 1 if nadadas else None}]}
+        L = {'pruebas': [p]}
+        paginas, antes = self.paginas(), F.obtener
+        F.obtener = lambda u, binario=False, intentos=3: paginas[u]
+        try:
+            hechas = F.completar_con_api(L, 'https://candresultados.fanatacion.com/x/', {(F.norm('Sara España Escobar'), 2012): '4476042'})
+        finally:
+            F.obtener = antes
+        return hechas, p
+
+    def test_rellena_la_prueba_sin_resultados(self):
+        hechas, p = self.correr(0)
+        self.assertEqual(hechas, 1)
+        self.assertEqual(p['nadadas'], 3)
+        sara = next(f for f in p['filas'] if f['n'] == 'Sara España Escobar')
+        self.assertEqual((sara['t'], sara['puesto'], sara['serie'], sara['calle'], sara['rfen'], sara['cat'], sara['rt']), (15150, 2, 2, 6, '4476042', 'Infantil Fem.', 74))
+        self.assertEqual(sara['parc'], [3013, 6835, 11503, 15001])
+        self.assertEqual(next(f for f in p['filas'] if f['n'].startswith('Ana'))['estado'], 'SICK')
+        self.assertEqual([f['n'] for f in p['filas']][0], 'Ana Baja Uno')       # ordenadas por serie y calle
+
+    def test_no_toca_lo_que_los_pdf_ya_traen(self):
+        hechas, p = self.correr(5)
+        self.assertEqual(hechas, 0)
+        self.assertEqual(p['filas'][0]['n'], 'Antigua')

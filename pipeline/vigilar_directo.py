@@ -9,6 +9,8 @@ Reglas, para cada competición de la FAN (no las puestas a mano) desde 2 días a
   3. Hay un PDF «Series…» y no se ha leído ninguna prueba.
   4. Está en curso, tiene web de resultados y no se ha leído nada de ella.
   5. Ya pasó el primer día y no hay ni un solo resultado leído.
+  6. Hoy hay pruebas que empezaron hace más de 75 minutos y ninguna tiene ni un tiempo (la FAN no publica los resultados de la sesión, o no los leemos).
+     Se agrupa por sesión y el texto no cambia mientras dura el problema (así no se abre una incidencia nueva cada minuto).
 """
 import json
 import os
@@ -16,14 +18,15 @@ import sys
 from datetime import date, datetime, timedelta
 
 ANTES = timedelta(days=2)
+MARGEN = timedelta(minutes=75)     # una prueba debería tener tiempos publicados a más tardar 75 min después de su hora de comienzo
 
 
 def pruebas(c):
     return (c.get('lenex') or {}).get('pruebas') or []
 
 
-def problemas(directo, hoy):
-    """directo.json (dict) y la fecha de hoy → lista de (id, titulo, texto)"""
+def problemas(directo, hoy, ahora=None):
+    """directo.json (dict), la fecha de hoy y (opcional) la hora de ahora → lista de (id, titulo, texto)"""
     fallos = []
     for c in (directo or {}).get('competiciones', []):
         if c.get('manual'):
@@ -49,14 +52,33 @@ def problemas(directo, hoy):
                            '(¿cambió el formato de los PDF de resultados?).'))
         elif hoy > desde and ps and not any(p.get('nadadas') for p in ps) and c.get('estado') in ('en_curso', 'terminada'):
             fallos.append((c['id'], c['titulo'], 'Ya pasó el primer día y no hay ni un resultado leído (solo series).'))
+        if ahora is not None and c.get('estado') == 'en_curso':
+            fallos += sin_tiempos_de_hoy(c, hoy, ahora)
     return fallos
+
+
+def sin_tiempos_de_hoy(c, hoy, ahora):
+    """Regla 6: pruebas de hoy que ya deberían tener tiempos y no tienen ninguno, por sesión."""
+    por_sesion = {}
+    for p in pruebas(c):
+        if p.get('fecha') != hoy.isoformat() or not p.get('hora') or not p.get('filas'):
+            continue
+        try:
+            ini = datetime.combine(hoy, datetime.strptime(p['hora'], '%H:%M').time())
+        except ValueError:
+            continue
+        if ini + MARGEN <= ahora and not any(f.get('t') for f in p['filas']):
+            por_sesion.setdefault(p.get('sesion') or 'sesión', []).append(p['hora'])
+    return [(c['id'], c['titulo'], f"Sin tiempos en «{ses}»: hay pruebas que empezaron a las {min(horas)} o antes (hace más de {int(MARGEN.total_seconds() // 60)} min) y no tienen "
+             'ni un resultado. Mira si la FAN los ha publicado (página de resultados de la competición, `ResultList_N.pdf`): si ahí no están, el retraso es de la federación; '
+             'si están y aquí no, falla nuestro lector (`pipeline/fan_directo.py`, `leer_web_pdf`).') for ses, horas in sorted(por_sesion.items())]
 
 
 def main(argv):
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:
         directo = json.load(open(os.path.join(raiz, 'directo.json'), encoding='utf-8'))
-        fallos = problemas(directo, datetime.now().date())
+        fallos = problemas(directo, datetime.now().date(), datetime.now())
     except Exception as e:      # el vigilante nunca para el directo
         print('Aviso: el vigilante del directo no pudo ejecutarse:', e, file=sys.stderr)
         return 0

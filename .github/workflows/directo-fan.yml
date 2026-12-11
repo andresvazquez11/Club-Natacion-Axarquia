@@ -94,7 +94,7 @@ jobs:
         run: |
           python3 pipeline/vigilar_directo.py --problemas "$RUNNER_TEMP/problemas.md"
           if [ -f "$RUNNER_TEMP/problemas.md" ]; then
-            T="Directo FAN: no se lee algo que la FAN ya publicó ($(date +'%d/%m/%Y'))"
+            T="Directo FAN: no se lee algo que la FAN ya publicó ($(date +'%d/%m/%Y') · $(sha1sum "$RUNNER_TEMP/problemas.md" | cut -c1-6))"      # un aviso por problema distinto (el texto no cambia mientras dura)
             if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
               gh issue create --title "$T" --body-file "$RUNNER_TEMP/problemas.md"
             fi

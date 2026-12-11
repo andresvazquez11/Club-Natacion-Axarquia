@@ -1,7 +1,7 @@
 import os
 import sys
 import unittest
-from datetime import date
+from datetime import date, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import vigilar_directo as V
@@ -49,3 +49,23 @@ class TestVigilarDirecto(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestSinTiemposDeHoy(unittest.TestCase):
+    def comp(self, t):
+        fila = {'n': 'A', 't': t}
+        return {'id': 1, 'titulo': 'Cto', 'desde': '2026-12-10', 'hasta': '2026-12-13', 'docs': [], 'web': 'https://fanatacion.es/resultados/x/', 'estado': 'en_curso',
+                'lenex': {'pruebas': [{'fecha': '2026-12-11', 'hora': '17:00', 'sesion': 'Viernes · 4ª sesión', 'filas': [fila], 'nadadas': 1 if t else 0},
+                                       {'fecha': '2026-12-11', 'hora': '17:20', 'sesion': 'Viernes · 4ª sesión', 'filas': [dict(fila)]},
+                                       {'fecha': '2026-12-10', 'hora': '10:00', 'sesion': 'Jueves · 1ª sesión', 'filas': [{'n': 'B', 't': 3100}], 'nadadas': 1}]}}
+
+    def test_avisa_a_los_75_minutos_y_el_texto_no_cambia(self):
+        c = self.comp(None)
+        self.assertEqual(V.problemas({'competiciones': [c]}, date(2026, 12, 11), datetime(2026, 12, 11, 17, 30)), [])      # aún es pronto
+        a = V.problemas({'competiciones': [c]}, date(2026, 12, 11), datetime(2026, 12, 11, 18, 20))
+        b = V.problemas({'competiciones': [c]}, date(2026, 12, 11), datetime(2026, 12, 11, 21, 30))
+        self.assertEqual(len(a), 1); self.assertIn('Viernes · 4ª sesión', a[0][2]); self.assertIn('17:00', a[0][2]); self.assertEqual(a, b)
+
+    def test_con_tiempos_o_sin_hora_actual_no_avisa(self):
+        self.assertEqual(V.problemas({'competiciones': [self.comp(3000)]}, date(2026, 12, 11), datetime(2026, 12, 11, 21, 30)), [])
+        self.assertEqual(V.problemas({'competiciones': [self.comp(None)]}, date(2026, 12, 11)), [])
