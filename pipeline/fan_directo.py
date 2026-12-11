@@ -844,7 +844,8 @@ def completar_con_api(L, enlace, nuestros):
                 cand = [p for p in cand if ('final' in (p.get('categoria') or '').lower()) == (e.get('round') or '').lower().startswith('final')]
             if len(cand) != 1 or cand[0].get('nadadas'):
                 continue
-            p = cand[0]
+            i = L['pruebas'].index(cand[0])
+            p = dict(cand[0])      # copia: las listas de salida ya leídas se reutilizan de la versión anterior, y modificarlas en su sitio hacía que «no hubiera cambios» y no se publicara nada
             try:
                 ev = json.loads(obtener(f"{api}/prueba/{e['id']}"))
             except Exception as ex:
@@ -889,6 +890,7 @@ def completar_con_api(L, enlace, nuestros):
                 continue
             filas.sort(key=lambda f: (f['serie'], f['calle']))
             p['filas'], p['nadadas'] = filas, sum(1 for f in filas if f['t'] or f['estado'])
+            L['pruebas'][i] = p
             if ev.get('hn') and (ev.get('hoff') or 0) < ev['hn']:
                 p['prov'] = True
             hechas += 1

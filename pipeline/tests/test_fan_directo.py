@@ -398,16 +398,16 @@ class TestCompletarConApi(unittest.TestCase):
                 fila('Diaz-Jarguin Zoffmann, Marta', '2:30.01', '1', '2', '4', 'Navial'), fila('España Escobar, Sara', '2:31.50', '2', '2', '6'), fila('Baja Uno, Ana', '', '', '1', '1', st='BAJA')]}]}),
         }
 
-    def correr(self, nadadas):
+    def correr(self, nadadas, devolver_original=False):
         p = {'num': 13, 'sexo': 'F', 'fecha': '2026-12-11', 'nombre': '200 Estilos', 'categoria': 'Infantil-Junior Fem. · Final', 'nadadas': nadadas, 'filas': [{'n': 'Antigua', 't': 1 if nadadas else None}]}
-        L = {'pruebas': [p]}
+        orig, L = p, {'pruebas': [p]}
         paginas, antes = self.paginas(), F.obtener
         F.obtener = lambda u, binario=False, intentos=3: paginas[u]
         try:
             hechas = F.completar_con_api(L, 'https://candresultados.fanatacion.com/x/', {(F.norm('Sara España Escobar'), 2012): '4476042'})
         finally:
             F.obtener = antes
-        return hechas, p
+        return (hechas, L['pruebas'][0], orig) if devolver_original else (hechas, L['pruebas'][0])
 
     def test_rellena_la_prueba_sin_resultados(self):
         hechas, p = self.correr(0)
@@ -423,3 +423,17 @@ class TestCompletarConApi(unittest.TestCase):
         hechas, p = self.correr(5)
         self.assertEqual(hechas, 0)
         self.assertEqual(p['filas'][0]['n'], 'Antigua')
+
+    def test_no_modifica_la_prueba_original(self):
+        # la versión anterior (previo) comparte esa prueba: si se tocara en su sitio, «sin cambios» y no se publicaría nada
+        # (aquí p es la copia rellenada; la original sigue sin resultados)
+        p = {'num': 13, 'sexo': 'F', 'fecha': '2026-12-11', 'nombre': '200 Estilos', 'categoria': 'Infantil-Junior Fem. · Final', 'nadadas': 0, 'filas': [{'n': 'Antigua', 't': None}]}
+        L, paginas, antes = {'pruebas': [p]}, self.paginas(), F.obtener
+        F.obtener = lambda u, binario=False, intentos=3: paginas[u]
+        try:
+            F.completar_con_api(L, 'https://candresultados.fanatacion.com/x/', {})
+        finally:
+            F.obtener = antes
+        self.assertEqual((p['nadadas'], p['filas'][0]['n']), (0, 'Antigua'))
+        self.assertIsNot(L['pruebas'][0], p)
+        self.assertEqual(L['pruebas'][0]['nadadas'], 3)
