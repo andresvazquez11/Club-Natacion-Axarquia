@@ -842,8 +842,8 @@ def completar_con_api(L, enlace, nuestros):
             cand = [p for p in L['pruebas'] if p.get('num') == int(num.group()) and p.get('sexo') == sexo and p.get('fecha') == ses.get('date')]
             if len(cand) > 1:
                 cand = [p for p in cand if ('final' in (p.get('categoria') or '').lower()) == (e.get('round') or '').lower().startswith('final')]
-            if len(cand) != 1 or cand[0].get('nadadas'):
-                continue
+            if len(cand) != 1 or cand[0].get('nadadas', 0) >= int(e['count']):
+                continue      # ya trae todo lo que publica la API (los PDF a veces se paran a medias: entonces manda la API)
             i = L['pruebas'].index(cand[0])
             p = dict(cand[0])      # copia: las listas de salida ya leídas se reutilizan de la versión anterior, y modificarlas en su sitio hacía que «no hubiera cambios» y no se publicara nada
             try:
@@ -869,10 +869,10 @@ def completar_con_api(L, enlace, nuestros):
                     if relevo:
                         tramos = tramos_de_equipo(parc, t, dist) if t else None
                         rel = []
-                        for i, mm in enumerate(r.get('m') or []):
+                        for k, mm in enumerate(r.get('m') or []):
                             x = re.match(r'^(.*?),\s*(.*?)\s*\((\d{4})\)$', mm)
                             nombre, nac = (f'{x.group(2)} {x.group(1)}', int(x.group(3))) if x else (mm, None)
-                            tr = tramos[i] if tramos and i < len(tramos) else None
+                            tr = tramos[k] if tramos and k < len(tramos) else None
                             rel.append({'n': nombre, 'nac': nac, 'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None,
                                         't': sum(tr) if tr else None, 'sp': tr if tr and len(tr) > 1 else None})
                         fila = dict(base, n=f'{club} (relevo)', nac=None, cat='', rfen='club' if CLUB in club.upper() else None, parc=None)
@@ -882,7 +882,7 @@ def completar_con_api(L, enlace, nuestros):
                         n = r.get('n') or ''
                         ap, _, nom = n.partition(',')
                         nombre, nac = (f'{nom.strip()} {ap.strip()}' if nom else n.strip()), (int(r['y']) if str(r.get('y') or '').isdigit() else None)
-                        fila = dict(base, n=nombre, nac=nac, cat=(g['name'] + '.') if g.get('name') else '',
+                        fila = dict(base, n=nombre, nac=nac, cat=(g['name'] + '.') if g.get('name') and not cand[0].get('nadadas') else '',
                                     rfen=(nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None,
                                     parc=[v for _, v in sorted(parc.items())] if len(parc) > 1 and all(parc.values()) else None)
                     filas.append(fila)

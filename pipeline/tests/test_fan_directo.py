@@ -437,3 +437,21 @@ class TestCompletarConApi(unittest.TestCase):
         self.assertEqual((p['nadadas'], p['filas'][0]['n']), (0, 'Antigua'))
         self.assertIsNot(L['pruebas'][0], p)
         self.assertEqual(L['pruebas'][0]['nadadas'], 3)
+
+    def test_relevos_no_cambian_de_sitio_las_demas_pruebas(self):
+        otra = {'num': 1, 'sexo': 'F', 'fecha': '2026-12-10', 'nombre': '400 Estilos', 'nadadas': 3, 'filas': []}
+        rel = {'num': 23, 'sexo': 'M', 'fecha': '2026-12-11', 'nombre': '4x100 Libre', 'categoria': 'Infantil Masc.', 'nadadas': 0, 'filas': [{'n': 'x (relevo)', 't': None}]}
+        sp = [[50 * j, f'{j}', ''] for j in range(1, 9)]
+        paginas = {'https://candresultados.fanatacion.com/x/': f'<div data-api="{self.API}"></div>',
+                   self.API: json.dumps({'sessions': [{'num': '4', 'date': '2026-12-11', 'events': [{'id': '9', 'num': '23', 'name': '4x100 m Libre Masculino', 'round': 'Final directa', 'count': 1}]}]}),
+                   f'{self.API}/prueba/9': json.dumps({'relay': True, 'hn': 1, 'hoff': 1, 'groups': [{'name': 'Infantil Masc', 'rows': [
+                       {'t': '3:56.98', 'heat': '2', 'lane': '5', 'c': 'C.N. Axarquia', 'place': '1', 'et': '4:00.30', 'st': '', 'rt': '', 'sp': [[50, '28.38', ''], [100, '59.27', ''], [150, '1:27.33', ''], [200, '1:58.49', ''], [250, '2:26.53', ''], [300, '2:57.78', ''], [350, '3:25.54', ''], [400, '3:56.98', '']],
+                        'm': ['A Uno, Ana (2012)', 'B Dos, Bea (2012)', 'C Tres, Cris (2012)', 'D Cuatro, Dani (2012)']}]}]})}
+        L, antes = {'pruebas': [otra, otra.copy(), otra.copy(), otra.copy(), rel]}, F.obtener
+        F.obtener = lambda u, binario=False, intentos=3: paginas[u]
+        try:
+            self.assertEqual(F.completar_con_api(L, 'https://candresultados.fanatacion.com/x/', {}), 1)
+        finally:
+            F.obtener = antes
+        self.assertEqual([q['num'] for q in L['pruebas']], [1, 1, 1, 1, 23])
+        self.assertEqual(L['pruebas'][4]['filas'][0]['rel'][0]['t'], 5927)
