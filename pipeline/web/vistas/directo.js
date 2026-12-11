@@ -136,7 +136,7 @@ const DIR_PDFJS = ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.m
 const DIR_RES_PDF = new Map();      // url del PDF → {t, pruebas}
 /* Memoria en este móvil: lo que ya se leyó no se vuelve a bajar. Los resultados en vivo de cada competición se guardan para pintar al
    instante la próxima vez, y los PDF de pruebas que ya son definitivas (hay otra posterior) no se piden ni se leen otra vez. */
-const DIR_LS = {vivo: 'cna_dir_vivo_', pdf: 'cna_dir_pdf'};
+const DIR_LS = {vivo: 'cna_dir_vivo2_', pdf: 'cna_dir_pdf2'};   // «2»: descarta lo guardado por versiones anteriores (mezclaba Prelim y Final y perdía las pruebas por nadar)
 const dirLsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const dirLsSet = (k, v) => { try { const t = JSON.stringify(v); if (t.length < 1.5e6) localStorage.setItem(k, t); } catch (e) {} };
 const dirHashTxt = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) | 0; return h; };
@@ -148,13 +148,16 @@ function dirPdfGuardarFinal(clave, pruebas) {
   const ks = Object.keys(m); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete m[k]);   // solo las más recientes
   dirLsSet(DIR_LS.pdf, m);
 }
+/* Campeonatos con series por la mañana y finales por la tarde (Prelim/Final, varias sesiones): el servidor ya los lee bien (directo.json cada pocos minutos);
+   el lector del navegador no distingue Prelim de Final ni conserva las pruebas aún por nadar, así que en ellos no se usa */
+const dirConFinales = c => !!(c.lenex && (c.lenex.pruebas || []).some(p => /-F$/.test(String(p.id || '')) || /Final/.test(p.categoria || '')));
 const DIR_LXF = new Map();      // id de la competición → {h (huella del zip), lenex}: si el zip no cambió, no se vuelve a descomprimir ni a leer
 /* Antes de que llegue lo del momento: lo último que este móvil leyó de las competiciones en curso (si es más reciente que directo.json) */
 function dirAplicarGuardado(d) {
   if (!d) return;
   const base = Date.parse(String(d.actualizado || '').replace(' ', 'T')) || 0;
   d.competiciones.forEach(c => {
-    if (c.estado !== 'en_curso' || c.lenex && c.alMomento) return;
+    if (c.estado !== 'en_curso' || c.lenex && c.alMomento || dirConFinales(c)) return;
     const g = dirLsGet(DIR_LS.vivo + c.id);
     if (g && g.lenex && g.t > base && Array.isArray(g.lenex.pruebas)) { c.lenex = g.lenex; c.alMomento = new Date(g.t); }
   });
@@ -258,6 +261,7 @@ const dirWebsDe = c => (Array.isArray(c.webs) && c.webs.length ? c.webs : [c.web
 /* Resultados al momento de una competición sin results.lxf (o con varios grupos, cada uno con su web): lee la página de
    cada web y sus ResultList, y añade (o reemplaza) en c.lenex las pruebas ya nadadas */
 async function dirPdfAlMomento(c) {
+  if (dirConFinales(c)) return;   // se queda lo de directo.json, completo (Prelim, Final, series por nadar)
   const webs = dirWebsDe(c), varias = webs.length > 1;
   const base = c.lenex && c.lenex.origen === 'web-pdf' ? c.lenex : {nombre: '', lugar: '', piscina: '', sesiones: [], pruebas: [], origen: 'web-pdf'};
   const nuevas = []; let lugarWeb = '';
