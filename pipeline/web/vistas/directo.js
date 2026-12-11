@@ -1006,14 +1006,22 @@ function dirDetalle(c, f) {
 
 /* Lo que se está nadando ahora o, si no, lo próximo: la prueba (en «Seguir a un nadador» y en la competición) y, dentro de ella, su serie.
    En una competición en curso la pantalla se coloca ahí al abrir, y un botón flotante vuelve a ese punto cuando se quiera. */
-function dirActualEl(host) {
+function dirActualEl(host, todas) {
+  // todas = vista de la competición: lo que se nada en la competición (lista de pruebas), no las tarjetas de «mis nadadores» que van arriba
+  if (todas) return host.querySelector('.dir-p-en_marcha') || host.querySelector('.dir-p-pendiente');
   return host.querySelector('.dir-seg-en_marcha, .dir-p-en_marcha') || host.querySelector('.dir-seg-pendiente, .dir-p-pendiente');
 }
-function dirIrActual(host, suave) {
-  const el = dirActualEl(host); if (!el) return false;
+function dirIrActual(host, suave, todas) {
+  const el = dirActualEl(host, todas); if (!el) return false;
   for (let a = el.parentElement; a; a = a.parentElement) if (a.tagName === 'DETAILS' && !a.open) a.open = true;   // si está dentro de «Toda la sesión» o «Todas las pruebas», se abre
   if (el.tagName === 'DETAILS') { el.open = true; dirLlenar(el); }
-  (el.querySelector('.dir-serie-ya') || el).scrollIntoView({block: 'start', behavior: suave ? 'smooth' : 'auto'});
+  // la serie (cabecera + tabla) queda centrada en la pantalla, entre la cabecera de la web y la barra de abajo; si es más alta, su cabecera arriba
+  requestAnimationFrame(() => {
+    const ya = el.querySelector('.dir-serie-ya') || el, tabla = ya.nextElementSibling && ya.nextElementSibling.classList.contains('tw') ? ya.nextElementSibling : ya;
+    const r1 = ya.getBoundingClientRect(), r2 = tabla.getBoundingClientRect(), cab = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab-h')) || 64) + 8, pie = 84;
+    const util = window.innerHeight - cab - pie, alto = r2.bottom - r1.top;
+    window.scrollTo({top: Math.max(0, window.scrollY + r1.top - cab - (alto < util ? (util - alto) / 2 : 6)), behavior: suave ? 'smooth' : 'auto'});
+  });
   return true;
 }
 function vistaDirecto(app, p) {
@@ -1097,12 +1105,12 @@ function vistaDirecto(app, p) {
     if (bus) { const filtra = () => { DIR_BUSCA = bus.value; const q = dirNorm(bus.value).split(' ').filter(Boolean); host.querySelectorAll('.dir-nad').forEach(a => { a.hidden = q.length ? !q.every(w => a.dataset.nom.includes(w)) : !a.classList.contains('mia') && !a.classList.contains('on'); }); };
       bus.oninput = filtra; filtra(); }
     // en una competición en curso: colocarse en lo que se está nadando (solo al abrir, mientras no se haya movido la pantalla) y botón para volver a ello
-    if (c && c.lenex && c.estado === 'en_curso' && dirActualEl(host)) {
+    if (c && c.lenex && c.estado === 'en_curso' && dirActualEl(host, !/^\d{3,12}$/.test(p.n || ''))) {
       const suyo = /^\d{3,12}$/.test(p.n || ''), nadando = !!host.querySelector('.dir-seg-en_marcha, .dir-p-en_marcha');
       // viendo a un nadador cuya prueba aún no ha empezado: el botón lleva a lo que se está nadando ahora en la competición, no a su prueba pendiente
       host.insertAdjacentHTML('beforeend', `<button type="button" class="dir-ir-ya">${ico('flecha-abajo')}${suyo && !nadando ? 'Ver qué se está nadando ahora' : `Ir a ${suyo ? 'su prueba' : 'la serie'} en curso`}</button>`);
-      host.querySelector('.dir-ir-ya').onclick = () => suyo && !nadando ? (location.hash = `#directo?c=${Number(c.id)}`) : dirIrActual(host, true);
-      if (!desplazado && window.scrollY < 120) { desplazado = true; dirIrActual(host, false); }
+      host.querySelector('.dir-ir-ya').onclick = () => suyo && !nadando ? (location.hash = `#directo?c=${Number(c.id)}`) : dirIrActual(host, true, !suyo);
+      if (!desplazado && window.scrollY < 120) { desplazado = true; dirIrActual(host, false, !suyo); }
     }
     if (forzar) window.scrollTo(0, y);
   };
