@@ -1,19 +1,26 @@
 {
- "leido": "2026-12-04 18:03",
+ "leido": "2026-12-11 23:39",
  "competiciones": {
   "26-465": {
    "codigo": "26-465",
    "titulo": "XXXVI COPA DE ESPAÑA DE CLUBES DE NATACION - DIVISIÓN DE HONOR",
    "fecha": "18/12/26",
    "lugar": "SABADELL",
-   "url": "https://rfen.es/noticia/xxxvi-copa-de-espana-de-clubes-de-natacion---division-de-honor-359472/"
+   "url": "https://rfen.es/especialidades/natacion/section/web-natacion-copa-clubes-division-de-honor-2026/"
   },
   "26-466": {
    "codigo": "26-466",
    "titulo": "XXXVI COPA DE ESPAÑA DE CLUBES DE NATACION - PRIMERA DIVISIÓN",
    "fecha": "18/12/26",
    "lugar": "PONTEVEDRA",
-   "url": "https://rfen.es/noticia/xxxvi-copa-de-espana-de-clubes-de-natacion---primera-division-359471/"
+   "url": "https://rfen.es/especialidades/natacion/section/web-natacion-copa-clubes-primera-division-2026/"
+  },
+  "27-031": {
+   "codigo": "27-031",
+   "titulo": "MEETING INTERNACIONAL DE GINEBRA",
+   "fecha": "22/01/27",
+   "lugar": "Ginebra",
+   "url": ""
   },
   "27-400": {
    "codigo": "27-400",
@@ -43,19 +50,12 @@
    "lugar": "Cádiz",
    "url": "https://intranet.rfen.es/upload/sectionFiles/1794312221_8153.pdf"
   },
-  "27-477": {
-   "codigo": "27-477",
-   "titulo": "CXIV CAMPEONATO DE ESPAÑA ABSOLUTO TRIALS P50 - ASTRALPOOL",
-   "fecha": "27/05/27",
-   "lugar": "Palma de Mallorca",
-   "url": "https://intranet.rfen.es/upload/sectionFiles/1796206000_7479.pdf"
-  },
-  "27-406": {
-   "codigo": "27-406",
-   "titulo": "XIV CAMPEONATO DE ESPAÑA NATACIÓN ALEVÍN P50",
-   "fecha": "8/07/27",
-   "lugar": "POR DETERMINAR",
-   "url": "https://intranet.rfen.es/upload/sectionFiles/1791877937_5376.pdf"
+  "27-032": {
+   "codigo": "27-032",
+   "titulo": "MEETING INTERNACIONAL DE ESTOCOLMO",
+   "fecha": "1/04/27",
+   "lugar": "",
+   "url": ""
   },
   "CTO. DEL MUNDO ABSOLUTO P25": {
    "codigo": "",
@@ -87,12 +87,6 @@
   },
   "https://intranet.rfen.es/upload/sectionFiles/1794312221_8153.pdf": {
    "url": "https://intranet.rfen.es/upload/sectionFiles/1794312221_8153.pdf"
-  },
-  "https://intranet.rfen.es/upload/sectionFiles/1796206000_7479.pdf": {
-   "url": "https://intranet.rfen.es/upload/sectionFiles/1796206000_7479.pdf"
-  },
-  "https://intranet.rfen.es/upload/sectionFiles/1791877937_5376.pdf": {
-   "url": "https://intranet.rfen.es/upload/sectionFiles/1791877937_5376.pdf"
   }
  }
 }
