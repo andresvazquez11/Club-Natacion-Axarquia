@@ -93,6 +93,13 @@ class TestAvisos(unittest.TestCase):
         p['filas'].append(fila(2, 1, 'Pepe', None, None))      # queda una serie por nadar: la jornada no ha terminado
         m, _ = A.calcular(comp([p]), {'comps': {'77': '2026-11-28'}}, '2026-11-28'); self.assertEqual([x for x in m if x['titulo'].startswith('Jornada terminada')], [])
 
+    def test_jornada_sin_repetidos_y_podio_solo_en_la_final(self):
+        elim = prueba('e', 1, '200 Libre', [fila(1, 4, 'OSCAR LOWE', '3135322', 11867, 2)], hora='10:00')
+        fin = prueba('f', 2, '200 Libre', [fila(1, 4, 'OSCAR LOWE', '3135322', 11475, 2)], hora='18:00'); fin['categoria'] = 'Infantil · Final'
+        elim['filas'].append(dict(elim['filas'][0]))          # la misma carrera repetida (dos fuentes)
+        t = A.jornada_texto([(p, f) for p in (elim, fin) for f in p['filas']], None, [elim, fin])
+        self.assertIn('1 nadador · 2 carreras', t); self.assertIn('1 podio', t)       # la eliminatoria (2º) no cuenta como podio; la final, sí
+
 
 def proxima(cid, titulo, desde, hasta=None, lenex=None, docs=(), lugar=''):
     return {'id': cid, 'titulo': titulo, 'desde': desde, 'hasta': hasta or desde, 'estado': 'proxima', 'lugar': lugar, 'docs': list(docs), 'lenex': lenex}

@@ -236,7 +236,7 @@ def calcular(directo, estado, hoy, hora=12, hist=None):
             nuestros = [(p, f) for p in dia for f in p['filas'] if es_nuestro(f) and hecho(f)]
             if dia and nuestros and all(hecho(f) for p in dia for f in p['filas']):
                 marcar(f'j|{cid}|{fecha}', primera, {'tipo': 'resumen', 'cats': cats_de(c.get('titulo')), 'titulo': f"Jornada terminada · resumen del club ({fecha[8:]}/{fecha[5:7]})",
-                       'cuerpo': jornada_texto(nuestros, lambda p, f: pb_de(c, p, f)), 'url': f'club.html#directo?c={cid}&tarjeta=j:{fecha}', 'tag': f'jor{cid}{fecha}'})
+                       'cuerpo': jornada_texto(nuestros, lambda p, f: pb_de(c, p, f), L['pruebas']), 'url': f'club.html#directo?c={cid}&tarjeta=j:{fecha}', 'tag': f'jor{cid}{fecha}'})
         for rf, pares in por_nadador.items():
             if pares and all(hecho(f) for _, f in pares):
                 nom = nombre_corto(pares[0][1].get('n'))
@@ -261,12 +261,21 @@ def serie_texto(p, n):
     return ('; '.join(top) + ('. Club: ' + '; '.join(club) if club else '') + '.' if top else 'Sin tiempos.') + ' Toca para ver la foto.'
 
 
-def jornada_texto(nuestros, pb=None):
-    """Aviso de fin de jornada: nadadores, carreras, mejores marcas y podios del club."""
-    ok = [(p, f) for p, f in nuestros if f.get('t') and not f.get('estado')]
-    nad, pbs = len({f['rfen'] for _, f in nuestros}), sum(1 for p, f in ok if pb and pb(p, f))
-    pod = sum(1 for _, f in ok if f.get('puesto') and f['puesto'] <= 3)
-    return f"{nad} nadador{'' if nad == 1 else 'es'} · {len(nuestros)} carrera{'' if len(nuestros) == 1 else 's'}" + (f' · {pbs} mejor{"" if pbs == 1 else "es"} marca{"" if pbs == 1 else "s"}' if pbs else '') \
+def jornada_texto(nuestros, pb=None, pruebas=()):
+    """Aviso de fin de jornada: nadadores, carreras, mejores marcas y podios del club (sin repetir carreras; en pruebas con final, el podio es el de la final)."""
+    vistos, ok = set(), []
+    for p, f in nuestros:
+        k = (f.get('rfen'), p.get('nombre'), p.get('sexo'), f.get('t'))
+        if f.get('t') and not f.get('estado') and k not in vistos:
+            vistos.add(k); ok.append((p, f))
+
+    def oficial(p):
+        if 'final' in (p.get('categoria') or '').lower():
+            return True
+        return not any(q.get('nombre') == p.get('nombre') and q.get('sexo') == p.get('sexo') and 'final' in (q.get('categoria') or '').lower() for q in pruebas)
+    nad, pbs = len({f['rfen'] for _, f in ok}), sum(1 for p, f in ok if pb and pb(p, f))
+    pod = sum(1 for p, f in ok if f.get('puesto') and f['puesto'] <= 3 and oficial(p))
+    return f"{nad} nadador{'' if nad == 1 else 'es'} · {len(ok)} carrera{'' if len(ok) == 1 else 's'}" + (f' · {pbs} mejor{"" if pbs == 1 else "es"} marca{"" if pbs == 1 else "s"}' if pbs else '') \
         + (f' · {pod} podio{"" if pod == 1 else "s"}' if pod else '') + '. Toca para ver la foto del resumen.'
 
 
