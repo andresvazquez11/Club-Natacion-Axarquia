@@ -1119,9 +1119,10 @@ function vistaDirecto(app, p) {
     const d = await dirCargar(forzar);
     if (!location.hash.startsWith('#directo') || !host.isConnected) { clearInterval(DIR_RELOJ); return; }
     if (!d) { host.innerHTML = '<div class="vacio">No se pudo cargar el calendario de competiciones. ¿Hay conexión?</div>'; return; }
-    if (!pintado) { dirAplicarGuardado(d); render(d, false); pintado = true; firma = firmaDe(d); }   // se pinta ya, con lo que hay; lo del momento llega después
-    await dirAlMomento(d);
-    if (p.tarjeta && p.c && DIR_TARJ !== p.c + p.tarjeta) { DIR_TARJ = p.c + p.tarjeta; const cc = d.competiciones.find(x => String(x.id) === String(p.c)); if (cc && typeof tarjetaAbrir === 'function') tarjetaAbrir(cc, p.tarjeta); }   // llegó desde un aviso: la tarjeta-foto
+    const pedida = () => !p.tarjeta || !p.c || DIR_TARJ === p.c + p.tarjeta || (typeof tarjetaAbrir === 'function' && (cc => cc && tarjetaAbrir(cc, p.tarjeta))(d.competiciones.find(x => String(x.id) === String(p.c))) && (DIR_TARJ = p.c + p.tarjeta, true));      // llegó desde un aviso: la tarjeta-foto
+    if (!pintado) { dirAplicarGuardado(d); render(d, false); pintado = true; firma = firmaDe(d); pedida(); }   // se pinta ya, con lo que hay (y la tarjeta del aviso, sin esperar a la red); lo del momento llega después
+    try { await dirAlMomento(d); } catch (e) { /* sin red o la FAN no contesta: se queda lo de directo.json */ }
+    if (!pedida() && p.tarjeta && typeof avAviso === 'function') { DIR_TARJ = p.c + p.tarjeta; avAviso('No se pudo preparar la imagen de ese aviso.'); }      // tras lo del momento tampoco hay datos para dibujarla
     d.competiciones.forEach(dirCerrarSiNadada);   // lo que llegó al momento puede cerrar la competición
     if (!location.hash.startsWith('#directo') || !host.isConnected) { clearInterval(DIR_RELOJ); return; }
     if (!dirEnCurso(d)) clearInterval(DIR_RELOJ);   // ya no hay nada en directo: se deja de refrescar

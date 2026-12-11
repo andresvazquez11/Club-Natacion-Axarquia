@@ -127,13 +127,13 @@ function tjJornada(c, fecha) {
 
 /* Ventana con la tarjeta como imagen (se puede mantener pulsada para guardarla) y botón de compartir/guardar */
 function tarjetaAbrir(c, spec) {
-  if (!c || !c.lenex || typeof abrirVentana !== 'function') return;
-  const m = /^([sj]):(.+)$/.exec(spec || ''); if (!m) return;
+  if (!c || !c.lenex || typeof abrirVentana !== 'function') return false;
+  const m = /^([sj]):(.+)$/.exec(spec || ''); if (!m) return false;
   let cv, nombre = 'cna-resultados';
   if (m[1] === 's') {
     const [pid, n] = [m[2].replace(/:\d+$/, ''), Number((/:(\d+)$/.exec(m[2]) || [])[1])], p = c.lenex.pruebas.find(q => String(q.id || q.num) === pid);
-    if (!p || !n) return; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
-  } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return; cv = tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}`; }
+    if (!p || !n) return false; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
+  } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return false; cv = tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}`; }
   const url = cv.toDataURL('image/png');
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
@@ -148,6 +148,7 @@ function tarjetaAbrir(c, spec) {
     }, 'image/png');
     abrirModal();
   });
+  return true;
 }
 
 /* ── Avisos desde el directo: campanita en cada serie y en el nadador del club ── */

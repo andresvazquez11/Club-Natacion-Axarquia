@@ -8105,13 +8105,13 @@ function tjJornada(c, fecha) {
 
 /* Ventana con la tarjeta como imagen (se puede mantener pulsada para guardarla) y botón de compartir/guardar */
 function tarjetaAbrir(c, spec) {
-  if (!c || !c.lenex || typeof abrirVentana !== 'function') return;
-  const m = /^([sj]):(.+)$/.exec(spec || ''); if (!m) return;
+  if (!c || !c.lenex || typeof abrirVentana !== 'function') return false;
+  const m = /^([sj]):(.+)$/.exec(spec || ''); if (!m) return false;
   let cv, nombre = 'cna-resultados';
   if (m[1] === 's') {
     const [pid, n] = [m[2].replace(/:\d+$/, ''), Number((/:(\d+)$/.exec(m[2]) || [])[1])], p = c.lenex.pruebas.find(q => String(q.id || q.num) === pid);
-    if (!p || !n) return; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
-  } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return; cv = tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}`; }
+    if (!p || !n) return false; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
+  } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return false; cv = tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}`; }
   const url = cv.toDataURL('image/png');
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
@@ -8126,6 +8126,7 @@ function tarjetaAbrir(c, spec) {
     }, 'image/png');
     abrirModal();
   });
+  return true;
 }
 
 /* ── Avisos desde el directo: campanita en cada serie y en el nadador del club ── */
@@ -9309,9 +9310,10 @@ function vistaDirecto(app, p) {
     const d = await dirCargar(forzar);
     if (!location.hash.startsWith('#directo') || !host.isConnected) { clearInterval(DIR_RELOJ); return; }
     if (!d) { host.innerHTML = '<div class="vacio">No se pudo cargar el calendario de competiciones. ¿Hay conexión?</div>'; return; }
-    if (!pintado) { dirAplicarGuardado(d); render(d, false); pintado = true; firma = firmaDe(d); }   // se pinta ya, con lo que hay; lo del momento llega después
-    await dirAlMomento(d);
-    if (p.tarjeta && p.c && DIR_TARJ !== p.c + p.tarjeta) { DIR_TARJ = p.c + p.tarjeta; const cc = d.competiciones.find(x => String(x.id) === String(p.c)); if (cc && typeof tarjetaAbrir === 'function') tarjetaAbrir(cc, p.tarjeta); }   // llegó desde un aviso: la tarjeta-foto
+    const pedida = () => !p.tarjeta || !p.c || DIR_TARJ === p.c + p.tarjeta || (typeof tarjetaAbrir === 'function' && (cc => cc && tarjetaAbrir(cc, p.tarjeta))(d.competiciones.find(x => String(x.id) === String(p.c))) && (DIR_TARJ = p.c + p.tarjeta, true));      // llegó desde un aviso: la tarjeta-foto
+    if (!pintado) { dirAplicarGuardado(d); render(d, false); pintado = true; firma = firmaDe(d); pedida(); }   // se pinta ya, con lo que hay (y la tarjeta del aviso, sin esperar a la red); lo del momento llega después
+    try { await dirAlMomento(d); } catch (e) { /* sin red o la FAN no contesta: se queda lo de directo.json */ }
+    if (!pedida() && p.tarjeta && typeof avAviso === 'function') { DIR_TARJ = p.c + p.tarjeta; avAviso('No se pudo preparar la imagen de ese aviso.'); }      // tras lo del momento tampoco hay datos para dibujarla
     d.competiciones.forEach(dirCerrarSiNadada);   // lo que llegó al momento puede cerrar la competición
     if (!location.hash.startsWith('#directo') || !host.isConnected) { clearInterval(DIR_RELOJ); return; }
     if (!dirEnCurso(d)) clearInterval(DIR_RELOJ);   // ya no hay nada en directo: se deja de refrescar
@@ -9941,7 +9943,7 @@ function arrancar() {
   lenguajeFamilias();
   if ('serviceWorker' in navigator) {
     // al tocar un aviso con la web abierta, el service worker pide ir a la competición o al resultado
-    navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'ir' && /^https:\/\//.test(ev.data.url)) location.href = ev.data.url; });
+    navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'ir' && /^https:\/\//.test(ev.data.url)) { if (typeof DIR_TARJ !== 'undefined') DIR_TARJ = ''; const igual = ev.data.url === location.href; location.href = ev.data.url; if (igual) route(); } });      // un aviso siempre vuelve a abrir su tarjeta (aunque ya estuviera abierta esa misma dirección)
     // el service worker pide siempre la página nueva al servidor y, sin cobertura, enseña lo último descargado
     try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
   }

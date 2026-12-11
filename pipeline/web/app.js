@@ -216,7 +216,7 @@ function arrancar() {
   lenguajeFamilias();
   if ('serviceWorker' in navigator) {
     // al tocar un aviso con la web abierta, el service worker pide ir a la competición o al resultado
-    navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'ir' && /^https:\/\//.test(ev.data.url)) location.href = ev.data.url; });
+    navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'ir' && /^https:\/\//.test(ev.data.url)) { if (typeof DIR_TARJ !== 'undefined') DIR_TARJ = ''; const igual = ev.data.url === location.href; location.href = ev.data.url; if (igual) route(); } });      // un aviso siempre vuelve a abrir su tarjeta (aunque ya estuviera abierta esa misma dirección)
     // el service worker pide siempre la página nueva al servidor y, sin cobertura, enseña lo último descargado
     try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
   }
