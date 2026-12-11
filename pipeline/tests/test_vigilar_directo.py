@@ -59,9 +59,9 @@ class TestSinTiemposDeHoy(unittest.TestCase):
                                        {'fecha': '2026-12-11', 'hora': '17:20', 'sesion': 'Viernes · 4ª sesión', 'filas': [dict(fila)]},
                                        {'fecha': '2026-12-10', 'hora': '10:00', 'sesion': 'Jueves · 1ª sesión', 'filas': [{'n': 'B', 't': 3100}], 'nadadas': 1}]}}
 
-    def test_avisa_a_los_75_minutos_y_el_texto_no_cambia(self):
+    def test_avisa_a_los_30_minutos_y_el_texto_no_cambia(self):
         c = self.comp(None)
-        self.assertEqual(V.problemas({'competiciones': [c]}, date(2026, 12, 11), datetime(2026, 12, 11, 17, 30)), [])      # aún es pronto
+        self.assertEqual(V.problemas({'competiciones': [c]}, date(2026, 12, 11), datetime(2026, 12, 11, 17, 20)), [])      # aún es pronto
         a = V.problemas({'competiciones': [c]}, date(2026, 12, 11), datetime(2026, 12, 11, 18, 20))
         b = V.problemas({'competiciones': [c]}, date(2026, 12, 11), datetime(2026, 12, 11, 21, 30))
         self.assertEqual(len(a), 1); self.assertIn('Viernes · 4ª sesión', a[0][2]); self.assertIn('17:00', a[0][2]); self.assertEqual(a, b)

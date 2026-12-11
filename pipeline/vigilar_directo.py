@@ -9,7 +9,7 @@ Reglas, para cada competición de la FAN (no las puestas a mano) desde 2 días a
   3. Hay un PDF «Series…» y no se ha leído ninguna prueba.
   4. Está en curso, tiene web de resultados y no se ha leído nada de ella.
   5. Ya pasó el primer día y no hay ni un solo resultado leído.
-  6. Hoy hay pruebas que empezaron hace más de 75 minutos y ninguna tiene ni un tiempo (la FAN no publica los resultados de la sesión, o no los leemos).
+  6. Hoy hay pruebas que empezaron hace más de 30 minutos y ninguna tiene ni un tiempo (la FAN no publica los resultados de la sesión, o no los leemos).
      Se agrupa por sesión y el texto no cambia mientras dura el problema (así no se abre una incidencia nueva cada minuto).
 """
 import json
@@ -18,7 +18,7 @@ import sys
 from datetime import date, datetime, timedelta
 
 ANTES = timedelta(days=2)
-MARGEN = timedelta(minutes=75)     # una prueba debería tener tiempos publicados a más tardar 75 min después de su hora de comienzo
+MARGEN = timedelta(minutes=30)     # una prueba debería tener tiempos publicados a más tardar 30 min después de su hora de comienzo
 
 
 def pruebas(c):
