@@ -252,3 +252,20 @@ class TestDestinoProvisional(unittest.TestCase):
         self.assertEqual(d(1)['letra'], ''); self.assertFalse(d(11)['pasa'])
         filas[5]['t'] = None      # eliminatoria sin terminar: aún no se sabe
         self.assertIsNone(d(1))
+
+
+class TestFinalesAB(unittest.TestCase):
+    def test_infantil_y_junior_no_se_mezclan_en_final_a_b(self):
+        from pipeline import avisos as A
+        # final de 400 m: una serie por categoría (Infantil = 2013, Júnior = 2010), sin categoría en las filas de la final
+        elim = {'sexo': 'F', 'nombre': '400 Libre', 'categoria': 'Infantil-Junior Fem.', 'filas': [
+            {'n': 'Ana Uno', 'nac': 2013, 'cat': 'Infantil Fem.'}, {'n': 'Eva Dos', 'nac': 2010, 'cat': 'Junior Fem.'}]}
+        fin = {'sexo': 'F', 'nombre': '400 Libre', 'categoria': 'Infantil-Junior Fem. · Final', 'filas': [
+            {'n': 'Ana Uno', 'nac': 2013, 'serie': 1}, {'n': 'Eva Dos', 'nac': 2010, 'serie': 2}]}
+        mapa = A.cats_por_nac([elim, fin])
+        self.assertEqual(A.letra_final(fin, fin['filas'][0], mapa), '')      # una sola serie en su categoría: final única
+        self.assertEqual(A.letra_final(fin, fin['filas'][1], mapa), '')
+    def test_texto_con_final_unica(self):
+        from pipeline import avisos as A
+        self.assertEqual(A.texto_pases(4, 6, 4, 3), '14 pases a final (4 Final A, 6 Final B, 4 en final única (sin A ni B)), 3 sin plaza')
+        self.assertEqual(A.texto_pases(0, 0, 2, 0), '2 pases a final')

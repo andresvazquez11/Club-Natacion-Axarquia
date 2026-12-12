@@ -83,9 +83,27 @@ def es_final(p):
     return 'final' in (p.get('categoria') or '').lower()
 
 
-def letra_final(p, f):
-    """Final A / Final B: en cada categoría de la final, la última serie (la más rápida) es la A y las anteriores la B. '' si solo hay una serie."""
-    series = sorted({y.get('serie') for y in p.get('filas', []) if (y.get('cat') or '') == (f.get('cat') or '') and y.get('serie') is not None})
+def cats_por_nac(pruebas):
+    """{(sexo, año de nacimiento): categoría} sacado de las filas que SÍ traen categoría (las eliminatorias). Las finales no la traen: cada año de nacimiento
+    pertenece siempre a una sola categoría (Infantil, Júnior…), así que se deduce de ahí."""
+    m = {}
+    for q in pruebas or []:
+        for y in q.get('filas', []):
+            if y.get('cat') and y.get('nac'):
+                m.setdefault((q.get('sexo'), y['nac']), y['cat'])
+    return m
+
+
+def cat_final(p, f, mapa):
+    return f.get('cat') or mapa.get((p.get('sexo'), f.get('nac'))) or ''
+
+
+def letra_final(p, f, mapa=None):
+    """Final A / Final B: en cada categoría (Infantil, Júnior) de la final, la última serie (la más rápida) es la A y las anteriores la B. '' si la categoría solo tiene una serie.
+    La categoría de cada nadador sale de su año de nacimiento si la final no la trae (antes se juntaban Infantil y Júnior y salían A/B equivocadas)."""
+    mapa = mapa or {}
+    cat = cat_final(p, f, mapa)
+    series = sorted({y.get('serie') for y in p.get('filas', []) if cat_final(p, y, mapa) == cat and y.get('serie') is not None})
     if len(series) < 2 or f.get('serie') is None:
         return ''
     return 'A' if f['serie'] == series[-1] else 'B'
@@ -100,7 +118,7 @@ def destino_final(pruebas, p, f):
     q = next((q for q in mismas if any(y.get('serie') is not None for y in q.get('filas', []))), None)
     if q:
         g = next((y for y in q['filas'] if norm_nombre(y.get('n')) == norm_nombre(f.get('n')) and y.get('nac') == f.get('nac')), None)
-        return {'pasa': True, 'letra': letra_final(q, g), 'prov': False} if g else {'pasa': False, 'letra': '', 'prov': False}
+        return {'pasa': True, 'letra': letra_final(q, g, cats_por_nac(pruebas)), 'prov': False} if g else {'pasa': False, 'letra': '', 'prov': False}
     hueco = next((q for q in mismas if not q.get('filas') and q.get('hn')), None)
     if hueco and f.get('puesto') and all(y.get('t') or y.get('estado') for y in p.get('filas', [])) and not p.get('prov'):
         # el puesto que cuenta es el de su categoría (el de la lista es el general): se cuenta quién la ganó con mejor tiempo
@@ -127,7 +145,8 @@ def texto_pases(a, b, n, no):
     if not (a or b or n or no):
         return ''
     pasan = a + b + n
-    t = f"{pasan} pase{'' if pasan == 1 else 's'} a final" + (f' ({a} Final A, {b} Final B)' if a or b else '')
+    partes = ([f'{a} Final A'] if a else []) + ([f'{b} Final B'] if b else []) + ([f'{n} en final única (sin A ni B)'] if n and (a or b) else [])
+    t = f"{pasan} pase{'' if pasan == 1 else 's'} a final" + (f" ({', '.join(partes)})" if partes else '')
     return t + (f', {no} sin plaza' if no else '')
 
 
