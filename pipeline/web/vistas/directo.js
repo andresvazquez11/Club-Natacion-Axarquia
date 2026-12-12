@@ -557,7 +557,7 @@ function dirColores(c) {
   const L = c.lenex || {}, pool = {'25 m': '25m', '50 m': '50m'}[L.piscina] || null;
   (L.pruebas || []).forEach(p => {      // Final A / Final B (en las finales) y a qué final pasa cada nadador del club (en las eliminatorias)
     const fin = dirEsFinal(p);
-    p.filas.forEach(f => { f.fl = fin ? dirLetraFinal(p, f) : ''; f.dst = !fin && f.rfen && /^\d+$/.test(String(f.rfen)) ? dirDestino(c, p, f) : null; });
+    p.filas.forEach(f => { f.fl = fin ? dirLetraFinal(p, f) : ''; f.fc = fin ? (f.cat || (dirCatLabel(dirCatDeNac(f.nac)) || '')) : ''; f.dst = !fin && f.rfen && /^\d+$/.test(String(f.rfen)) ? dirDestino(c, p, f) : null; });
   });
   (L.pruebas || []).forEach(p => {
     if (/\dx|x\d/i.test(p.nombre || '')) return;      // relevos: sin colores
@@ -617,8 +617,11 @@ function dirPuestoOficial(p, f) {
    y los demás la FINAL B (las series anteriores). Si la categoría solo tiene una serie, es una final sin letra. Todo sale de los datos de la final (serie y categoría). */
 const dirEsFinal = p => /final/i.test((p && p.categoria) || '');
 /* fila de una final → 'A' | 'B' | '' */
+/* categoría de una fila de una final: la que publica la federación o, si no la trae (es lo habitual en las finales), la que corresponde a su año de nacimiento.
+   Así Infantil y Júnior tienen cada uno su final y no se confunden dos categorías distintas con «Final A» y «Final B» */
+const dirCatFinal = f => f.cat || dirCatDeNac(f.nac) || '';
 function dirLetraFinal(p, f) {
-  const cat = f.cat || '', series = [...new Set(p.filas.filter(y => (y.cat || '') === cat && y.serie != null).map(y => y.serie))].sort((a, b) => a - b);
+  const cat = dirCatFinal(f), series = [...new Set(p.filas.filter(y => dirCatFinal(y) === cat && y.serie != null).map(y => y.serie))].sort((a, b) => a - b);
   if (series.length < 2 || f.serie == null) return '';
   return f.serie === series[series.length - 1] ? 'A' : 'B';
 }
@@ -927,7 +930,7 @@ function dirFiltrar(c, f) {
 // Series de una prueba, cada una con sus calles (la que se está nadando, marcada)
 /* Una serie ya nadada se ordena por tiempo (el que llegó primero arriba; sin tiempo al final); la que no ha salido, por calle */
 const dirOrdenSerie = L => L.some(f => f.t) ? L.slice().sort((a, b) => (!a.t - !b.t) || (!!a.estado - !!b.estado) || (a.t || 0) - (b.t || 0) || a.calle - b.calle) : L;
-const dirSeries = (p, m, vivo) => m.series.map(n => `<div class="ent-sel${n === m.hechas + 1 ? ' dir-serie-ya' : ''}">Serie ${n}${(f0 => f0 && f0.fl ? ' · Final ' + f0.fl : '')(p.filas.find(x => x.serie === n))}${n <= m.hechas ? '' : vivo && n === m.hechas + 1 ? ' · <b class="dir-vivo-txt">nadándose</b>' : ''}${n > m.hechas && p.id ? avBtn('sr:' + p.id + '|' + n, 'Avisarme cuando termine esta serie') : ''}</div>${dirTablaFilas(dirOrdenSerie(p.filas.filter(x => x.serie === n)), () => false, dirDist(p.nombre), undefined, p.nombre)}`).join('') + (m.hechas && m.estado !== 'hecha' ? `<details class="dir-mas" open><summary>Clasificación provisional (${p.filas.filter(f => f.t && !f.estado).length} con tiempo, faltan series)</summary>${dirClasificacion(Object.assign({}, p, {filas: p.filas.filter(f => f.t || f.estado)}), () => false)}</details>` : '');
+const dirSeries = (p, m, vivo) => m.series.map(n => `<div class="ent-sel${n === m.hechas + 1 ? ' dir-serie-ya' : ''}">Serie ${n}${(f0 => f0 ? (f0.fc ? ' · ' + esc(f0.fc) : '') + (f0.fl ? ' · Final ' + f0.fl : '') : '')(p.filas.find(x => x.serie === n))}${n <= m.hechas ? '' : vivo && n === m.hechas + 1 ? ' · <b class="dir-vivo-txt">nadándose</b>' : ''}${n > m.hechas && p.id ? avBtn('sr:' + p.id + '|' + n, 'Avisarme cuando termine esta serie') : ''}</div>${dirTablaFilas(dirOrdenSerie(p.filas.filter(x => x.serie === n)), () => false, dirDist(p.nombre), undefined, p.nombre)}`).join('') + (m.hechas && m.estado !== 'hecha' ? `<details class="dir-mas" open><summary>Clasificación provisional (${p.filas.filter(f => f.t && !f.estado).length} con tiempo, faltan series)</summary>${dirClasificacion(Object.assign({}, p, {filas: p.filas.filter(f => f.t || f.estado)}), () => false)}</details>` : '');
 /* Botón «Compartir en WhatsApp» de una carrera: tiempo, veredicto (mejor marca / a X s de su mejor) y puesto oficial */
 /* Datos para compartir las carreras X (una o varias) de un nadador en una competición */
 function dirCompartirObj(s, c, X) {
