@@ -740,6 +740,35 @@ def conservar_previas(nuevo, ant):
         nuevo['pruebas'] = sorted(nuevo['pruebas'] + faltan, key=lambda p: (p.get('fecha') or '', p.get('hora') or '', p.get('num') or 0))
 
 
+def _nadadas(p):
+    return sum(1 for f in p.get('filas', []) if f.get('t') or f.get('estado'))
+
+
+def no_retroceder(nuevo, ant):
+    """Una lectura de la FAN nunca puede dejar menos resultados que la anterior (si la web va lenta o no contesta, se caía a las series sin tiempos y
+    se publicaba eso hasta la siguiente lectura buena). Devuelve el lenex a usar: el nuevo, salvo que haya perdido resultados."""
+    if not ant or not ant.get('pruebas'):
+        return nuevo
+    if not nuevo or not nuevo.get('pruebas'):
+        return ant
+    nadas = lambda L: sum(_nadadas(p) for p in L['pruebas'])
+    if ant.get('origen') == 'web-pdf' and nuevo.get('origen') != 'web-pdf' and (nadas(nuevo) < nadas(ant) or len(nuevo['pruebas']) < len(ant['pruebas'])):
+        print(f"Lectura sin resultados ({nuevo.get('origen')}): se conserva la anterior ({nadas(ant)} tiempos, {len(ant['pruebas'])} pruebas)", file=sys.stderr)
+        return ant
+    por_clave = {clave_prueba(p): i for i, p in enumerate(nuevo['pruebas'])}
+    n = 0
+    for p in ant['pruebas']:
+        i = por_clave.get(clave_prueba(p))
+        if i is None:
+            nuevo['pruebas'].append(p); n += 1
+        elif _nadadas(p) > _nadadas(nuevo['pruebas'][i]):
+            nuevo['pruebas'][i] = p; n += 1
+    if n:
+        print(f'Se conservan {n} pruebas con más resultados que la lectura nueva', file=sys.stderr)
+        nuevo['pruebas'].sort(key=lambda p: (p.get('fecha') or '', p.get('hora') or '', p.get('num') or 0))
+    return nuevo
+
+
 def leer_web_pdf(webs, nuestros, previo=None, semilla=None):
     """Webs de la competición (las que enlaza la FAN; una por grupo) → lenex con los ResultList (resultados) y, en las
     pruebas aún sin nadar, los StartList (series y calles). Con varias webs, cada una es un grupo («FAN 1», «Impulso»…).
@@ -749,6 +778,13 @@ def leer_web_pdf(webs, nuestros, previo=None, semilla=None):
     webs = [webs] if isinstance(webs, str) else list(webs)
     prev = (previo or {}).get('pruebas', [])
     ya = {p['pdfn']: p for p in prev if p.get('src') == 'series' and 'categoria' in p and p.get('pdfn')}   # listas de salida ya leídas (por nombre de PDF); sin categoría = versión anterior: se relee
+    hoy_s = date.today().isoformat()
+    incremental = bool(previo) and previo.get('releido') == hoy_s      # releída entera una vez al día (por si la federación corrige algo); el resto del día solo lo nuevo
+    hechas_antes = {}       # ResultList ya leído y definitivo → sus pruebas de la lectura anterior (no se vuelven a descargar)
+    if incremental:
+        for q in prev:
+            if q.get('src') == 'res' and q.get('pdfr') and not q.get('prov'):
+                hechas_antes.setdefault(q['pdfr'], []).append(q)
     antes = {p['id']: p for p in prev}   # versión anterior de cada prueba: de ahí salen su serie, su calle y su inscrito
     # con una sola web, una prueba también se reconoce por número, sexo y ronda: así hereda el id, la sesión, la serie y el inscrito de las
     # series en PDF leídas antes de que hubiera web de resultados (sus ids eran «Series-N»; los avisos ya enviados se apuntan con ellos)
@@ -794,6 +830,9 @@ def leer_web_pdf(webs, nuestros, previo=None, semilla=None):
                 if tipo == 'StartList' and n in ya:
                     pruebas.append(ya[n])
                     continue
+                if tipo == 'ResultList' and n != res[-1] and hechas_antes.get(n):      # ya terminada y leída: no cambia (la última sí, se está nadando)
+                    pruebas.extend(hechas_antes[n])
+                    continue
                 try:
                     pdf = PdfReader(io.BytesIO(obtener(f'{w}{tipo}_{n}.pdf', binario=True)))
                     texto = '\n'.join(pag.extract_text() or '' for pag in pdf.pages)
@@ -802,6 +841,7 @@ def leer_web_pdf(webs, nuestros, previo=None, semilla=None):
                     continue
                 if tipo == 'ResultList':
                     for p in leer_resultados_texto(texto, grupo, nuestros):
+                        p['pdfr'] = n
                         previa = previa_de(p)
                         pruebas.append(heredar(completar_series(p, previa, lambda w=w, n=n: series_de_web(w, n, grupo, nuestros)), previa))
                 else:
@@ -831,7 +871,8 @@ def leer_web_pdf(webs, nuestros, previo=None, semilla=None):
     if not pruebas:
         return None
     pruebas.sort(key=lambda p: (p['fecha'], p['hora'], p['num']))
-    return {'nombre': '', 'lugar': ' · '.join(lugares), 'piscina': piscina, 'sesiones': sesiones, 'ids': base_ids, 'pruebas': pruebas, 'origen': 'web-pdf'}
+    return {'nombre': '', 'lugar': ' · '.join(lugares), 'piscina': piscina, 'sesiones': sesiones, 'ids': base_ids, 'pruebas': pruebas, 'origen': 'web-pdf',
+            'releido': (previo or {}).get('releido') if incremental else hoy_s}
 
 
 def completar_con_api(L, enlace, nuestros):
@@ -1061,6 +1102,9 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
             series = leer_series_pdf(c['docs'], nuestros, ant_s)
             if series:
                 c['lenex'] = series
+        ant_l = next((x.get('lenex') for x in (previo or {}).get('competiciones', []) if x.get('id') == c.get('id')), None)
+        if c.get('estado') == 'en_curso':
+            c['lenex'] = no_retroceder(c.get('lenex'), ant_l)
     for c in comps:      # la web nueva de la FAN va por delante de sus PDF: se rellenan las pruebas sin resultados
         if c.get('estado') == 'en_curso':
             print('API de la FAN:', c['id'], 'enlace', c.get('enlaceWeb') or 'NINGUNO', '· lenex', bool(c.get('lenex')), file=sys.stderr)

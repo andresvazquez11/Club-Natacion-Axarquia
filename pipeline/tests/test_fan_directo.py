@@ -464,3 +464,70 @@ class TestConservarPrevias(unittest.TestCase):
         nuevo = {'origen': 'web-pdf', 'pruebas': [{'id': 'A-2', 'fecha': '2026-12-10', 'hora': '12:00', 'num': 2, 'filas': []}]}
         f.conservar_previas(nuevo, ant)
         self.assertEqual([p['id'] for p in nuevo['pruebas']], ['A-1', 'A-2'])
+
+
+class TestNoRetroceder(unittest.TestCase):
+    def _p(self, i, n, t):
+        return {'id': i, 'num': n, 'sexo': 'M', 'nombre': '100 Libre', 'categoria': '', 'fecha': '2026-12-10', 'hora': f'1{n}:00', 'filas': [{'n': 'A', 't': t}]}
+
+    def test_series_sin_tiempos_no_pisan_resultados(self):
+        from pipeline import fan_directo as f
+        ant = {'origen': 'web-pdf', 'pruebas': [self._p('a', 1, 6000), self._p('b', 2, 6100)]}
+        nuevo = {'origen': 'pdf', 'pruebas': [self._p('a', 1, None), self._p('b', 2, None)]}
+        self.assertIs(f.no_retroceder(nuevo, ant), ant)
+
+    def test_lectura_mejor_se_usa(self):
+        from pipeline import fan_directo as f
+        ant = {'origen': 'web-pdf', 'pruebas': [self._p('a', 1, 6000)]}
+        nuevo = {'origen': 'web-pdf', 'pruebas': [self._p('a', 1, 6000), self._p('b', 2, 6100)]}
+        self.assertIs(f.no_retroceder(nuevo, ant), nuevo)
+
+    def test_misma_web_con_menos_resultados_se_completa(self):
+        from pipeline import fan_directo as f
+        ant = {'origen': 'web-pdf', 'pruebas': [self._p('a', 1, 6000), self._p('b', 2, 6100)]}
+        nuevo = {'origen': 'web-pdf', 'pruebas': [self._p('a', 1, None), self._p('b', 2, 6100), self._p('c', 3, 6200)]}
+        r = f.no_retroceder(nuevo, ant)
+        self.assertEqual([(p['id'], p['filas'][0]['t']) for p in r['pruebas']], [('a', 6000), ('b', 6100), ('c', 6200)])
+
+    def test_sin_lectura_nueva_se_conserva_la_anterior(self):
+        from pipeline import fan_directo as f
+        ant = {'origen': 'web-pdf', 'pruebas': [self._p('a', 1, 6000)]}
+        self.assertIs(f.no_retroceder(None, ant), ant)
+
+
+class TestLecturaIncremental(unittest.TestCase):
+    def _leer(self, previo):
+        import sys, types
+        from unittest import mock
+        from pipeline import fan_directo as f
+        llamadas = []
+        idx = ''.join(f'<a href="ResultList_{n}.pdf">x</a>' for n in (1, 2, 3))
+        def obt(url, binario=False, **k):
+            llamadas.append(url)
+            return b'' if url.endswith('.pdf') else idx
+        class Pag:
+            def extract_text(self): return 'x'
+        fake = types.SimpleNamespace(PdfReader=lambda b: types.SimpleNamespace(pages=[Pag()]))
+        def res(texto, grupo, nuestros):
+            n = int(llamadas[-1].split('_')[-1].split('.')[0])
+            return [{'id': f'g-{n}', 'num': n, 'nombre': '100 Libre', 'sexo': 'M', 'fecha': '2026-12-10', 'hora': f'1{n}:00', 'sesion': 'g', 'src': 'res', 'prov': n == 3, 'categoria': '', 'filas': [], 'nuevo': True}]
+        with mock.patch.dict(sys.modules, {'pypdf': fake}), mock.patch.object(f, 'obtener', obt), mock.patch.object(f, 'cabecera_web', lambda i: ('Cádiz', '2026-12-10', '25 m')), \
+             mock.patch.object(f, 'leer_resultados_texto', res), mock.patch.object(f, 'completar_series', lambda p, previa, pedir: p), mock.patch.object(f, 'time', mock.Mock()):
+            L = f.leer_web_pdf('http://x/', {}, previo)
+        return L, [u.split('/')[-1] for u in llamadas if u.endswith('.pdf')]
+
+    def _previo(self, releido):
+        mk = lambda n, prov: {'id': f'g-{n}', 'num': n, 'nombre': '100 Libre', 'sexo': 'M', 'fecha': '2026-12-10', 'hora': f'1{n}:00', 'sesion': 'g', 'src': 'res', 'pdfr': str(n), 'prov': prov, 'categoria': '', 'filas': []}
+        return {'origen': 'web-pdf', 'releido': releido, 'pruebas': [mk(1, False), mk(2, False), mk(3, True)], 'ids': []}
+
+    def test_el_mismo_dia_solo_se_descarga_lo_que_se_nada(self):
+        from datetime import date
+        L, pdfs = self._leer(self._previo(date.today().isoformat()))
+        self.assertEqual(pdfs, ['ResultList_3.pdf'])
+        self.assertEqual(len(L['pruebas']), 3)
+
+    def test_otro_dia_se_relee_todo(self):
+        L, pdfs = self._leer(self._previo('2000-01-01'))
+        self.assertEqual(pdfs, ['ResultList_1.pdf', 'ResultList_2.pdf', 'ResultList_3.pdf'])
+        from datetime import date
+        self.assertEqual(L['releido'], date.today().isoformat())
