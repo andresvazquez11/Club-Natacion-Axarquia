@@ -8703,6 +8703,78 @@ async function dirBuscarWebs(d) {
     } catch (e) { DIR_WEBS.set(c.id, {web: null, t: Date.now()}); }
   }));
 }
+/* ── «Al momento» con la web nueva de la FAN (candresultados): SOLO mientras se está dentro de una competición en curso, de pantalla encendida y
+   dentro de la ventana de sus sesiones (15 min antes de la primera prueba a 60 min después de la última). El servidor sigue leyendo cada 4 min
+   y publica directo.json; esto solo adelanta lo que ya tiene calles y nadadores (tiempos, puestos y estados) sin esperar al servidor.
+   PUNTO DE RETORNO: con «activo: false» la página se comporta exactamente como antes. Para gastar menos, subir «cadaMs» (lo marca el reloj de pintar()).
+   Gasto: la lista (≈3 KB) solo cuando la FAN cambia algo y, entonces, ≤2 pruebas (2-5 KB cada una); sin cambios no se pide nada más. */
+const DIR_VIVO = {activo: true, antesMin: 15, despuesMin: 60, maxPruebas: 2};
+const DIR_VIVO_ST = {ver: {}, filas: {}, lecturas: 0, bytes: 0, desde: Date.now()};
+const dirVivoMin = h => /^\d{1,2}:\d{2}$/.test(h || '') ? +h.split(':')[0] * 60 + +h.split(':')[1] : null;
+/* ¿Ahora mismo es hora de una sesión de hoy? (por sesión: en el hueco entre mañana y tarde no se lee) */
+function dirVivoEnVentana(c, ahora) {
+  ahora = ahora || new Date();
+  const hoy = ahora.toLocaleDateString('sv'), min = ahora.getHours() * 60 + ahora.getMinutes(), por = {};
+  ((c.lenex && c.lenex.pruebas) || []).filter(p => p.fecha === hoy && dirVivoMin(p.hora) !== null).forEach(p => (por[p.sesion || ''] = por[p.sesion || ''] || []).push(dirVivoMin(p.hora)));
+  return Object.values(por).some(h => min >= Math.min(...h) - DIR_VIVO.antesMin && min <= Math.max(...h) + DIR_VIVO.despuesMin);
+}
+const dirVivoClave = f => dirNorm(f.n).split(' ').sort().join(' ') + '|' + (f.nac || '');
+/* Pone en las filas de una prueba lo que dice la FAN (tiempo, estado y puesto), buscando a cada nadador por nombre y año (nunca por número de serie: no
+   siempre coincide con el de los PDF); en relevos, por serie y calle. Devuelve cuántas filas cambió. */
+function dirVivoAplicar(p, rows) {
+  const ESTADO = {dsq: 'DSQ', dns: 'DNS', dnf: 'DNF', baja: 'SICK', np: 'DNS'};
+  const porNom = new Map(); let n = 0;
+  (p.filas || []).forEach(f => { if (f.nac !== null && f.nac !== undefined) porNom.set(dirVivoClave(f), f); });
+  for (const r of rows || []) {
+    const t = dirCsTexto(r.t), st = String(r.st || '').toLowerCase().trim();
+    const est = t ? '' : (ESTADO[st] || (st.startsWith('desc') ? 'DSQ' : st.toUpperCase()));
+    if (!t && !est) continue;
+    const ap = String(r.n || '').split(','), nombre = ap.length > 1 ? `${ap.slice(1).join(',').trim()} ${ap[0].trim()}` : String(r.n || '');
+    const f = r.n && /^\d{4}$/.test(r.y || '') ? porNom.get(dirVivoClave({n: nombre, nac: +r.y}))
+      : (p.filas || []).find(x => String(x.serie) === String(r.heat) && String(x.calle) === String(r.lane) && x.nac === null);      // relevos
+    if (!f) continue;
+    const puesto = t && /^\d+$/.test(r.place || '') ? +r.place : null;
+    if (f.t !== t || (f.estado || '') !== est || (f.puesto || null) !== puesto) { f.t = t; f.estado = est; f.puesto = puesto; n++; }
+  }
+  return n;
+}
+/* Prueba de hoy a la que corresponde un evento de la lista de la FAN (mismo número, sexo, día y ser o no final) */
+function dirVivoPrueba(c, ses, e) {
+  const sexo = /femenin/i.test(e.name) ? 'F' : /masculin/i.test(e.name) ? 'M' : 'X', final = /^final/i.test(e.round || '');
+  return (c.lenex.pruebas || []).find(p => p.num === parseInt(e.num, 10) && p.sexo === sexo && p.fecha === ses.date && dirEsFinal(p) === final);
+}
+async function dirVivoPedir(ruta, dia) {
+  const r = await fetch(`${DIR_PROXY}/?fan=${encodeURIComponent(ruta)}${dia ? '&dia=' + dia : ''}`, {cache: 'no-store'});
+  if (!r.ok) throw new Error(r.status);
+  const txt = await r.text(); DIR_VIVO_ST.lecturas++; DIR_VIVO_ST.bytes += txt.length;
+  return JSON.parse(txt);
+}
+async function dirVivoApi(d, idc) {
+  if (!DIR_VIVO.activo || !DIR_PROXY || document.hidden) return;
+  const c = (d.competiciones || []).find(x => String(x.id) === String(idc));
+  if (!c || c.estado !== 'en_curso' || !c.lenex || !c.lenex.api || !c.lenex.api.ruta) return;
+  // lo ya leído se vuelve a poner encima (cada minuto se recarga directo.json y lo pisaría hasta la siguiente lectura)
+  for (const p of c.lenex.pruebas) if (DIR_VIVO_ST.filas[c.id + '|' + p.id]) dirVivoAplicar(p, DIR_VIVO_ST.filas[c.id + '|' + p.id]);
+  if (!dirVivoEnVentana(c)) return;
+  try {
+    const hoy = new Date().toLocaleDateString('sv'), raiz = await dirVivoPedir(c.lenex.api.ruta, hoy);
+    if (DIR_VIVO_ST.ver[c.id] === raiz.version) { c.alMomento = new Date(); return; }      // la FAN no ha cambiado nada
+    const ses = (raiz.sessions || []).filter(s => s.date === hoy);
+    const pend = c.lenex.pruebas.filter(p => p.fecha === hoy && p.filas.length && dirMarcha(p).estado !== 'hecha').slice(0, DIR_VIVO.maxPruebas);
+    let ok = true;
+    for (const p of pend) {
+      const e = ses.flatMap(s => s.events.map(x => [s, x])).find(([s, x]) => dirVivoPrueba(c, s, x) === p);
+      if (!e) continue;
+      try {
+        const j = await dirVivoPedir(`${c.lenex.api.ruta}/prueba/${e[1].id}`), rows = (j.groups || []).flatMap(g => g.rows || []);
+        DIR_VIVO_ST.filas[c.id + '|' + p.id] = rows; dirVivoAplicar(p, rows);
+      } catch (x) { ok = false; }
+    }
+    if (ok) DIR_VIVO_ST.ver[c.id] = raiz.version;      // si alguna prueba falló, se reintenta en la siguiente vuelta
+    c.alMomento = new Date();
+    if (/[?&]diag=1/.test(location.hash)) console.info(`directo al momento: ${DIR_VIVO_ST.lecturas} lecturas, ${(DIR_VIVO_ST.bytes / 1024).toFixed(1)} KB en ${Math.round((Date.now() - DIR_VIVO_ST.desde) / 60000)} min`);
+  } catch (e) { /* sin red o la FAN no contesta: se queda lo de directo.json */ }
+}
 /* Competiciones en curso con web de resultados (y las recién enlazadas, para ver sus series): se leen al momento a través del intermediario */
 async function dirAlMomento(d) {
   if (!DIR_PROXY || !d) return;
@@ -9587,6 +9659,7 @@ function vistaDirecto(app, p) {
     const pedida = () => !p.tarjeta || !p.c || DIR_TARJ === p.c + p.tarjeta || (typeof tarjetaAbrir === 'function' && (cc => cc && tarjetaAbrir(cc, p.tarjeta))(d.competiciones.find(x => String(x.id) === String(p.c))) && (DIR_TARJ = p.c + p.tarjeta, true));      // llegó desde un aviso: la tarjeta-foto
     if (!pintado) { dirAplicarGuardado(d); render(d, false); pintado = true; firma = firmaDe(d); pedida(); }   // se pinta ya, con lo que hay (y la tarjeta del aviso, sin esperar a la red); lo del momento llega después
     try { await dirAlMomento(d); } catch (e) { /* sin red o la FAN no contesta: se queda lo de directo.json */ }
+    if (p.c) await dirVivoApi(d, p.c);      // dentro de una competición en curso: los tiempos de la web nueva de la FAN al momento (ver DIR_VIVO)
     if (!pedida() && p.tarjeta && typeof avAviso === 'function') { DIR_TARJ = p.c + p.tarjeta; avAviso('No se pudo preparar la imagen de ese aviso.'); }      // tras lo del momento tampoco hay datos para dibujarla
     d.competiciones.forEach(dirCerrarSiNadada);   // lo que llegó al momento puede cerrar la competición
     if (!location.hash.startsWith('#directo') || !host.isConnected) { clearInterval(DIR_RELOJ); return; }

@@ -311,3 +311,34 @@ test('sin lista de la final, el destino provisional sale del puesto en su catego
   assert.equal(t(11), 'Final B');
   assert.equal(t(21), 'No se clasifica');
 });
+
+test('al momento (API de la FAN): pone tiempo, estado y puesto buscando por nombre y año, y los relevos por serie y calle', () => {
+  const p = { id: 'a', num: 25, filas: [
+    { serie: 1, calle: 3, n: 'Julia De Las Nieves Trujillo', nac: 2012, t: null, estado: '', puesto: null },
+    { serie: 1, calle: 4, n: 'Sara España Escobar', nac: 2012, t: null, estado: '', puesto: null },
+    { serie: 1, calle: 5, n: 'Otra Nadadora', nac: 2013, t: null, estado: '', puesto: null },
+    { serie: 2, calle: 4, n: 'Club Axarquia (relevo)', nac: null, t: null, estado: '', puesto: null }] };
+  ctx.__vp = p;
+  const n = evalIn(ctx, `dirVivoAplicar(__vp, [
+    {heat: '9', lane: '9', t: '4:45.36', place: '1', n: 'España Escobar, Sara', y: '2012'},      // el número de serie de la FAN no cuenta: manda el nombre
+    {heat: '1', lane: '3', t: '', st: 'DSQ', place: '', n: 'De Las Nieves Trujillo, Julia', y: '2012'},
+    {heat: '1', lane: '5', t: '', st: '', place: '', n: 'Otra Nadadora', y: '2013'},      // sin tiempo ni estado: no cambia nada
+    {heat: '1', lane: '8', t: '4:50.00', place: '2', n: 'Desconocida, Ana', y: '2012'},      // no es de nuestra lista: se ignora
+    {heat: '2', lane: '4', t: '8:01.10', place: '3', c: 'Club Axarquia'}])`);
+  assert.equal(n, 3);
+  assert.deepEqual(p.filas.map(f => [f.t, f.estado, f.puesto]), [[null, 'DSQ', null], [28536, '', 1], [null, '', null], [48110, '', 3]]);
+  assert.equal(evalIn(ctx, `dirVivoAplicar(__vp, [{heat: '1', lane: '3', t: '', st: 'dsq', n: 'De Las Nieves Trujillo, Julia', y: '2012'}])`), 0);      // repetir no cambia
+});
+
+test('al momento: solo dentro de la ventana de una sesión de hoy (15 min antes de la primera prueba, 60 después de la última)', () => {
+  const hoy = '2026-12-12';
+  ctx.__vc = { lenex: { pruebas: [
+    { fecha: hoy, hora: '10:15', sesion: 'M' }, { fecha: hoy, hora: '12:27', sesion: 'M' },
+    { fecha: hoy, hora: '17:15', sesion: 'T' }, { fecha: hoy, hora: '19:54', sesion: 'T' },
+    { fecha: '2026-12-13', hora: '10:00', sesion: 'D' }] } };
+  const en = (h, m) => evalIn(ctx, `dirVivoEnVentana(__vc, new Date(2026, 11, 12, ${h}, ${m}))`);
+  assert.equal(en(9, 59), false); assert.equal(en(10, 0), true); assert.equal(en(13, 27), true); assert.equal(en(13, 28), false);
+  assert.equal(en(15, 0), false);      // hueco entre sesiones: no se lee
+  assert.equal(en(17, 0), true); assert.equal(en(20, 54), true); assert.equal(en(20, 55), false);
+  assert.equal(evalIn(ctx, `dirVivoEnVentana(__vc, new Date(2026, 11, 14, 10, 30))`), false);      // un día sin pruebas
+});

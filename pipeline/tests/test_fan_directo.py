@@ -555,7 +555,7 @@ class TestApiPublicaCambios(unittest.TestCase):
             F.obtener = viejo
         self.assertEqual(n, 1)
         self.assertNotEqual(previo, original)                 # lo que reutiliza `construir` se modifica en su sitio…
-        self.assertEqual(L['api'], {'oficiales': 1, 'sin_leer': []})
+        self.assertEqual(L['api'], {'oficiales': 1, 'sin_leer': [], 'ruta': '/wp-json/fanres/v1/x'})
         self.assertTrue(L['pruebas'][0]['filas'][0]['t'])     # …y por eso main() compara con la copia intacta (previo_orig), no con previo
 
 

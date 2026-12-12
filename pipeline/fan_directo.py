@@ -1002,7 +1002,8 @@ def completar_con_api(L, enlace, nuestros):
                 p['prov'] = True
             hechas += 1
     por_id = {p.get('id'): p for p in L['pruebas']}
-    L['api'] = {'oficiales': len(oficiales), 'sin_leer': [n for i, n in oficiales if i is None or not (por_id.get(i) or {}).get('nadadas')][:12]}
+    L['api'] = {'oficiales': len(oficiales), 'sin_leer': [n for i, n in oficiales if i is None or not (por_id.get(i) or {}).get('nadadas')][:12],
+                'ruta': api[len('https://candresultados.fanatacion.com'):]}      # la ruta de la API: la web la usa para ver los tiempos al momento mientras está abierto el directo
     return hechas
 
 

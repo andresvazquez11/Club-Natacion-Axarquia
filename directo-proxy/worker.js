@@ -33,6 +33,12 @@ const RUTA_OK = /^\/resultados\/[A-Za-z0-9_\-]+(\/[A-Za-z0-9_\-]+)*\/results\.lx
 const RUTA_WEB = /^\/resultados\/[A-Za-z0-9_\-]+(\/[A-Za-z0-9_\-]+)*\/$/;                        // página de la competición
 const RUTA_PDF = /^\/resultados\/[A-Za-z0-9_\-]+(\/[A-Za-z0-9_\-]+)*\/(Result|Start)List_\d{1,4}\.pdf$/;   // un PDF por prueba
 const TIPO = ruta => RUTA_OK.test(ruta) ? ['application/zip', 20] : RUTA_PDF.test(ruta) ? ['application/pdf', 30] : RUTA_WEB.test(ruta) ? ['text/html; charset=utf-8', 15] : null;
+const ORIGEN_FAN_API = 'https://candresultados.fanatacion.com';
+const RUTA_FAN_API = /^\/wp-json\/fanres\/v1\/[a-z0-9\-]{1,120}(\/prueba\/\d{1,8})?$/;
+/* Deja de la API solo lo que usa el «al momento» de la página: de la lista, versión y estado de cada prueba; de una prueba, calle, tiempo, estado, puesto y nombre */
+const recortarFan = (j, dia) => j && j.sessions
+  ? {version: j.version, sessions: (j.sessions || []).filter(s => !dia || s.date === dia).map(s => ({date: s.date, events: (s.events || []).map(e => ({id: e.id, num: e.num, name: e.name, round: e.round, relay: !!e.relay, off: !!e.off, hn: e.hn, hoff: e.hoff, count: e.count}))}))}
+  : {version: j && j.version, round: j && j.round, relay: !!(j && j.relay), groups: ((j && j.groups) || []).map(g => ({rows: (g.rows || []).map(r => ({heat: r.heat, lane: r.lane, t: r.t, st: r.st, place: r.place, n: r.n, y: r.y}))}))};
 const EVENTO_OK = /^\/index\.php\/natacion\/[a-z0-9\-]+(\/[a-z0-9\-]+)*\/eventodetalle\/\d{1,7}\/\d{1,4}\/[a-z0-9\-]{1,200}$/;
 const WEB_RE = /href="(https?:\/\/(?:www\.)?fanatacion\.es\/resultados\/[A-Za-z0-9_\-\/.]+)"/;
 // Direcciones de la web del club (orígenes permitidos). Para un dominio propio: variables WEB_CLUB y WEBS_CLUB en wrangler.toml (docs/DOMINIO.md);
@@ -309,6 +315,24 @@ export default {
       return json({ok: true}, 202);
     }
     if (req.method !== 'GET') return new Response('Método no permitido', {status: 405, headers: cors});
+
+    // «Al momento» de la web nueva de la FAN (candresultados.fanatacion.com): la lista de pruebas y los resultados de una prueba, RECORTADOS a lo que
+    // necesita la página (de 38 KB y 28 KB a 2-3 KB) y guardados 10 s, de modo que muchos móviles a la vez son una sola petición a la FAN
+    const fan = q.get('fan');
+    if (fan !== null) {
+      const dia = /^\d{4}-\d{2}-\d{2}$/.test(q.get('dia') || '') ? q.get('dia') : '';      // solo las sesiones de ese día (la lista de los cuatro días pesa 4 veces más)
+      if (!RUTA_FAN_API.test(fan)) return new Response('Ruta no permitida', {status: 400, headers: cors});
+      const clave = new Request('https://cache.cna/fan' + fan + '|' + dia);
+      let res = await caches.default.match(clave);
+      if (!res) {
+        const r = await fetch(ORIGEN_FAN_API + fan, {headers: {'User-Agent': UA, 'Accept': 'application/json'}});
+        if (!r.ok) return new Response('La federación no responde', {status: 502, headers: {...cors, 'Cache-Control': 'no-store'}});
+        let j; try { j = await r.json(); } catch (e) { return new Response('Respuesta no válida', {status: 502, headers: {...cors, 'Cache-Control': 'no-store'}}); }
+        res = new Response(JSON.stringify(recortarFan(j, dia)), {headers: {'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=10'}});
+        ctx.waitUntil(caches.default.put(clave, res.clone()));
+      }
+      return new Response(res.body, {headers: {...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=10'}});
+    }
 
     const evento = q.get('evento');
     if (evento !== null) {
