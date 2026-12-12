@@ -1215,13 +1215,27 @@ function dirAnclaTomar(host) {
 }
 function dirAnclaPoner(host, a) {
   if (!a) return;
-  const t0 = Date.now(), poner = () => {
+  const poner = () => {
     const el = host.isConnected && host.querySelector(a.sel); if (!el) return;
     const dy = el.getBoundingClientRect().top - a.top;
     if (Math.abs(dy) > 1) window.scrollBy(0, dy);
   };
-  poner();
-  [250, 800, 1800].forEach(ms => setTimeout(() => { if (DIR_TOQUE < t0) poner(); }, ms));      // si el usuario ha tocado o desplazado entre tanto, no se corrige
+  poner();      // una sola corrección, en el mismo instante del repintado (sin saltos escalonados)
+}
+/* Al refrescar, las tarjetas de prueba que NO han cambiado no se tocan: se conserva el mismo elemento (con su estado, su contenido ya cargado y sus botones).
+   Solo se sustituye la que recibió tiempos nuevos. Así no hay parpadeos ni saltos: quien espera ve que solo se rellenan los tiempos cuando llegan. */
+const DIR_TARJ_SEL = 'details[data-pid], details.dir-seg[data-car-clave]';
+const dirTarjClave = el => { const m = el.closest('.dir-mi'); return (m ? 'm' + m.dataset.mi : '') + '|' + (el.dataset.pid || el.dataset.carClave); };
+const dirTarjetasTomar = host => new Map([...host.querySelectorAll(DIR_TARJ_SEL)].map(el => [dirTarjClave(el), el]));
+/* la firma incluye los DATOS de la prueba (el cuerpo de la tarjeta se rellena al abrirla, así que su HTML cerrado no cambia cuando llegan tiempos) */
+const dirTarjetasFirmar = (host, c) => host.querySelectorAll(DIR_TARJ_SEL).forEach(el => {
+  const clave = el.dataset.pid || el.dataset.carClave || '';
+  const pr = c && c.lenex ? c.lenex.pruebas.find(q => el.dataset.pid ? String(q.id || q.num) === clave : `${q.sesion || ''}|${q.num}` === clave) : null;
+  el.dataset.sig = String(dirHashTxt(el.outerHTML)) + ':' + (pr ? dirHashTxt(JSON.stringify(pr)) : 'x');
+});
+function dirTarjetasReusar(host, viejas) {
+  if (!viejas) return;
+  host.querySelectorAll(DIR_TARJ_SEL).forEach(n => { const o = viejas.get(dirTarjClave(n)); if (o && o !== n && o.dataset.sig && o.dataset.sig === n.dataset.sig) n.replaceWith(o); });
 }
 function vistaDirecto(app, p) {
   clearInterval(DIR_RELOJ);
@@ -1235,7 +1249,9 @@ function vistaDirecto(app, p) {
     const y = window.scrollY, abiertos = [...host.querySelectorAll('details[open] summary')].map(x => (x.querySelector('b') || x).textContent).concat([...host.querySelectorAll('details[open] summary')].map(x => x.textContent));
     const abiertasP = [...host.querySelectorAll('details[open][data-pid]')].map(x => x.dataset.pid);
     // lo que se estaba mirando: la primera tarjeta visible y a qué altura de la pantalla estaba; al repintar se vuelve a colocar igual (la pantalla no se mueve sola)
-    const ancla = forzar ? dirAnclaTomar(host) : null;
+    const ancla = forzar ? dirAnclaTomar(host) : null, viejas = forzar ? dirTarjetasTomar(host) : null;
+    // paneles «Filtrar» y «Colores»: si el usuario los tenía abiertos (o cerrados) se quedan así al refrescar
+    const paneles = forzar ? new Map([...host.querySelectorAll('[data-panel]')].map(b => { const x = host.querySelector('#' + b.dataset.panel); return [b.dataset.panel, x ? x.hidden : null]; })) : null;
     const abiertasI = forzar ? [...host.querySelectorAll('details[data-pid][open] details[open]')].map(x => (x.closest('details[data-pid]').dataset.pid) + '|' + (x.querySelector('summary') || x).textContent.trim().slice(0, 40)) : [];
     const abiertasS = [...host.querySelectorAll('details.dir-seg[open]')].map(x => x.dataset.carClave);      // tarjetas de las pruebas del nadador que estaban abiertas
     const restS = () => host.querySelectorAll('details.dir-seg').forEach(x => { if (abiertasS.includes(x.dataset.carClave)) x.open = true; });
@@ -1249,7 +1265,7 @@ function vistaDirecto(app, p) {
     const pie = `<p class="tiny muted" style="margin-top:12px">Datos de la Federación Andaluza (calendario y web de cada competición). Actualizado ${esc((d.actualizado || '').replace('T', ' a las '))}.${dirEnCurso(d) ? (DIR_PROXY ? ' Competición en curso: los resultados se leen al momento y la pantalla se refresca sola cada 20 segundos.' : ' Se refresca solo cada minuto; los resultados llegan con unos minutos de retraso.') : ''}</p>`;
     if (c && c.lenex && /^\d{3,12}$/.test(p.n || '')) {
       dirRecordarUltimo(p.n);
-      host.innerHTML = dirSeguirHTML(c, String(p.n)) + pie;
+      host.innerHTML = dirSeguirHTML(c, String(p.n)) + pie; dirTarjetasFirmar(host, c);
       carBotonesSeguir(host, c, String(p.n));   // foto finish y repetición en cada prueba ya nadada
       restS();
       if (abiertos.length) host.querySelectorAll('details').forEach(x => { if (abiertos.includes(x.querySelector('summary').textContent)) x.open = true; });
@@ -1260,7 +1276,7 @@ function vistaDirecto(app, p) {
       // con nadador designado (el tuyo o los de tu familia): lo mismo que ve en su página (resumen, gráficas, comparación y relevos) arriba de todos los resultados
       const mios = [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i && dirSusPruebas(c, String(x.id)).length);
       const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3>${esc(x.n.split(' ')[0])} en esta competición</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
-      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie;      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
+      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie; dirTarjetasFirmar(host, c);      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
       restS();
       const ir = o => { DIR_SIN_SALTO = true; DIR_Y = window.scrollY; const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '' : '&solo=0'}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}${q.dia ? '&d=' + q.dia : ''}`; };
@@ -1319,7 +1335,8 @@ function vistaDirecto(app, p) {
       if (!desplazado && window.scrollY < 120) { desplazado = true; dirIrActual(host, false, !suyo); }
     }
     if (DIR_Y !== null) { const yy = DIR_Y; DIR_Y = null; [0, 80, 300, 700].forEach(t => setTimeout(() => window.scrollTo(0, yy), t)); }   // al elegir un día/filtro: la pantalla se queda donde estaba
-    if (forzar) { window.scrollTo(0, y); dirAnclaPoner(host, ancla); }
+    if (paneles) paneles.forEach((oculto, id) => { const x = host.querySelector('#' + id); if (x && oculto !== null) x.hidden = oculto; });
+    if (forzar) { dirTarjetasReusar(host, viejas); window.scrollTo(0, y); dirAnclaPoner(host, ancla); }
   };
   const pintar = async forzar => {
     const host = app.querySelector('#dir-host'); if (!host) { clearInterval(DIR_RELOJ); return; }
