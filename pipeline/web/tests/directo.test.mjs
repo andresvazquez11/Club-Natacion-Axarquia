@@ -266,3 +266,18 @@ test('barra compacta bajo los días: recuento, «Filtrar» y «Colores» como pa
   const f = evalIn(ctx, "dirDetalle(__v, {solo: false, dia: '2026-12-10'})");
   assert.match(f, /id="dir-p-filtros">/);                            // con un filtro activo se ve abierto
 });
+
+test('finales A y B: la última serie de cada categoría es la A; destino de la eliminatoria (A, B o sin plaza)', () => {
+  const fila = (n, nac, serie, cat = '', t = 15000) => ({ n, nac, serie, cat, t, estado: '' });
+  const elim = { id: 'e', num: 1, nombre: '200 Estilos', sexo: 'F', categoria: 'Infantil-Junior Fem.', fecha: '2026-12-11', filas: [fila('Ana Ruiz', 2012, 1), fila('Bea Soto', 2012, 2), fila('Cris Paz', 2012, 3)] };
+  const fin = { id: 'f', num: 1, nombre: '200 Estilos', sexo: 'F', categoria: 'Infantil-Junior Fem. · Final', fecha: '2026-12-11', filas: [fila('Ana Ruiz', 2012, 1, 'Infantil Fem.'), fila('Bea Soto', 2012, 2, 'Infantil Fem.'), fila('Otra Chica', 2012, 2, 'Infantil Fem.')] };
+  ctx.__fc = { lenex: { pruebas: [elim, fin] } };
+  const r = JSON.parse(evalIn(ctx, "JSON.stringify([dirLetraFinal(__fc.lenex.pruebas[1], __fc.lenex.pruebas[1].filas[0]), dirLetraFinal(__fc.lenex.pruebas[1], __fc.lenex.pruebas[1].filas[1]), ...__fc.lenex.pruebas[0].filas.map(f => dirDestinoTxt(dirDestino(__fc, __fc.lenex.pruebas[0], f)))])"));
+  assert.deepEqual(r, ['B', 'A', 'Final B', 'Final A', 'No se clasifica']);
+});
+
+test('resumen de la jornada para compartir y su detalle se dibujan con datos de la competición (sin errores)', () => {
+  evalIn(ctx, `document.createElement = tag => tag === 'canvas' ? {width: 0, height: 0, getContext: () => new Proxy({}, {get: (t, k) => k === 'measureText' ? s => ({width: String(s).length * 12}) : (k === 'createLinearGradient' || k === 'createRadialGradient') ? () => ({addColorStop() {}}) : () => {}, set: () => true}), toDataURL: () => 'x'} : {}`);
+  const cv = evalIn(ctx, "tjJornada(__v, '2026-12-10')"), cd = evalIn(ctx, "tjJornadaDetalle(__v, '2026-12-10')");
+  assert.ok(cv.height > 400 && cd.height > 400);
+});

@@ -1624,3 +1624,10 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-panel .dir-filtros{margin:0;border:0;padding:0;background:none;box-shadow:none}
 .dir-resumen-b[disabled]{opacity:.4;cursor:default}
 .dir-resumen-b:not([disabled]){border-color:var(--hl,#ffd400)}
+
+/* Final A / Final B */
+.dir-fl{display:inline-block;font-size:.68rem;font-weight:800;padding:1px 7px;border-radius:99px;vertical-align:1px;letter-spacing:.02em;background:var(--surf);border:1px solid var(--ln,rgba(255,255,255,.25));white-space:nowrap}
+.dir-fl-A{background:#f2c94c;color:#1a1200;border-color:#f2c94c}
+.dir-fl-B{background:#d3dae6;color:#0b2447;border-color:#d3dae6}
+.dir-fl-F{background:#7fd1a0;color:#07281a;border-color:#7fd1a0}
+.dir-fl-no{opacity:.75}

@@ -95,7 +95,7 @@ function tjInsignia(x, pos, cx, cy, grande) {
   else if (pos <= 10) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.lineWidth = 2.5; x.strokeStyle = TJ.oro; x.stroke(); tjTexto(x, pos, r * (pos > 9 ? .95 : 1.1), cy + r * .38, {x: cx, alin: 'center', peso: 800, col: TJ.oro}); }
   else tjTexto(x, pos + 'º', r * 1.2, cy + r * .4, {x: cx, alin: 'center', col: TJ.suave});
 }
-function tjJornada(c, fecha) {
+function tjJornadaDetalle(c, fecha) {
   const R = tjCarrerasDia(c, fecha), rels = tjRelevosDia(c, fecha), nad = new Set(R.map(x => x.f.rfen)).size, pbs = R.filter(x => x.pb).length, pods = R.filter(x => x.pos && x.pos <= 3);
   const medallas = pods.slice().sort((a, b) => a.pos - b.pos || a.p.num - b.p.num), dest = tjDestacados(R, rels), nPodios = pods.length + rels.filter(x => x.puesto && x.puesto <= 3).length;
   const veces = R.reduce((m, x) => (m[x.f.rfen] = (m[x.f.rfen] || 0) + 1, m), {});
@@ -149,22 +149,152 @@ function tjJornada(c, fecha) {
   tjPie(x, alto); return cv;
 }
 
+/* ── Resumen de la jornada para compartir (una sola imagen) ──
+   Agrupado por prueba, en dos columnas, como las hojas de resultados de los clubes: cada nadador con su tiempo y, debajo, los puestos
+   (general · categoría · año de nacimiento) y a qué final pasa (Final A / Final B / no se clasifica). Abajo, la conclusión de la jornada.
+   El detalle completo (lo más destacado, podios, todas las carreras) es la otra imagen: tjJornadaDetalle. */
+function tjGruposDia(c, fecha) {
+  const R = tjCarrerasDia(c, fecha), cats = dirCatPorNac(c), grupos = new Map();
+  R.forEach(x => {
+    const fin = dirEsFinal(x.p), clave = x.p.id || (x.p.num + x.p.nombre);
+    if (!grupos.has(clave)) grupos.set(clave, {p: x.p, fin, conFinal: !fin && !!dirFinalDe(c, x.p), items: []});
+    const rg = !fin ? dirRangos(x.p, x.f) : null, dst = !fin ? dirDestino(c, x.p, x.f) : null, letra = fin ? dirLetraFinal(x.p, x.f) : '';
+    const cat = cats[x.f.nac] || '';
+    let l2 = [];
+    if (fin) { l2.push(letra ? 'Final ' + letra : 'Final'); if (x.f.puesto) l2.push(x.f.puesto + 'º'); }
+    else if (rg) { l2.push(rg.gen + 'º gen.'); if (rg.cat) l2.push(rg.cat + 'º ' + (cat ? cat.slice(0, 3).toLowerCase() + '.' : 'cat.')); l2.push(rg.ano + 'º de ' + x.f.nac); if (dst) l2.push(dst.pasa ? dirDestinoTxt(dst) : 'Sin plaza'); }
+    grupos.get(clave).items.push(Object.assign({}, x, {l2: l2.join(' · '), dst, letra, pos: fin ? (x.f.puesto || 0) : 0}));
+  });
+  const G = [...grupos.values()];
+  G.forEach(g => g.items.sort((a, b) => (a.pos || 99) - (b.pos || 99) || a.f.t - b.f.t));
+  return G.sort((a, b) => (a.p.fecha || '').localeCompare(b.p.fecha || '') || (a.p.hora || '').localeCompare(b.p.hora || '') || a.p.num - b.p.num);
+}
+/* Fondo de piscina: agua turquesa que se oscurece hacia abajo, corcheras con boyas de colores y reflejos de luz */
+function tjAgua(x, alto, desde = 0) {
+  const W = TJ.ancho, g = x.createLinearGradient(0, 0, 0, alto);
+  g.addColorStop(0, '#0f6fb0'); g.addColorStop(.35, '#0a5290'); g.addColorStop(1, '#052f5a'); x.fillStyle = g; x.fillRect(0, 0, W, alto);
+  // reflejos de luz (ondas)
+  x.save(); x.lineCap = 'round';
+  for (let i = 0; i < 46; i++) {
+    const cy = 30 + i * (alto / 46), ph = i * 1.7;
+    x.beginPath(); x.lineWidth = 2 + (i % 3); x.strokeStyle = `rgba(190,235,255,${.07 + (i % 4) * .025})`;
+    for (let px = -20; px <= W + 20; px += 18) { const py = cy + Math.sin(px / 70 + ph) * 9 + Math.sin(px / 31 + ph * 2) * 4; px === -20 ? x.moveTo(px, py) : x.lineTo(px, py); }
+    x.stroke();
+  }
+  x.restore();
+  // corcheras verticales con boyas rojas, blancas y azules
+  const cols = ['#e8433f', '#f4f8fb', '#2f7fd6'];
+  for (let lx = 0, k = 0; lx <= W; lx += W / 6, k++) {
+    const cx = Math.round(lx) + (k === 0 ? 14 : k === 6 ? -14 : 0);
+    x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(cx - 1, desde, 2, alto - desde);
+    for (let y = desde + 8, i = 0; y < alto; y += 26, i++) { x.beginPath(); x.arc(cx, y, 6, 0, 7); x.fillStyle = cols[Math.floor(i / 5) % 3]; x.globalAlpha = .75; x.fill(); x.globalAlpha = 1; }
+  }
+  const sombra = x.createLinearGradient(0, 0, 0, alto); sombra.addColorStop(0, 'rgba(2,20,45,0)'); sombra.addColorStop(1, 'rgba(2,20,45,.45)'); x.fillStyle = sombra; x.fillRect(0, 0, W, alto);
+}
+function tjJornada(c, fecha) {
+  const G = tjGruposDia(c, fecha), rels = tjRelevosDia(c, fecha), todas = G.flatMap(g => g.items);
+  const nad = new Set(todas.map(x => x.f.rfen)).size, pbs = new Set(todas.filter(x => x.pb).map(x => x.f.rfen + '|' + x.p.nombre)).size;
+  const pods = todas.filter(x => x.pos && x.pos <= 3).length + rels.filter(x => x.puesto && x.puesto <= 3).length;
+  const pases = new Map(); G.filter(g => !g.fin).forEach(g => g.items.forEach(x => { if (x.dst && x.dst.pasa) pases.set(x.f.rfen + '|' + g.p.nombre + '|' + g.p.sexo, x.dst.letra); }));
+  const nA = [...pases.values()].filter(l => l === 'A').length, nB = [...pases.values()].filter(l => l === 'B').length;
+  const sinPlaza = new Set(); G.filter(g => !g.fin).forEach(g => g.items.forEach(x => { if (x.dst && !x.dst.pasa) sinPlaza.add(x.f.rfen + '|' + g.p.nombre + '|' + g.p.sexo); }));
+  // lo más destacado (reglas fijas sobre los resultados): mayor mejora, podios, quién nadó más de una vez… sin repetir lo que ya está abajo (relevos)
+  const dest = tjDestacados(todas, rels).filter(t => !/^\d+ (relevo|primera)/.test(t) && !/^\d+ carrera/.test(t)).slice(0, 4);
+  const ctx0 = tjLienzo(10).x; ctx0.font = tjFuente(500, 26);
+  let nl = 0; dest.forEach(t => { let l = '', n = 1; t.split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (ctx0.measureText(q).width > 880 && l) { n++; l = w; } else l = q; }); nl += n; });
+  const W = 440, X = [74, 566], HF = 74, HR = 108, HG = 70, PAD = 0;
+  const alt = g => HG + g.items.length * HF + 24, altRel = x => HR + (x.rel.length > 2 ? 22 : 0);
+  const bloques = G.map(g => ({t: 'g', g, h: alt(g)}));
+  if (rels.length) bloques.push({t: 'r', h: 62 + rels.reduce((a, x) => a + altRel(x), 0) + 18});
+  const total = bloques.reduce((a, b) => a + b.h, 0), mitad = total / 2, cols = [[], []], hs = [0, 0];
+  let ci = 0; bloques.forEach(b => { if (ci === 0 && hs[0] + b.h / 2 > mitad && hs[0] > 0) ci = 1; cols[ci].push(b); hs[ci] += b.h; });
+  const conBanner = pases.size > 0 || sinPlaza.size > 0;
+  let yd = conBanner ? 500 : 410;               // dónde empieza «lo más destacado»
+  const altDest = dest.length ? 56 + nl * 36 + dest.length * 10 + 20 : 0, yp = yd + altDest, cuerpoH = Math.max(hs[0], hs[1]);
+  const alto = yp + cuerpoH + 150, {cv, x} = tjLienzo(alto); tjAgua(x, alto, yp - 24); x.fillStyle = TJ.oro; x.fillRect(0, 0, TJ.ancho, 10);
+  const d = new Date(fecha + 'T12:00:00'), dia = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getDay()];
+  tjCabecera(x, c, 'Resumen de la jornada', `${dia} ${d.getDate()}/${d.getMonth() + 1} · nadadores del club`);
+  [['Nadadores', nad], ['Carreras', todas.length + rels.length], ['Mejores marcas', pbs], ['Podios', pods]].forEach(([l, v], i) => {
+    const cx = 60 + i * 245; x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(cx, 276, 225, 104);
+    tjTexto(x, v, 52, 336, {x: cx + 20, peso: 800, col: i >= 2 && v ? TJ.oro : TJ.texto}); tjTexto(x, l, 20, 366, {x: cx + 20, col: TJ.suave});
+  });
+  if (conBanner) {
+    x.fillStyle = TJ.oro; x.fillRect(60, 404, 960, 70);
+    const t = `${pases.size} PASE${pases.size === 1 ? '' : 'S'} A FINAL` + (nA || nB ? `: ${nA} FINAL A, ${nB} FINAL B` : '') + (sinPlaza.size ? ` · ${sinPlaza.size} SIN PLAZA` : '');
+    tjTexto(x, t, 27, 449, {x: 540, alin: 'center', peso: 800, col: '#1a1200', max: 930});
+  }
+  if (dest.length) {
+    tjTexto(x, 'LO MÁS DESTACADO', 22, yd + 14, {x: 60, peso: 800, col: TJ.oro}); let y = yd + 52;
+    dest.forEach(t => { x.beginPath(); x.arc(72, y - 9, 5, 0, 7); x.fillStyle = TJ.oro; x.fill(); y = tjParrafo(x, t, 26, y, 880, 92, TJ.texto, 36) + 10; });
+  }
+  // fondo de piscina (como la web en modo acuático) y una tarjeta por prueba, igual que las tarjetas de la página
+  const AZ = '#8fd0f2', TX = '#eaf6ff', TX2 = '#bcd8ea', VERDE = '#5ee6a8', AMA = '#ffd400', LIN = 'rgba(255,255,255,.08)';
+  const tarjeta = (cx, y, h) => { x.fillStyle = 'rgba(3,22,44,.86)'; x.beginPath(); if (x.roundRect) x.roundRect(cx - 16, y, W + 32, h, 18); else x.rect(cx - 16, y, W + 32, h); x.fill(); x.lineWidth = 1.5; x.strokeStyle = 'rgba(255,255,255,.09)'; x.stroke(); };
+  const insignia = (pos, cx, cy) => {
+    const med = ['#f2c94c', '#d3dae6', '#d18b4b'][pos - 1];
+    x.beginPath(); x.arc(cx, cy, 17, 0, 7);
+    if (med) { x.fillStyle = med; x.fill(); } else { x.lineWidth = 2.5; x.strokeStyle = pos <= 10 ? AMA : 'rgba(188,216,234,.55)'; x.stroke(); }
+    tjTexto(x, pos, pos > 9 ? 15 : 18, cy + 6, {x: cx, alin: 'center', peso: 800, col: med ? '#0b2447' : pos <= 10 ? AMA : TX2});
+  };
+  const GUT = 46;           // hueco a la izquierda del nombre (medalla o puesto), igual en todas las filas para que todo quede alineado
+  cols.forEach((col, k) => {
+    let y = yp; const cx = X[k];
+    col.forEach(b => {
+      const cab = (txt, etiqueta, h) => { tarjeta(cx, y, h); tjTexto(x, txt, 23, y + 40, {x: cx, peso: 800, col: AZ, max: W - 150}); if (etiqueta) tjTexto(x, etiqueta, 15, y + 38, {x: cx + W, alin: 'right', peso: 800, col: etiqueta === 'FINAL' ? AMA : TX2}); x.fillStyle = LIN; x.fillRect(cx, y + 54, W, 1); y += 62; };
+      if (b.t === 'g') {
+        const g = b.g, sx = g.p.sexo === 'F' ? 'chicas' : g.p.sexo === 'M' ? 'chicos' : '';
+        cab(g.p.nombre + (sx ? ' · ' + sx : ''), g.fin ? 'FINAL' : g.conFinal ? 'ELIMINATORIA' : '', 62 + g.items.length * HF + 6);
+        g.items.forEach((r, i) => {
+          if (g.fin && r.pos) insignia(r.pos, cx + 17, y + 24);
+          const xn = cx + (g.fin ? GUT : 0), gw = g.fin ? GUT : 0;
+          tjTexto(x, tjCorto(r.nom), 27, y + 30, {x: xn, peso: 800, col: '#ffffff', max: W - gw - 120});
+          tjTexto(x, fmt(r.f.t), 28, y + 30, {x: cx + W - (r.pb ? 28 : 0), alin: 'right', peso: 800, col: r.pb ? AMA : '#ffffff'});
+          if (r.pb) tjTexto(x, '★', 26, y + 30, {x: cx + W - 9, alin: 'center', col: AMA});
+          const mejora = r.pb && r.dif != null ? ' · ★ −' + secs(-r.dif) + ' s' : '';
+          const col2 = r.dst ? (r.dst.pasa ? (r.dst.letra === 'A' ? AMA : VERDE) : '#8fa8bd') : (r.letra === 'A' ? AMA : r.letra === 'B' ? VERDE : TX2);
+          tjTexto(x, r.l2 + mejora, 18, y + 55, {x: xn, col: col2, peso: r.dst && r.dst.pasa || r.letra ? 700 : 500, max: W - gw});
+          if (i < g.items.length - 1) { x.fillStyle = LIN; x.fillRect(cx, y + HF - 7, W, 1); }
+          y += HF;
+        });
+        y += 6 + 18;
+      } else {
+        cab(`Relevos (${rels.length})`, '', 62 + rels.reduce((a, r) => a + altRel(r), 0) + 0);
+        rels.forEach((r, i) => {
+          if (r.puesto) insignia(r.puesto, cx + 17, y + 24);
+          const xn = cx + GUT, cat = (r.p.categoria || '').replace(/\s*·.*$/, '').replace('Masc.', 'M.').replace('Fem.', 'F.');
+          tjTexto(x, `${r.p.nombre} ${cat}`.trim(), 23, y + 30, {x: xn, peso: 800, col: '#ffffff', max: W - GUT - 115});
+          tjTexto(x, fmt(r.f.t), 28, y + 30, {x: cx + W, alin: 'right', peso: 800, col: '#ffffff'});
+          const legs = r.rel.map(q => `${tjCorto(q.n).split(' ')[0]} ${q.t ? fmt(q.t) : ''}`.trim());
+          tjTexto(x, legs.slice(0, 2).join(' · '), 18, y + 55, {x: xn, col: TX2, max: W - GUT});
+          if (legs.length > 2) tjTexto(x, legs.slice(2).join(' · '), 18, y + 77, {x: xn, col: TX2, max: W - GUT});
+          if (i < rels.length - 1) { x.fillStyle = LIN; x.fillRect(cx, y + altRel(r) - 8, W, 1); }
+          y += altRel(r);
+        });
+        y += 18;
+      }
+    });
+  });
+  tjTexto(x, 'Puestos: general · de su categoría · de su año de nacimiento.  ★ mejor marca personal', 19, alto - 84, {x: 60, col: TJ.suave, max: 960});
+  tjPie(x, alto); return cv;
+}
+
 /* Ventana con la tarjeta como imagen (se puede mantener pulsada para guardarla) y botón de compartir/guardar */
 function tarjetaAbrir(c, spec) {
   if (!c || !c.lenex || typeof abrirVentana !== 'function') return false;
-  const m = /^([sj]):(.+)$/.exec(spec || ''); if (!m) return false;
+  const m = /^(jd|[sj]):(.+)$/.exec(spec || ''); if (!m) return false;
   let cv, nombre = 'cna-resultados';
   if (m[1] === 's') {
     const [pid, n] = [m[2].replace(/:\d+$/, ''), Number((/:(\d+)$/.exec(m[2]) || [])[1])], p = c.lenex.pruebas.find(q => String(q.id || q.num) === pid);
     if (!p || !n) return false; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
-  } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return false; cv = tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}`; }
+  } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return false; cv = m[1] === 'jd' ? tjJornadaDetalle(c, m[2]) : tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}${m[1] === 'jd' ? '-detalle' : ''}`; }
   const url = cv.toDataURL('image/png');
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
-    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : 'Resumen de la jornada'}</h1>
+    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
       <img src="${url}" alt="Tarjeta de resultados" style="width:100%;height:auto;border-radius:12px;margin:10px 0;display:block">
-      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar</button></div>
+      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar</button>${m[1] === 's' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
       <p class="tiny muted">También puedes mantener pulsada la imagen para guardarla.</p>`;
+    const otra = box.querySelector('[data-tj-otra]'); if (otra) otra.onclick = () => tarjetaAbrir(c, (m[1] === 'jd' ? 'j:' : 'jd:') + m[2]);
     box.querySelector('[data-tj-comp]').onclick = () => cv.toBlob(async b => {
       const f = new File([b], nombre + '.png', {type: 'image/png'});
       try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: 'C.N. Axarquía'}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }

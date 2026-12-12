@@ -79,6 +79,20 @@ def resumen_dia(c, fecha, hist=None):
         + (f' · {len(rels)} relevo{"" if len(rels) == 1 else "s"}' if rels else '')
     out = [f"🏊 {c.get('titulo', 'Competición')}" + (f" · {c.get('ambito')}" if c.get('ambito') else ''),
            f'Jornada del {DIAS[d.weekday()]} {d.day}/{d.month}: {cab}']
+    a, b, n, no = A.pases_a_final(ok, pruebas)
+    if a or b or n or no:
+        out += ['', 'PASES A FINAL: ' + A.texto_pases(a, b, n, no)]
+        grupos = {'A': [], 'B': [], '': [], None: []}
+        vistos2 = set()
+        for p, f in ok:
+            d = A.destino_final(pruebas, p, f)
+            k = (f.get('rfen'), p.get('nombre'), p.get('sexo'))
+            if d and k not in vistos2:
+                vistos2.add(k)
+                grupos[d['letra'] if d['pasa'] else None].append(f"{nombre(f['n'])} ({p.get('nombre')})")
+        for titulo, clave in (('Final A', 'A'), ('Final B', 'B'), ('A la final', ''), ('Sin plaza', None)):
+            if grupos[clave]:
+                out.append(f"  {titulo}: " + ', '.join(grupos[clave]))
     if podios or podios_rel:
         out += ['', 'PODIOS']
         out += [f"  {MEDALLA[f['puesto']]} {nombre(f['n'])} — {p.get('nombre')}{fase(p, pruebas)}: {A.fmt(f['t'])}" for p, f in sorted(podios, key=lambda x: (x[1]['puesto'], x[0].get('num') or 0))]

@@ -73,6 +73,56 @@ def mejora_pb(hist, c, p, f):
     return previa - f['t']
 
 
+def norm_nombre(n):
+    import unicodedata
+    t = unicodedata.normalize('NFD', str(n or '')).encode('ascii', 'ignore').decode().lower()
+    return ' '.join(re.sub(r'[^a-z ]', ' ', t).split())
+
+
+def es_final(p):
+    return 'final' in (p.get('categoria') or '').lower()
+
+
+def letra_final(p, f):
+    """Final A / Final B: en cada categoría de la final, la última serie (la más rápida) es la A y las anteriores la B. '' si solo hay una serie."""
+    series = sorted({y.get('serie') for y in p.get('filas', []) if (y.get('cat') or '') == (f.get('cat') or '') and y.get('serie') is not None})
+    if len(series) < 2 or f.get('serie') is None:
+        return ''
+    return 'A' if f['serie'] == series[-1] else 'B'
+
+
+def destino_final(pruebas, p, f):
+    """Tras una eliminatoria: {'pasa': bool, 'letra': 'A'|'B'|''} según la final ya publicada, o None si aún no se sabe."""
+    if es_final(p) or not f.get('t') or f.get('estado'):
+        return None
+    q = next((q for q in pruebas if q is not p and es_final(q) and q.get('nombre') == p.get('nombre') and q.get('sexo') == p.get('sexo')
+              and (q.get('fecha') or '') >= (p.get('fecha') or '') and any(y.get('serie') is not None for y in q.get('filas', []))), None)
+    if not q:
+        return None
+    g = next((y for y in q['filas'] if norm_nombre(y.get('n')) == norm_nombre(f.get('n')) and y.get('nac') == f.get('nac')), None)
+    return {'pasa': True, 'letra': letra_final(q, g)} if g else {'pasa': False, 'letra': ''}
+
+
+def pases_a_final(pares, pruebas):
+    """(a, b, sin letra, sin plaza) de los nadadores del club en las eliminatorias de `pares` [(prueba, fila)] cuya final ya está publicada; una vez por nadador y prueba."""
+    vistos = {}
+    for p, f in pares:
+        d = destino_final(pruebas, p, f)
+        if d:
+            vistos[(f.get('rfen'), p.get('nombre'), p.get('sexo'))] = d
+    v = list(vistos.values())
+    return (sum(1 for d in v if d['pasa'] and d['letra'] == 'A'), sum(1 for d in v if d['pasa'] and d['letra'] == 'B'),
+            sum(1 for d in v if d['pasa'] and not d['letra']), sum(1 for d in v if not d['pasa']))
+
+
+def texto_pases(a, b, n, no):
+    if not (a or b or n or no):
+        return ''
+    pasan = a + b + n
+    t = f"{pasan} pase{'' if pasan == 1 else 's'} a final" + (f' ({a} Final A, {b} Final B)' if a or b else '')
+    return t + (f', {no} sin plaza' if no else '')
+
+
 def es_relevo(p):
     return bool(re.search(r'\dx\d|x\s*\d', p.get('nombre') or '', re.I))
 
@@ -288,7 +338,8 @@ def jornada_texto(nuestros, pb=None, pruebas=(), relevos=()):
     nad, pbs = len({f['rfen'] for _, f in ok}), len({(f['rfen'], p.get('nombre')) for p, f in ok if pb and pb(p, f)})      # una marca por nadador y prueba
     pod = sum(1 for p, f in ok if f.get('puesto') and f['puesto'] <= 3 and oficial(p)) + sum(1 for _, f in relevos if f.get('puesto') and f['puesto'] <= 3)
     return f"{nad} nadador{'' if nad == 1 else 'es'} · {len(ok)} carrera{'' if len(ok) == 1 else 's'}" + (f' · {pbs} mejor{"" if pbs == 1 else "es"} marca{"" if pbs == 1 else "s"}' if pbs else '') \
-        + (f' · {pod} podio{"" if pod == 1 else "s"}' if pod else '') + (f' · {len(relevos)} relevo{"" if len(relevos) == 1 else "s"}' if relevos else '') + '. Toca para ver la foto del resumen.'
+        + (f' · {pod} podio{"" if pod == 1 else "s"}' if pod else '') + (f' · {len(relevos)} relevo{"" if len(relevos) == 1 else "s"}' if relevos else '') \
+        + ((lambda t: f' · {t}' if t else '')(texto_pases(*pases_a_final(ok, pruebas)))) + '. Toca para ver la foto del resumen.'
 
 
 def resumen_texto(pares, pb=None):

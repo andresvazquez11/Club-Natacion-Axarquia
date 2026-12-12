@@ -210,3 +210,26 @@ class TestResumenJornada(unittest.TestCase):
         t = R.resumen({'competiciones': [c]}, date(2026, 12, 11))
         self.assertIn('2 podios · 1 relevo', t); self.assertIn('Relevo 4x100 Libre Junior Masc.', t); self.assertIn('2º · 3:37.61  (Oscar 52.61 · Luis 54.94)', t)
         self.assertIn('NADARON MÁS DE UNA VEZ: Oscar Lowe (2)', t)
+
+
+class TestFinalesAB(unittest.TestCase):
+    def _comp(self):
+        fila = lambda n, nac, serie, rfen=None, cat='', t=15000: {'n': n, 'nac': nac, 'serie': serie, 'rfen': rfen, 'cat': cat, 't': t, 'estado': ''}
+        elim = {'id': 'e', 'num': 1, 'nombre': '200 Estilos', 'sexo': 'F', 'categoria': 'Infantil-Junior Fem.', 'fecha': '2026-12-11',
+                'filas': [fila('Ana Ruiz', 2012, 1, '1'), fila('Bea Soto', 2012, 2, '2'), fila('Cris Paz', 2012, 3, '3')]}
+        fin = {'id': 'f', 'num': 1, 'nombre': '200 Estilos', 'sexo': 'F', 'categoria': 'Infantil-Junior Fem. · Final', 'fecha': '2026-12-11',
+               'filas': [fila('Ana Ruiz', 2012, 1, '1', 'Infantil Fem.', None), fila('Bea Soto', 2012, 2, '2', 'Infantil Fem.', None), fila('Otra Chica', 2012, 2, None, 'Infantil Fem.', None)]}
+        return elim, fin
+
+    def test_final_a_b_y_sin_plaza(self):
+        elim, fin = self._comp()
+        pr = [elim, fin]
+        self.assertEqual(A.letra_final(fin, fin['filas'][0]), 'B'); self.assertEqual(A.letra_final(fin, fin['filas'][1]), 'A')
+        d = lambda i: A.destino_final(pr, elim, elim['filas'][i])
+        self.assertEqual((d(0)['pasa'], d(0)['letra']), (True, 'B')); self.assertEqual(d(1)['letra'], 'A'); self.assertFalse(d(2)['pasa'])
+        self.assertEqual(A.pases_a_final([(elim, f) for f in elim['filas']], pr), (1, 1, 0, 1))
+        self.assertEqual(A.texto_pases(1, 1, 0, 1), '2 pases a final (1 Final A, 1 Final B), 1 sin plaza')
+
+    def test_sin_final_publicada_no_se_afirma_nada(self):
+        elim, fin = self._comp()
+        self.assertIsNone(A.destino_final([elim], elim, elim['filas'][0]))

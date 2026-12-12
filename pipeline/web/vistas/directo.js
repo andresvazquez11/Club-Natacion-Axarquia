@@ -359,7 +359,9 @@ const dirTiempo = f => f.t ? (f.tt ? `<span class="tt tt-${f.tt}${f.pb ? ' tt-pb
 const dirNuestras = c => !c.lenex ? [] : c.lenex.pruebas.flatMap(p => p.filas.filter(f => f.rfen).map(f => Object.assign({p}, f)));
 /* Con la prueba (carreras individuales), tocar su nombre abre su evolución en ESA prueba contra todo lo que tiene registrado
    (ventana con gráfico, marcas y tabla); sin marcas en la prueba o en un relevo, va a su ficha */
-const dirNombre = (f, prueba) => {
+const dirInsignia = f => f.fl ? ` <span class="dir-fl dir-fl-${f.fl}">Final ${f.fl}</span>` : f.dst ? ` <span class="dir-fl dir-fl-${f.dst.pasa ? (f.dst.letra || 'F') : 'no'}">${esc(dirDestinoTxt(f.dst))}</span>` : '';
+const dirNombre = (f, prueba) => dirNombre0(f, prueba) + dirInsignia(f);
+const dirNombre0 = (f, prueba) => {
   if (!(f.rfen && f.rfen !== '?' && f.rfen !== 'club' && Object.hasOwn(SW, f.rfen))) return esc(f.n);
   const ev = prueba && !f.rel && typeof phIndividual === 'function' && phIndividual(prueba) && (SW[f.rfen].ev || []).some(e => e.e === prueba);
   return `<a href="#nadador/${f.rfen}"${ev ? ` class="dir-nom" data-dir-evo="${f.rfen}|${esc(prueba)}" title="Ver su evolución en ${esc(prueba)}"` : ''}>${esc(f.n)}</a>`;
@@ -481,6 +483,10 @@ function dirConjunta(c) {
    morado = el mejor tramo de esa prueba. Se calcula al pintar y se deja en cada fila: f.tt (tiempo) y f.tm (tramos). */
 function dirColores(c) {
   const L = c.lenex || {}, pool = {'25 m': '25m', '50 m': '50m'}[L.piscina] || null;
+  (L.pruebas || []).forEach(p => {      // Final A / Final B (en las finales) y a qué final pasa cada nadador del club (en las eliminatorias)
+    const fin = dirEsFinal(p);
+    p.filas.forEach(f => { f.fl = fin ? dirLetraFinal(p, f) : ''; f.dst = !fin && f.rfen && /^\d+$/.test(String(f.rfen)) ? dirDestino(c, p, f) : null; });
+  });
   (L.pruebas || []).forEach(p => {
     if (/\dx|x\d/i.test(p.nombre || '')) return;      // relevos: sin colores
     const ok = p.filas.filter(f => f.t && !f.estado), min = ok.length ? Math.min(...ok.map(f => f.t)) : null;
@@ -533,6 +539,36 @@ function dirPuestoOficial(p, f) {
   if (!f || !f.puesto) return null;
   const de = p.filas.filter(y => y.t && !y.estado && (!f.cat || y.cat === f.cat)).length;
   return {puesto: f.puesto, de, cat: f.cat || '', txt: `${f.puesto}º${de >= f.puesto ? ` de ${de}` : ''}${f.cat ? ` · ${f.cat}` : ''}`};
+}
+/* ── Finales A y B ──
+   En los campeonatos con eliminatorias y final, cada categoría (Infantil, Júnior) tiene su final: los más rápidos nadan la FINAL A (la última serie de esa categoría)
+   y los demás la FINAL B (las series anteriores). Si la categoría solo tiene una serie, es una final sin letra. Todo sale de los datos de la final (serie y categoría). */
+const dirEsFinal = p => /final/i.test((p && p.categoria) || '');
+/* fila de una final → 'A' | 'B' | '' */
+function dirLetraFinal(p, f) {
+  const cat = f.cat || '', series = [...new Set(p.filas.filter(y => (y.cat || '') === cat && y.serie != null).map(y => y.serie))].sort((a, b) => a - b);
+  if (series.length < 2 || f.serie == null) return '';
+  return f.serie === series[series.length - 1] ? 'A' : 'B';
+}
+/* la final de una eliminatoria (misma prueba y sexo, posterior o del mismo día, ya con sus series publicadas) */
+const dirFinalDe = (c, p) => dirEsFinal(p) ? null : c.lenex.pruebas.find(q => q !== p && dirEsFinal(q) && q.nombre === p.nombre && q.sexo === p.sexo && (q.fecha || '') >= (p.fecha || '') && q.filas.some(y => y.serie != null)) || null;
+/* destino de un nadador tras la eliminatoria: {letra: 'A'|'B'|'', pasa: true|false} o null si aún no se sabe (la final no está publicada) */
+function dirDestino(c, p, f) {
+  const q = dirFinalDe(c, p); if (!q || !f.t || f.estado) return null;
+  const g = q.filas.find(y => dirNorm(y.n) === dirNorm(f.n) && y.nac === f.nac);
+  return g ? {pasa: true, letra: dirLetraFinal(q, g)} : {pasa: false, letra: ''};
+}
+const dirDestinoTxt = d => !d ? '' : d.pasa ? (d.letra ? 'Final ' + d.letra : 'Pasa a la final') : 'No se clasifica';
+/* «Infantil Fem.» / «Junior Masc.» → «Infantil» / «Júnior»: la categoría de cada año de nacimiento sale de las finales */
+function dirCatPorNac(c) {
+  const m = {}; c.lenex.pruebas.filter(dirEsFinal).forEach(q => q.filas.forEach(y => { if (y.cat && y.nac && !m[y.nac]) m[y.nac] = y.cat.replace(/\s*(fem|masc)\.?$/i, '').replace(/^junior$/i, 'Júnior').trim(); }));
+  return m;
+}
+/* puestos de una eliminatoria como en las hojas de los clubes: general (por tiempo entre todos), de su categoría (el oficial) y de su año de nacimiento */
+function dirRangos(p, f) {
+  if (!f.t || f.estado) return null;
+  const ok = p.filas.filter(y => y.t && !y.estado);
+  return {gen: 1 + ok.filter(y => y.t < f.t).length, cat: f.puesto || 0, ano: 1 + ok.filter(y => y.nac === f.nac && y.t < f.t).length, n: ok.length};
 }
 const dirOrdenClasif = (a, b) => (!a.t - !b.t) || (a.puesto || 999) - (b.puesto || 999) || (a.t || 0) - (b.t || 0);
 const dirTablaClasif = (filas, marcar, dist = 0, rfen, prueba) => `<div class="tw"><table class="rt dir-t"><tr><th class="num">Puesto</th><th>Nadador</th><th class="num">Tiempo</th></tr>
@@ -626,7 +662,7 @@ function dirSeguirHTML(c, rfen, op = {}) {
   const tarjeta = x => {
     const series = [...new Set(x.p.filas.map(f => f.serie))].sort((a, b) => a - b);
     const posta = dirSuPosta(x.f, rfen);
-    const est = x.estado === 'hecha' ? `<div class="dir-res">${posta ? `Relevo · ${posta} · equipo ` : 'Resultado '}<b>${dirTiempo(x.f)}</b>${x.f.puesto ? ` · <b>${(o => o ? esc(o.puesto + 'º' + (o.de >= o.puesto ? ' de ' + o.de : '')) : '')(dirPuestoOficial(x.p, x.f))}</b> ${esc(x.f.cat ? 'en ' + x.f.cat : x.f.conj ? `en ${x.p.sesion}` : '')}<span class="tiny muted"> (puesto oficial de la federación)</span>` : ''}${x.f.conj ? ` · <b>${x.f.conj}º de ${x.f.conjN}</b> entre ${x.p.conjCon.join(' y ')}${x.p.conjPend.length ? ` <span class="muted">(provisional: pendiente de finalizar ${x.p.conjPend.join(' y ')})</span>` : ''}` : ''}${posta ? `<div class="tiny dir-parc">Relevistas: ${dirRelevistas(x.f, rfen)}</div>` : ''}</div>`
+    const est = x.estado === 'hecha' ? `<div class="dir-res">${posta ? `Relevo · ${posta} · equipo ` : 'Resultado '}<b>${dirTiempo(x.f)}</b>${x.f.puesto ? ` · <b>${(o => o ? esc(o.puesto + 'º' + (o.de >= o.puesto ? ' de ' + o.de : '')) : '')(dirPuestoOficial(x.p, x.f))}</b> ${esc(x.f.cat ? 'en ' + x.f.cat : x.f.conj ? `en ${x.p.sesion}` : '')}<span class="tiny muted"> (puesto oficial de la federación)</span>` : ''}${x.f.conj ? ` · <b>${x.f.conj}º de ${x.f.conjN}</b> entre ${x.p.conjCon.join(' y ')}${x.p.conjPend.length ? ` <span class="muted">(provisional: pendiente de finalizar ${x.p.conjPend.join(' y ')})</span>` : ''}` : ''}${x.f.dst ? `<div class="dir-destino">${dirInsignia(x.f).trim()}</div>` : x.f.fl ? `<div class="dir-destino">${dirInsignia(x.f).trim()}</div>` : ''}${posta ? `<div class="tiny dir-parc">Relevistas: ${dirRelevistas(x.f, rfen)}</div>` : ''}</div>`
       : x.estado === 'en_marcha' ? `<div class="dir-res vivo">Se está nadando: van ${x.hechas} de ${x.series} series. La suya es la ${x.posSerie}ª.</div>`
       : `<div class="dir-res pend">Por nadar</div>`;
     /* Cada prueba es una tarjeta plegada con su resumen (hora, prueba, tiempo y puesto); al pulsarla se abre con todos sus datos, gráficas y comparación */
@@ -808,7 +844,7 @@ function dirFiltrar(c, f) {
 // Series de una prueba, cada una con sus calles (la que se está nadando, marcada)
 /* Una serie ya nadada se ordena por tiempo (el que llegó primero arriba; sin tiempo al final); la que no ha salido, por calle */
 const dirOrdenSerie = L => L.some(f => f.t) ? L.slice().sort((a, b) => (!a.t - !b.t) || (!!a.estado - !!b.estado) || (a.t || 0) - (b.t || 0) || a.calle - b.calle) : L;
-const dirSeries = (p, m, vivo) => m.series.map(n => `<div class="ent-sel${n === m.hechas + 1 ? ' dir-serie-ya' : ''}">Serie ${n}${n <= m.hechas ? '' : vivo && n === m.hechas + 1 ? ' · <b class="dir-vivo-txt">nadándose</b>' : ''}${n > m.hechas && p.id ? avBtn('sr:' + p.id + '|' + n, 'Avisarme cuando termine esta serie') : ''}</div>${dirTablaFilas(dirOrdenSerie(p.filas.filter(x => x.serie === n)), () => false, dirDist(p.nombre), undefined, p.nombre)}`).join('') + (m.hechas && m.estado !== 'hecha' ? `<details class="dir-mas" open><summary>Clasificación provisional (${p.filas.filter(f => f.t && !f.estado).length} con tiempo, faltan series)</summary>${dirClasificacion(Object.assign({}, p, {filas: p.filas.filter(f => f.t || f.estado)}), () => false)}</details>` : '');
+const dirSeries = (p, m, vivo) => m.series.map(n => `<div class="ent-sel${n === m.hechas + 1 ? ' dir-serie-ya' : ''}">Serie ${n}${(f0 => f0 && f0.fl ? ' · Final ' + f0.fl : '')(p.filas.find(x => x.serie === n))}${n <= m.hechas ? '' : vivo && n === m.hechas + 1 ? ' · <b class="dir-vivo-txt">nadándose</b>' : ''}${n > m.hechas && p.id ? avBtn('sr:' + p.id + '|' + n, 'Avisarme cuando termine esta serie') : ''}</div>${dirTablaFilas(dirOrdenSerie(p.filas.filter(x => x.serie === n)), () => false, dirDist(p.nombre), undefined, p.nombre)}`).join('') + (m.hechas && m.estado !== 'hecha' ? `<details class="dir-mas" open><summary>Clasificación provisional (${p.filas.filter(f => f.t && !f.estado).length} con tiempo, faltan series)</summary>${dirClasificacion(Object.assign({}, p, {filas: p.filas.filter(f => f.t || f.estado)}), () => false)}</details>` : '');
 /* Botón «Compartir en WhatsApp» de una carrera: tiempo, veredicto (mejor marca / a X s de su mejor) y puesto oficial */
 /* Datos para compartir las carreras X (una o varias) de un nadador en una competición */
 function dirCompartirObj(s, c, X) {
@@ -976,7 +1012,7 @@ function dirDetalle(c, f) {
     // nombres del club en la prueba: solo los de la categoría y el año elegidos
     const m = dirMarcha(p), club = p.filas.filter(x => x.rfen && (!f.cat || dirCatDeNac(x.nac) === f.cat) && (!f.ano || x.nac === Number(f.ano))), vivo = m.estado === 'en_marcha';
     const nombres = [...new Map(club.map(x => [x.rfen === '?' || x.rfen === 'club' ? x.n : x.rfen, x])).values()];
-    const quien = nombres.length ? `<div class="dir-quien">${nombres.slice(0, 8).map(x => `<span>${esc(x.rfen === 'club' ? 'Relevo del club' : x.n.split(' ')[0] + (x.n.split(' ')[1] ? ' ' + x.n.split(' ')[1][0] + '.' : ''))}</span>`).join('')}${nombres.length > 8 ? `<span class="muted">+${nombres.length - 8}</span>` : ''}</div>` : '';
+    const quien = nombres.length ? `<div class="dir-quien">${nombres.slice(0, 8).map(x => `<span>${esc(x.rfen === 'club' ? 'Relevo del club' : x.n.split(' ')[0] + (x.n.split(' ')[1] ? ' ' + x.n.split(' ')[1][0] + '.' : ''))}${dirInsignia(x)}</span>`).join('')}${nombres.length > 8 ? `<span class="muted">+${nombres.length - 8}</span>` : ''}</div>` : '';
     const est = m.estado === 'hecha' ? '<span class="dir-est hecha">Terminada</span>' : vivo ? `<span class="dir-est vivo"><span class="dir-punto"></span>Serie ${m.hechas + 1} de ${m.series.length}</span>` : `<span class="dir-est">${m.series.length} ${m.series.length === 1 ? 'serie' : 'series'}</span>`;
     DIR_CUERPOS.set(String(p.id || p.num), cuerpoDe(p, m, vivo));
     const mia = (f.miosIds || []).some(id => p.filas.some(x => dirEsDe(x, id)));      // prueba de un nadador seguido: destacada, sin ocultar las demás
