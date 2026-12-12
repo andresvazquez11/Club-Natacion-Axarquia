@@ -197,3 +197,16 @@ class TestResumenJornada(unittest.TestCase):
         t = R.resumen({'competiciones': [c]}, date(2026, 12, 11))
         self.assertIn('1 nadador · 2 carreras', t); self.assertIn('🥈 Oscar Lowe — 200 Libre (final)', t); self.assertIn('tarjeta=j:2026-12-11', t)
         self.assertEqual(R.resumen({'competiciones': [c]}, date(2026, 12, 20)), '')      # competición ya vieja: nada que contar
+
+    def test_resumen_con_relevos_y_varias_carreras(self):
+        import resumen_jornada as R
+        elim = prueba('e', 1, '200 Libre', [fila(1, 4, 'OSCAR LOWE', '3135322', 11867, 2)], hora='10:00')
+        fin = prueba('f', 2, '200 Libre', [fila(1, 4, 'OSCAR LOWE', '3135322', 11475, 2)], hora='18:00'); fin['categoria'] = 'Infantil · Final'
+        rel = prueba('r', 3, '4x100 Libre', [{'serie': 1, 'calle': 3, 'n': 'C.N. Axarquia (relevo)', 'club': 'C.N. Axarquia', 't': 21761, 'puesto': 2, 'rfen': 'club', 'estado': '',
+                                              'rel': [{'n': 'Oscar Lowe Lea', 't': 5261}, {'n': 'Luis Anaya', 't': 5494}]}], hora='19:00'); rel['categoria'] = 'Junior Masc.'
+        for p in (elim, fin, rel):
+            p['fecha'] = '2026-12-11'
+        c = {'id': 7, 'titulo': 'Cto', 'desde': '2026-12-10', 'hasta': '2026-12-13', 'lenex': {'pruebas': [elim, fin, rel]}}
+        t = R.resumen({'competiciones': [c]}, date(2026, 12, 11))
+        self.assertIn('2 podios · 1 relevo', t); self.assertIn('Relevo 4x100 Libre Junior Masc.', t); self.assertIn('2º · 3:37.61  (Oscar 52.61 · Luis 54.94)', t)
+        self.assertIn('NADARON MÁS DE UNA VEZ: Oscar Lowe (2)', t)

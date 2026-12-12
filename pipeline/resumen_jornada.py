@@ -42,6 +42,13 @@ def carreras_del_dia(c, fecha):
     return out
 
 
+def relevos_del_dia(c, fecha):
+    """[(prueba, fila)] de los relevos del club ese día, con tiempo."""
+    out = [(p, f) for p in (c.get('lenex') or {}).get('pruebas', []) if p.get('fecha') == fecha and A.es_relevo(p)
+           for f in p.get('filas', []) if f.get('rfen') == 'club' and f.get('t') and not f.get('estado')]
+    return sorted(out, key=lambda x: (x[0].get('hora') or '', x[0].get('num') or 0))
+
+
 def fase(p, pruebas):
     if 'final' in (p.get('categoria') or '').lower():
         return ' (final)'
@@ -52,8 +59,8 @@ def resumen_dia(c, fecha, hist=None):
     """Texto del resumen de un día de una competición (o '' si el club no tiene carreras ese día)."""
     L = (c.get('lenex') or {})
     pruebas = L.get('pruebas', [])
-    ok = carreras_del_dia(c, fecha)
-    if not ok:
+    ok, rels = carreras_del_dia(c, fecha), relevos_del_dia(c, fecha)
+    if not ok and not rels:
         return ''
     mejoras = {(p.get('id'), f.get('rfen')): A.mejora_pb(hist, c, p, f) for p, f in ok}
     mejor = {}      # una marca por nadador y prueba (la eliminatoria y la final de la misma prueba cuentan una sola vez: la mejor)
@@ -63,16 +70,19 @@ def resumen_dia(c, fecha, hist=None):
             mejor[(f.get('rfen'), p.get('nombre'))] = (m, p, f)
     pbs = [(p, f, m) for m, p, f in mejor.values()]
     podios = [(p, f) for p, f in ok if f.get('puesto') and f['puesto'] <= 3 and A.es_oficial(p, pruebas)]
+    podios_rel = [(p, f) for p, f in rels if f.get('puesto') and f['puesto'] <= 3]
     top10 = [(p, f) for p, f in ok if f.get('puesto') and 4 <= f['puesto'] <= 10 and A.es_oficial(p, pruebas)]
     d = date.fromisoformat(fecha)
     nad = len({f['rfen'] for _, f in ok})
     cab = f"{nad} nadador{'' if nad == 1 else 'es'} · {len(ok)} carrera{'' if len(ok) == 1 else 's'}" + (f' · {len(pbs)} mejor{"" if len(pbs) == 1 else "es"} marca{"" if len(pbs) == 1 else "s"}' if pbs else '') \
-        + (f' · {len(podios)} podio{"" if len(podios) == 1 else "s"}' if podios else '')
+        + (f' · {len(podios) + len(podios_rel)} podio{"" if len(podios) + len(podios_rel) == 1 else "s"}' if podios or podios_rel else '') \
+        + (f' · {len(rels)} relevo{"" if len(rels) == 1 else "s"}' if rels else '')
     out = [f"🏊 {c.get('titulo', 'Competición')}" + (f" · {c.get('ambito')}" if c.get('ambito') else ''),
            f'Jornada del {DIAS[d.weekday()]} {d.day}/{d.month}: {cab}']
-    if podios:
+    if podios or podios_rel:
         out += ['', 'PODIOS']
         out += [f"  {MEDALLA[f['puesto']]} {nombre(f['n'])} — {p.get('nombre')}{fase(p, pruebas)}: {A.fmt(f['t'])}" for p, f in sorted(podios, key=lambda x: (x[1]['puesto'], x[0].get('num') or 0))]
+        out += [f"  {MEDALLA[f['puesto']]} Relevo {p.get('nombre')} {p.get('categoria') or ''}: {A.fmt(f['t'])}".replace('  :', ':') for p, f in sorted(podios_rel, key=lambda x: (x[1]['puesto'], x[0].get('num') or 0))]
     if pbs:
         out += ['', f'MEJORES MARCAS PERSONALES ({len(pbs)})']
         vistos = []
@@ -80,6 +90,17 @@ def resumen_dia(c, fecha, hist=None):
             if len(vistos) < 10:
                 vistos.append(f"  ★ {nombre(f['n'])} — {p.get('nombre')}: {A.fmt(f['t'])} (−{A.segs(m)} s)")
         out += vistos + ([f'  … y {len(pbs) - 10} más'] if len(pbs) > 10 else [])
+    if rels:
+        out += ['', 'RELEVOS']
+        for p, f in rels:
+            quien = ' · '.join(f"{nombre(q['n']).split()[0]} {A.fmt(q['t'])}" for q in f.get('rel') or [] if q.get('t'))
+            out.append(f"  {p.get('nombre')} {p.get('categoria') or ''}".rstrip() + f": {f['puesto']}º · {A.fmt(f['t'])}" + (f'  ({quien})' if quien else ''))
+    veces = {}
+    for p, f in ok:
+        veces.setdefault(f['rfen'], []).append(f)
+    varios = sorted(((len(v), nombre(v[0]['n'])) for v in veces.values() if len(v) > 1), reverse=True)
+    if varios:
+        out += ['', 'NADARON MÁS DE UNA VEZ: ' + ', '.join(f'{n} ({k})' for k, n in varios)]
     if top10:
         out += ['', f'ENTRE LOS 10 PRIMEROS: {len(top10)} carrera{"" if len(top10) == 1 else "s"}']
     cid = c.get('id')

@@ -237,3 +237,13 @@ test('dirDetalle: botón del resumen de la jornada (imagen) por cada día con ca
   assert.match(h, /data-tj="j:2026-12-10"/); assert.match(h, /data-tj="j:2026-12-11"/);
   assert.match(h, /Resumen de la jornada/);
 });
+
+test('resumen de la jornada: incluye los relevos del club y avisa de quién nadó más de una vez', () => {
+  const rel = { id: 'r', num: 21, nombre: '4x100 Libre', sexo: 'M', fecha: '2026-12-10', hora: '19:00', categoria: 'Junior Masc.', nadadas: 1,
+    filas: [{ serie: 1, calle: 3, n: 'C.N. Axarquia (relevo)', club: 'C.N. Axarquia', t: 21761, puesto: 2, rfen: 'club', rel: [{ n: 'Oscar Lowe Lea', t: 5261 }, { n: 'Luis Anaya', t: 5494 }] }] };
+  ctx.__w = { ...evalIn(ctx, '__v'), lenex: { ...evalIn(ctx, '__v.lenex'), pruebas: [...evalIn(ctx, '__v.lenex.pruebas'), rel] } };
+  const R = JSON.parse(evalIn(ctx, "JSON.stringify(tjRelevosDia(__w, '2026-12-10').map(x => [x.p.nombre, x.puesto, x.rel.length]))"));
+  assert.deepEqual(R, [['4x100 Libre', 2, 2]]);
+  const d = evalIn(ctx, "tjDestacados(tjCarrerasDia(__w, '2026-12-10'), tjRelevosDia(__w, '2026-12-10')).join(' | ')");
+  assert.match(d, /podios?: .*relevo 4x100 Libre Junior Masc\. \(2º\)/); assert.match(d, /1 relevo: 4x100 Libre Junior Masc\. 2º/);
+});

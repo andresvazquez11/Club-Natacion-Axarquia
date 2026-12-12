@@ -73,6 +73,10 @@ def mejora_pb(hist, c, p, f):
     return previa - f['t']
 
 
+def es_relevo(p):
+    return bool(re.search(r'\dx\d|x\s*\d', p.get('nombre') or '', re.I))
+
+
 def es_oficial(p, pruebas):
     """El podio de una prueba con final es el de la final; en una eliminatoria con final detrás, el puesto no cuenta."""
     if 'final' in (p.get('categoria') or '').lower():
@@ -244,9 +248,10 @@ def calcular(directo, estado, hoy, hora=12, hist=None):
         for fecha in sorted({p.get('fecha') for p in L['pruebas'] if p.get('fecha')}):
             dia = [p for p in L['pruebas'] if p.get('fecha') == fecha and p.get('filas')]
             nuestros = [(p, f) for p in dia for f in p['filas'] if es_nuestro(f) and hecho(f)]
-            if dia and nuestros and all(hecho(f) for p in dia for f in p['filas']):
+            rels = [(p, f) for p in dia if es_relevo(p) for f in p['filas'] if f.get('rfen') == 'club' and f.get('t') and not f.get('estado')]
+            if dia and (nuestros or rels) and all(hecho(f) for p in dia for f in p['filas']):
                 marcar(f'j|{cid}|{fecha}', primera, {'tipo': 'resumen', 'cats': cats_de(c.get('titulo')), 'titulo': f"Jornada terminada · resumen del club ({fecha[8:]}/{fecha[5:7]})",
-                       'cuerpo': jornada_texto(nuestros, lambda p, f: pb_de(c, p, f), L['pruebas']), 'url': f'club.html#directo?c={cid}&tarjeta=j:{fecha}', 'tag': f'jor{cid}{fecha}'})
+                       'cuerpo': jornada_texto(nuestros, lambda p, f: pb_de(c, p, f), L['pruebas'], rels), 'url': f'club.html#directo?c={cid}&tarjeta=j:{fecha}', 'tag': f'jor{cid}{fecha}'})
         for rf, pares in por_nadador.items():
             if pares and all(hecho(f) for _, f in pares):
                 nom = nombre_corto(pares[0][1].get('n'))
@@ -271,7 +276,7 @@ def serie_texto(p, n):
     return ('; '.join(top) + ('. Club: ' + '; '.join(club) if club else '') + '.' if top else 'Sin tiempos.') + ' Toca para ver la foto.'
 
 
-def jornada_texto(nuestros, pb=None, pruebas=()):
+def jornada_texto(nuestros, pb=None, pruebas=(), relevos=()):
     """Aviso de fin de jornada: nadadores, carreras, mejores marcas y podios del club (sin repetir carreras; en pruebas con final, el podio es el de la final)."""
     vistos, ok = set(), []
     for p, f in nuestros:
@@ -281,9 +286,9 @@ def jornada_texto(nuestros, pb=None, pruebas=()):
 
     oficial = lambda p: es_oficial(p, pruebas)
     nad, pbs = len({f['rfen'] for _, f in ok}), len({(f['rfen'], p.get('nombre')) for p, f in ok if pb and pb(p, f)})      # una marca por nadador y prueba
-    pod = sum(1 for p, f in ok if f.get('puesto') and f['puesto'] <= 3 and oficial(p))
+    pod = sum(1 for p, f in ok if f.get('puesto') and f['puesto'] <= 3 and oficial(p)) + sum(1 for _, f in relevos if f.get('puesto') and f['puesto'] <= 3)
     return f"{nad} nadador{'' if nad == 1 else 'es'} · {len(ok)} carrera{'' if len(ok) == 1 else 's'}" + (f' · {pbs} mejor{"" if pbs == 1 else "es"} marca{"" if pbs == 1 else "s"}' if pbs else '') \
-        + (f' · {pod} podio{"" if pod == 1 else "s"}' if pod else '') + '. Toca para ver la foto del resumen.'
+        + (f' · {pod} podio{"" if pod == 1 else "s"}' if pod else '') + (f' · {len(relevos)} relevo{"" if len(relevos) == 1 else "s"}' if relevos else '') + '. Toca para ver la foto del resumen.'
 
 
 def resumen_texto(pares, pb=None):

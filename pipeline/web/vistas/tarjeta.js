@@ -60,15 +60,27 @@ function tjCarrerasDia(c, fecha) {
       return Object.assign({}, x, {fase: final ? 'Final' : conFinal ? 'Elim.' : '', pos: conFinal ? 0 : pu, puesto: pu}); })
     .sort((a, b) => tjCorto(a.nom).localeCompare(tjCorto(b.nom)) || (a.p.num - b.p.num));
 }
+/* Relevos del club ese día (dirCarrerasClub los deja fuera): prueba, puesto en su prueba, tiempo y los cuatro relevistas con su posta */
+function tjRelevosDia(c, fecha) {
+  const R = [];
+  c.lenex.pruebas.forEach(p => { if (!/\dx\d|x\s*\d/i.test(p.nombre) || (p.fecha || c.desde) !== fecha) return;
+    p.filas.forEach(f => { if (f.rfen === 'club' && f.t && !f.estado) R.push({p, f, puesto: f.puesto || 0, rel: f.rel || []}); }); });
+  return R.sort((a, b) => (a.p.hora || '').localeCompare(b.p.hora || '') || a.p.num - b.p.num);
+}
 /* Lo más destacado en frases (reglas fijas sobre los resultados, sin inventar nada) */
-function tjDestacados(R) {
+function tjDestacados(R, rels = []) {
   const L = [], nm = x => tjCorto(x.nom), pbs = R.filter(x => x.pb), pods = R.filter(x => x.pos && x.pos <= 3), top = R.filter(x => x.pos && x.pos > 3 && x.pos <= 10);
   const mejor = pbs.slice().sort((a, b) => dirPct(a) - dirPct(b))[0];
   if (pbs.length) L.push(`${pbs.length} mejor${pbs.length > 1 ? 'es' : ''} marca${pbs.length > 1 ? 's' : ''} personal${pbs.length > 1 ? 'es' : ''} en ${R.length} carreras (${Math.round(pbs.length / R.length * 100)} %).`);
   if (mejor) L.push(`Mayor mejora: ${nm(mejor)}, −${secs(-mejor.dif)} s en ${mejor.p.nombre} (${fmt(mejor.f.t)}).`);
-  if (pods.length) L.push(`${pods.length} podio${pods.length > 1 ? 's' : ''}: ${pods.slice(0, 4).map(x => `${nm(x)} (${x.pos}º ${x.p.nombre})`).join(', ')}${pods.length > 4 ? '…' : '.'}`);
+  const rp = rels.filter(x => x.puesto && x.puesto <= 3);
+  if (pods.length || rp.length) L.push(`${pods.length + rp.length} podio${pods.length + rp.length > 1 ? 's' : ''}: ${[...pods.slice(0, 4).map(x => `${nm(x)} (${x.pos}º ${x.p.nombre})`), ...rp.map(x => `relevo ${x.p.nombre} ${x.p.categoria || ''} (${x.puesto}º)`.replace(/\s+/g, ' '))].join(', ')}${pods.length > 4 ? '…' : '.'}`);
   if (top.length) L.push(`${top.length} carrera${top.length > 1 ? 's' : ''} entre los 10 primeros: ${top.slice(0, 3).map(x => `${nm(x)} (${x.pos}º)`).join(', ')}${top.length > 3 ? '…' : '.'}`);
   const pri = R.filter(x => x.primera); if (pri.length) L.push(`${pri.length} primera${pri.length > 1 ? 's' : ''} marca${pri.length > 1 ? 's' : ''} en su prueba.`);
+  const veces = new Map(); R.forEach(x => veces.set(x.f.rfen, (veces.get(x.f.rfen) || []).concat(x)));
+  const varios = [...veces.values()].filter(v => v.length > 1).sort((a, b) => b.length - a.length);
+  if (varios.length) L.push(`Nadaron más de una vez: ${varios.slice(0, 5).map(v => `${nm(v[0])} (${v.length})`).join(', ')}${varios.length > 5 ? '…' : '.'}`);
+  if (rels.length) L.push(`${rels.length} relevo${rels.length > 1 ? 's' : ''}: ${rels.slice(0, 3).map(x => `${x.p.nombre} ${x.p.categoria || ''}${x.puesto ? ' ' + x.puesto + 'º' : ''}`.replace(/\s+/g, ' ')).join(', ')}${rels.length > 3 ? '…' : '.'}`);
   return L;
 }
 function tjParrafo(x, t, px, y0, ancho, xi, col, paso) {
@@ -84,15 +96,16 @@ function tjInsignia(x, pos, cx, cy, grande) {
   else tjTexto(x, pos + 'º', r * 1.2, cy + r * .4, {x: cx, alin: 'center', col: TJ.suave});
 }
 function tjJornada(c, fecha) {
-  const R = tjCarrerasDia(c, fecha), nad = new Set(R.map(x => x.f.rfen)).size, pbs = R.filter(x => x.pb).length, pods = R.filter(x => x.pos && x.pos <= 3);
-  const medallas = pods.slice().sort((a, b) => a.pos - b.pos || a.p.num - b.p.num), dest = tjDestacados(R);
+  const R = tjCarrerasDia(c, fecha), rels = tjRelevosDia(c, fecha), nad = new Set(R.map(x => x.f.rfen)).size, pbs = R.filter(x => x.pb).length, pods = R.filter(x => x.pos && x.pos <= 3);
+  const medallas = pods.slice().sort((a, b) => a.pos - b.pos || a.p.num - b.p.num), dest = tjDestacados(R, rels), nPodios = pods.length + rels.filter(x => x.puesto && x.puesto <= 3).length;
+  const veces = R.reduce((m, x) => (m[x.f.rfen] = (m[x.f.rfen] || 0) + 1, m), {});
   const ctx0 = tjLienzo(10).x; ctx0.font = tjFuente(500, 27);
   let nl = 0; dest.forEach(t => { let l = '', n = 1; t.split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (ctx0.measureText(q).width > 900 && l) { n++; l = w; } else l = q; }); nl += n; });
   const h = R.length > 26 ? 56 : 68, altoMed = medallas.length ? 70 + medallas.length * 64 : 0, altoDest = dest.length ? 70 + nl * 38 + dest.length * 8 : 0;
-  const alto = 430 + altoDest + altoMed + 60 + R.length * h + 110, {cv, x} = tjLienzo(alto);
+  const altoRel = rels.length ? 70 + rels.length * 90 + 20 : 0, alto = 430 + altoDest + altoMed + altoRel + 60 + R.length * h + 110, {cv, x} = tjLienzo(alto);
   const d = new Date(fecha + 'T12:00:00'), dia = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getDay()];
   tjCabecera(x, c, 'Resumen de la jornada', `${dia} ${d.getDate()}/${d.getMonth() + 1} · nadadores del club`);
-  [['Nadadores', nad], ['Carreras', R.length], ['Mejores marcas', pbs], ['Podios', pods.length]].forEach(([l, v], i) => {
+  [['Nadadores', nad], ['Carreras', R.length], ['Mejores marcas', pbs], ['Podios', nPodios]].forEach(([l, v], i) => {
     const cx = 60 + i * 245; x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(cx, 276, 225, 104);
     tjTexto(x, v, 52, 336, {x: cx + 20, peso: 800, col: i >= 2 && v ? TJ.oro : TJ.texto}); tjTexto(x, l, 20, 366, {x: cx + 20, col: TJ.suave});
   });
@@ -109,12 +122,23 @@ function tjJornada(c, fecha) {
       tjTexto(x, fmt(r.f.t), 33, y + 40, {x: 1020, alin: 'right', peso: 800, col: r.pb ? TJ.oro : TJ.texto}); y += 64; });
     y += 34;
   }
+  if (rels.length) {
+    tjTexto(x, `RELEVOS (${rels.length})`, 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 44;
+    rels.forEach(r => { const pu = r.puesto;
+      if (pu && pu <= 10) tjInsignia(x, pu, 86, y + 30, true); else if (pu) tjTexto(x, pu + 'º', 26, y + 38, {x: 100, alin: 'center', col: TJ.suave});
+      tjTexto(x, `${r.p.nombre}${r.p.categoria ? ' · ' + r.p.categoria : ''}`, 29, y + 26, {x: 130, peso: 800, max: 640});
+      tjTexto(x, fmt(r.f.t), 33, y + 26, {x: 1020, alin: 'right', peso: 800});
+      const quien = r.rel.map(q => `${tjCorto(q.n).split(' ')[0]} ${q.t ? fmt(q.t) : ''}`.trim()).join('  ·  ');
+      tjTexto(x, quien, 21, y + 62, {x: 130, col: TJ.suave, max: 900}); y += 90; });
+    y += 20;
+  }
   tjTexto(x, 'TODAS LAS CARRERAS', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 40;
   let ult = null;
   R.forEach(r => {
     const nuevo = r.f.rfen !== ult, g = h > 60; ult = r.f.rfen;
     x.fillStyle = TJ.linea; x.fillRect(60, y + h - 2, TJ.ancho - 120, 1);
     tjTexto(x, nuevo ? tjCorto(r.nom) : '', g ? 30 : 26, y + h * .62, {x: 60, peso: 800, max: 320});
+    if (nuevo && veces[r.f.rfen] > 1) { x.font = tjFuente(800, g ? 30 : 26); const w = Math.min(x.measureText(tjCorto(r.nom)).width, 320); tjTexto(x, `×${veces[r.f.rfen]}`, g ? 22 : 20, y + h * .62, {x: 60 + w + 8, col: TJ.suave}); }
     tjTexto(x, r.p.nombre + (r.fase ? ' · ' + r.fase : ''), g ? 26 : 23, y + h * .62, {x: 400, col: TJ.suave, max: 300});
     tjTexto(x, fmt(r.f.t), g ? 32 : 28, y + h * .62, {x: 840, alin: 'right', peso: 800, col: r.pb ? TJ.oro : TJ.texto});
     if (r.pb) tjTexto(x, '★', 28, y + h * .64, {x: 884, alin: 'center', col: TJ.oro});
