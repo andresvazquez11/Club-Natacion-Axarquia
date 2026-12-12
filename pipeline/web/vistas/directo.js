@@ -917,7 +917,9 @@ const dirCatLabel = k => k === 'PRE' ? 'Prebenjamín' : (DATA.cats.find(x => x.k
 function dirMarcha(p) {
   const series = [...new Set(p.filas.map(f => f.serie))].sort((a, b) => a - b);
   const hechas = series.filter(n => p.filas.some(f => f.serie === n && (f.t || f.estado))).length;
-  return {series, hechas, estado: !hechas ? 'pendiente' : hechas >= series.length ? 'hecha' : 'en_marcha'};
+  // la federación va añadiendo las series de una final según se nadan: «hn» es cuántas tendrá en total (mientras falten, la prueba NO está terminada)
+  const total = Math.max(series.length, p.hn || 0);
+  return {series, total, hechas, estado: !hechas ? 'pendiente' : hechas >= total ? 'hecha' : 'en_marcha'};
 }
 // Una prueba entra si alguno de sus nadadores cumple categoría y año (y, con «del club», si es del club)
 function dirFiltrar(c, f) {
@@ -930,7 +932,7 @@ function dirFiltrar(c, f) {
 // Series de una prueba, cada una con sus calles (la que se está nadando, marcada)
 /* Una serie ya nadada se ordena por tiempo (el que llegó primero arriba; sin tiempo al final); la que no ha salido, por calle */
 const dirOrdenSerie = L => L.some(f => f.t) ? L.slice().sort((a, b) => (!a.t - !b.t) || (!!a.estado - !!b.estado) || (a.t || 0) - (b.t || 0) || a.calle - b.calle) : L;
-const dirSeries = (p, m, vivo) => m.series.map(n => `<div class="ent-sel${n === m.hechas + 1 ? ' dir-serie-ya' : ''}">Serie ${n}${(f0 => f0 ? (f0.fc ? ' · ' + esc(f0.fc) : '') + (f0.fl ? ' · Final ' + f0.fl : '') : '')(p.filas.find(x => x.serie === n))}${n <= m.hechas ? '' : vivo && n === m.hechas + 1 ? ' · <b class="dir-vivo-txt">nadándose</b>' : ''}${n > m.hechas && p.id ? avBtn('sr:' + p.id + '|' + n, 'Avisarme cuando termine esta serie') : ''}</div>${dirTablaFilas(dirOrdenSerie(p.filas.filter(x => x.serie === n)), () => false, dirDist(p.nombre), undefined, p.nombre)}`).join('') + (m.hechas && m.estado !== 'hecha' ? `<details class="dir-mas" open><summary>Clasificación provisional (${p.filas.filter(f => f.t && !f.estado).length} con tiempo, faltan series)</summary>${dirClasificacion(Object.assign({}, p, {filas: p.filas.filter(f => f.t || f.estado)}), () => false)}</details>` : '');
+const dirSeries = (p, m, vivo) => m.series.map(n => `<div class="ent-sel${n === m.hechas + 1 ? ' dir-serie-ya' : ''}">Serie ${n}${(f0 => f0 ? (f0.fc ? ' · ' + esc(f0.fc) : '') + (f0.fl ? ' · Final ' + f0.fl : '') : '')(p.filas.find(x => x.serie === n))}${n <= m.hechas ? '' : vivo && n === m.hechas + 1 ? ' · <b class="dir-vivo-txt">nadándose</b>' : ''}${n > m.hechas && p.id ? avBtn('sr:' + p.id + '|' + n, 'Avisarme cuando termine esta serie') : ''}</div>${dirTablaFilas(dirOrdenSerie(p.filas.filter(x => x.serie === n)), () => false, dirDist(p.nombre), undefined, p.nombre)}`).join('') + (m.total > m.series.length ? `<p class="tiny muted dir-faltan">Faltan ${m.total - m.series.length} ${m.total - m.series.length === 1 ? 'serie' : 'series'} por publicar: la federación las añade según se van nadando.</p>` : '') + (m.hechas && m.estado !== 'hecha' ? `<details class="dir-mas" open><summary>Clasificación provisional (${p.filas.filter(f => f.t && !f.estado).length} con tiempo, faltan series)</summary>${dirClasificacion(Object.assign({}, p, {filas: p.filas.filter(f => f.t || f.estado)}), () => false)}</details>` : '');
 /* Botón «Compartir en WhatsApp» de una carrera: tiempo, veredicto (mejor marca / a X s de su mejor) y puesto oficial */
 /* Datos para compartir las carreras X (una o varias) de un nadador en una competición */
 function dirCompartirObj(s, c, X) {
@@ -1115,7 +1117,7 @@ function dirDetalle(c, f) {
     const m = dirMarcha(p), club = p.filas.filter(x => x.rfen && (!f.cat || dirCatDeNac(x.nac) === f.cat) && (!f.ano || x.nac === Number(f.ano))), vivo = m.estado === 'en_marcha';
     const nombres = [...new Map(club.map(x => [x.rfen === '?' || x.rfen === 'club' ? x.n : x.rfen, x])).values()];
     const quien = nombres.length ? `<div class="dir-quien">${nombres.slice(0, 8).map(x => `<span>${esc(x.rfen === 'club' ? 'Relevo del club' : x.n.split(' ')[0] + (x.n.split(' ')[1] ? ' ' + x.n.split(' ')[1][0] + '.' : ''))}${dirInsignia(x)}</span>`).join('')}${nombres.length > 8 ? `<span class="muted">+${nombres.length - 8}</span>` : ''}</div>` : '';
-    const est = m.estado === 'hecha' ? '<span class="dir-est hecha">Terminada</span>' : vivo ? `<span class="dir-est vivo"><span class="dir-punto"></span>Serie ${m.hechas + 1} de ${m.series.length}</span>` : `<span class="dir-est">${m.series.length} ${m.series.length === 1 ? 'serie' : 'series'}</span>`;
+    const est = m.estado === 'hecha' ? '<span class="dir-est hecha">Terminada</span>' : vivo ? `<span class="dir-est vivo"><span class="dir-punto"></span>Serie ${m.hechas + 1} de ${m.total}</span>` : `<span class="dir-est">${m.total} ${m.total === 1 ? 'serie' : 'series'}</span>`;
     if (!p.filas.length) {      // final del horario sin lista todavía: solo la hora y el aviso (se rellena sola cuando la FAN la publica)
       const pre = c.lenex.pruebas.find(q => q !== p && q.num === p.num && q.sexo === p.sexo && q.fecha === p.fecha), hechas = pre && pre.filas.length && pre.filas.every(x => x.t || x.estado);
       return `<div class="card dir-p dir-p-pendiente dir-p-hueco" data-pid="${esc(String(p.id || p.num))}"><div class="dir-hora"><small>hora</small><b>${esc(p.hora || '--:--')}</b></div>

@@ -307,7 +307,8 @@ def calcular(directo, estado, hoy, hora=12, hist=None):
             dia = [p for p in L['pruebas'] if p.get('fecha') == fecha and p.get('filas')]
             nuestros = [(p, f) for p in dia for f in p['filas'] if es_nuestro(f) and hecho(f)]
             rels = [(p, f) for p in dia if es_relevo(p) for f in p['filas'] if f.get('rfen') == 'club' and f.get('t') and not f.get('estado')]
-            if dia and (nuestros or rels) and all(hecho(f) for p in dia for f in p['filas']):
+            completa = all(len({f.get('serie') for f in p['filas'] if f.get('serie')}) >= (p.get('hn') or 0) for p in dia)      # una final con series aún sin publicar no está terminada
+            if dia and (nuestros or rels) and completa and all(hecho(f) for p in dia for f in p['filas']):
                 marcar(f'j|{cid}|{fecha}', primera, {'tipo': 'resumen', 'cats': cats_de(c.get('titulo')), 'titulo': f"Jornada terminada · resumen del club ({fecha[8:]}/{fecha[5:7]})",
                        'cuerpo': jornada_texto(nuestros, lambda p, f: pb_de(c, p, f), L['pruebas'], rels), 'url': f'club.html#directo?c={cid}&tarjeta=j:{fecha}', 'tag': f'jor{cid}{fecha}'})
         for rf, pares in por_nadador.items():

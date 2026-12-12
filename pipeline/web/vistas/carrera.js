@@ -273,7 +273,7 @@ const carLista = idx => Object.entries(idx || {}).map(([id, v]) => [id, ...v]).s
    (todas sus series con resultados) y con serie y calle. Así la foto finish sale en cuanto acaban todas las series de una prueba. */
 function carDeLenex(c) {
   const L = c.lenex; if (!L || !L.pruebas) return null;
-  const pruebas = L.pruebas.filter(p => /^\d+ [A-Za-zÁÉÍÓÚáéíóú]+$/.test(p.nombre || '') && p.filas.length && p.filas.filter(f => f.t).every(f => f.serie) && [...new Set(p.filas.map(f => f.serie))].every(n => p.filas.some(f => f.serie === n && (f.t || f.estado))))
+  const pruebas = L.pruebas.filter(p => /^\d+ [A-Za-zÁÉÍÓÚáéíóú]+$/.test(p.nombre || '') && p.filas.length && p.filas.filter(f => f.t).every(f => f.serie) && [...new Set(p.filas.map(f => f.serie))].every(n => p.filas.some(f => f.serie === n && (f.t || f.estado))) && new Set(p.filas.map(f => f.serie)).size >= (p.hn || 0))
     .map(p => ({num: p.num, nombre: p.nombre, sexo: p.sexo || '', cat: p.categoria || '', fecha: p.fecha || '', sesion: p.sesion || '',
       filas: p.filas.filter(f => f.n && (f.t || f.estado)).map(f => [f.serie || 0, f.calle || 0, f.n, f.club || '', f.nac, f.t, f.parc, f.puesto, f.estado || '', f.rfen, '', '', f.rt == null ? null : f.rt])}));
   return pruebas.length ? {id: c.id, titulo: c.titulo, fecha: c.desde, lugar: L.lugar || '', piscina: {'25 m': '25m', '50 m': '50m'}[L.piscina] || '', pruebas} : null;

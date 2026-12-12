@@ -1288,7 +1288,7 @@ def grupos_terminados(d):
         for p in (c.get('lenex') or {}).get('pruebas', []):
             por.setdefault(p.get('sesion') or '', []).append(p)
         for g, ps in por.items():
-            hechas = all(p['filas'] and all(f.get('t') or f.get('estado') for f in p['filas']) for p in ps)
+            hechas = all(p['filas'] and all(f.get('t') or f.get('estado') for f in p['filas']) and len({f.get('serie') for f in p['filas'] if f.get('serie')}) >= (p.get('hn') or 0) for p in ps)
             if hechas and any(f.get('rfen') and f.get('t') for p in ps for f in p['filas']):
                 claves.append(f"{c['id']}|{g}")
     return claves
