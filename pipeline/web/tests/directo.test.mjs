@@ -217,3 +217,17 @@ test('dirCatDeNac: los nacidos antes de los años del club también son Absoluto
   assert.equal(evalIn(ctx, "catAnyo({catl: 'Absoluto', y: 2008})"), 'Absoluto · Sub20');
   assert.equal(evalIn(ctx, "catAnyo({catl: 'Absoluto', y: 2003})"), 'Absoluto');
 });
+
+test('dirDetalle con varios días: botones de día arriba y, dentro del día, sesiones de mañana y tarde plegables', () => {
+  const fila = { serie: 1, calle: 1, n: 'Lucía Romero', club: 'C.N. Axarquia', nac: 2012, t: 3000, puesto: 1, rfen: '6313922' };
+  const pr = (id, fecha, hora, sesion) => ({ id, num: Number(id), nombre: '50 Libre', sexo: 'F', fecha, hora, sesion, nadadas: 1, filas: [{ ...fila }] });
+  ctx.__v = { id: 9, titulo: 'Cto', ambito: 'Cádiz', desde: '2026-12-10', hasta: '2026-12-11', estado: 'terminada', web: 'https://fanatacion.es/resultados/x/', docs: [],
+    lenex: { lugar: 'X', piscina: '50 m', origen: 'web-pdf', pruebas: [pr('1', '2026-12-10', '10:00', 'Jueves · 1ª sesión'), pr('2', '2026-12-10', '17:00', 'Jueves · 2ª sesión'), pr('3', '2026-12-11', '10:00', 'Viernes · 3ª sesión')] } };
+  const dia = (d) => evalIn(ctx, `dirDetalle(__v, {solo: true, dia: '${d}'})`);
+  const j = dia('2026-12-10'), v = dia('2026-12-11');
+  assert.match(j, /data-chips="ddia"/); assert.match(j, /jue 10/); assert.match(j, /vie 11/);
+  assert.match(j, /<summary><b>Mañana<\/b> · 1ª sesión/); assert.match(j, /<summary><b>Tarde<\/b> · 2ª sesión/);
+  assert.equal((j.match(/class="card dir-p /g) || []).length, 2);           // solo las del jueves
+  assert.equal((v.match(/class="card dir-p /g) || []).length, 1);           // solo las del viernes
+  assert.doesNotMatch(v, /<details class="dir-mas dir-sesion"/);            // una sola sesión: sin plegar
+});

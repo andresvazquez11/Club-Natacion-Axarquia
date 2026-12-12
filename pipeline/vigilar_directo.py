@@ -11,6 +11,10 @@ Reglas, para cada competición de la FAN (no las puestas a mano) desde 2 días a
   5. Ya pasó el primer día y no hay ni un solo resultado leído.
   6. Hoy hay pruebas que empezaron hace más de 30 minutos y ninguna tiene ni un tiempo (la FAN no publica los resultados de la sesión, o no los leemos).
      Se agrupa por sesión y el texto no cambia mientras dura el problema (así no se abre una incidencia nueva cada minuto).
+  7. (Con --antes: el directo.json de la lectura anterior) La lectura nueva tiene MENOS que la anterior: pruebas perdidas, resultados perdidos o
+     pruebas repetidas (dic-2026: un fallo de la web de la FAN dejó el campeonato sin la mitad de las pruebas y nadie se enteró).
+  8. Faltan días enteros: un día de la competición (hasta hoy) sin una sola prueba mientras otros sí tienen.
+  9. (Con --frescura) El directo no se actualiza: hay una competición en curso y directo.json lleva más de 45 minutos sin cambiar de hora.
 """
 import json
 import os
@@ -25,7 +29,7 @@ def pruebas(c):
     return (c.get('lenex') or {}).get('pruebas') or []
 
 
-def problemas(directo, hoy, ahora=None):
+def problemas(directo, hoy, ahora=None, antes=None):
     """directo.json (dict), la fecha de hoy y (opcional) la hora de ahora → lista de (id, titulo, texto)"""
     fallos = []
     for c in (directo or {}).get('competiciones', []):
@@ -54,7 +58,66 @@ def problemas(directo, hoy, ahora=None):
             fallos.append((c['id'], c['titulo'], 'Ya pasó el primer día y no hay ni un resultado leído (solo series).'))
         if ahora is not None and c.get('estado') == 'en_curso':
             fallos += sin_tiempos_de_hoy(c, hoy, ahora)
+        if c.get('estado') == 'en_curso':
+            fallos += dias_sin_pruebas(c, hoy)
+        fallos += regresiones(c, next((x for x in (antes or {}).get('competiciones', []) if x.get('id') == c.get('id')), None))
     return fallos
+
+
+def total_nadadas(c):
+    return sum(1 for p in pruebas(c) for f in p.get('filas') or [] if f.get('t') or f.get('estado'))
+
+
+def regresiones(c, antes):
+    """Regla 7: lo leído ahora es menos que lo leído antes (la competición solo puede ir a más)."""
+    out = []
+    ids = [p.get('id') for p in pruebas(c)]
+    if len(ids) != len(set(ids)):
+        rep = sorted({i for i in ids if ids.count(i) > 1}, key=str)
+        out.append((c['id'], c['titulo'], f"Hay pruebas repetidas en el directo ({', '.join(str(i) for i in rep[:6])}): un error al juntar lecturas, mirar `pipeline/fan_directo.py`."))
+    if not antes:
+        return out
+    antes_ids = {p.get('id') for p in pruebas(antes)}
+    perdidas = antes_ids - set(ids)
+    if perdidas:
+        out.append((c['id'], c['titulo'], f"La lectura nueva ha perdido {len(perdidas)} prueba(s) que ya se habían leído ({', '.join(sorted(str(i) for i in perdidas)[:6])}). "
+                    'Suele ser un fallo momentáneo de la web de la FAN o de nuestro lector; si no se recupera sola en la siguiente lectura, mirar `pipeline/fan_directo.py`.'))
+    ahora_n, antes_n = total_nadadas(c), total_nadadas(antes)
+    if ahora_n < antes_n:
+        out.append((c['id'], c['titulo'], f'La lectura nueva tiene {antes_n - ahora_n} resultado(s) menos que la anterior ({ahora_n} frente a {antes_n}): se han perdido tiempos ya publicados.'))
+    return out
+
+
+def dias_sin_pruebas(c, hoy):
+    """Regla 8: un día de la competición, hasta hoy, sin ni una prueba cuando otros días sí tienen."""
+    try:
+        desde, hasta = date.fromisoformat(c['desde']), date.fromisoformat(c['hasta'])
+    except (KeyError, ValueError, TypeError):
+        return []
+    con = {p.get('fecha') for p in pruebas(c) if p.get('fecha')}
+    if not con:
+        return []
+    faltan, d = [], desde
+    while d <= min(hoy, hasta):
+        if d.isoformat() not in con:
+            faltan.append(d.strftime('%d/%m'))
+        d += timedelta(days=1)
+    return [(c['id'], c['titulo'], f"Faltan días enteros de la competición: sin ninguna prueba el {', '.join(faltan)} (sí hay de otros días).")] if faltan else []
+
+
+def frescura(directo, ahora):
+    """Regla 9: el directo se queda sin actualizar con una competición en curso, en horas de competición."""
+    if not 7 <= ahora.hour < 23:
+        return []
+    vivas = [c for c in (directo or {}).get('competiciones', []) if c.get('estado') == 'en_curso' and not c.get('manual')]
+    try:
+        act = datetime.strptime(str(directo.get('actualizado')), '%Y-%m-%dT%H:%M')
+    except (TypeError, ValueError):
+        return []
+    if vivas and ahora - act > timedelta(minutes=45):
+        return [(vivas[0]['id'], vivas[0]['titulo'], f"El directo no se actualiza: la última publicación es de las {act:%H:%M} del {act:%d/%m} (hace más de 45 minutos) y hay una competición en curso. "
+                 'Mira la pestaña Actions de GitHub (flujo «Directo FAN»): puede haber fallado o no estar ejecutándose.')]
+    return []
 
 
 def sin_tiempos_de_hoy(c, hoy, ahora):
@@ -78,7 +141,13 @@ def main(argv):
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:
         directo = json.load(open(os.path.join(raiz, 'directo.json'), encoding='utf-8'))
-        fallos = problemas(directo, datetime.now().date(), datetime.now())
+        antes = None
+        if '--antes' in argv:
+            try:
+                antes = json.load(open(argv[argv.index('--antes') + 1], encoding='utf-8'))
+            except (OSError, ValueError):
+                antes = None
+        fallos = frescura(directo, datetime.now()) if '--frescura' in argv else problemas(directo, datetime.now().date(), datetime.now(), antes)
     except Exception as e:      # el vigilante nunca para el directo
         print('Aviso: el vigilante del directo no pudo ejecutarse:', e, file=sys.stderr)
         return 0

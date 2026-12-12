@@ -55,9 +55,9 @@ class TestSinTiemposDeHoy(unittest.TestCase):
     def comp(self, t):
         fila = {'n': 'A', 't': t}
         return {'id': 1, 'titulo': 'Cto', 'desde': '2026-12-10', 'hasta': '2026-12-13', 'docs': [], 'web': 'https://fanatacion.es/resultados/x/', 'estado': 'en_curso',
-                'lenex': {'pruebas': [{'fecha': '2026-12-11', 'hora': '17:00', 'sesion': 'Viernes · 4ª sesión', 'filas': [fila], 'nadadas': 1 if t else 0},
-                                       {'fecha': '2026-12-11', 'hora': '17:20', 'sesion': 'Viernes · 4ª sesión', 'filas': [dict(fila)]},
-                                       {'fecha': '2026-12-10', 'hora': '10:00', 'sesion': 'Jueves · 1ª sesión', 'filas': [{'n': 'B', 't': 3100}], 'nadadas': 1}]}}
+                'lenex': {'pruebas': [{'id': 'a', 'fecha': '2026-12-11', 'hora': '17:00', 'sesion': 'Viernes · 4ª sesión', 'filas': [fila], 'nadadas': 1 if t else 0},
+                                       {'id': 'b', 'fecha': '2026-12-11', 'hora': '17:20', 'sesion': 'Viernes · 4ª sesión', 'filas': [dict(fila)]},
+                                       {'id': 'c', 'fecha': '2026-12-10', 'hora': '10:00', 'sesion': 'Jueves · 1ª sesión', 'filas': [{'n': 'B', 't': 3100}], 'nadadas': 1}]}}
 
     def test_avisa_a_los_30_minutos_y_el_texto_no_cambia(self):
         c = self.comp(None)
@@ -69,3 +69,36 @@ class TestSinTiemposDeHoy(unittest.TestCase):
     def test_con_tiempos_o_sin_hora_actual_no_avisa(self):
         self.assertEqual(V.problemas({'competiciones': [self.comp(3000)]}, date(2026, 12, 11), datetime(2026, 12, 11, 21, 30)), [])
         self.assertEqual(V.problemas({'competiciones': [self.comp(None)]}, date(2026, 12, 11)), [])
+
+
+class TestIntegridad(unittest.TestCase):
+    def c(self, ids, nadadas=1, **k):
+        base = {'id': 1, 'titulo': 'Cto', 'desde': '2026-12-10', 'hasta': '2026-12-13', 'estado': 'en_curso', 'web': 'x', 'docs': [],
+                'lenex': {'pruebas': [{'id': i, 'fecha': f, 'filas': [{'t': 100 if j < nadadas else None} for j in range(2)], 'nadadas': nadadas} for i, f in ids]}}
+        base.update(k)
+        return base
+
+    def test_pierde_pruebas_y_resultados(self):
+        antes = {'competiciones': [self.c([('a', '2026-12-10'), ('b', '2026-12-11')], nadadas=2)]}
+        ahora = {'competiciones': [self.c([('a', '2026-12-10')], nadadas=1)]}
+        textos = ' '.join(t for _, _, t in V.problemas(ahora, date(2026, 12, 11), None, antes))
+        self.assertIn('perdido 1 prueba', textos); self.assertIn('menos', textos)
+
+    def test_sin_cambios_no_avisa(self):
+        d = {'competiciones': [self.c([('a', '2026-12-10'), ('b', '2026-12-11')], nadadas=2)]}
+        self.assertEqual(V.problemas(d, date(2026, 12, 11), None, d), [])
+
+    def test_pruebas_repetidas(self):
+        d = {'competiciones': [self.c([('a', '2026-12-10'), ('a', '2026-12-10'), ('b', '2026-12-11')], nadadas=2)]}
+        self.assertIn('repetidas', V.problemas(d, date(2026, 12, 11))[0][2])
+
+    def test_faltan_dias(self):
+        d = {'competiciones': [self.c([('a', '2026-12-10'), ('b', '2026-12-12')], nadadas=2)]}
+        self.assertIn('11/12', V.problemas(d, date(2026, 12, 12))[0][2])
+        self.assertEqual(V.problemas(d, date(2026, 12, 10)), [])      # aún no ha llegado ese día
+
+    def test_frescura(self):
+        d = {'actualizado': '2026-12-12T10:00', 'competiciones': [self.c([('a', '2026-12-12')], nadadas=2)]}
+        self.assertEqual(V.frescura(d, datetime(2026, 12, 12, 10, 30)), [])
+        self.assertIn('no se actualiza', V.frescura(d, datetime(2026, 12, 12, 11, 0))[0][2])
+        self.assertEqual(V.frescura(d, datetime(2026, 12, 12, 23, 30)), [])      # de noche no hay nadie nadando

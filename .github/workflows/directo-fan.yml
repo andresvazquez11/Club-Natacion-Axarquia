@@ -31,6 +31,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Guardar el directo anterior (para detectar si esta lectura pierde algo)
+        run: cp directo.json "$RUNNER_TEMP/directo_antes.json" 2>/dev/null || true
+
       - name: ¿Toca leer ahora?
         id: gate
         run: python3 pipeline/toca_leer.py --salida "$GITHUB_OUTPUT"
@@ -92,10 +95,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 pipeline/vigilar_directo.py --problemas "$RUNNER_TEMP/problemas.md"
+          python3 pipeline/vigilar_directo.py --antes "$RUNNER_TEMP/directo_antes.json" --problemas "$RUNNER_TEMP/problemas.md"
           if [ -f "$RUNNER_TEMP/problemas.md" ]; then
             T="Directo FAN: no se lee algo que la FAN ya publicó ($(date +'%d/%m/%Y') · $(sha1sum "$RUNNER_TEMP/problemas.md" | cut -c1-6))"      # un aviso por problema distinto (el texto no cambia mientras dura)
             if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
               gh issue create --title "$T" --body-file "$RUNNER_TEMP/problemas.md"
             fi
+          fi
+
+      # Si el propio flujo falla (la FAN cae, un error en el lector…): también se avisa, una incidencia por día.
+      - name: Avisar si el directo falla
+        if: failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="Directo FAN: el flujo ha fallado ($(date +'%d/%m/%Y'))"
+          if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$T" --body "El flujo «Directo FAN» ha terminado con error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           fi

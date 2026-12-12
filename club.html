@@ -9142,6 +9142,13 @@ function dirDetalle(c, f) {
       ${chips('dsx', DIR_SEXOS, f.sx)}
     </div>`;
   const varios = c.desde !== c.hasta;
+  /* Varios días: botones con los días arriba (una sola lista de pruebas, la del día elegido) y, dentro del día, las sesiones de mañana y tarde plegables.
+     Por defecto: hoy si la competición está en curso y hoy es un día suyo; si no, el día de lo que se nada ahora o toca después; si no, el primero. */
+  const dias = [...new Set(pruebas.map(p => p.fecha).filter(Boolean))].sort();
+  const marchaP = pruebas.find(p => dirMarcha(p).estado === 'en_marcha') || pruebas.find(p => dirMarcha(p).estado !== 'hecha');
+  const hoyISO = new Date().toLocaleDateString('sv');
+  const dia = dias.length < 2 ? '' : dias.includes(f.dia) ? f.dia : c.estado === 'en_curso' && dias.includes(hoyISO) ? hoyISO : c.estado === 'en_curso' && marchaP && marchaP.fecha ? marchaP.fecha : dias[0];
+  const diaTxt = d => { const x = new Date(d + 'T12:00:00'); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][x.getDay()] + ' ' + x.getDate(); };
   // El contenido de cada prueba (sus tablas) solo se monta al abrirla: con cientos de nadadores, dibujar todas a la vez eran ~14.000 elementos
   DIR_CUERPOS = new Map();
   const cuerpoDe = (p, m, vivo) => () => m.estado === 'hecha' ? `${dirClasifBloque(c, p, '', () => false, f.ano)}${m.series.some(n => n) ? `<details class="dir-mas"><summary>Ver por series</summary>${dirSeries(p, m, vivo)}</details>` : ''}` : dirSeries(p, m, vivo);
@@ -9153,7 +9160,7 @@ function dirDetalle(c, f) {
     const est = m.estado === 'hecha' ? '<span class="dir-est hecha">Terminada</span>' : vivo ? `<span class="dir-est vivo"><span class="dir-punto"></span>Serie ${m.hechas + 1} de ${m.series.length}</span>` : `<span class="dir-est">${m.series.length} ${m.series.length === 1 ? 'serie' : 'series'}</span>`;
     DIR_CUERPOS.set(String(p.id || p.num), cuerpoDe(p, m, vivo));
     return `<details class="card dir-p dir-p-${m.estado}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">
-      <summary><div class="dir-hora"><small>${varios && p.fecha ? dfmt(p.fecha) : 'hora'}</small><b>${esc(p.hora || '--:--')}</b></div>
+      <summary><div class="dir-hora"><small>${varios && p.fecha && !dia ? dfmt(p.fecha) : 'hora'}</small><b>${esc(p.hora || '--:--')}</b></div>
         <div class="dir-p-txt">${dirNombrePrueba(p)}
           <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${quien}</div>
         <span class="dir-chev" aria-hidden="true">›</span></summary>
@@ -9177,11 +9184,16 @@ function dirDetalle(c, f) {
       return `<details class="dir-mas dir-sesion"><summary><b>Toda ${nombre}</b> · ${G.length} pruebas${h.length ? ` (${esc(h[0])}–${esc(h[h.length - 1])})` : ''}</summary>
         ${G.map(p => fila(p).replace('class="card dir-p ', `class="card dir-p ${mia(p) ? 'dir-p-mia ' : ''}`)).join('')}</details>`; }).join('');
   })();
-  // agrupadas por día y sesión, en orden de hora
-  let ant = '', cuerpo = '';
-  pruebas.forEach(p => { const g = `${p.fecha || ''}|${p.sesion || ''}`;
-    if (g !== ant) { cuerpo += `<div class="h h-sub dir-ses">${varios && p.fecha ? dfmt(p.fecha) + ' · ' : ''}${p.sesion ? (dirSesTexto(c) ? esc(p.sesion) : 'Sesión ' + esc(p.sesion)) : 'Pruebas'}</div>${dirSesPrep(c, p.sesion)}`; ant = g; }
-    cuerpo += fila(p); });
+  // el día elegido (botones arriba) y, dentro de él, cada sesión (mañana / tarde); con una sola sesión no hace falta plegar nada
+  const delDia = dia ? pruebas.filter(p => p.fecha === dia) : pruebas;
+  const sesiones = [...new Set(delDia.map(p => `${p.fecha || ''}|${p.sesion || ''}`))].map(g => delDia.filter(p => `${p.fecha || ''}|${p.sesion || ''}` === g));
+  const nomSes = G => { const t = G[0].sesion || '', r = t.includes('·') ? t.split('·').slice(1).join('·').trim() : t; return r ? (dirSesTexto(c) ? esc(r) : 'Sesión ' + esc(r)) : ''; };
+  const franja = G => { const h = (G.map(p => p.hora).filter(Boolean)[0]) || ''; return h ? (h < '15:00' ? 'Mañana' : 'Tarde') : 'Sesión'; };
+  const horas = G => { const h = G.map(p => p.hora).filter(Boolean); return h.length ? ` · ${esc(h[0])}–${esc(h[h.length - 1])}` : ''; };
+  const abierta = Math.max(0, sesiones.findIndex(G => G.some(p => dirMarcha(p).estado === 'en_marcha')) >= 0 ? sesiones.findIndex(G => G.some(p => dirMarcha(p).estado === 'en_marcha')) : sesiones.findIndex(G => G.some(p => dirMarcha(p).estado !== 'hecha')));
+  const cuerpo = sesiones.length === 1
+    ? `<div class="h h-sub dir-ses">${franja(sesiones[0])}${nomSes(sesiones[0]) ? ' · ' + nomSes(sesiones[0]) : ''}${horas(sesiones[0])}</div>${dirSesPrep(c, sesiones[0][0].sesion)}${sesiones[0].map(fila).join('')}`
+    : sesiones.map((G, i) => `<details class="dir-mas dir-sesion"${i === abierta ? ' open' : ''}><summary><b>${franja(G)}</b>${nomSes(G) ? ' · ' + nomSes(G) : ''}${horas(G)} · ${G.length} pruebas</summary>${dirSesPrep(c, G[0].sesion)}${G.map(fila).join('')}</details>`).join('');
   return `<a class="volver" href="#directo">${ico('flecha-atras')}Todas las competiciones</a>
     <div class="card sub-cab"><span class="ante">${c.estado === 'en_curso' ? '<span class="dir-punto"></span>EN DIRECTO · ' : ''}${dirFechas(c)} · ${esc(c.ambito)}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</span><h1>${esc(c.titulo)}</h1>
       ${dirDondeCuando(c)}
@@ -9193,9 +9205,10 @@ function dirDetalle(c, f) {
     ${sesionesHTML}
     ${dirSelector(c, '')}
     ${(lista => f.miosHTML ? `<details class="dir-mas dir-todas"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary><b>Todas las pruebas de la competición</b> (${L.pruebas.length})</summary>${lista}</details>` : lista)(`
+    ${dias.length > 1 ? `<div class="card dir-dias">${chips('ddia', dias.map(d => [d, diaTxt(d)]), dia)}</div>` : ''}
     <details class="dir-mas dir-filtros-d"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary>Filtrar las pruebas (categoría, año de nacimiento, sexo)</summary>${filtros}</details>
     ${dirLeyenda()}
-    <p class="tiny muted" style="margin:8px 2px">${pruebas.length} de ${L.pruebas.length} pruebas. Toca una para ver sus series y calles.</p>
+    <p class="tiny muted" style="margin:8px 2px">${delDia.length} de ${L.pruebas.length} pruebas${dia ? ' (' + diaTxt(dia) + ')' : ''}. Toca una para ver sus series y calles.</p>
     ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
 }
 
@@ -9248,18 +9261,19 @@ function vistaDirecto(app, p) {
     } else if (c && !c.lenex && p.c) {
       host.innerHTML = dirFichaCompeticion(c) + pie;      // competición del calendario: dónde, cuándo, documentos y las dos acciones
     } else if (c && c.lenex) {
-      const f = {solo: p.solo !== '0', cat: /^[A-Z]{2,4}$/.test(p.cat || '') ? p.cat : '', sx: /^[FM]$/.test(p.sx || '') ? p.sx : '', ano: /^\d{4}$/.test(p.ano || '') ? p.ano : ''};
+      const f = {solo: p.solo !== '0', cat: /^[A-Z]{2,4}$/.test(p.cat || '') ? p.cat : '', sx: /^[FM]$/.test(p.sx || '') ? p.sx : '', ano: /^\d{4}$/.test(p.ano || '') ? p.ano : '', dia: /^\d{4}-\d{2}-\d{2}$/.test(p.d || '') ? p.d : ''};
       // con nadador designado (el tuyo o los de tu familia): lo mismo que ve en su página (resumen, gráficas, comparación y relevos) arriba de todos los resultados
       const mios = [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i && dirSusPruebas(c, String(x.id)).length);
       const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3>${esc(x.n.split(' ')[0])} en esta competición</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
       host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie;      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
       restS();
-      const ir = o => { const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '' : '&solo=0'}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}`; };
+      const ir = o => { const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '' : '&solo=0'}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}${q.dia ? '&d=' + q.dia : ''}`; };
       onChips(host, 'dsolo', v => ir({solo: !!v}));
       onChips(host, 'dcat', v => ir({cat: v, ano: ''}));   // al cambiar de categoría, el año vuelve a «todos»
       onChips(host, 'dano', v => ir({ano: v}));
       onChips(host, 'dsx', v => ir({sx: v}));
+      onChips(host, 'ddia', v => ir({dia: v}));
       host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); } });
       if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target);
         if (e.target.open && e.target.matches('.dir-sesion, .dir-todas')) {      // al abrir la sesión: directo a la prueba que se está nadando (o a la próxima)
