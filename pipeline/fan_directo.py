@@ -934,6 +934,41 @@ def añadir_series_pendientes(filas, start, previa, nuestros):
                           'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None})
 
 
+def _relevistas_de_salida(L, api, e, num, sexo, fecha, version, nuestros):
+    """Los relevos que aún no se han nadado: la lista de salida de la API trae, en cada calle, los 4 relevistas del equipo («Verdejo Jaen, Elena (2012)»).
+    Se añaden a cada equipo (fila.rel, sin tiempos) para saber quién nada y poder identificar a los del club antes de la carrera."""
+    cand = [p for p in L['pruebas'] if p.get('num') == num and p.get('sexo') == sexo and p.get('fecha') == fecha and re.search(r'\dx|x\d', p.get('nombre') or '', re.I)]
+    if len(cand) != 1 or not cand[0].get('filas') or cand[0].get('nadadas'):
+        return 0
+    p = cand[0]
+    if p.get('rv') == version or all(f.get('rel') for f in p['filas']):
+        return 0
+    try:
+        ev = json.loads(obtener(f"{api}/prueba/{e['id']}"))
+    except Exception as ex:
+        print('Aviso API de la FAN, relevistas', e.get('id'), ex, file=sys.stderr)
+        return 0
+    por = {}
+    for h in ev.get('start') or []:
+        ns = int(h['num']) if str(h.get('num') or '').isdigit() else 0
+        for r in h.get('rows') or []:
+            if str(r.get('lane') or '').isdigit():
+                por[(ns, int(r['lane']))] = r
+    n = 0
+    for f in p['filas']:
+        r = por.get((f.get('serie'), f.get('calle')))
+        if not r or f.get('rel') or not r.get('m'):
+            continue
+        club = (r.get('c') or f.get('club') or '').strip(); rel = []
+        for mm in r['m']:
+            x = re.match(r'^(.*?),\s*(.*?)\s*\((\d{4})\)$', mm)
+            nombre, nac = (f'{x.group(2)} {x.group(1)}', int(x.group(3))) if x else (mm, None)
+            rel.append({'n': nombre, 'nac': nac, 'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 't': None, 'sp': None})
+        f['rel'] = rel; n += 1
+    p['rv'] = version
+    return 1 if n else 0
+
+
 def completar_con_api(L, enlace, nuestros):
     """La «web campeonato» nueva de la FAN (candresultados.fanatacion.com) publica los tiempos al momento, con parciales; los PDF de
     fanatacion.es/resultados a veces se quedan parados horas (dic-2026: sin actualizar desde las 12:16 y la sesión de la tarde sin un solo tiempo).
@@ -960,6 +995,9 @@ def completar_con_api(L, enlace, nuestros):
                         q['hn'] = int(e['hn'])
             if num and not e.get('count') and (e.get('round') or '').lower().startswith('final') and e.get('hn') and not e.get('relay'):
                 hechas += _salida_de_final(L, api, e, int(num.group()), sexo, ses.get('date'), version, nuestros)      # final con lista de salida pero aún sin tiempos
+                continue
+            if num and e.get('relay') and not e.get('count') and e.get('sl'):      # relevo aún sin nadar: la FAN ya publica quién compone cada equipo
+                hechas += _relevistas_de_salida(L, api, e, int(num.group()), sexo, ses.get('date'), version, nuestros)
                 continue
             if not num or not e.get('count'):
                 continue

@@ -639,3 +639,19 @@ class TestSeriesPendientes(unittest.TestCase):
         p = filas[1]
         self.assertEqual((p['serie'], p['calle'], p['ins'], p['t'], p['puesto']), (2, 4, 17528, None, None))
         self.assertEqual(p['n'], 'Ainhoa Davila Delcan')
+
+
+class TestRelevistasDeSalida(unittest.TestCase):
+    def test_relevistas_antes_de_nadar(self):
+        from pipeline import fan_directo as f
+        L = {'pruebas': [{'id': 'S-33', 'num': 33, 'sexo': 'F', 'fecha': '2026-12-12', 'nombre': '4x200 Libre', 'nadadas': 0,
+                          'filas': [{'serie': 1, 'calle': 4, 'n': 'C.N. Axarquia (relevo)', 'club': 'C.N. Axarquia', 't': None}]}]}
+        ev = {'start': [{'num': '1', 'st': 'SEEDED', 'rows': [{'lane': '4', 'c': 'C.N. Axarquia', 'm': ['Escobar, Sara (2012)', 'Galvez, Irene (2012)']}]}]}
+        real = f.obtener; f.obtener = lambda u, *a, **k: json.dumps(ev)
+        try:
+            r = f._relevistas_de_salida(L, 'https://api', {'id': '1'}, 33, 'F', '2026-12-12', 'v1', {('sara escobar', 2012): '4476042'})
+        finally:
+            f.obtener = real
+        self.assertEqual(r, 1)
+        rel = L['pruebas'][0]['filas'][0]['rel']
+        self.assertEqual([(x['n'], x['nac'], x['rfen']) for x in rel], [('Sara Escobar', 2012, '4476042'), ('Irene Galvez', 2012, '?')])
