@@ -11,7 +11,7 @@ Se ejecuta desde .github/workflows/directo-fan.yml: el calendario cada día y lo
 de competición. Solo se reescribe directo.json si algo cambió (para no publicar la web sin motivo).
 Uso: python pipeline/fan_directo.py [--salida directo.json] [--nadadores cronometro/nadadores.json]
 """
-import argparse, html, io, json, os, re, sys, time, unicodedata, urllib.request, zipfile
+import argparse, copy, html, io, json, os, re, sys, time, unicodedata, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
@@ -885,6 +885,9 @@ def completar_con_api(L, enlace, nuestros):
         return 0
     api = html.unescape(m.group(1)).rstrip('/')
     sesiones = json.loads(obtener(api)).get('sessions') or []
+    for ses in sesiones:      # para el registro: qué publica la API en cada sesión (sirve para saber si el retraso es de la FAN)
+        evs = ses.get('events') or []
+        print(f"API de la FAN: sesión {ses.get('date')} {ses.get('name') or ''}: {len(evs)} pruebas, {sum(1 for e in evs if e.get('count'))} con nadadores", file=sys.stderr)
     hechas = 0
     for ses in sesiones:
         for e in ses.get('events') or []:
@@ -1052,6 +1055,11 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
             try:
                 pagina = obtener(c['url'])
                 webs, c['docs'] = documentos(pagina)
+                if not webs and ant and ant.get('webs') and c['desde'] <= hoy.isoformat():
+                    # la web nueva de la FAN (candresultados) a veces corta la conexión o responde sin la carpeta: la carpeta de los PDF no cambia en
+                    # toda la competición, así que se conserva la que ya se había detectado (sin esto, ese fallo dejaba el directo sin leer los PDF durante horas)
+                    webs = list(ant['webs'])
+                    print('Aviso: no se detecta la carpeta de resultados de', c['titulo'], '- se conserva la anterior:', webs[0], file=sys.stderr)
                 c['web'], c['webs'] = (webs[0] if webs else None), webs
                 c['enlaceWeb'] = enlace_campeonato(pagina)      # lo que enlaza la FAN como «web campeonato» (el vigilante avisa si no lo entendemos)
                 de = datos_evento(pagina)      # dónde y cuándo se celebra: dato clave para las familias
@@ -1428,6 +1436,7 @@ def main():
         print('Carreras recuperadas de las competiciones:', ', '.join(str(i) for i in nuevas) or 'ninguna')
         return
     previo = json.load(open(a.salida, encoding='utf-8')) if os.path.exists(a.salida) else None
+    previo_orig = copy.deepcopy(previo)      # copia intacta para saber si hay cambios: «construir» reutiliza (y completa en su sitio) las listas de `previo`, y comparar con él mismo daba siempre «sin cambios»
     if a.volcar:   # se apunta en directo.json qué grupos ya se volcaron a las fichas, para avisar una sola vez
         d = previo or {}
         nuevos = [k for k in grupos_terminados(d) if k not in d.get('volcados', [])]
@@ -1466,7 +1475,7 @@ def main():
         print('Carreras guardadas de las competiciones:', ', '.join(str(i) for i in nuevas))
     if previo and previo.get('volcados'):
         nuevo['volcados'] = previo['volcados']
-    if previo and {k: v for k, v in previo.items() if k != 'actualizado'} == nuevo:
+    if previo_orig and {k: v for k, v in previo_orig.items() if k != 'actualizado'} == nuevo:
         print('Directo: sin cambios')
         return
     nuevo['actualizado'] = datetime.now().strftime('%Y-%m-%dT%H:%M')

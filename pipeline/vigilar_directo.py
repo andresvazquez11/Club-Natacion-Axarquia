@@ -114,6 +114,19 @@ def frescura(directo, ahora):
         act = datetime.strptime(str(directo.get('actualizado')), '%Y-%m-%dT%H:%M')
     except (TypeError, ValueError):
         return []
+    def debia_haber_novedad(c):      # entre una sesión y otra no hay nada que publicar: solo cuenta si empezó una prueba después de la última publicación (y hace más de 30 min)
+        con_hora = [p for p in pruebas(c) if p.get('fecha') == ahora.date().isoformat() and p.get('hora')]
+        if not con_hora:
+            return True
+        for p in con_hora:
+            try:
+                ini = datetime.combine(ahora.date(), datetime.strptime(p['hora'], '%H:%M').time())
+            except ValueError:
+                continue
+            if act < ini <= ahora - MARGEN:
+                return True
+        return False
+    vivas = [c for c in vivas if debia_haber_novedad(c)]
     if vivas and ahora - act > timedelta(minutes=45):
         return [(vivas[0]['id'], vivas[0]['titulo'], f"El directo no se actualiza: la última publicación es de las {act:%H:%M} del {act:%d/%m} (hace más de 45 minutos) y hay una competición en curso. "
                  'Mira la pestaña Actions de GitHub (flujo «Directo FAN»): puede haber fallado o no estar ejecutándose.')]

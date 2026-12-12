@@ -199,6 +199,11 @@ export default {
       body: JSON.stringify({ref: 'main'}),
     });
     if (!r.ok) console.log('GitHub no aceptó el aviso', r.status, await r.text());
+    // El vigilante de frescura: el reloj propio de GitHub (schedule) no llegó a ejecutarse ni una vez, así que lo lanzamos desde aquí cada ~16 minutos
+    if (Math.floor(new Date(evento.scheduledTime).getUTCMinutes() / 4) % 4 === 1) {
+      const v = await github(env, '/actions/workflows/vigilar-frescura.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main'})});
+      if (!v.ok) console.log('GitHub no aceptó el vigilante de frescura', v.status, await v.text());
+    }
   },
 
   async fetch(req, env, ctx) {

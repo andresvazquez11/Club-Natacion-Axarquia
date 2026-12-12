@@ -102,3 +102,11 @@ class TestIntegridad(unittest.TestCase):
         self.assertEqual(V.frescura(d, datetime(2026, 12, 12, 10, 30)), [])
         self.assertIn('no se actualiza', V.frescura(d, datetime(2026, 12, 12, 11, 0))[0][2])
         self.assertEqual(V.frescura(d, datetime(2026, 12, 12, 23, 30)), [])      # de noche no hay nadie nadando
+
+
+class TestFrescuraEntreSesiones(unittest.TestCase):
+    def test_en_el_descanso_no_avisa_y_con_pruebas_sin_publicar_si(self):
+        ps = [{'fecha': '2026-12-12', 'hora': '10:00', 'filas': []}, {'fecha': '2026-12-12', 'hora': '16:30', 'filas': []}]
+        d = {'actualizado': '2026-12-12T12:30', 'competiciones': [comp(estado='en_curso', lenex={'pruebas': ps})]}
+        self.assertEqual(V.frescura(d, datetime(2026, 12, 12, 15, 0)), [])        # comida: la sesión de la tarde aún no ha empezado
+        self.assertIn('no se actualiza', V.frescura(d, datetime(2026, 12, 12, 17, 15))[0][2])      # ya empezó a las 16:30 y nada nuevo

@@ -88,8 +88,10 @@ jobs:
             gh workflow run actualizar-temporada.yml --ref main && echo "Lanzada la actualización de la web"
           fi
 
-      # Fallos que no dan error (la FAN publica series o resultados y no se lee nada): abre UNA incidencia al día, que te llega por correo.
+      # Fallos que no dan error (la FAN publica series o resultados y no se lee nada): abre UNA incidencia por problema y te manda un CORREO
+      # (el de GitHub se pierde entre otros). Mientras el problema siga, vuelve a avisar cada hora.
       - name: Vigilar el directo
+        id: vigilar
         if: steps.gate.outputs.toca == 'si' && always()
         continue-on-error: true
         env:
@@ -98,10 +100,37 @@ jobs:
           python3 pipeline/vigilar_directo.py --antes "$RUNNER_TEMP/directo_antes.json" --problemas "$RUNNER_TEMP/problemas.md"
           if [ -f "$RUNNER_TEMP/problemas.md" ]; then
             T="Directo FAN: no se lee algo que la FAN ya publicó ($(date +'%d/%m/%Y') · $(sha1sum "$RUNNER_TEMP/problemas.md" | cut -c1-6))"      # un aviso por problema distinto (el texto no cambia mientras dura)
-            if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
+            N=$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[0].number // empty')
+            if [ -z "$N" ]; then
               gh issue create --title "$T" --body-file "$RUNNER_TEMP/problemas.md"
+              echo "enviar=si" >> "$GITHUB_OUTPUT"
+            else
+              ULT=$(gh issue view "$N" --json comments,createdAt --jq '(.comments | last | .createdAt) // .createdAt')
+              if [ $(( $(date +%s) - $(date -d "$ULT" +%s) )) -gt 3600 ]; then
+                gh issue comment "$N" --body "Sigue sin resolverse ($(date +'%H:%M'))."
+                echo "enviar=si" >> "$GITHUB_OUTPUT"
+              fi
             fi
+            { echo 'cuerpo<<EOF_PROBLEMAS'; cat "$RUNNER_TEMP/problemas.md"; echo 'EOF_PROBLEMAS'; } >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Correo de aviso (el directo no lee algo)
+        if: steps.vigilar.outputs.enviar == 'si'
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "🚨 Directo: algo no se lee de la FAN"
+          body: |
+            ${{ steps.vigilar.outputs.cuerpo }}
+
+            Mientras siga así volverás a recibir este correo cada hora.
+            Estado del directo: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/directo-fan.yml
 
       # Si el propio flujo falla (la FAN cae, un error en el lector…): también se avisa, una incidencia por día.
       - name: Avisar si el directo falla
@@ -114,3 +143,18 @@ jobs:
           if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
             gh issue create --title "$T" --body "El flujo «Directo FAN» ha terminado con error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           fi
+
+      - name: Correo de aviso (el flujo del directo ha fallado)
+        if: failure()
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "🚨 Directo: el flujo ha fallado"
+          body: |
+            El flujo «Directo FAN» ha terminado con error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
