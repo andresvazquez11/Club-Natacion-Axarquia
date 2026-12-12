@@ -58,6 +58,11 @@ jobs:
           AVISOS_CLAVE: ${{ secrets.AVISOS_CLAVE }}
         run: python pipeline/avisos.py
 
+      - name: Publicar la primera lectura (la web no espera a las rondas rápidas)
+        if: steps.gate.outputs.toca == 'si'
+        continue-on-error: true
+        run: bash pipeline/publicar_directo.sh
+
       # Mientras hay una competición en curso, este mismo disparo repite dos veces más «leer + avisar» (solo resultados, sin volver a leer el calendario):
       # así un aviso de serie terminada sale en ~1 minuto en vez de esperar al siguiente disparo (cada ~4 min). Todo se publica junto al final.
       - name: Rondas rápidas (avisos casi al momento)
@@ -76,6 +81,7 @@ jobs:
               sleep 15
               python pipeline/fan_directo.py --solo-resultados || break
               python pipeline/avisos.py || true
+              bash pipeline/publicar_directo.sh || true      # la web recibe los resultados a la vez que el aviso
             done
           else
             echo "Sin competición en curso: sin rondas rápidas"
@@ -89,23 +95,7 @@ jobs:
 
       - name: Publicar si cambió
         if: steps.gate.outputs.toca == 'si'
-        run: |
-          if [ -z "$(git status --porcelain -- directo.json parciales.json clasif_clubes.json avisos_estado.json carreras ics)" ] && git ls-files --error-unmatch directo.json parciales.json >/dev/null 2>&1; then
-            echo "Sin cambios"; exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add directo.json parciales.json clasif_clubes.json carreras ics
-          [ -f avisos_estado.json ] && git add avisos_estado.json
-          git commit -m "Directo FAN — $(date +'%d/%m/%Y %H:%M')"
-          # si otra ejecución publicó antes, manda este directo.json (el recién leído): -X theirs = el commit que se reaplica
-          # hasta 6 intentos con espera creciente (si alguien más empuja a la vez —otra ejecución o un cambio a mano— GitHub rechaza el push un instante: «cannot lock ref»)
-          for i in 1 2 3 4 5 6; do
-            if git pull --rebase -X theirs -q && git push -q; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
-            sleep $((i * 4))
-          done
-          exit 1
+        run: bash pipeline/publicar_directo.sh
 
       - name: Pasar los tiempos a las fichas
         if: steps.gate.outputs.toca == 'si'

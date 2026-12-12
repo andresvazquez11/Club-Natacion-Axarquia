@@ -362,7 +362,7 @@ function dirVivoAplicar(p, rows) {
 /* Prueba de hoy a la que corresponde un evento de la lista de la FAN (mismo número, sexo, día y ser o no final) */
 function dirVivoPrueba(c, ses, e) {
   const sexo = /femenin/i.test(e.name) ? 'F' : /masculin/i.test(e.name) ? 'M' : 'X', final = /^final/i.test(e.round || '');
-  return (c.lenex.pruebas || []).find(p => p.num === parseInt(e.num, 10) && p.sexo === sexo && p.fecha === ses.date && dirEsFinal(p) === final);
+  return (c.lenex.pruebas || []).find(p => p.num === parseInt(e.num, 10) && p.sexo === sexo && p.fecha === ses.date && (dirEsFinal(p) === final || /\dx|x\d/i.test(p.nombre || '')));   // los relevos son «Final directa» en la API pero en nuestros datos no llevan «Final»
 }
 async function dirVivoPedir(ruta, dia) {
   const r = await fetch(`${DIR_PROXY}/?fan=${encodeURIComponent(ruta)}${dia ? '&dia=' + dia : ''}`, {cache: 'no-store'});
