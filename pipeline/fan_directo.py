@@ -949,6 +949,8 @@ def completar_con_api(L, enlace, nuestros):
                 continue
             filas.sort(key=lambda f: (f['serie'], f['calle']))
             p['filas'], p['nadadas'] = filas, sum(1 for f in filas if f['t'] or f['estado'])
+            if p.get('src') == 'horario':
+                p['src'] = 'api'      # ya no es un hueco del horario: trae los nadadores de la web nueva de la FAN
             L['pruebas'][i] = p
             if ev.get('hn') and (ev.get('hoff') or 0) < ev['hn']:
                 p['prov'] = True
@@ -956,6 +958,90 @@ def completar_con_api(L, enlace, nuestros):
     por_id = {p.get('id'): p for p in L['pruebas']}
     L['api'] = {'oficiales': len(oficiales), 'sin_leer': [n for i, n in oficiales if i is None or not (por_id.get(i) or {}).get('nadadas')][:12]}
     return hechas
+
+
+# ── Horario oficial (PDF «Horario»): todas las pruebas del campeonato con su hora, incluidas las FINALES de la tarde ──
+# En un campeonato con eliminatorias por la mañana y finales por la tarde, el PDF de series solo trae las eliminatorias y los relevos: las finales
+# no existen en nuestros datos hasta que la FAN publica sus listas (y el horario de la tarde parecía «tres relevos a las 19:20»). El horario sí las trae.
+RE_HORARIO = re.compile(r'(\d{1,2}:\d{2})\s+(\d{1,2})\s+((?:\d+x)?\d+(?:\s+[A-ZÁÉÍÓÚÑ]+)+?)\s+(\d+)\s+\d:\d\d:\d\d\s+\d:\d\d:\d\d')
+TARDE = '14:30'      # las sesiones de la mañana acaban antes y las de la tarde empiezan después
+
+
+def parsear_horario(texto, desde):
+    """Texto del PDF de horario → [{fecha, hora, num, nombre, sexo, cat}]. Cada día ocupa un bloque que empieza en la línea «APERTURA INSTALACIÓN»
+    (con la sesión de la mañana a la izquierda y la de la tarde a la derecha en la misma línea)."""
+    out, dia = [], -1
+    for linea in (texto or '').splitlines():
+        if 'APERTURA INSTALACI' in linea.upper():
+            dia += 1
+            continue
+        if dia < 0:
+            continue
+        for m in RE_HORARIO.finditer(linea):
+            palabras = m.group(3).split()
+            sexo = next((v for k, v in (('FEMENINO', 'F'), ('MASCULINO', 'M'), ('MIXTO', 'X')) if k in palabras), '')
+            cat = next((w for w in palabras if w in ('INF', 'JUN')), '')
+            resto = [w for w in palabras if w not in ('FEMENINO', 'MASCULINO', 'MIXTO', 'INF', 'JUN')]
+            nombre = ' '.join([resto[0].lower()] + [w.capitalize() for w in resto[1:]])
+            h = m.group(1)
+            out.append({'fecha': (desde + timedelta(days=dia)).isoformat(), 'hora': h if len(h) == 5 else '0' + h, 'num': int(m.group(2)), 'nombre': nombre, 'sexo': sexo, 'cat': cat})
+    return out
+
+
+def horario_de(c, previo_c):
+    """El horario oficial de la competición (se lee una vez y se guarda en directo.json)."""
+    if previo_c and previo_c.get('horario'):
+        return previo_c['horario']
+    doc = next((d for d in c.get('docs') or [] if d.get('t', '').lower().startswith('horario')), None)
+    if not doc:
+        return []
+    try:
+        from pypdf import PdfReader
+        rd = PdfReader(io.BytesIO(obtener(doc['url'], binario=True)))
+        return parsear_horario('\n'.join(p.extract_text() or '' for p in rd.pages), date.fromisoformat(c['desde']))
+    except Exception as e:
+        print('Aviso horario', doc['url'], e, file=sys.stderr)
+        return []
+
+
+def aplicar_horario(L, horario, webs=None):
+    """Pone en las pruebas la hora y la sesión del horario oficial y da de alta, sin nadadores, las finales que aún no tienen lista (se rellenarán
+    solas cuando la FAN las publique: mismo id que usa la lista oficial). Las altas de una lectura anterior (src «horario») se rehacen cada vez."""
+    if not L or not horario:
+        return
+    L['pruebas'] = [p for p in L.get('pruebas', []) if p.get('src') != 'horario']
+    ses = {}
+    for s in L.get('sesiones') or []:
+        ses.setdefault(s.get('fecha'), []).append(s)
+    def nombre_ses(fecha, hora):      # la sesión de la mañana o de la tarde de ese día, según la hora
+        lista = sorted(ses.get(fecha, []), key=lambda x: x.get('apertura') or '')
+        deseadas = [x for x in lista if ((x.get('apertura') or '') >= TARDE) == (hora >= TARDE)]
+        return deseadas[0]['nombre'] if deseadas else None
+    por = {}
+    for e in horario:
+        por.setdefault((e['fecha'], e['num']), []).append(e)
+    prefijo = next((p['id'][:-len(f"-{p['num']}-F")] for p in L['pruebas'] if str(p.get('id', '')).endswith(f"-{p.get('num')}-F")), None)
+    if not prefijo and webs:
+        prefijo = webs[0].rstrip('/').rsplit('/', 1)[-1].replace('_', ' ')
+    nuevas = []
+    for (fecha, num), evs in por.items():
+        evs.sort(key=lambda e: e['hora'])
+        doble = len(evs) == 2 and evs[0]['hora'] < TARDE <= evs[1]['hora']      # eliminatoria por la mañana + final por la tarde
+        for k, e in enumerate(evs):
+            final = doble and k == 1
+            mias = [p for p in L['pruebas'] if p.get('num') == num and p.get('sexo') == e['sexo'] and str(p.get('id', '')).endswith('-F') == final
+                    and (p.get('fecha') in (fecha, None) or not final)]
+            if mias:
+                for p in mias:
+                    p['hora'], p['fecha'] = e['hora'], fecha
+                    p['sesion'] = nombre_ses(fecha, e['hora']) or p.get('sesion')
+            elif final and prefijo:
+                pre = next((p for p in L['pruebas'] if p.get('num') == num and p.get('sexo') == e['sexo']), None)
+                nuevas.append({'id': f'{prefijo}-{num}-F', 'num': num, 'nombre': e['nombre'], 'sexo': e['sexo'], 'hora': e['hora'], 'fecha': fecha,
+                               'sesion': nombre_ses(fecha, e['hora']) or '', 'estado': '', 'filas': [], 'src': 'horario',
+                               'categoria': f"{(pre or {}).get('categoria') or ''} · Final".strip(' ·')})
+    L['pruebas'] += nuevas
+    L['pruebas'].sort(key=lambda p: (p.get('fecha') or '', p.get('hora') or '', p.get('num') or 0))
 
 
 def estado_de(c, hoy):
@@ -1118,6 +1204,14 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
         ant_l = next((x.get('lenex') for x in (previo or {}).get('competiciones', []) if x.get('id') == c.get('id')), None)
         if c.get('estado') == 'en_curso':
             c['lenex'] = no_retroceder(c.get('lenex'), ant_l)
+    previas_c = {x['id']: x for x in (previo or {}).get('competiciones', [])}
+    for c in comps:      # el horario oficial: horas y sesiones correctas y las finales de la tarde aunque aún no tengan lista
+        if c.get('lenex') and c.get('estado') == 'en_curso':
+            try:
+                c['horario'] = horario_de(c, previas_c.get(c['id']))
+                aplicar_horario(c['lenex'], c['horario'], c.get('webs'))
+            except Exception as e:
+                print('Aviso horario oficial', c.get('titulo'), e, file=sys.stderr)
     for c in comps:      # la web nueva de la FAN va por delante de sus PDF: se rellenan las pruebas sin resultados
         if c.get('estado') == 'en_curso':
             print('API de la FAN:', c['id'], 'enlace', c.get('enlaceWeb') or 'NINGUNO', '· lenex', bool(c.get('lenex')), file=sys.stderr)

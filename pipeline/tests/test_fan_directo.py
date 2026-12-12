@@ -557,3 +557,30 @@ class TestApiPublicaCambios(unittest.TestCase):
         self.assertNotEqual(previo, original)                 # lo que reutiliza `construir` se modifica en su sitio…
         self.assertEqual(L['api'], {'oficiales': 1, 'sin_leer': []})
         self.assertTrue(L['pruebas'][0]['filas'][0]['t'])     # …y por eso main() compara con la copia intacta (previo_orig), no con previo
+
+
+class TestHorarioOficial(unittest.TestCase):
+    TEXTO = """9:00 APERTURA INSTALACIÓN 1 0:10:00 0:10:00 16:00 APERTURA INSTALACIÓN 1 0:10:00 0:10:00
+10:15 25 400 LIBRE FEMENINO 6 0:05:40 0:34:00 17:15 25 400 LIBRE FEMENINO 2 0:06:30 0:13:00
+12:37 18:57 32 100 MARIPOSA MASCULINO 4 0:02:35 0:10:20
+19:20 33 4x200 LIBRE FEMENINO INF 1 0:11:45 0:11:45"""
+
+    def test_parsea_mañana_tarde_y_relevos(self):
+        ev = F.parsear_horario(self.TEXTO, date(2026, 12, 12))
+        self.assertEqual([(e['hora'], e['num'], e['nombre'], e['sexo'], e['cat']) for e in ev],
+                         [('10:15', 25, '400 Libre', 'F', ''), ('17:15', 25, '400 Libre', 'F', ''), ('18:57', 32, '100 Mariposa', 'M', ''), ('19:20', 33, '4x200 Libre', 'F', 'INF')])
+        self.assertEqual(ev[0]['fecha'], '2026-12-12')
+
+    def test_da_de_alta_la_final_de_la_tarde_sin_lista_y_corrige_horas(self):
+        L = {'sesiones': [{'nombre': 'Sabado · 5ª sesión', 'fecha': '2026-12-12', 'apertura': '09:00'}, {'nombre': 'Sabado · 6ª sesión', 'fecha': '2026-12-12', 'apertura': '16:00'}],
+             'pruebas': [{'id': 'Series-25', 'num': 25, 'sexo': 'F', 'nombre': '400 Libre', 'categoria': 'Infantil-Junior Fem.', 'fecha': '2026-12-12', 'hora': '99:99', 'sesion': 'x', 'filas': []},
+                         {'id': 'CTO INF JUN INV26-1-F', 'num': 1, 'sexo': 'F', 'nombre': '400 Estilos', 'categoria': 'Infantil-Junior Fem. · Final', 'fecha': '2026-12-10', 'hora': '17:15', 'filas': []}]}
+        ev = F.parsear_horario(self.TEXTO, date(2026, 12, 12))
+        F.aplicar_horario(L, ev)
+        pr = {p['id']: p for p in L['pruebas']}
+        self.assertEqual((pr['Series-25']['hora'], pr['Series-25']['sesion']), ('10:15', 'Sabado · 5ª sesión'))
+        f = pr['CTO INF JUN INV26-25-F']
+        self.assertEqual((f['hora'], f['sesion'], f['src'], f['categoria'], f['filas']), ('17:15', 'Sabado · 6ª sesión', 'horario', 'Infantil-Junior Fem. · Final', []))
+        n = len(L['pruebas'])
+        F.aplicar_horario(L, ev)      # repetir no duplica
+        self.assertEqual(len(L['pruebas']), n)

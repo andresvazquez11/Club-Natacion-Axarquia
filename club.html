@@ -1644,6 +1644,9 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-fl-F{background:#7fd1a0;color:#07281a;border-color:#7fd1a0}
 .dir-fl-no{opacity:.75}
 
+/* Final del horario aún sin lista */
+.dir-p-hueco{display:flex;align-items:center;gap:12px;padding:10px 12px;opacity:.78;border-style:dashed}
+
 </style>
 </head>
 <body>
@@ -9215,7 +9218,10 @@ function dirMarcha(p) {
 // Una prueba entra si alguno de sus nadadores cumple categoría y año (y, con «del club», si es del club)
 function dirFiltrar(c, f) {
   const vale = x => (!f.solo || x.rfen) && (!f.cat || dirCatDeNac(x.nac) === f.cat) && (!f.ano || x.nac === Number(f.ano));
-  return c.lenex.pruebas.filter(p => (!f.sx || p.sexo === f.sx || p.sexo === 'X') && p.filas.some(vale));
+  // las finales de la tarde que aún no tienen lista (huecos del horario oficial) entran con todas las pruebas y, con «solo club», si en su eliminatoria nada alguien del club
+  const hueco = p => !p.filas.length && p.src === 'horario' && !f.cat && !f.ano &&
+    (!f.solo || c.lenex.pruebas.some(q => q !== p && q.num === p.num && q.sexo === p.sexo && q.fecha === p.fecha && q.filas.some(x => x.rfen)));
+  return c.lenex.pruebas.filter(p => (!f.sx || p.sexo === f.sx || p.sexo === 'X') && (p.filas.some(vale) || hueco(p)));
 }
 // Series de una prueba, cada una con sus calles (la que se está nadando, marcada)
 /* Una serie ya nadada se ordena por tiempo (el que llegó primero arriba; sin tiempo al final); la que no ha salido, por calle */
@@ -9390,6 +9396,11 @@ function dirDetalle(c, f) {
     const nombres = [...new Map(club.map(x => [x.rfen === '?' || x.rfen === 'club' ? x.n : x.rfen, x])).values()];
     const quien = nombres.length ? `<div class="dir-quien">${nombres.slice(0, 8).map(x => `<span>${esc(x.rfen === 'club' ? 'Relevo del club' : x.n.split(' ')[0] + (x.n.split(' ')[1] ? ' ' + x.n.split(' ')[1][0] + '.' : ''))}${dirInsignia(x)}</span>`).join('')}${nombres.length > 8 ? `<span class="muted">+${nombres.length - 8}</span>` : ''}</div>` : '';
     const est = m.estado === 'hecha' ? '<span class="dir-est hecha">Terminada</span>' : vivo ? `<span class="dir-est vivo"><span class="dir-punto"></span>Serie ${m.hechas + 1} de ${m.series.length}</span>` : `<span class="dir-est">${m.series.length} ${m.series.length === 1 ? 'serie' : 'series'}</span>`;
+    if (!p.filas.length) {      // final del horario sin lista todavía: solo la hora y el aviso (se rellena sola cuando la FAN la publica)
+      const pre = c.lenex.pruebas.find(q => q !== p && q.num === p.num && q.sexo === p.sexo && q.fecha === p.fecha), hechas = pre && pre.filas.length && pre.filas.every(x => x.t || x.estado);
+      return `<div class="card dir-p dir-p-pendiente dir-p-hueco" data-pid="${esc(String(p.id || p.num))}"><div class="dir-hora"><small>hora</small><b>${esc(p.hora || '--:--')}</b></div>
+        <div class="dir-p-txt">${dirNombrePrueba(p)}<div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${hechas ? 'se publicará la lista de la final en cuanto la FAN la saque' : 'se nada cuando acaben las eliminatorias'}</div>${quien}</div></div>`;
+    }
     DIR_CUERPOS.set(String(p.id || p.num), cuerpoDe(p, m, vivo));
     const mia = (f.miosIds || []).some(id => p.filas.some(x => dirEsDe(x, id)));      // prueba de un nadador seguido: destacada, sin ocultar las demás
     return `<details class="card dir-p dir-p-${m.estado}${mia ? ' dir-p-mia' : ''}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">

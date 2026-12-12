@@ -281,3 +281,16 @@ test('resumen de la jornada para compartir y su detalle se dibujan con datos de 
   const cv = evalIn(ctx, "tjJornada(__v, '2026-12-10')"), cd = evalIn(ctx, "tjJornadaDetalle(__v, '2026-12-10')");
   assert.ok(cv.height > 400 && cd.height > 400);
 });
+
+test('las finales de la tarde sin lista (huecos del horario) salen con su hora; con «solo club» solo si en su eliminatoria nada alguien del club', () => {
+  const fila = (n, rfen) => ({ n, nac: 2012, serie: 1, calle: 1, t: 15000, estado: '', rfen });
+  const elim = { id: 'Series-25', num: 25, nombre: '400 Libre', sexo: 'F', categoria: 'Infantil-Junior Fem.', fecha: '2026-12-12', hora: '10:15', filas: [fila('Ana Ruiz', '1')] };
+  const fin = { id: 'X-25-F', num: 25, nombre: '400 Libre', sexo: 'F', categoria: 'Infantil-Junior Fem. · Final', fecha: '2026-12-12', hora: '17:15', src: 'horario', filas: [] };
+  const otra = { id: 'X-26-F', num: 26, nombre: '400 Libre', sexo: 'M', categoria: 'Infantil-Junior Masc. · Final', fecha: '2026-12-12', hora: '17:28', src: 'horario', filas: [] };
+  ctx.__fh = { id: 9, titulo: 't', desde: '2026-12-12', hasta: '2026-12-12', estado: 'en_curso', lenex: { pruebas: [elim, fin, otra], sesiones: [] } };
+  const ids = f => JSON.parse(evalIn(ctx, `JSON.stringify(dirFiltrar(__fh, ${f}).map(p => p.id))`));
+  assert.deepEqual(ids("{solo: true, cat: '', sx: '', ano: ''}"), ['Series-25', 'X-25-F']);
+  assert.deepEqual(ids("{solo: false, cat: '', sx: '', ano: ''}"), ['Series-25', 'X-25-F', 'X-26-F']);
+  const html = evalIn(ctx, "dirDetalle(__fh, {solo: false})");
+  assert.match(html.replace(/<[^>]+>/g, ' '), /17:15[\s\S]*se nada cuando acaben|17:15[\s\S]*publicará la lista/);
+});

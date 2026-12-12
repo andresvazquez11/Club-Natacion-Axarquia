@@ -1631,3 +1631,6 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-fl-B{background:#d3dae6;color:#0b2447;border-color:#d3dae6}
 .dir-fl-F{background:#7fd1a0;color:#07281a;border-color:#7fd1a0}
 .dir-fl-no{opacity:.75}
+
+/* Final del horario aún sin lista */
+.dir-p-hueco{display:flex;align-items:center;gap:12px;padding:10px 12px;opacity:.78;border-style:dashed}
