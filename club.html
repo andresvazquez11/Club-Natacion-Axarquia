@@ -9581,6 +9581,28 @@ function dirIrActual(host, suave, todas) {
   });
   return true;
 }
+/* La pantalla no se mueve sola al refrescarse el directo: se recuerda qué tarjeta se estaba viendo (y a qué altura) y, tras repintar, se vuelve a dejar igual.
+   También se repite un instante después, por si algo se añade tarde (botones de foto finish, tablas…). Si el usuario toca o desplaza, se deja de corregir. */
+let DIR_TOQUE = 0;
+if (typeof document !== 'undefined' && document.addEventListener) ['touchstart', 'touchmove', 'wheel', 'keydown', 'mousedown'].forEach(ev => document.addEventListener(ev, () => { DIR_TOQUE = Date.now(); }, {passive: true, capture: true}));
+function dirAnclaTomar(host) {
+  const cab = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab-h')) || 64) + 8;
+  for (const el of host.querySelectorAll('details[data-pid], details.dir-seg[data-car-clave]')) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > cab + 30) return {sel: el.dataset.pid ? `details[data-pid="${CSS.escape(el.dataset.pid)}"]` : `details.dir-seg[data-car-clave="${CSS.escape(el.dataset.carClave)}"]`, top: r.top};
+  }
+  return null;
+}
+function dirAnclaPoner(host, a) {
+  if (!a) return;
+  const t0 = Date.now(), poner = () => {
+    const el = host.isConnected && host.querySelector(a.sel); if (!el) return;
+    const dy = el.getBoundingClientRect().top - a.top;
+    if (Math.abs(dy) > 1) window.scrollBy(0, dy);
+  };
+  poner();
+  [250, 800, 1800].forEach(ms => setTimeout(() => { if (DIR_TOQUE < t0) poner(); }, ms));      // si el usuario ha tocado o desplazado entre tanto, no se corrige
+}
 function vistaDirecto(app, p) {
   clearInterval(DIR_RELOJ);
   app.innerHTML = '<div class="card sub-cab"><span class="ante">Federación Andaluza de Natación</span><h1>Competiciones</h1></div><div id="dir-host"><p class="empty">Cargando competiciones…</p></div>';
@@ -9592,6 +9614,9 @@ function vistaDirecto(app, p) {
     const host = app.querySelector('#dir-host'); if (!host) return;
     const y = window.scrollY, abiertos = [...host.querySelectorAll('details[open] summary')].map(x => (x.querySelector('b') || x).textContent).concat([...host.querySelectorAll('details[open] summary')].map(x => x.textContent));
     const abiertasP = [...host.querySelectorAll('details[open][data-pid]')].map(x => x.dataset.pid);
+    // lo que se estaba mirando: la primera tarjeta visible y a qué altura de la pantalla estaba; al repintar se vuelve a colocar igual (la pantalla no se mueve sola)
+    const ancla = forzar ? dirAnclaTomar(host) : null;
+    const abiertasI = forzar ? [...host.querySelectorAll('details[data-pid][open] details[open]')].map(x => (x.closest('details[data-pid]').dataset.pid) + '|' + (x.querySelector('summary') || x).textContent.trim().slice(0, 40)) : [];
     const abiertasS = [...host.querySelectorAll('details.dir-seg[open]')].map(x => x.dataset.carClave);      // tarjetas de las pruebas del nadador que estaban abiertas
     const restS = () => host.querySelectorAll('details.dir-seg').forEach(x => { if (abiertasS.includes(x.dataset.carClave)) x.open = true; });
     let c = p.c ? (d.competiciones.find(x => String(x.id) === String(p.c)) || dirPasadas(d).find(x => String(x.id) === String(p.c))) : null;
@@ -9626,7 +9651,7 @@ function vistaDirecto(app, p) {
       onChips(host, 'ddia', v => ir({dia: v}));
       host.querySelectorAll('[data-panel]').forEach(b => { b.onclick = () => { const x = host.querySelector('#' + b.dataset.panel); if (x) x.hidden = !x.hidden; }; });      // «Filtrar» y «Colores»: paneles que se abren y cierran
       host.querySelectorAll('[data-tj]').forEach(b => { b.onclick = () => tarjetaAbrir(c, b.dataset.tj); });      // resumen de la jornada en imagen
-      host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); } });
+      host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); x.querySelectorAll('details').forEach(i => { if (abiertasI.includes(x.dataset.pid + '|' + (i.querySelector('summary') || i).textContent.trim().slice(0, 40))) i.open = true; }); } });
       if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target);
         if (e.target.open && e.target.matches('.dir-sesion, .dir-todas')) {      // al abrir la sesión: directo a la prueba que se está nadando (o a la próxima)
           const ya = e.target.querySelector('.dir-p-en_marcha') || e.target.querySelector('.dir-p-pendiente');
@@ -9674,7 +9699,7 @@ function vistaDirecto(app, p) {
       if (!desplazado && window.scrollY < 120) { desplazado = true; dirIrActual(host, false, !suyo); }
     }
     if (DIR_Y !== null) { const yy = DIR_Y; DIR_Y = null; [0, 80, 300, 700].forEach(t => setTimeout(() => window.scrollTo(0, yy), t)); }   // al elegir un día/filtro: la pantalla se queda donde estaba
-    if (forzar) window.scrollTo(0, y);
+    if (forzar) { window.scrollTo(0, y); dirAnclaPoner(host, ancla); }
   };
   const pintar = async forzar => {
     const host = app.querySelector('#dir-host'); if (!host) { clearInterval(DIR_RELOJ); return; }
