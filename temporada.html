@@ -1625,6 +1625,16 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-elegir-p .dir-buscar{padding:7px 10px;font-size:.95rem;border-radius:10px}
 .dir-ley>summary{font-size:.85rem}
 
+/* Barra compacta bajo los botones de día: recuento + Filtrar + Colores (paneles que se abren al pulsar) */
+.dir-dias{padding:8px 10px}
+.dir-dias .chips{margin:0}
+.dir-barra{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dir-barra>span{flex:1;min-width:120px}
+.chip.peq{min-height:30px;padding:2px 11px;font-size:.8rem}
+.dir-panel{margin-top:8px}
+.dir-panel[hidden]{display:none}
+.dir-panel .dir-filtros{margin:0;border:0;padding:0;background:none;box-shadow:none}
+
 </style>
 </head>
 <body>
@@ -9183,6 +9193,9 @@ function dirDetalle(c, f) {
       ${chips('dsx', DIR_SEXOS, f.sx)}
     </div>`;
   const varios = c.desde !== c.hasta;
+  const hayFiltro = !!(f.cat || f.sx || f.ano || !f.solo);
+  // los colores se explican abiertos la primera vez que se entra (después, con el botón «Colores»)
+  const leyPrimera = (() => { try { if (localStorage.getItem('cna_ley_vista')) return false; localStorage.setItem('cna_ley_vista', '1'); return true; } catch (e) { return false; } })();
   /* Varios días: botones con los días arriba (una sola lista de pruebas, la del día elegido) y, dentro del día, las sesiones de mañana y tarde plegables.
      Por defecto: hoy si la competición está en curso y hoy es un día suyo; si no, el día de lo que se nada ahora o toca después; si no, el primero. */
   const dias = [...new Set(pruebas.map(p => p.fecha).filter(Boolean))].sort();
@@ -9250,10 +9263,12 @@ function dirDetalle(c, f) {
     ${dirSelector(c, '')}
     ${(lista => lista)(`
     <div class="h">Toda la competición</div>
-    ${dias.length > 1 ? `<div class="card dir-dias">${chips('ddia', dias.map(d => [d, diaTxt(d)]), dia)}</div>` : ''}
-    <details class="dir-mas dir-filtros-d"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary>Filtrar las pruebas (categoría, año de nacimiento, sexo)</summary>${filtros}</details>
-    <details class="dir-mas dir-ley"><summary>¿Qué significan los colores?</summary>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 2px"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}</details>
-    <p class="tiny muted" style="margin:8px 2px">${delDia.length} de ${L.pruebas.length} pruebas${dia ? ' (' + diaTxt(dia) + ')' : ''}. Toca una para ver sus series y calles.</p>
+    <div class="card dir-dias">${dias.length > 1 ? chips('ddia', dias.map(d => [d, diaTxt(d)]), dia) : ''}
+      <div class="dir-barra"><span class="tiny muted">${delDia.length} de ${L.pruebas.length} pruebas${dia ? ' · ' + diaTxt(dia) : ''}</span>
+        <button type="button" class="chip peq${hayFiltro ? ' on' : ''}" data-panel="dir-p-filtros">Filtrar${hayFiltro ? ' •' : ''}</button>
+        <button type="button" class="chip peq" data-panel="dir-p-colores">Colores</button></div>
+      <div class="dir-panel" id="dir-p-filtros"${hayFiltro ? '' : ' hidden'}>${filtros}</div>
+      <div class="dir-panel" id="dir-p-colores"${leyPrimera ? '' : ' hidden'}>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 0 0"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}</div></div>
     ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
 }
 
@@ -9319,6 +9334,7 @@ function vistaDirecto(app, p) {
       onChips(host, 'dano', v => ir({ano: v}));
       onChips(host, 'dsx', v => ir({sx: v}));
       onChips(host, 'ddia', v => ir({dia: v}));
+      host.querySelectorAll('[data-panel]').forEach(b => { b.onclick = () => { const x = host.querySelector('#' + b.dataset.panel); if (x) x.hidden = !x.hidden; }; });      // «Filtrar» y «Colores»: paneles que se abren y cierran
       host.querySelectorAll('[data-tj]').forEach(b => { b.onclick = () => tarjetaAbrir(c, b.dataset.tj); });      // resumen de la jornada en imagen
       host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); } });
       if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target);

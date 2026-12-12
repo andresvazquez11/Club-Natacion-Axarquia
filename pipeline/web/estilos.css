@@ -1612,3 +1612,13 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-elegir-p .dir-nad{min-height:32px;padding:3px 10px;font-size:.84rem}
 .dir-elegir-p .dir-buscar{padding:7px 10px;font-size:.95rem;border-radius:10px}
 .dir-ley>summary{font-size:.85rem}
+
+/* Barra compacta bajo los botones de día: recuento + Filtrar + Colores (paneles que se abren al pulsar) */
+.dir-dias{padding:8px 10px}
+.dir-dias .chips{margin:0}
+.dir-barra{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dir-barra>span{flex:1;min-width:120px}
+.chip.peq{min-height:30px;padding:2px 11px;font-size:.8rem}
+.dir-panel{margin-top:8px}
+.dir-panel[hidden]{display:none}
+.dir-panel .dir-filtros{margin:0;border:0;padding:0;background:none;box-shadow:none}

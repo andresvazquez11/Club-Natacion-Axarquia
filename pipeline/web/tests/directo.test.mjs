@@ -255,3 +255,12 @@ test('con un nadador seguido se ve toda la competición (botones de día y todas
   assert.match(h, /data-chips="ddia"/); assert.match(h, /dir-p-mia/); assert.match(h, /Toda la competición<\/div>/);
   assert.doesNotMatch(h, /<b>Toda /); assert.doesNotMatch(h, /dir-todas/);
 });
+
+test('barra compacta bajo los días: recuento, «Filtrar» y «Colores» como paneles (no desplegables sueltos)', () => {
+  const h = evalIn(ctx, "dirDetalle(__v, {solo: true, dia: '2026-12-10'})");
+  assert.match(h, /class="dir-barra"/); assert.match(h, /data-panel="dir-p-filtros"/); assert.match(h, /data-panel="dir-p-colores"/);
+  assert.match(h, /id="dir-p-filtros" hidden/);                      // sin filtros activos, el panel está cerrado
+  assert.doesNotMatch(h, /Filtrar las pruebas \(categoría/); assert.doesNotMatch(h, /¿Qué significan los colores\?/);
+  const f = evalIn(ctx, "dirDetalle(__v, {solo: false, dia: '2026-12-10'})");
+  assert.match(f, /id="dir-p-filtros">/);                            // con un filtro activo se ve abierto
+});
