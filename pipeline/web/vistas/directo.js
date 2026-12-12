@@ -971,7 +971,8 @@ function dirDetalle(c, f) {
     const quien = nombres.length ? `<div class="dir-quien">${nombres.slice(0, 8).map(x => `<span>${esc(x.rfen === 'club' ? 'Relevo del club' : x.n.split(' ')[0] + (x.n.split(' ')[1] ? ' ' + x.n.split(' ')[1][0] + '.' : ''))}</span>`).join('')}${nombres.length > 8 ? `<span class="muted">+${nombres.length - 8}</span>` : ''}</div>` : '';
     const est = m.estado === 'hecha' ? '<span class="dir-est hecha">Terminada</span>' : vivo ? `<span class="dir-est vivo"><span class="dir-punto"></span>Serie ${m.hechas + 1} de ${m.series.length}</span>` : `<span class="dir-est">${m.series.length} ${m.series.length === 1 ? 'serie' : 'series'}</span>`;
     DIR_CUERPOS.set(String(p.id || p.num), cuerpoDe(p, m, vivo));
-    return `<details class="card dir-p dir-p-${m.estado}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">
+    const mia = (f.miosIds || []).some(id => p.filas.some(x => dirEsDe(x, id)));      // prueba de un nadador seguido: destacada, sin ocultar las demás
+    return `<details class="card dir-p dir-p-${m.estado}${mia ? ' dir-p-mia' : ''}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">
       <summary><div class="dir-hora"><small>${varios && p.fecha && !dia ? dfmt(p.fecha) : 'hora'}</small><b>${esc(p.hora || '--:--')}</b></div>
         <div class="dir-p-txt">${dirNombrePrueba(p)}
           <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${quien}</div>
@@ -992,9 +993,7 @@ function dirDetalle(c, f) {
     const todasV = grupos.flat(), actual = todasV.find(p => dirMarcha(p).estado === 'en_marcha');
     const suya = todasV.find(p => mia(p) && dirMarcha(p).estado !== 'hecha');
     const aviso = c.estado === 'en_curso' && actual ? `<div class="card dir-ahora"><span class="dir-punto"></span><span><b>Se está nadando:</b> prueba ${actual.num}, ${esc(actual.nombre)}.${suya && suya !== actual ? ` La siguiente de ${esc(marca)} es la ${suya.num} (${esc(suya.nombre)}): ${todasV.indexOf(suya) - todasV.indexOf(actual) - 1 > 0 ? `faltan ${todasV.indexOf(suya) - todasV.indexOf(actual) - 1} pruebas antes.` : 'es la siguiente.'}` : suya === actual ? ` Es la de ${esc(marca)}.` : ''}</span></div>` : '';
-    return aviso + grupos.map(G => { const h = G.map(p => p.hora).filter(Boolean), nombre = G[0].sesion ? (dirSesTexto(c) ? esc(G[0].sesion) : 'sesión ' + esc(G[0].sesion)) : 'la jornada';
-      return `<details class="dir-mas dir-sesion"><summary><b>Toda ${nombre}</b> · ${G.length} pruebas${h.length ? ` (${esc(h[0])}–${esc(h[h.length - 1])})` : ''}</summary>
-        ${G.map(p => fila(p).replace('class="card dir-p ', `class="card dir-p ${mia(p) ? 'dir-p-mia ' : ''}`)).join('')}</details>`; }).join('');
+    return aviso;      // las sesiones completas ya están abajo, con los botones de día: aquí solo el aviso de lo que se nada ahora
   })();
   // el día elegido (botones arriba) y, dentro de él, cada sesión (mañana / tarde); con una sola sesión no hace falta plegar nada
   const delDia = dia ? pruebas.filter(p => p.fecha === dia) : pruebas;
@@ -1017,10 +1016,12 @@ function dirDetalle(c, f) {
     ${resumenHTML}
     ${sesionesHTML}
     ${dirSelector(c, '')}
-    ${(lista => f.miosHTML ? `<details class="dir-mas dir-todas"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary><b>Todas las pruebas de la competición</b> (${L.pruebas.length})</summary>${lista}</details>` : lista)(`
+    ${(lista => lista)(`
+    <div class="h">Toda la competición</div>
     ${dias.length > 1 ? `<div class="card dir-dias">${chips('ddia', dias.map(d => [d, diaTxt(d)]), dia)}</div>` : ''}
     <details class="dir-mas dir-filtros-d"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary>Filtrar las pruebas (categoría, año de nacimiento, sexo)</summary>${filtros}</details>
     ${dirLeyenda()}
+    ${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 2px"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}
     <p class="tiny muted" style="margin:8px 2px">${delDia.length} de ${L.pruebas.length} pruebas${dia ? ' (' + diaTxt(dia) + ')' : ''}. Toca una para ver sus series y calles.</p>
     ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
 }

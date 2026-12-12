@@ -1600,3 +1600,5 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 #av-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,12px);max-width:90vw;padding:10px 16px;border-radius:12px;background:#0b2447;color:#fff;border:1px solid rgba(255,255,255,.2);font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:999}
 #av-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#av-toast a{color:#f2c94c;font-weight:700;margin-left:6px}
 .sub-cab:has(>.av-b){position:relative}.sub-cab>.av-b{position:absolute;right:14px;top:50%;margin:-15px 0 0}
+
+.dir-mia-pt{display:inline-block;width:4px;height:12px;background:#ffd400;border-radius:2px;vertical-align:-1px;margin-right:2px}

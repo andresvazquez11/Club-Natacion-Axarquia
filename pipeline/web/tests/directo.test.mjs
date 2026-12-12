@@ -247,3 +247,11 @@ test('resumen de la jornada: incluye los relevos del club y avisa de quién nad�
   const d = evalIn(ctx, "tjDestacados(tjCarrerasDia(__w, '2026-12-10'), tjRelevosDia(__w, '2026-12-10')).join(' | ')");
   assert.match(d, /podios?: .*relevo 4x100 Libre Junior Masc\. \(2º\)/); assert.match(d, /1 relevo: 4x100 Libre Junior Masc\. 2º/);
 });
+
+test('con un nadador seguido se ve toda la competición (botones de día y todas las pruebas), con las suyas destacadas y sin «Toda la sesión»', () => {
+  const rf = evalIn(ctx, "String(__v.lenex.pruebas.flatMap(p => p.filas).find(x => /^\\d+$/.test(String(x.rfen))).rfen)");
+  ctx.__rf = rf;
+  const h = evalIn(ctx, "dirDetalle(__v, {solo: true, miosIds: [__rf], miosHTML: '<div>MIOS</div>', dia: '2026-12-10'})");
+  assert.match(h, /data-chips="ddia"/); assert.match(h, /dir-p-mia/); assert.match(h, /Toda la competición<\/div>/);
+  assert.doesNotMatch(h, /<b>Toda /); assert.doesNotMatch(h, /dir-todas/);
+});
