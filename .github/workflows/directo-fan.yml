@@ -58,6 +58,29 @@ jobs:
           AVISOS_CLAVE: ${{ secrets.AVISOS_CLAVE }}
         run: python pipeline/avisos.py
 
+      # Mientras hay una competición en curso, este mismo disparo repite dos veces más «leer + avisar» (solo resultados, sin volver a leer el calendario):
+      # así un aviso de serie terminada sale en ~1 minuto en vez de esperar al siguiente disparo (cada ~4 min). Todo se publica junto al final.
+      - name: Rondas rápidas (avisos casi al momento)
+        if: steps.gate.outputs.toca == 'si'
+        continue-on-error: true
+        env:
+          AVISOS_CLAVE: ${{ secrets.AVISOS_CLAVE }}
+        run: |
+          if python3 - <<'PY'
+          import json, sys
+          d = json.load(open('directo.json'))
+          sys.exit(0 if any(c.get('estado') == 'en_curso' and c.get('lenex') for c in d.get('competiciones', [])) else 1)
+          PY
+          then
+            for i in 1 2; do
+              sleep 15
+              python pipeline/fan_directo.py --solo-resultados || break
+              python pipeline/avisos.py || true
+            done
+          else
+            echo "Sin competición en curso: sin rondas rápidas"
+          fi
+
       # Al terminar un grupo (o la competición) con nadadores del club, sus tiempos pasan a las fichas como provisionales
       # (mínimas, marcas, rankings) sin esperar a que la RFEN los publique: se regenera la web una vez por grupo.
       - name: ¿Terminó algún grupo con nadadores del club?
