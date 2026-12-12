@@ -9545,6 +9545,7 @@ function dirActualEl(host, todas) {
   if (todas) return host.querySelector('.dir-p-en_marcha') || host.querySelector('.dir-p-pendiente');
   return host.querySelector('.dir-seg-en_marcha, .dir-p-en_marcha') || host.querySelector('.dir-seg-pendiente, .dir-p-pendiente');
 }
+let DIR_SIN_SALTO = false, DIR_Y = null;
 function dirIrActual(host, suave, todas) {
   const el = dirActualEl(host, todas); if (!el) return false;
   for (let a = el.parentElement; a; a = a.parentElement) if (a.tagName === 'DETAILS' && !a.open) a.open = true;   // si está dentro de «Toda la sesión» o «Todas las pruebas», se abre
@@ -9561,7 +9562,8 @@ function dirIrActual(host, suave, todas) {
 function vistaDirecto(app, p) {
   clearInterval(DIR_RELOJ);
   app.innerHTML = '<div class="card sub-cab"><span class="ante">Federación Andaluza de Natación</span><h1>Competiciones</h1></div><div id="dir-host"><p class="empty">Cargando competiciones…</p></div>';
-  let pintado = false, firma = '', desplazado = false;
+  // al elegir un día (o un filtro) la pantalla se queda donde está: solo se coloca sola al ABRIR la competición; para ir a la serie en curso está el botón
+  let pintado = false, firma = '', desplazado = DIR_SIN_SALTO; DIR_SIN_SALTO = false;
   // huella de lo que se ve: si en 30 s no cambió nada, no se vuelve a montar la pantalla (menos trabajo y menos calor en el móvil)
   const firmaDe = d => dirHashTxt(JSON.stringify(d.competiciones, (k, v) => k === 'alMomento' ? undefined : v));
   const render = (d, forzar) => {
@@ -9594,7 +9596,7 @@ function vistaDirecto(app, p) {
       host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie;      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
       restS();
-      const ir = o => { const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '' : '&solo=0'}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}${q.dia ? '&d=' + q.dia : ''}`; };
+      const ir = o => { DIR_SIN_SALTO = true; DIR_Y = window.scrollY; const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '' : '&solo=0'}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}${q.dia ? '&d=' + q.dia : ''}`; };
       onChips(host, 'dsolo', v => ir({solo: !!v}));
       onChips(host, 'dcat', v => ir({cat: v, ano: ''}));   // al cambiar de categoría, el año vuelve a «todos»
       onChips(host, 'dano', v => ir({ano: v}));
@@ -9606,7 +9608,7 @@ function vistaDirecto(app, p) {
       if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target);
         if (e.target.open && e.target.matches('.dir-sesion, .dir-todas')) {      // al abrir la sesión: directo a la prueba que se está nadando (o a la próxima)
           const ya = e.target.querySelector('.dir-p-en_marcha') || e.target.querySelector('.dir-p-pendiente');
-          if (ya && e.target.querySelector('.dir-p-en_marcha')) setTimeout(() => ya.scrollIntoView({block: 'center', behavior: 'smooth'}), 50); } }, true); }
+          /* sin mover la pantalla: la abre y ya está; para ir a la serie en curso, el botón flotante */ } }, true); }
     } else {
       const g = e => d.competiciones.filter(x => x.estado === e), vivo = g('en_curso'), prx = g('proxima'),
         rec = [...g('terminada'), ...dirPasadas(d)].sort((a, b) => String(b.hasta || b.desde).localeCompare(String(a.hasta || a.desde)));   // más recientes primero; incluye las de toda la temporada
@@ -9649,6 +9651,7 @@ function vistaDirecto(app, p) {
       host.querySelector('.dir-ir-ya').onclick = () => suyo && !nadando ? (location.hash = `#directo?c=${Number(c.id)}`) : dirIrActual(host, true, !suyo);
       if (!desplazado && window.scrollY < 120) { desplazado = true; dirIrActual(host, false, !suyo); }
     }
+    if (DIR_Y !== null) { const yy = DIR_Y; DIR_Y = null; [0, 80, 300, 700].forEach(t => setTimeout(() => window.scrollTo(0, yy), t)); }   // al elegir un día/filtro: la pantalla se queda donde estaba
     if (forzar) window.scrollTo(0, y);
   };
   const pintar = async forzar => {
