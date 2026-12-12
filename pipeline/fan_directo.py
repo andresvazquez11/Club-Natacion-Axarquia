@@ -913,6 +913,27 @@ def _salida_de_final(L, api, e, num, sexo, fecha, version, nuestros):
     return 1
 
 
+def añadir_series_pendientes(filas, start, previa, nuestros):
+    """La API pone en «groups» solo las series ya nadadas; las que faltan (con calle, nadador y marca) están en «start». Se añaden a la prueba para que
+    sigan a la vista, con su calle y su marca, hasta que entren sus tiempos (nadie desaparece mientras espera a nadar)."""
+    vistos = {(norm(f['n']), f.get('nac')) for f in filas}
+    cats = {(norm(f['n']), f.get('nac')): f.get('cat') for f in (previa or {}).get('filas', []) if f.get('cat')}
+    n_ser = len(start or [])
+    for h in start or []:
+        if str(h.get('st') or '').upper() == 'OFFICIAL':
+            continue
+        ns = int(h['num']) if str(h.get('num') or '').isdigit() else 0
+        for r in h.get('rows') or []:
+            ap, _, nom = (r.get('n') or '').partition(',')
+            nombre, nac = (f'{nom.strip()} {ap.strip()}' if nom else (r.get('n') or '').strip()), (int(r['y']) if str(r.get('y') or '').isdigit() else None)
+            if (norm(nombre), nac) in vistos:
+                continue
+            club = (r.get('c') or '').strip()
+            filas.append({'serie': ns, 'calle': int(r['lane']) if str(r.get('lane') or '').isdigit() else 0, 'club': club, 't': None, 'ins': cs_texto(r.get('et')),
+                          'puesto': None, 'estado': '', 'n': nombre, 'nac': nac, 'cat': cats.get((norm(nombre), nac)) or '',
+                          'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None})
+
+
 def completar_con_api(L, enlace, nuestros):
     """La «web campeonato» nueva de la FAN (candresultados.fanatacion.com) publica los tiempos al momento, con parciales; los PDF de
     fanatacion.es/resultados a veces se quedan parados horas (dic-2026: sin actualizar desde las 12:16 y la sesión de la tarde sin un solo tiempo).
@@ -993,11 +1014,15 @@ def completar_con_api(L, enlace, nuestros):
                     filas.append(fila)
             if not any(f['t'] or f['estado'] for f in filas):
                 continue
+            if not relevo:
+                añadir_series_pendientes(filas, ev.get('start'), cand[0], nuestros)
             filas.sort(key=lambda f: (f['serie'], f['calle']))
             p['filas'], p['nadadas'] = filas, sum(1 for f in filas if f['t'] or f['estado'])
             if p.get('src') == 'horario':
                 p['src'] = 'api'      # ya no es un hueco del horario: trae los nadadores de la web nueva de la FAN
             L['pruebas'][i] = p
+            if ev.get('hn'):
+                p['hn'] = int(ev['hn'])
             if ev.get('hn') and (ev.get('hoff') or 0) < ev['hn']:
                 p['prov'] = True
             hechas += 1

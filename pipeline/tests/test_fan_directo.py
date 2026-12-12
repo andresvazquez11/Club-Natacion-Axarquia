@@ -626,3 +626,16 @@ class TestSalidaDeFinales(unittest.TestCase):
                'filas': [{'n': 'A B', 'nac': 2012, 'serie': 1, 'calle': 1, 't': None, 'estado': ''}]}
         n, pedidas = self._correr({'pruebas': [fin]})
         self.assertEqual((n, len(pedidas), fin['src']), (0, 2, 'series'))
+
+
+class TestSeriesPendientes(unittest.TestCase):
+    def test_las_series_sin_nadar_siguen_en_la_prueba(self):
+        from pipeline import fan_directo as f
+        filas = [{'serie': 1, 'calle': 3, 'n': 'Ana Lopez', 'nac': 2012, 't': 18000, 'ins': 18100, 'puesto': 1, 'estado': '', 'club': 'X', 'cat': 'Infantil Fem.', 'rfen': None, 'parc': None}]
+        start = [{'num': '1', 'st': 'OFFICIAL', 'rows': [{'lane': '3', 'et': '3:01.00', 'n': 'Lopez, Ana', 'y': '2012', 'c': 'X'}]},
+                 {'num': '2', 'st': 'SEEDED', 'rows': [{'lane': '4', 'et': '2:55.28', 'n': 'Davila Delcan, Ainhoa', 'y': '2011', 'c': 'C.N. Axarquia'}]}]
+        f.añadir_series_pendientes(filas, start, None, {('ainhoa davila delcan', 2011): '99'})
+        self.assertEqual(len(filas), 2)
+        p = filas[1]
+        self.assertEqual((p['serie'], p['calle'], p['ins'], p['t'], p['puesto']), (2, 4, 17528, None, None))
+        self.assertEqual(p['n'], 'Ainhoa Davila Delcan')
