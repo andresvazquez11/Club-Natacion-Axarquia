@@ -22,16 +22,23 @@ class TestTocaLeer(unittest.TestCase):
         ps = [{'fecha': '2026-12-12', 'hora': h, 'sesion': 'Sábado · 5ª', 'filas': [{'t': 1000}]} for h in ('10:15', '12:00', '13:00')] + \
              [{'fecha': '2026-12-12', 'hora': h, 'sesion': 'Sábado · 6ª', 'filas': [{'t': 1000}]} for h in ('17:00', '19:00')]
         d = {'competiciones': [{'desde': '2026-12-10', 'hasta': '2026-12-13', 'lenex': {'pruebas': ps}}]}
-        self.assertFalse(T.toca(d, datetime(2026, 12, 12, 7, 13)))     # de madrugada nadie nada
-        self.assertTrue(T.toca(d, datetime(2026, 12, 12, 9, 33)))      # 45 min antes de la primera prueba
-        self.assertTrue(T.toca(d, datetime(2026, 12, 12, 11, 13)))
-        self.assertTrue(T.toca(d, datetime(2026, 12, 12, 14, 13)))     # 75 min tras la última de la mañana
-        self.assertFalse(T.toca(d, datetime(2026, 12, 12, 15, 13)))    # comida
-        self.assertTrue(T.toca(d, datetime(2026, 12, 12, 15, 40)))     # pero la pasada horaria sigue
-        self.assertTrue(T.toca(d, datetime(2026, 12, 12, 18, 13)))
-        self.assertFalse(T.toca(d, datetime(2026, 12, 12, 21, 33)))
+        T_ = lambda h, m: T.toca(d, datetime(2026, 12, 12, h, m))
+        self.assertFalse(T_(7, 13))        # de madrugada nadie nada
+        self.assertFalse(T_(9, 40))        # 35 min antes: aún no
+        self.assertTrue(T_(10, 1))         # 15 min antes de la primera prueba
+        self.assertTrue(T_(11, 13))
+        self.assertTrue(T_(13, 59))        # hasta 60 min tras la última de la mañana
+        self.assertFalse(T_(14, 13))
+        self.assertFalse(T_(15, 5))        # comida: no se lee cada 4 min…
+        self.assertTrue(T_(15, 24))        # …solo una pasada en medio del hueco
+        self.assertFalse(T_(15, 40))       # y sin pasada por hora entre sesiones
+        self.assertTrue(T_(16, 50))
+        self.assertTrue(T_(19, 59))
+        self.assertFalse(T_(20, 30))
+        self.assertTrue(T_(9, 2))          # una pasada una hora antes de empezar el día
+        self.assertTrue(T_(21, 2))         # y otra una hora después de cerrarlo
         ps[2]['filas'] = [{'t': None}]      # la última prueba de la mañana aún sin tiempos publicados: se sigue leyendo (hasta 4 h)
-        self.assertTrue(T.toca(d, datetime(2026, 12, 12, 15, 13)))
+        self.assertTrue(T_(15, 5))
 
     def test_sin_competicion_solo_la_pasada_de_cada_hora(self):
         self.assertFalse(T.toca(D, datetime(2026, 11, 7, 10, 13)))

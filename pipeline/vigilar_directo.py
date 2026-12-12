@@ -14,6 +14,7 @@ Reglas, para cada competición de la FAN (no las puestas a mano) desde 2 días a
   7. (Con --antes: el directo.json de la lectura anterior) La lectura nueva tiene MENOS que la anterior: pruebas perdidas, resultados perdidos o
      pruebas repetidas (dic-2026: un fallo de la web de la FAN dejó el campeonato sin la mitad de las pruebas y nadie se enteró).
   8. Faltan días enteros: un día de la competición (hasta hoy) sin una sola prueba mientras otros sí tienen.
+  10. La web nueva de la FAN da pruebas como oficiales y no las tenemos con tiempos (se anota en lenex.api al leer).
   9. (Con --frescura) El directo no se actualiza: hay una competición en curso y directo.json lleva más de 45 minutos sin cambiar de hora.
 """
 import json
@@ -43,10 +44,11 @@ def problemas(directo, hoy, ahora=None, antes=None):
             continue
         ps = pruebas(c)
         hay_series = any(str(d.get('t', '')).lower().startswith('series') for d in c.get('docs') or [])
-        if c.get('enlaceWeb') and not c.get('web'):
+        por_api = bool(((c.get('lenex') or {}).get('api') or {}).get('oficiales'))      # la web nueva de la FAN ya no enlaza los PDF (dic-2026: pdfsrc apunta a fantv.es): se lee de su API
+        if c.get('enlaceWeb') and not c.get('web') and not por_api:
             fallos.append((c['id'], c['titulo'], f"La FAN enlaza una «web campeonato» ({c['enlaceWeb']}) que no sabemos leer: no se detecta la carpeta de resultados "
                            '(mirar `documentos` y `web_de_candresultados` en `pipeline/fan_directo.py`).'))
-        elif not c.get('web') and (c.get('estado') == 'en_curso' or desde - hoy <= timedelta(days=1)) and (hay_series or c.get('estado') == 'en_curso'):
+        elif not c.get('web') and not por_api and (c.get('estado') == 'en_curso' or desde - hoy <= timedelta(days=1)) and (hay_series or c.get('estado') == 'en_curso'):
             fallos.append((c['id'], c['titulo'], 'Empieza mañana o ya está en curso y no hay web de resultados detectada (¿la FAN aún no la ha publicado, o la enlaza de otra forma?).'))
         elif hay_series and not ps and not c.get('web'):
             fallos.append((c['id'], c['titulo'], 'La FAN publica el PDF de series, pero no se ha leído ninguna prueba (¿formato nuevo del PDF? '
@@ -60,6 +62,7 @@ def problemas(directo, hoy, ahora=None, antes=None):
             fallos += sin_tiempos_de_hoy(c, hoy, ahora)
         if c.get('estado') == 'en_curso':
             fallos += dias_sin_pruebas(c, hoy)
+            fallos += api_sin_leer(c)
         fallos += regresiones(c, next((x for x in (antes or {}).get('competiciones', []) if x.get('id') == c.get('id')), None))
     return fallos
 
@@ -86,6 +89,13 @@ def regresiones(c, antes):
     if ahora_n < antes_n:
         out.append((c['id'], c['titulo'], f'La lectura nueva tiene {antes_n - ahora_n} resultado(s) menos que la anterior ({ahora_n} frente a {antes_n}): se han perdido tiempos ya publicados.'))
     return out
+
+
+def api_sin_leer(c):
+    """Regla 10: la web nueva de la FAN da pruebas como oficiales (con tiempos) y en nuestro directo no tienen ninguno: el fallo que dejó el sábado en blanco."""
+    sin = ((c.get('lenex') or {}).get('api') or {}).get('sin_leer') or []
+    return [(c['id'], c['titulo'], f"La web nueva de la FAN da como oficiales {len(sin)} prueba(s) que no tenemos con tiempos: {', '.join(sin[:6])}. "
+             'Mirar `completar_con_api` en `pipeline/fan_directo.py`.')] if sin else []
 
 
 def dias_sin_pruebas(c, hoy):

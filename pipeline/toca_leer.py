@@ -1,7 +1,7 @@
 """¿Toca leer la FAN ahora? Lo pregunta el proceso «Directo FAN» antes de hacer nada pesado.
 Cloudflare lo dispara cada 4 minutos de viernes a domingo, haya competición o no. Con competición hoy se lee a cada disparo SOLO durante
-las sesiones (de 45 min antes de la primera prueba a 75 min después de la última; más tiempo si faltan tiempos por publicar); el resto del
-día, y sin competición, solo en la pasada de cada hora (minutos 40 a 42: calendario, series y webs nuevas).
+las sesiones (de 15 min antes de la primera prueba a 60 min después de la última; más tiempo si faltan tiempos por publicar) y una vez en cada hueco;
+sin competición, una pasada por hora (minutos 40 a 42: calendario, series y webs nuevas).
 Imprime «si» o «no»; con --salida FICHERO lo escribe también como toca=si|no (GITHUB_OUTPUT)."""
 import json
 import os
@@ -24,21 +24,23 @@ def hay_competicion(directo, hoy):
     return False
 
 
-ANTES_SESION = timedelta(minutes=45)       # se empieza a leer un poco antes de la primera prueba (series y calles de última hora)
-DESPUES_SESION = timedelta(minutes=75)     # la última prueba empieza a su hora y dura; la FAN publica con algo de retraso
+ANTES_SESION = timedelta(minutes=15)       # se empieza a leer 15 min antes de la primera prueba (las sesiones no se adelantan)
+DESPUES_SESION = timedelta(minutes=60)     # la última prueba empieza a su hora y dura; la FAN publica con algo de retraso
 ESPERANDO_TIEMPOS = timedelta(hours=4)     # si tras la última prueba aún falta algún tiempo por publicar, se sigue leyendo hasta 4 h después de su comienzo
+PASO = timedelta(minutes=8)                # una pasada «puntual» cubre dos disparos de Cloudflare (cada 4 min), por si GitHub retrasa uno
 
 
-def sesion_activa(directo, ahora):
-    """True/False: ¿estamos dentro de alguna sesión de una competición en curso hoy (de 45 min antes de su primera prueba a 75 min después
-    de la última, o hasta 4 h después mientras falte algún tiempo por publicar)? None si no se sabe (sin horas de pruebas): entonces se lee."""
-    hoy, saber = ahora.date(), False
+def sesiones_de_hoy(directo, ahora):
+    """[(primera, ultima, falta_algun_tiempo)] de cada sesión de hoy de las competiciones en curso, ordenadas; None si no hay horas de pruebas
+    (no se sabe: se lee siempre); [] si hoy no hay competición."""
+    hoy, hay, out = ahora.date(), False, []
     for c in (directo or {}).get('competiciones', []):
         try:
             if not (date.fromisoformat(c['desde']) <= hoy <= date.fromisoformat(c['hasta'])):
                 continue
         except (KeyError, ValueError, TypeError):
             continue
+        hay = True
         sesiones = {}
         for p in (c.get('lenex') or {}).get('pruebas') or []:
             if p.get('fecha') != hoy.isoformat() or not p.get('hora'):
@@ -49,35 +51,33 @@ def sesion_activa(directo, ahora):
                 continue
             falta = bool(p.get('filas')) and not all(f.get('t') or f.get('estado') for f in p['filas'])
             sesiones.setdefault(p.get('sesion') or '', []).append((ini, falta))
-        for pr in sesiones.values():
-            saber = True
-            primera, ultima = min(i for i, _ in pr), max(i for i, _ in pr)
-            if primera - ANTES_SESION <= ahora <= ultima + DESPUES_SESION:
-                return True
-            if any(f for _, f in pr) and ultima < ahora <= ultima + ESPERANDO_TIEMPOS:
-                return True
-    return False if saber else None
+        out += [(min(i for i, _ in pr), max(i for i, _ in pr), any(f for _, f in pr)) for pr in sesiones.values()]
+    if hay and not out:
+        return None
+    return sorted(out)
 
 
 def toca(directo, ahora):
     """directo: contenido de directo.json (None si no se pudo leer); ahora: datetime en hora de Madrid.
-    Se lee cada pocos minutos solo durante las sesiones de hoy (no tiene sentido leer a las 7 de la mañana si nada nada hasta las 10);
-    fuera de ellas (y la víspera, el día siguiente o sin competición) solo en la pasada de cada hora."""
+    Día de competición: se lee a cada disparo (cada 4 min) solo DENTRO de una sesión (15 min antes de su primera prueba a 60 min después de la última,
+    o hasta 4 h después mientras falte algún tiempo por publicar) y una sola vez en cada hueco (por la mañana antes de empezar, entre sesiones y
+    al terminar el día: por si cambian horarios, aparecen las series de la siguiente o se corrige algo). Los días sin competición, una pasada por hora
+    (calendario, series y webs nuevas)."""
     if not directo:
         return True
-    hoy = ahora.date()
-    en_dias = False
-    for c in directo.get('competiciones', []):
-        try:
-            if date.fromisoformat(c['desde']) <= hoy <= date.fromisoformat(c['hasta']):
-                en_dias = True
-        except (KeyError, ValueError, TypeError):
-            continue
-    if en_dias:
-        s = sesion_activa(directo, ahora)
-        if s is None or s:
+    ses = sesiones_de_hoy(directo, ahora)
+    if ses is None:
+        return True
+    if not ses:
+        return ahora.minute in VENTANA_HORARIA
+    for primera, ultima, falta in ses:
+        if primera - ANTES_SESION <= ahora <= ultima + DESPUES_SESION or (falta and ultima < ahora <= ultima + ESPERANDO_TIEMPOS):
             return True
-    return ahora.minute in VENTANA_HORARIA
+    pasadas = [ses[0][0] - ANTES_SESION - timedelta(hours=1)]                                              # una hora antes de empezar el día
+    pasadas += [a[1] + DESPUES_SESION + (b[0] - ANTES_SESION - a[1] - DESPUES_SESION) / 2
+                for a, b in zip(ses, ses[1:]) if b[0] - ANTES_SESION > a[1] + DESPUES_SESION]            # en medio de cada hueco
+    pasadas.append(ses[-1][1] + DESPUES_SESION + timedelta(hours=1))                                       # una hora después de cerrar el día
+    return any(timedelta(0) <= ahora - p < PASO for p in pasadas)
 
 
 def main(argv):

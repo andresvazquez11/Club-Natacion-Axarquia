@@ -531,3 +531,29 @@ class TestLecturaIncremental(unittest.TestCase):
         self.assertEqual(pdfs, ['ResultList_1.pdf', 'ResultList_2.pdf', 'ResultList_3.pdf'])
         from datetime import date
         self.assertEqual(L['releido'], date.today().isoformat())
+
+
+class TestApiPublicaCambios(unittest.TestCase):
+    """Regresión (12-dic-2026): los tiempos de la web nueva de la FAN se leían pero no se publicaban, porque se comparaba el resultado con el directo
+    anterior YA modificado (compartían las mismas listas). Aquí se completa una prueba sin tiempos desde la API y se exige que se vea el cambio."""
+    def test_completar_se_nota_frente_a_una_copia_intacta(self):
+        import copy
+        pagina = '<div data-api="https://candresultados.fanatacion.com/wp-json/fanres/v1/x">'
+        api = {'sessions': [{'date': '2026-12-12', 'name': 'S', 'events': [{'id': '9', 'num': '25', 'name': '400 m Libre Femenino', 'round': 'Eliminatorias', 'count': 1, 'hn': 1, 'hoff': 1, 'off': True}]}]}
+        prueba = {'id': 'Series-25', 'num': 25, 'sexo': 'F', 'fecha': '2026-12-12', 'nombre': '400 Libre', 'categoria': '', 'filas': [{'n': 'Ana Ruiz', 'nac': 2012, 'serie': 1, 'calle': 1, 't': None, 'estado': ''}]}
+        L = {'pruebas': [prueba]}
+        previo = {'competiciones': [{'id': 1, 'lenex': L}]}
+        original = copy.deepcopy(previo)
+        ev = {'relay': False, 'groups': [{'name': 'Infantil Fem', 'rows': [{'t': '4:45.36', 'heat': '1', 'lane': '1', 'n': 'Ruiz, Ana', 'y': '2012', 'c': 'C.N. Axarquia', 'place': '1', 'et': '4:50.00'}]}], 'hn': 1, 'hoff': 1}
+        respuestas = {'https://candresultados.fanatacion.com/x/': pagina, 'https://candresultados.fanatacion.com/wp-json/fanres/v1/x': json.dumps(api),
+                      'https://candresultados.fanatacion.com/wp-json/fanres/v1/x/prueba/9': json.dumps(ev)}
+        viejo = F.obtener
+        F.obtener = lambda url, **k: respuestas[url]
+        try:
+            n = F.completar_con_api(L, 'https://candresultados.fanatacion.com/x/', {})
+        finally:
+            F.obtener = viejo
+        self.assertEqual(n, 1)
+        self.assertNotEqual(previo, original)                 # lo que reutiliza `construir` se modifica en su sitio…
+        self.assertEqual(L['api'], {'oficiales': 1, 'sin_leer': []})
+        self.assertTrue(L['pruebas'][0]['filas'][0]['t'])     # …y por eso main() compara con la copia intacta (previo_orig), no con previo

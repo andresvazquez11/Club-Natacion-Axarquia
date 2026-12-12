@@ -885,6 +885,7 @@ def completar_con_api(L, enlace, nuestros):
         return 0
     api = html.unescape(m.group(1)).rstrip('/')
     sesiones = json.loads(obtener(api)).get('sessions') or []
+    oficiales = []
     for ses in sesiones:      # para el registro: qué publica la API en cada sesión (sirve para saber si el retraso es de la FAN)
         evs = ses.get('events') or []
         print(f"API de la FAN: sesión {ses.get('date')} {ses.get('name') or ''}: {len(evs)} pruebas, {sum(1 for e in evs if e.get('count'))} con nadadores", file=sys.stderr)
@@ -898,6 +899,8 @@ def completar_con_api(L, enlace, nuestros):
             cand = [p for p in L['pruebas'] if p.get('num') == int(num.group()) and p.get('sexo') == sexo and p.get('fecha') == ses.get('date')]
             if len(cand) > 1:
                 cand = [p for p in cand if ('final' in (p.get('categoria') or '').lower()) == (e.get('round') or '').lower().startswith('final')]
+            if e.get('off') and (e.get('hoff') or 0) > 0:      # la API da esta prueba (o parte de ella) como oficial: debe acabar con tiempos en nuestro directo (vigilante regla 10)
+                oficiales.append((cand[0]['id'] if len(cand) == 1 else None, f"{e.get('num')} {e.get('name') or ''}".strip()))
             if len(cand) != 1 or cand[0].get('nadadas', 0) >= int(e['count']):
                 continue      # ya trae todo lo que publica la API (los PDF a veces se paran a medias: entonces manda la API)
             i = L['pruebas'].index(cand[0])
@@ -950,6 +953,8 @@ def completar_con_api(L, enlace, nuestros):
             if ev.get('hn') and (ev.get('hoff') or 0) < ev['hn']:
                 p['prov'] = True
             hechas += 1
+    por_id = {p.get('id'): p for p in L['pruebas']}
+    L['api'] = {'oficiales': len(oficiales), 'sin_leer': [n for i, n in oficiales if i is None or not (por_id.get(i) or {}).get('nadadas')][:12]}
     return hechas
 
 

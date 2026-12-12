@@ -110,3 +110,16 @@ class TestFrescuraEntreSesiones(unittest.TestCase):
         d = {'actualizado': '2026-12-12T12:30', 'competiciones': [comp(estado='en_curso', lenex={'pruebas': ps})]}
         self.assertEqual(V.frescura(d, datetime(2026, 12, 12, 15, 0)), [])        # comida: la sesión de la tarde aún no ha empezado
         self.assertIn('no se actualiza', V.frescura(d, datetime(2026, 12, 12, 17, 15))[0][2])      # ya empezó a las 16:30 y nada nuevo
+
+
+class TestApiSinLeer(unittest.TestCase):
+    def test_pruebas_oficiales_de_la_api_sin_tiempos_avisan(self):
+        c = comp(estado='en_curso', lenex={'api': {'oficiales': 3, 'sin_leer': ['25 400 m Libre Femenino']}, 'pruebas': []})
+        self.assertIn('400 m Libre', V.api_sin_leer(c)[0][2])
+        self.assertEqual(V.api_sin_leer(comp(estado='en_curso', lenex={'api': {'oficiales': 3, 'sin_leer': []}})), [])
+        self.assertEqual(V.api_sin_leer(comp(estado='en_curso')), [])
+
+
+    def test_sin_carpeta_de_pdf_pero_leyendo_por_la_api_no_avisa(self):
+        c = comp(estado='en_curso', enlaceWeb='https://candresultados.fanatacion.com/x/', lenex={'api': {'oficiales': 4, 'sin_leer': []}, 'pruebas': [{'id': 'a', 'nadadas': 3, 'filas': [{'t': 1}]}]})
+        self.assertEqual(V.problemas({'competiciones': [c]}, date(2026, 12, 12)), [])
