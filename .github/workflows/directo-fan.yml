@@ -21,7 +21,7 @@ concurrency:
 jobs:
   directo:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 11      # una lectura que se queda colgada no debe bloquear la cola del directo (las siguientes esperan a que acabe)
     permissions:
       contents: write
       actions: write                # para lanzar «Actualizar informe» cuando termina un grupo con nadadores del club
@@ -48,6 +48,7 @@ jobs:
 
       - name: Leer calendario y resultados de la FAN
         if: steps.gate.outputs.toca == 'si'
+        timeout-minutes: 4
         run: python pipeline/fan_directo.py
 
       # Avisos en el móvil de las familias (antes de nadar, resultado y resumen) de las competiciones en curso. Si falla, no para el directo.
@@ -67,6 +68,7 @@ jobs:
       # así un aviso de serie terminada sale en ~1 minuto en vez de esperar al siguiente disparo (cada ~4 min). Todo se publica junto al final.
       - name: Rondas rápidas (avisos casi al momento)
         if: steps.gate.outputs.toca == 'si'
+        timeout-minutes: 5
         continue-on-error: true
         env:
           AVISOS_CLAVE: ${{ secrets.AVISOS_CLAVE }}
