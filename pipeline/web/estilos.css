@@ -1622,3 +1622,5 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-panel{margin-top:8px}
 .dir-panel[hidden]{display:none}
 .dir-panel .dir-filtros{margin:0;border:0;padding:0;background:none;box-shadow:none}
+.dir-resumen-b[disabled]{opacity:.4;cursor:default}
+.dir-resumen-b:not([disabled]){border-color:var(--hl,#ffd400)}

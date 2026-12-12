@@ -234,8 +234,10 @@ test('dirDetalle con varios días: botones de día arriba y, dentro del día, se
 
 test('dirDetalle: botón del resumen de la jornada (imagen) por cada día con carreras del club', () => {
   const h = evalIn(ctx, "dirDetalle(__v, {solo: true, dia: '2026-12-10'})");
-  assert.match(h, /data-tj="j:2026-12-10"/); assert.match(h, /data-tj="j:2026-12-11"/);
-  assert.match(h, /Resumen de la jornada/);
+  assert.match(h, /data-tj="j:2026-12-10"/); assert.doesNotMatch(h, /data-tj="j:2026-12-11"/);      // solo el del día elegido
+  assert.match(h, /dir-resumen-b/);
+  const v = evalIn(ctx, "dirDetalle(__v, {solo: true, dia: '2026-12-11'})");
+  assert.match(v, /data-tj="j:2026-12-11"/);
 });
 
 test('resumen de la jornada: incluye los relevos del club y avisa de quién nadó más de una vez', () => {

@@ -1634,6 +1634,8 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-panel{margin-top:8px}
 .dir-panel[hidden]{display:none}
 .dir-panel .dir-filtros{margin:0;border:0;padding:0;background:none;box-shadow:none}
+.dir-resumen-b[disabled]{opacity:.4;cursor:default}
+.dir-resumen-b:not([disabled]){border-color:var(--hl,#ffd400)}
 
 </style>
 </head>
@@ -9205,7 +9207,7 @@ function dirDetalle(c, f) {
   const diaTxt = d => { const x = new Date(d + 'T12:00:00'); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][x.getDay()] + ' ' + x.getDate(); };
   /* Resumen de la jornada en imagen (la misma que llega con el aviso de fin de jornada): se puede abrir cuando se quiera, un botón por día con carreras del club */
   const diasRes = typeof tarjetaAbrir === 'function' ? [...new Set(nos.filter(x => x.t && !x.estado && x.p && x.p.fecha).map(x => x.p.fecha))].sort() : [];
-  const resumenHTML = diasRes.length ? `<div class="card dir-resumenes"><b>Resumen de la jornada</b> <span class="tiny muted">en imagen, para ver o compartir</span><div class="chips sub">${diasRes.map(d => `<button type="button" class="chip" data-tj="j:${d}">${diasRes.length > 1 ? diaTxt(d) : 'Ver el resumen'}</button>`).join('')}</div></div>` : '';
+  const diaSel = dia || dias[0] || '', conResumen = diasRes.includes(diaSel);      // el botón «Resumen» de la barra sirve para el día elegido; en gris si ese día aún no hay carreras del club
   // El contenido de cada prueba (sus tablas) solo se monta al abrirla: con cientos de nadadores, dibujar todas a la vez eran ~14.000 elementos
   DIR_CUERPOS = new Map();
   const cuerpoDe = (p, m, vivo) => () => m.estado === 'hecha' ? `${dirClasifBloque(c, p, '', () => false, f.ano)}${m.series.some(n => n) ? `<details class="dir-mas"><summary>Ver por series</summary>${dirSeries(p, m, vivo)}</details>` : ''}` : dirSeries(p, m, vivo);
@@ -9258,7 +9260,6 @@ function dirDetalle(c, f) {
     ${dirDePdf(c) ? DIR_AVISO_PDF : ''}
     ${c.clubes ? `<div class="card dir-clubes">${dirClubesLinea(c)}</div>` : ''}
     ${f.miosHTML !== undefined && f.miosHTML !== '' ? f.miosHTML : dirMisNadadores(c)}
-    ${resumenHTML}
     ${sesionesHTML}
     ${dirSelector(c, '')}
     ${(lista => lista)(`
@@ -9266,7 +9267,8 @@ function dirDetalle(c, f) {
     <div class="card dir-dias">${dias.length > 1 ? chips('ddia', dias.map(d => [d, diaTxt(d)]), dia) : ''}
       <div class="dir-barra"><span class="tiny muted">${delDia.length} de ${L.pruebas.length} pruebas${dia ? ' · ' + diaTxt(dia) : ''}</span>
         <button type="button" class="chip peq${hayFiltro ? ' on' : ''}" data-panel="dir-p-filtros">Filtrar${hayFiltro ? ' •' : ''}</button>
-        <button type="button" class="chip peq" data-panel="dir-p-colores">Colores</button></div>
+        <button type="button" class="chip peq" data-panel="dir-p-colores">Colores</button>
+        ${typeof tarjetaAbrir === 'function' ? `<button type="button" class="chip peq dir-resumen-b"${conResumen ? ` data-tj="j:${esc(diaSel)}"` : ' disabled title="Aún no hay carreras del club este día"'}>Resumen</button>` : ''}</div>
       <div class="dir-panel" id="dir-p-filtros"${hayFiltro ? '' : ' hidden'}>${filtros}</div>
       <div class="dir-panel" id="dir-p-colores"${leyPrimera ? '' : ' hidden'}>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 0 0"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}</div></div>
     ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
