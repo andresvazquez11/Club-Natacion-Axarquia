@@ -1634,3 +1634,4 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 
 /* Final del horario aún sin lista */
 .dir-p-hueco{display:flex;align-items:center;gap:12px;padding:10px 12px;opacity:.78;border-style:dashed}
+.dir-serie-aviso{outline:3px solid #ffd400;outline-offset:3px;border-radius:8px;background:rgba(255,212,0,.16);transition:background .6s}

@@ -1646,6 +1646,7 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 
 /* Final del horario aún sin lista */
 .dir-p-hueco{display:flex;align-items:center;gap:12px;padding:10px 12px;opacity:.78;border-style:dashed}
+.dir-serie-aviso{outline:3px solid #ffd400;outline-offset:3px;border-radius:8px;background:rgba(255,212,0,.16);transition:background .6s}
 
 </style>
 </head>
@@ -9344,6 +9345,22 @@ function dirMisNadadores(c) {
 }
 let DIR_CUERPOS = new Map();
 /* Monta el contenido de una prueba la primera vez que se abre */
+/* Aviso de «serie terminada» (tarjeta=s:PRUEBA:SERIE): la página abre esa prueba, se coloca en esa serie y la resalta un momento. Si la prueba no está en pantalla
+   (otro día o filtro), devuelve false y se enseña la tarjeta-foto de la serie, como antes. */
+function dirIrSerie(host, spec) {
+  const m = /^s:(.+):(\d+)$/.exec(spec || ''); if (!m || !host) return false;
+  let pid = m[1]; try { pid = decodeURIComponent(pid); } catch (e) { /* tal cual */ }
+  const det = [...host.querySelectorAll('details[data-pid]')].find(x => x.dataset.pid === pid); if (!det) return false;
+  for (let a = det.parentElement; a; a = a.parentElement) if (a.tagName === 'DETAILS' && !a.open) a.open = true;
+  det.open = true; dirLlenar(det); det.querySelectorAll('details.dir-mas').forEach(x => { x.open = true; });
+  const h = [...det.querySelectorAll('.ent-sel')].find(e => new RegExp('^Serie ' + m[2] + '(\\D|$)').test(e.textContent.trim()));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const el = h || det, cab = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab-h')) || 64) + 12;
+    window.scrollTo({top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - cab - 8), behavior: 'auto'});
+    el.classList.add('dir-serie-aviso'); setTimeout(() => el.classList.remove('dir-serie-aviso'), 6000);
+  }));
+  return true;
+}
 function dirLlenar(det) {
   const h = det && det.querySelector && det.querySelector(':scope > .dir-cuerpo[data-cuerpo]');
   if (!h || h.dataset.listo) return;
@@ -9662,7 +9679,7 @@ function vistaDirecto(app, p) {
     const d = await dirCargar(forzar);
     if (!location.hash.startsWith('#directo') || !host.isConnected) { clearInterval(DIR_RELOJ); return; }
     if (!d) { host.innerHTML = '<div class="vacio">No se pudo cargar el calendario de competiciones. ¿Hay conexión?</div>'; return; }
-    const pedida = () => !p.tarjeta || !p.c || DIR_TARJ === p.c + p.tarjeta || (typeof tarjetaAbrir === 'function' && (cc => cc && tarjetaAbrir(cc, p.tarjeta))(d.competiciones.find(x => String(x.id) === String(p.c))) && (DIR_TARJ = p.c + p.tarjeta, true));      // llegó desde un aviso: la tarjeta-foto
+    const pedida = () => !p.tarjeta || !p.c || DIR_TARJ === p.c + p.tarjeta || (/^s:/.test(p.tarjeta) && dirIrSerie(host, p.tarjeta) && (DIR_TARJ = p.c + p.tarjeta, true)) || (typeof tarjetaAbrir === 'function' && (cc => cc && tarjetaAbrir(cc, p.tarjeta))(d.competiciones.find(x => String(x.id) === String(p.c))) && (DIR_TARJ = p.c + p.tarjeta, true));      // llegó desde un aviso: la tarjeta-foto
     if (!pintado) { dirAplicarGuardado(d); render(d, false); pintado = true; firma = firmaDe(d); pedida(); }   // se pinta ya, con lo que hay (y la tarjeta del aviso, sin esperar a la red); lo del momento llega después
     try { await dirAlMomento(d); } catch (e) { /* sin red o la FAN no contesta: se queda lo de directo.json */ }
     if (p.c) await dirVivoApi(d, p.c);      // dentro de una competición en curso: los tiempos de la web nueva de la FAN al momento (ver DIR_VIVO)
