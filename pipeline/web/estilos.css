@@ -1602,3 +1602,4 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .sub-cab:has(>.av-b){position:relative}.sub-cab>.av-b{position:absolute;right:14px;top:50%;margin:-15px 0 0}
 
 .dir-mia-pt{display:inline-block;width:4px;height:12px;background:#ffd400;border-radius:2px;vertical-align:-1px;margin-right:2px}
+.dir-aviso-viejo{border-left:4px solid #ff6b6b;font-size:.9rem}

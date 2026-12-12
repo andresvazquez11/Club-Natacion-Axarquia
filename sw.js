@@ -6,7 +6,7 @@
 const CACHE = 'cna-datos-v1';
 const DATOS = /\/(directo|parciales|historial|ranking|comparar|clasif_clubes|sitio)\.json$|\/carreras\/[^/]+\.json$|\/cronometro\/rankings\.json$|\/ics\/[^/]+\.ics$/;
 const ESTATICOS = /\/(img\/[^/]+|icono-\d+\.png|logo_cna\.png|manifest\.webmanifest)$/;
-const ESPERA_PAGINA = 9000, ESPERA_DATOS = 6000;
+const ESPERA_PAGINA = 9000, ESPERA_DATOS = 12000;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -18,14 +18,16 @@ const clave = url => { const u = new URL(url); return new Request(u.origin + u.p
 function conEspera(p, ms) { return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('espera')), ms))]); }
 async function redPrimero(req, k, ms, opciones) {
   const c = await caches.open(CACHE);
+  const red = fetch(req.url, opciones);
+  // la copia guardada se actualiza SIEMPRE que la red conteste, aunque tarde más que la espera: antes, con mala cobertura, la respuesta lenta se tiraba y el móvil
+  // se quedaba para siempre con una copia vieja (el directo enseñaba la competición de hace horas)
+  red.then(r => { if (r && r.ok) c.put(k, r.clone()).catch(() => { /* sin espacio: se sigue sin guardar */ }); }, () => {});
   try {
-    const r = await conEspera(fetch(req.url, opciones), ms);
-    if (r && r.ok) c.put(k, r.clone()).catch(() => { /* sin espacio: se sigue sin guardar */ });
-    return r;
+    return await conEspera(red.then(r => r.clone()), ms);
   } catch (x) {
     const m = await c.match(k);
     if (m) return m;
-    return fetch(req.url, opciones);
+    return red;
   }
 }
 self.addEventListener('fetch', e => {

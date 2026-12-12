@@ -22,9 +22,9 @@ function dirEstadoHoy(c, antes, hoy = new Date()) {
 /* Con el intermediario, los resultados en vivo van aparte cada 30 s; directo.json (calendario, series de base) solo cambia en GitHub
    cada 10 minutos: se vuelve a pedir cada 5 (con la misma dirección dentro de ese rato, el navegador solo comprueba si cambió) */
 async function dirCargar(forzar) {
-  if (DIR && Date.now() - DIR_T < (DIR_PROXY ? 300e3 : 55e3) && (!forzar || DIR_PROXY)) return DIR;
+  if (DIR && Date.now() - DIR_T < 55e3 && (!forzar || DIR_PROXY)) return DIR;      // se comprueba cada minuto (con la copia al día solo cuesta unos 300 bytes)
   try {
-    const r = await fetch('directo.json?t=' + Math.floor(Date.now() / (DIR_PROXY ? 3e5 : 6e4)), {cache: 'no-cache'});
+    const r = await fetch('directo.json', {cache: 'no-cache'});      // misma dirección siempre: el servidor contesta «sin cambios» (304, sin descargar nada) si no hay nada nuevo
     if (r.ok) { const d = await r.json(); if (d && Array.isArray(d.competiciones)) { d.competiciones.forEach(c => { c.estado = dirEstadoHoy(c, c.estado); dirCerrarSiNadada(c); }); DIR = d; DIR_T = Date.now(); } }
     try { const q = await fetch('clasif_clubes.json?t=' + Math.floor(Date.now() / 6e5)); if (q.ok) DIR_CL = await q.json() || {}; } catch (e) { /* sin clasificaciones: no pasa nada */ }
     if (DIR) DIR.competiciones.forEach(c => { const k = DIR_CL[String(c.id)]; if (!c.clubes && k && k.url) c.clubes = k; });
@@ -330,6 +330,7 @@ async function dirAlMomento(d) {
   await dirBuscarWebs(d);
   await Promise.all(d.competiciones.filter(c => (c.estado === 'en_curso' || c.webAlMomento) && dirUrlOk(c.web)).map(async c => {
     try {
+      if (dirConFinales(c)) return;      // Prelim/Final: el servidor ya trae todo (series, calles, finales, todos los días); el results.lxf de la web vieja se quedó congelado y lo pisaba
       if (dirWebsDe(c).length > 1) return await dirPdfAlMomento(c);   // varios grupos (FAN 1, FAN 2, Impulso…): los PDF de cada web
       const ruta = new URL(c.web).pathname.replace(/\/?$/, '/') + 'results.lxf';
       const r = await fetch(`${DIR_PROXY}/?p=${encodeURIComponent(ruta)}`, {cache: 'no-store'});
@@ -337,7 +338,8 @@ async function dirAlMomento(d) {
       if (!r.ok) return;
       const buf = await r.arrayBuffer(), h = dirHashBuf(buf), ant = DIR_LXF.get(c.id);
       if (ant && ant.h === h) c.lenex = ant.lenex;      // mismo archivo que hace 30 s: nada nuevo que leer
-      else { c.lenex = dirLeerLenex(await dirUnzip(buf)); DIR_LXF.set(c.id, {h, lenex: c.lenex}); dirLsSet(DIR_LS.vivo + c.id, {t: Date.now(), lenex: c.lenex}); }
+      else { const nuevo = dirLeerLenex(await dirUnzip(buf)); if (c.lenex && (c.lenex.pruebas || []).length > (nuevo.pruebas || []).length) return;      // nunca se cambia lo del servidor por algo con menos pruebas
+        c.lenex = nuevo; DIR_LXF.set(c.id, {h, lenex: c.lenex}); dirLsSet(DIR_LS.vivo + c.id, {t: Date.now(), lenex: c.lenex}); }
       c.alMomento = new Date();
     } catch (e) { /* si falla, se queda lo último de directo.json */ }
   }));
@@ -740,7 +742,10 @@ function dirAccionesComp(c) {
 function dirFichaCompeticion(c) {
   const docs = (c.docs || []).filter(d => dirUrlOk(d.url)).map(d => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.t)} ›</a>`);
   if (dirUrlOk(c.web)) docs.unshift(`<a href="${esc(c.web)}" target="_blank" rel="noopener">Web de la competición ›</a>`);
-  return `<a class="volver" href="#directo">${ico('flecha-atras')}Todas las competiciones</a>
+  // aviso si los datos que llegan a este móvil son viejos (mala cobertura: la página enseña la última copia guardada)
+  const hace = DIR && DIR.actualizado ? (Date.now() - Date.parse(String(DIR.actualizado).replace(' ', 'T'))) / 6e4 : 0;
+  const viejo = c.estado === 'en_curso' && hace > 45 ? `<div class="card dir-aviso-viejo"><b>Datos de hace ${hace >= 120 ? Math.round(hace / 60) + ' horas' : Math.round(hace) + ' minutos'}</b> (${esc(String(DIR.actualizado).replace('T', ' a las ').slice(5))}). Puede que falte cobertura o que la federación no haya publicado nada nuevo. Cierra y vuelve a abrir la app con buena conexión.</div>` : '';
+  return `<a class="volver" href="#directo">${ico('flecha-atras')}Todas las competiciones</a>${viejo}
     <div class="card sub-cab"><span class="ante">${dirFechas(c)} · ${esc(c.ambito || '')}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</span><h1>${esc(c.titulo)}</h1>
       <div class="dir-cats">${dirCatEtiquetas(c.titulo).map(l => `<span class="dir-cat">${esc(l)}</span>`).join('')}${c.estado !== 'terminada' ? `<span class="dir-cuando">${esc(ccFalta(c))}</span>` : ''}</div>
       ${dirDondeCuando(c)}${dirNotaAprox(c)}</div>
