@@ -554,11 +554,18 @@ function dirLetraFinal(p, f) {
 const dirFinalDe = (c, p) => dirEsFinal(p) ? null : c.lenex.pruebas.find(q => q !== p && dirEsFinal(q) && q.nombre === p.nombre && q.sexo === p.sexo && (q.fecha || '') >= (p.fecha || '') && q.filas.some(y => y.serie != null)) || null;
 /* destino de un nadador tras la eliminatoria: {letra: 'A'|'B'|'', pasa: true|false} o null si aún no se sabe (la final no está publicada) */
 function dirDestino(c, p, f) {
-  const q = dirFinalDe(c, p); if (!q || !f.t || f.estado) return null;
-  const g = q.filas.find(y => dirNorm(y.n) === dirNorm(f.n) && y.nac === f.nac);
-  return g ? {pasa: true, letra: dirLetraFinal(q, g)} : {pasa: false, letra: ''};
+  if (dirEsFinal(p) || !f.t || f.estado) return null;
+  const q = dirFinalDe(c, p);
+  if (q) { const g = q.filas.find(y => dirNorm(y.n) === dirNorm(f.n) && y.nac === f.nac); return g ? {pasa: true, letra: dirLetraFinal(q, g)} : {pasa: false, letra: ''}; }
+  // la final aún no tiene lista (la FAN la carga más tarde): con la eliminatoria terminada se deduce del puesto en su categoría (10 por categoría con 2 series, 20 con 4)
+  const hueco = c.lenex.pruebas.find(h => h !== p && dirEsFinal(h) && !h.filas.length && h.hn && h.nombre === p.nombre && h.sexo === p.sexo && (h.fecha || '') >= (p.fecha || ''));
+  if (hueco && f.puesto && !p.prov && p.filas.every(y => y.t || y.estado)) {
+    if (f.puesto > hueco.hn * 5) return {pasa: false, letra: '', prov: true};
+    return {pasa: true, letra: hueco.hn >= 4 ? (f.puesto <= 10 ? 'A' : 'B') : '', prov: true};
+  }
+  return null;
 }
-const dirDestinoTxt = d => !d ? '' : d.pasa ? (d.letra ? 'Final ' + d.letra : 'Pasa a la final') : 'No se clasifica';
+const dirDestinoTxt = d => !d ? '' : (d.pasa ? (d.letra ? 'Final ' + d.letra : 'Pasa a la final') : 'No se clasifica') + (d.prov ? ' (prov.)' : '');
 /* «Infantil Fem.» / «Junior Masc.» → «Infantil» / «Júnior»: la categoría de cada año de nacimiento sale de las finales */
 function dirCatPorNac(c) {
   const m = {}; c.lenex.pruebas.filter(dirEsFinal).forEach(q => q.filas.forEach(y => { if (y.cat && y.nac && !m[y.nac]) m[y.nac] = y.cat.replace(/\s*(fem|masc)\.?$/i, '').replace(/^junior$/i, 'Júnior').trim(); }));

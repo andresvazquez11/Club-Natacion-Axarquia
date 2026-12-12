@@ -894,6 +894,10 @@ def completar_con_api(L, enlace, nuestros):
         for e in ses.get('events') or []:
             num = re.match(r'\d+', str(e.get('num')))
             sexo = SEXO_PDF.get(next((k for k in SEXO_PDF if k in (e.get('name') or '').lower()), ''), '')
+            if num and not e.get('count') and e.get('hn') and (e.get('round') or '').lower().startswith('final'):      # final aún sin lista: se anota cuántas series tendrá (2 = 10 por categoría, 4 = 20)
+                for q in L['pruebas']:
+                    if q.get('src') == 'horario' and q.get('num') == int(num.group()) and q.get('sexo') == sexo and q.get('fecha') == ses.get('date'):
+                        q['hn'] = int(e['hn'])
             if not num or not e.get('count'):
                 continue
             cand = [p for p in L['pruebas'] if p.get('num') == int(num.group()) and p.get('sexo') == sexo and p.get('fecha') == ses.get('date')]
@@ -1009,6 +1013,7 @@ def aplicar_horario(L, horario, webs=None):
     solas cuando la FAN las publique: mismo id que usa la lista oficial). Las altas de una lectura anterior (src «horario») se rehacen cada vez."""
     if not L or not horario:
         return
+    hn_previos = {p['id']: p['hn'] for p in L.get('pruebas', []) if p.get('src') == 'horario' and p.get('hn')}
     L['pruebas'] = [p for p in L.get('pruebas', []) if p.get('src') != 'horario']
     ses = {}
     for s in L.get('sesiones') or []:
@@ -1040,6 +1045,8 @@ def aplicar_horario(L, horario, webs=None):
                 nuevas.append({'id': f'{prefijo}-{num}-F', 'num': num, 'nombre': e['nombre'], 'sexo': e['sexo'], 'hora': e['hora'], 'fecha': fecha,
                                'sesion': nombre_ses(fecha, e['hora']) or '', 'estado': '', 'filas': [], 'src': 'horario',
                                'categoria': f"{(pre or {}).get('categoria') or ''} · Final".strip(' ·')})
+                if f'{prefijo}-{num}-F' in hn_previos:
+                    nuevas[-1]['hn'] = hn_previos[f'{prefijo}-{num}-F']
     L['pruebas'] += nuevas
     L['pruebas'].sort(key=lambda p: (p.get('fecha') or '', p.get('hora') or '', p.get('num') or 0))
 

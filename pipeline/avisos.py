@@ -92,15 +92,21 @@ def letra_final(p, f):
 
 
 def destino_final(pruebas, p, f):
-    """Tras una eliminatoria: {'pasa': bool, 'letra': 'A'|'B'|''} según la final ya publicada, o None si aún no se sabe."""
+    """Tras una eliminatoria: {'pasa': bool, 'letra': 'A'|'B'|'', 'prov': bool} o None si aún no se sabe. Con la lista de la final ya publicada manda ella;
+    si aún no (la FAN la carga más tarde), se deduce del puesto en la eliminatoria ya terminada (provisional: 10 por categoría con 2 series, 20 con 4)."""
     if es_final(p) or not f.get('t') or f.get('estado'):
         return None
-    q = next((q for q in pruebas if q is not p and es_final(q) and q.get('nombre') == p.get('nombre') and q.get('sexo') == p.get('sexo')
-              and (q.get('fecha') or '') >= (p.get('fecha') or '') and any(y.get('serie') is not None for y in q.get('filas', []))), None)
-    if not q:
-        return None
-    g = next((y for y in q['filas'] if norm_nombre(y.get('n')) == norm_nombre(f.get('n')) and y.get('nac') == f.get('nac')), None)
-    return {'pasa': True, 'letra': letra_final(q, g)} if g else {'pasa': False, 'letra': ''}
+    mismas = [q for q in pruebas if q is not p and es_final(q) and q.get('nombre') == p.get('nombre') and q.get('sexo') == p.get('sexo') and (q.get('fecha') or '') >= (p.get('fecha') or '')]
+    q = next((q for q in mismas if any(y.get('serie') is not None for y in q.get('filas', []))), None)
+    if q:
+        g = next((y for y in q['filas'] if norm_nombre(y.get('n')) == norm_nombre(f.get('n')) and y.get('nac') == f.get('nac')), None)
+        return {'pasa': True, 'letra': letra_final(q, g), 'prov': False} if g else {'pasa': False, 'letra': '', 'prov': False}
+    hueco = next((q for q in mismas if not q.get('filas') and q.get('hn')), None)
+    if hueco and f.get('puesto') and all(y.get('t') or y.get('estado') for y in p.get('filas', [])) and not p.get('prov'):
+        if f['puesto'] > hueco['hn'] * 5:
+            return {'pasa': False, 'letra': '', 'prov': True}
+        return {'pasa': True, 'letra': ('A' if f['puesto'] <= 10 else 'B') if hueco['hn'] >= 4 else '', 'prov': True}
+    return None
 
 
 def pases_a_final(pares, pruebas):

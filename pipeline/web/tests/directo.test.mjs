@@ -294,3 +294,14 @@ test('las finales de la tarde sin lista (huecos del horario) salen con su hora; 
   const html = evalIn(ctx, "dirDetalle(__fh, {solo: false})");
   assert.match(html.replace(/<[^>]+>/g, ' '), /17:15[\s\S]*se nada cuando acaben|17:15[\s\S]*publicará la lista/);
 });
+
+test('sin lista de la final, el destino provisional sale del puesto en la eliminatoria terminada (y la lista oficial manda cuando llega)', () => {
+  const fila = (n, puesto) => ({ n, nac: 2012, serie: 1, cat: 'Infantil Fem.', puesto, t: 15000 + puesto, estado: '' });
+  const elim = { id: 'e', num: 27, nombre: '50 Espalda', sexo: 'F', categoria: 'Infantil-Junior Fem.', fecha: '2026-12-12', filas: [fila('Ana Uno', 2), fila('Bea Once', 11), fila('Cris Veinte', 21)] };
+  const hueco = { id: 'X-27-F', num: 27, nombre: '50 Espalda', sexo: 'F', categoria: 'Infantil-Junior Fem. · Final', fecha: '2026-12-12', src: 'horario', hn: 4, filas: [] };
+  ctx.__fp = { lenex: { pruebas: [elim, hueco] } };
+  const t = () => JSON.parse(evalIn(ctx, "JSON.stringify(__fp.lenex.pruebas[0].filas.map(f => dirDestinoTxt(dirDestino(__fp, __fp.lenex.pruebas[0], f))))"));
+  assert.deepEqual(t(), ['Final A (prov.)', 'Final B (prov.)', 'No se clasifica (prov.)']);
+  hueco.filas = [{ n: 'Ana Uno', nac: 2012, serie: 2, cat: 'Infantil Fem.', puesto: 1 }, { n: 'Bea Once', nac: 2012, serie: 1, cat: 'Infantil Fem.', puesto: 11 }, { n: 'Otra', nac: 2012, serie: 1, cat: 'Infantil Fem.', puesto: 12 }];
+  assert.deepEqual(t(), ['Final A', 'Final B', 'No se clasifica']);
+});

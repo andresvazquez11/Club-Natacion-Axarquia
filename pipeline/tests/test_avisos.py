@@ -233,3 +233,18 @@ class TestFinalesAB(unittest.TestCase):
     def test_sin_final_publicada_no_se_afirma_nada(self):
         elim, fin = self._comp()
         self.assertIsNone(A.destino_final([elim], elim, elim['filas'][0]))
+
+
+class TestDestinoProvisional(unittest.TestCase):
+    def test_sin_lista_de_la_final_se_deduce_del_puesto_en_la_eliminatoria(self):
+        fila = lambda n, puesto: {'n': n, 'nac': 2012, 'serie': 1, 'cat': 'Infantil Fem.', 'puesto': puesto, 't': 15000 + puesto, 'estado': ''}
+        elim = {'id': 'e', 'num': 27, 'nombre': '50 Espalda', 'sexo': 'F', 'categoria': 'Infantil-Junior Fem.', 'fecha': '2026-12-12', 'filas': [fila('Ana Uno', 2), fila('Bea Once', 11), fila('Cris Veinte1', 21)]}
+        hueco = {'id': 'X-27-F', 'num': 27, 'nombre': '50 Espalda', 'sexo': 'F', 'categoria': 'Infantil-Junior Fem. · Final', 'fecha': '2026-12-12', 'src': 'horario', 'hn': 4, 'filas': []}
+        d = lambda i: A.destino_final([elim, hueco], elim, elim['filas'][i])
+        self.assertEqual((d(0)['pasa'], d(0)['letra'], d(0)['prov']), (True, 'A', True))
+        self.assertEqual((d(1)['pasa'], d(1)['letra']), (True, 'B'))
+        self.assertFalse(d(2)['pasa'])
+        hueco['hn'] = 2      # una sola serie por categoría: pasan 10, sin letra
+        self.assertEqual(d(0)['letra'], ''); self.assertFalse(d(1)['pasa'])
+        elim['filas'][2]['t'] = None      # eliminatoria sin terminar: aún no se sabe
+        self.assertIsNone(d(0))
