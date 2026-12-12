@@ -584,3 +584,45 @@ class TestHorarioOficial(unittest.TestCase):
         n = len(L['pruebas'])
         F.aplicar_horario(L, ev)      # repetir no duplica
         self.assertEqual(len(L['pruebas']), n)
+
+
+class TestSalidaDeFinales(unittest.TestCase):
+    """Regresión (12-dic-2026): la web nueva de la FAN pone la lista de salida de cada final en «start» (no en «groups» ni en «count», que siguen en 0
+    hasta que se nada). Nuestro lector solo miraba «groups», así que las finales de la tarde salían vacías aunque la FAN ya las tenía completas."""
+    def _correr(self, L, version='v1'):
+        pagina = '<div data-api="https://candresultados.fanatacion.com/wp-json/fanres/v1/x">'
+        api = {'version': version, 'sessions': [{'date': '2026-12-12', 'name': 'S6', 'events': [{'id': '7', 'num': '25', 'name': '400 m Libre Femenino', 'round': 'Final directa', 'count': 0, 'hn': 2, 'hoff': 0, 'sl': 20}]}]}
+        ev = {'relay': False, 'groups': [], 'start': [
+            {'num': '1', 'st': 'SEEDED', 'rows': [{'lane': '3', 'et': '4:48.31', 'n': 'De Las Nieves Trujillo, Julia', 'y': '2012', 'c': 'C.N. Axarquia'}, {'lane': '4', 'et': '4:50.00', 'n': 'Otra Nadadora, Ana', 'y': '2013', 'c': 'Navial'}]},
+            {'num': '2', 'st': 'SEEDED', 'rows': [{'lane': '4', 'et': '4:40.00', 'n': 'Mayor Junior, Eva', 'y': '2010', 'c': 'Navial'}]}]}
+        respuestas = {'https://candresultados.fanatacion.com/x/': pagina, 'https://candresultados.fanatacion.com/wp-json/fanres/v1/x': json.dumps(api),
+                      'https://candresultados.fanatacion.com/wp-json/fanres/v1/x/prueba/7': json.dumps(ev)}
+        pedidas, viejo = [], F.obtener
+        F.obtener = lambda url, **k: (pedidas.append(url), respuestas[url])[1]
+        try:
+            n = F.completar_con_api(L, 'https://candresultados.fanatacion.com/x/', {('julia de las nieves trujillo', 2012): '123'})
+        finally:
+            F.obtener = viejo
+        return n, pedidas
+
+    def test_lee_la_lista_de_salida_de_la_final_y_no_la_repite_si_nada_cambia(self):
+        elim = {'id': 'Series-25', 'num': 25, 'sexo': 'F', 'fecha': '2026-12-12', 'nombre': '400 Libre', 'categoria': 'Infantil-Junior Fem.',
+                'filas': [{'n': 'Julia De Las Nieves Trujillo', 'nac': 2012, 'cat': 'Infantil Fem.', 't': 1, 'estado': ''}, {'n': 'Otra Nadadora Ana', 'nac': 2013, 'cat': 'Infantil Fem.', 't': 2, 'estado': ''},
+                          {'n': 'Mayor Junior Eva', 'nac': 2010, 'cat': 'Junior Fem.', 't': 3, 'estado': ''}]}
+        fin = {'id': 'X-25-F', 'num': 25, 'sexo': 'F', 'fecha': '2026-12-12', 'nombre': '400 Libre', 'categoria': 'Infantil-Junior Fem. · Final', 'src': 'horario', 'filas': []}
+        L = {'pruebas': [elim, fin]}
+        n, pedidas = self._correr(L)
+        f = L['pruebas'][1]
+        self.assertEqual((n, f['src'], f['nadadas'], len(f['filas'])), (1, 'salida', 0, 3))
+        self.assertEqual([(x['serie'], x['calle'], x['cat'], x['rfen']) for x in f['filas']], [(1, 3, 'Infantil Fem.', '123'), (1, 4, 'Infantil Fem.', None), (2, 4, 'Junior Fem.', None)])
+        self.assertEqual(f['filas'][0]['ins'], 28831)
+        n2, pedidas2 = self._correr(L)      # misma versión de la FAN: no se vuelve a pedir la final
+        self.assertEqual((n2, len(pedidas2)), (0, 2))
+        n3, _ = self._correr(L, 'v2')      # la FAN cambió algo (p. ej. una renuncia): se vuelve a leer
+        self.assertEqual(n3, 1)
+
+    def test_no_pisa_una_final_que_ya_viene_de_los_pdf(self):
+        fin = {'id': 'X-25-F', 'num': 25, 'sexo': 'F', 'fecha': '2026-12-12', 'nombre': '400 Libre', 'categoria': 'Infantil-Junior Fem. · Final', 'src': 'series',
+               'filas': [{'n': 'A B', 'nac': 2012, 'serie': 1, 'calle': 1, 't': None, 'estado': ''}]}
+        n, pedidas = self._correr({'pruebas': [fin]})
+        self.assertEqual((n, len(pedidas), fin['src']), (0, 2, 'series'))

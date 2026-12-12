@@ -236,15 +236,19 @@ class TestFinalesAB(unittest.TestCase):
 
 
 class TestDestinoProvisional(unittest.TestCase):
-    def test_sin_lista_de_la_final_se_deduce_del_puesto_en_la_eliminatoria(self):
-        fila = lambda n, puesto: {'n': n, 'nac': 2012, 'serie': 1, 'cat': 'Infantil Fem.', 'puesto': puesto, 't': 15000 + puesto, 'estado': ''}
-        elim = {'id': 'e', 'num': 27, 'nombre': '50 Espalda', 'sexo': 'F', 'categoria': 'Infantil-Junior Fem.', 'fecha': '2026-12-12', 'filas': [fila('Ana Uno', 2), fila('Bea Once', 11), fila('Cris Veinte1', 21)]}
+    def test_sin_lista_de_la_final_se_deduce_del_puesto_en_su_categoria(self):
+        # 21 nadadoras de una categoría y una de otra más rápida (el puesto general de la primera de ellas es 2 aunque en su categoría sea la 1ª)
+        fila = lambda n, cat, i: {'n': n, 'nac': 2012, 'serie': 1, 'cat': cat, 'puesto': i, 't': 15000 + i, 'estado': ''}
+        filas = [fila('Rapida Junior', 'Junior Fem.', 1)] + [fila(f'Inf {k}', 'Infantil Fem.', k + 1) for k in range(1, 22)]
+        elim = {'id': 'e', 'num': 27, 'nombre': '50 Espalda', 'sexo': 'F', 'categoria': 'Infantil-Junior Fem.', 'fecha': '2026-12-12', 'filas': filas}
         hueco = {'id': 'X-27-F', 'num': 27, 'nombre': '50 Espalda', 'sexo': 'F', 'categoria': 'Infantil-Junior Fem. · Final', 'fecha': '2026-12-12', 'src': 'horario', 'hn': 4, 'filas': []}
-        d = lambda i: A.destino_final([elim, hueco], elim, elim['filas'][i])
-        self.assertEqual((d(0)['pasa'], d(0)['letra'], d(0)['prov']), (True, 'A', True))
-        self.assertEqual((d(1)['pasa'], d(1)['letra']), (True, 'B'))
-        self.assertFalse(d(2)['pasa'])
+        d = lambda i: A.destino_final([elim, hueco], elim, filas[i])
+        self.assertEqual((d(1)['pasa'], d(1)['letra'], d(1)['prov']), (True, 'A', True))      # 1ª de su categoría (puesto general 2)
+        self.assertEqual((d(10)['pasa'], d(10)['letra']), (True, 'A'))      # 10ª de su categoría
+        self.assertEqual((d(11)['pasa'], d(11)['letra']), (True, 'B'))      # 11ª
+        self.assertTrue(d(20)['pasa'] and d(20)['letra'] == 'B')            # 20ª
+        self.assertFalse(d(21)['pasa'])                                      # 21ª: sin plaza
         hueco['hn'] = 2      # una sola serie por categoría: pasan 10, sin letra
-        self.assertEqual(d(0)['letra'], ''); self.assertFalse(d(1)['pasa'])
-        elim['filas'][2]['t'] = None      # eliminatoria sin terminar: aún no se sabe
-        self.assertIsNone(d(0))
+        self.assertEqual(d(1)['letra'], ''); self.assertFalse(d(11)['pasa'])
+        filas[5]['t'] = None      # eliminatoria sin terminar: aún no se sabe
+        self.assertIsNone(d(1))

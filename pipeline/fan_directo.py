@@ -875,6 +875,44 @@ def leer_web_pdf(webs, nuestros, previo=None, semilla=None):
             'releido': (previo or {}).get('releido') if incremental else hoy_s}
 
 
+def _salida_de_final(L, api, e, num, sexo, fecha, version, nuestros):
+    """La web nueva de la FAN va rellenando la lista de salida de cada final a medida que acaban las eliminatorias, pero NO la pone en «groups»
+    ni en «count» (siguen en 0 hasta que se nada): vive en «start» (series → calles → nadador, año, club, marca de inscripción).
+    Se lee de ahí (src «salida») y se refresca cuando la FAN cambia algo. Solo toca finales sin tiempos que no vengan ya de los PDF."""
+    cand = [p for p in L['pruebas'] if p.get('num') == num and p.get('sexo') == sexo and p.get('fecha') == fecha and str(p.get('id', '')).endswith('-F')]
+    if len(cand) != 1 or cand[0].get('src') not in ('horario', 'salida') or cand[0].get('nadadas'):
+        return 0
+    if cand[0].get('sv') == version and cand[0].get('filas'):
+        return 0      # nada ha cambiado en la FAN desde la última lectura
+    try:
+        ev = json.loads(obtener(f"{api}/prueba/{e['id']}"))
+    except Exception as ex:
+        print('Aviso API de la FAN, final', e.get('id'), ex, file=sys.stderr)
+        return 0
+    series = ev.get('start') or []
+    if not any(h.get('rows') for h in series):
+        return 0
+    cats = {}      # categoría de cada nadador: la de su eliminatoria (la lista de salida no la trae)
+    for q in L['pruebas']:
+        if q.get('num') == num and q.get('sexo') == sexo and q.get('fecha') == fecha and q is not cand[0]:
+            cats.update({(norm(f['n']), f.get('nac')): f.get('cat') for f in q.get('filas', []) if f.get('cat')})
+    suf = {'F': 'Fem.', 'M': 'Masc.'}.get(sexo, '')
+    filas = []
+    for h in series:
+        n_serie = int(h['num']) if str(h.get('num') or '').isdigit() else 0
+        for r in h.get('rows') or []:
+            ap, _, nom = (r.get('n') or '').partition(',')
+            nombre, nac = (f'{nom.strip()} {ap.strip()}' if nom else (r.get('n') or '').strip()), (int(r['y']) if str(r.get('y') or '').isdigit() else None)
+            club = (r.get('c') or '').strip()
+            cat = cats.get((norm(nombre), nac)) or (f"{'Infantil' if n_serie <= len(series) / 2 else 'Junior'} {suf}".strip() if len(series) >= 2 else '')
+            filas.append({'serie': n_serie, 'calle': int(r['lane']) if str(r.get('lane') or '').isdigit() else 0, 'club': club, 't': None, 'ins': cs_texto(r.get('et')),
+                          'puesto': None, 'estado': '', 'n': nombre, 'nac': nac, 'cat': cat, 'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None})
+    filas.sort(key=lambda f: (f['serie'], f['calle']))
+    i = L['pruebas'].index(cand[0])
+    L['pruebas'][i] = dict(cand[0], filas=filas, nadadas=0, src='salida', sv=version, hn=int(e['hn']))
+    return 1
+
+
 def completar_con_api(L, enlace, nuestros):
     """La «web campeonato» nueva de la FAN (candresultados.fanatacion.com) publica los tiempos al momento, con parciales; los PDF de
     fanatacion.es/resultados a veces se quedan parados horas (dic-2026: sin actualizar desde las 12:16 y la sesión de la tarde sin un solo tiempo).
@@ -884,7 +922,8 @@ def completar_con_api(L, enlace, nuestros):
     if not m or not L:
         return 0
     api = html.unescape(m.group(1)).rstrip('/')
-    sesiones = json.loads(obtener(api)).get('sessions') or []
+    raiz = json.loads(obtener(api))
+    sesiones, version = raiz.get('sessions') or [], raiz.get('version')
     oficiales = []
     for ses in sesiones:      # para el registro: qué publica la API en cada sesión (sirve para saber si el retraso es de la FAN)
         evs = ses.get('events') or []
@@ -898,6 +937,9 @@ def completar_con_api(L, enlace, nuestros):
                 for q in L['pruebas']:
                     if q.get('src') == 'horario' and q.get('num') == int(num.group()) and q.get('sexo') == sexo and q.get('fecha') == ses.get('date'):
                         q['hn'] = int(e['hn'])
+            if num and not e.get('count') and (e.get('round') or '').lower().startswith('final') and e.get('hn') and not e.get('relay'):
+                hechas += _salida_de_final(L, api, e, int(num.group()), sexo, ses.get('date'), version, nuestros)      # final con lista de salida pero aún sin tiempos
+                continue
             if not num or not e.get('count'):
                 continue
             cand = [p for p in L['pruebas'] if p.get('num') == int(num.group()) and p.get('sexo') == sexo and p.get('fecha') == ses.get('date')]

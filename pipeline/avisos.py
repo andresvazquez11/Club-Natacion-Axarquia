@@ -103,9 +103,11 @@ def destino_final(pruebas, p, f):
         return {'pasa': True, 'letra': letra_final(q, g), 'prov': False} if g else {'pasa': False, 'letra': '', 'prov': False}
     hueco = next((q for q in mismas if not q.get('filas') and q.get('hn')), None)
     if hueco and f.get('puesto') and all(y.get('t') or y.get('estado') for y in p.get('filas', [])) and not p.get('prov'):
-        if f['puesto'] > hueco['hn'] * 5:
+        # el puesto que cuenta es el de su categoría (el de la lista es el general): se cuenta quién la ganó con mejor tiempo
+        pos = 1 + sum(1 for y in p['filas'] if y.get('t') and not y.get('estado') and (y.get('cat') or '') == (f.get('cat') or '') and y['t'] < f['t'])
+        if pos > hueco['hn'] * 5:
             return {'pasa': False, 'letra': '', 'prov': True}
-        return {'pasa': True, 'letra': ('A' if f['puesto'] <= 10 else 'B') if hueco['hn'] >= 4 else '', 'prov': True}
+        return {'pasa': True, 'letra': ('A' if pos <= 10 else 'B') if hueco['hn'] >= 4 else '', 'prov': True}
     return None
 
 

@@ -8939,8 +8939,9 @@ function dirDestino(c, p, f) {
   // la final aún no tiene lista (la FAN la carga más tarde): con la eliminatoria terminada se deduce del puesto en su categoría (10 por categoría con 2 series, 20 con 4)
   const hueco = c.lenex.pruebas.find(h => h !== p && dirEsFinal(h) && !h.filas.length && h.hn && h.nombre === p.nombre && h.sexo === p.sexo && (h.fecha || '') >= (p.fecha || ''));
   if (hueco && f.puesto && !p.prov && p.filas.every(y => y.t || y.estado)) {
-    if (f.puesto > hueco.hn * 5) return {pasa: false, letra: '', prov: true};
-    return {pasa: true, letra: hueco.hn >= 4 ? (f.puesto <= 10 ? 'A' : 'B') : '', prov: true};
+    const pos = 1 + p.filas.filter(y => y.t && !y.estado && (y.cat || '') === (f.cat || '') && y.t < f.t).length;      // el puesto que cuenta es el de su categoría, no el general
+    if (pos > hueco.hn * 5) return {pasa: false, letra: '', prov: true};
+    return {pasa: true, letra: hueco.hn >= 4 ? (pos <= 10 ? 'A' : 'B') : '', prov: true};
   }
   return null;
 }
