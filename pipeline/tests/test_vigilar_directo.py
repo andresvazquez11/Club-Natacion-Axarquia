@@ -123,3 +123,12 @@ class TestApiSinLeer(unittest.TestCase):
     def test_sin_carpeta_de_pdf_pero_leyendo_por_la_api_no_avisa(self):
         c = comp(estado='en_curso', enlaceWeb='https://candresultados.fanatacion.com/x/', lenex={'api': {'oficiales': 4, 'sin_leer': []}, 'pruebas': [{'id': 'a', 'nadadas': 3, 'filas': [{'t': 1}]}]})
         self.assertEqual(V.problemas({'competiciones': [c]}, date(2026, 12, 12)), [])
+
+
+class TestFrescuraUltimoOk(unittest.TestCase):
+    def test_si_el_flujo_corre_bien_no_hay_aviso_aunque_el_archivo_no_cambie(self):
+        d = {'actualizado': '2026-12-12T19:53', 'competiciones': [{'id': 1, 'titulo': 'X', 'estado': 'en_curso', 'lenex': {'pruebas': []}}]}
+        ahora = datetime(2026, 12, 12, 21, 30)
+        self.assertTrue(V.frescura(d, ahora))
+        self.assertEqual(V.frescura(d, ahora, datetime(2026, 12, 12, 21, 26)), [])
+        self.assertTrue(V.frescura(d, ahora, datetime(2026, 12, 12, 20, 0)))

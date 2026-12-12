@@ -115,9 +115,13 @@ def dias_sin_pruebas(c, hoy):
     return [(c['id'], c['titulo'], f"Faltan días enteros de la competición: sin ninguna prueba el {', '.join(faltan)} (sí hay de otros días).")] if faltan else []
 
 
-def frescura(directo, ahora):
-    """Regla 9: el directo se queda sin actualizar con una competición en curso, en horas de competición."""
+def frescura(directo, ahora, ultimo_ok=None):
+    """Regla 9: el directo se queda sin actualizar con una competición en curso, en horas de competición.
+    ultimo_ok: hora (local, sin zona) de la última ejecución CORRECTA del flujo «Directo FAN». directo.json solo cambia cuando hay novedades (si la FAN no publica
+    nada nuevo, el flujo corre bien y no hay commit), así que si el flujo ha corrido bien hace poco no hay nada roto aunque el archivo lleve rato igual."""
     if not 7 <= ahora.hour < 23:
+        return []
+    if ultimo_ok and timedelta(0) <= ahora - ultimo_ok <= timedelta(minutes=30):
         return []
     vivas = [c for c in (directo or {}).get('competiciones', []) if c.get('estado') == 'en_curso' and not c.get('manual')]
     try:
@@ -170,7 +174,14 @@ def main(argv):
                 antes = json.load(open(argv[argv.index('--antes') + 1], encoding='utf-8'))
             except (OSError, ValueError):
                 antes = None
-        fallos = frescura(directo, datetime.now()) if '--frescura' in argv else problemas(directo, datetime.now().date(), datetime.now(), antes)
+        ultimo_ok = None
+        if '--ultimo-ok' in argv:      # «2026-12-12T21:04:06Z» (UTC): última ejecución correcta del flujo, que el paso de GitHub averigua con la API
+            try:
+                from zoneinfo import ZoneInfo
+                ultimo_ok = datetime.strptime(argv[argv.index('--ultimo-ok') + 1], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=ZoneInfo('UTC')).astimezone(ZoneInfo('Europe/Madrid')).replace(tzinfo=None)
+            except Exception:
+                ultimo_ok = None
+        fallos = frescura(directo, datetime.now(), ultimo_ok) if '--frescura' in argv else problemas(directo, datetime.now().date(), datetime.now(), antes)
     except Exception as e:      # el vigilante nunca para el directo
         print('Aviso: el vigilante del directo no pudo ejecutarse:', e, file=sys.stderr)
         return 0

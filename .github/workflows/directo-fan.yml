@@ -49,6 +49,7 @@ jobs:
       - name: Leer calendario y resultados de la FAN
         if: steps.gate.outputs.toca == 'si'
         timeout-minutes: 4
+        continue-on-error: true      # si la FAN va lenta y la lectura se pasa de tiempo, el flujo sigue con lo anterior (la vigilancia avisa si dura)
         run: python pipeline/fan_directo.py
 
       # Avisos en el móvil de las familias (antes de nadar, resultado y resumen) de las competiciones en curso. Si falla, no para el directo.

@@ -47,7 +47,7 @@ def obtener(url, binario=False, intentos=3):
         if _galleta and 'fan.es' in url:
             h['Cookie'] = _galleta
         try:
-            datos = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30).read()
+            datos = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=(12 if 'www.fan.es' in url or '//fan.es' in url else 30)).read()      # fan.es (calendario) a veces se cuelga: no hay que esperarle 30 s × 4
         except Exception as e:      # red caída o servidor lento: se reintenta
             ultimo = e
             time.sleep(2)

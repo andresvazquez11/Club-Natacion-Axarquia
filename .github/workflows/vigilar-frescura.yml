@@ -27,7 +27,9 @@ jobs:
       - name: Mirar si el directo está al día
         id: vigilar
         run: |
-          python3 pipeline/vigilar_directo.py --frescura --problemas "$RUNNER_TEMP/problemas.md"
+          # última ejecución CORRECTA del flujo del directo (si corre bien, que directo.json no cambie solo significa que no hay novedades)
+          OK=$(gh api "repos/${{ github.repository }}/actions/workflows/directo-fan.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at // empty' 2>/dev/null || true)
+          python3 pipeline/vigilar_directo.py --frescura ${OK:+--ultimo-ok "$OK"} --problemas "$RUNNER_TEMP/problemas.md"
           if [ -f "$RUNNER_TEMP/problemas.md" ]; then
             T="Directo FAN: el directo no se actualiza ($(date +'%d/%m/%Y %H'))"      # como mucho una incidencia por hora
             if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
