@@ -112,6 +112,8 @@ jobs:
 
       - name: Preparar correo
         id: correo
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
         run: |
           {
             echo "fecha=$(date '+%d/%m/%Y %H:%M')"
@@ -131,6 +133,7 @@ jobs:
             else
               echo; cat resumen.txt
             fi
+            if python pipeline/visitas.py > "$RUNNER_TEMP/visitas.txt" 2>/dev/null && [ -s "$RUNNER_TEMP/visitas.txt" ]; then echo; cat "$RUNNER_TEMP/visitas.txt"; fi
             echo; echo "📊 Visitas a la web (solo tú, con tu contraseña): https://andresvazquez11.goatcounter.com"
             echo "   Qué secciones visita más la gente: en el panel, la lista «Pages»."
             echo "$d"
