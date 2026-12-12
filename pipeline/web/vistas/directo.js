@@ -455,8 +455,8 @@ const dirSelector = (c, actual) => {
   const cuerpo = `${L.length > 8 ? `<input type="search" class="dir-buscar" data-dir-buscar placeholder="Escribe el nombre del nadador…" value="${esc(DIR_BUSCA)}" autocomplete="off" aria-label="Buscar nadador">` : ''}
     <div class="dir-nads">${orden.map(chip).join('')}</div>`;
   return actual ? `<details class="card dir-elegir dir-elegir-c"><summary>${ico('nadador')}Cambiar de nadador <span class="muted small">(${L.length} del club en esta competición)</span></summary>${cuerpo}</details>`
-    : `<div class="card dir-elegir"><div class="h">${ico('nadador')}¿A quién quieres seguir?</div>
-      <p class="small muted" style="margin:0 0 8px">Escribe su nombre y elígelo de la lista: verás sus pruebas, horas, series y calles, y sus resultados en directo.</p>${cuerpo}</div>`;
+    : `<div class="card dir-elegir${mias.size && orden.some(s => rango(s) < 2) ? ' dir-elegir-p' : ''}"><div class="h">${ico('nadador')}¿A quién quieres seguir?</div>
+      <p class="small muted dir-elegir-txt" style="margin:0 0 8px">Escribe su nombre y elígelo de la lista: verás sus pruebas, horas, series y calles, y sus resultados en directo.</p>${cuerpo}</div>`;
 };
 /* Clasificación conjunta de los grupos de una misma jornada (FAN 1 + FAN 2…): la misma prueba, sexo y categoría en grupos
    del mismo nombre salvo el número se ordena junta por tiempo → f.conj (puesto entre todos) y f.conjN (cuántos con tiempo).
@@ -1025,8 +1025,7 @@ function dirDetalle(c, f) {
     <div class="h">Toda la competición</div>
     ${dias.length > 1 ? `<div class="card dir-dias">${chips('ddia', dias.map(d => [d, diaTxt(d)]), dia)}</div>` : ''}
     <details class="dir-mas dir-filtros-d"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary>Filtrar las pruebas (categoría, año de nacimiento, sexo)</summary>${filtros}</details>
-    ${dirLeyenda()}
-    ${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 2px"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}
+    <details class="dir-mas dir-ley"><summary>¿Qué significan los colores?</summary>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 2px"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}</details>
     <p class="tiny muted" style="margin:8px 2px">${delDia.length} de ${L.pruebas.length} pruebas${dia ? ' (' + diaTxt(dia) + ')' : ''}. Toca una para ver sus series y calles.</p>
     ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
 }

@@ -1603,3 +1603,12 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 
 .dir-mia-pt{display:inline-block;width:4px;height:12px;background:#ffd400;border-radius:2px;vertical-align:-1px;margin-right:2px}
 .dir-aviso-viejo{border-left:4px solid #ff6b6b;font-size:.9rem}
+
+/* Selector de nadador compacto cuando ya hay nadadores tuyos, y leyenda de colores plegada */
+.dir-elegir-p{padding:10px 12px}
+.dir-elegir-p>.h{font-size:.92rem;margin:0 0 4px}
+.dir-elegir-p .dir-elegir-txt{display:none}
+.dir-elegir-p .dir-nads{margin-top:4px;gap:5px}
+.dir-elegir-p .dir-nad{min-height:32px;padding:3px 10px;font-size:.84rem}
+.dir-elegir-p .dir-buscar{padding:7px 10px;font-size:.95rem;border-radius:10px}
+.dir-ley>summary{font-size:.85rem}
