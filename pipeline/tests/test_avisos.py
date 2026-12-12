@@ -1,4 +1,5 @@
 import copy
+from datetime import date
 import os
 import sys
 import unittest
@@ -182,3 +183,17 @@ class TestSemanaYSeries(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestResumenJornada(unittest.TestCase):
+    def test_resumen_corto_con_podio_y_sin_repetidos(self):
+        import resumen_jornada as R
+        elim = prueba('e', 1, '200 Libre', [fila(1, 4, 'OSCAR LOWE', '3135322', 11867, 2)], hora='10:00')
+        fin = prueba('f', 2, '200 Libre', [fila(1, 4, 'OSCAR LOWE', '3135322', 11475, 2)], hora='18:00'); fin['categoria'] = 'Infantil · Final'
+        elim['filas'].append(dict(elim['filas'][0]))
+        for p in (elim, fin):
+            p['fecha'] = '2026-12-11'
+        c = {'id': 7, 'titulo': 'Cto', 'ambito': 'Cádiz', 'desde': '2026-12-10', 'hasta': '2026-12-13', 'estado': 'en_curso', 'lenex': {'pruebas': [elim, fin]}}
+        t = R.resumen({'competiciones': [c]}, date(2026, 12, 11))
+        self.assertIn('1 nadador · 2 carreras', t); self.assertIn('🥈 Oscar Lowe — 200 Libre (final)', t); self.assertIn('tarjeta=j:2026-12-11', t)
+        self.assertEqual(R.resumen({'competiciones': [c]}, date(2026, 12, 20)), '')      # competición ya vieja: nada que contar

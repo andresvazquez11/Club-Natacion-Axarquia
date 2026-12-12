@@ -231,3 +231,9 @@ test('dirDetalle con varios días: botones de día arriba y, dentro del día, se
   assert.equal((v.match(/class="card dir-p /g) || []).length, 1);           // solo las del viernes
   assert.doesNotMatch(v, /<details class="dir-mas dir-sesion"/);            // una sola sesión: sin plegar
 });
+
+test('dirDetalle: botón del resumen de la jornada (imagen) por cada día con carreras del club', () => {
+  const h = evalIn(ctx, "dirDetalle(__v, {solo: true, dia: '2026-12-10'})");
+  assert.match(h, /data-tj="j:2026-12-10"/); assert.match(h, /data-tj="j:2026-12-11"/);
+  assert.match(h, /Resumen de la jornada/);
+});

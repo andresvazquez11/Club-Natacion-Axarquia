@@ -62,6 +62,24 @@ def hecho(f):
     return bool(f.get('t') or f.get('estado'))
 
 
+def mejora_pb(hist, c, p, f):
+    """Centésimas que mejora su mejor marca anterior (en esa piscina), o None. Prudente: sin marca anterior en historial.json no se afirma nada;
+    y si el tiempo de inscripción (que la federación toma de su mejor marca) es más rápido, tampoco."""
+    if not f.get('t') or f.get('estado') or not hist:
+        return None
+    previa = mejor_previa(hist, f.get('rfen'), p.get('nombre'), piscina_de(c), c.get('desde') or '9999')
+    if not previa or f['t'] >= previa or (f.get('ins') and f['t'] >= f['ins']):
+        return None
+    return previa - f['t']
+
+
+def es_oficial(p, pruebas):
+    """El podio de una prueba con final es el de la final; en una eliminatoria con final detrás, el puesto no cuenta."""
+    if 'final' in (p.get('categoria') or '').lower():
+        return True
+    return not any(q.get('nombre') == p.get('nombre') and q.get('sexo') == p.get('sexo') and 'final' in (q.get('categoria') or '').lower() for q in pruebas)
+
+
 def es_nuestro(f):
     return str(f.get('rfen') or '').isdigit()
 
@@ -114,15 +132,7 @@ def calcular(directo, estado, hoy, hora=12, hist=None):
 
     hoy_d = date.fromisoformat(hoy)
 
-    def pb_de(c, p, f):
-        """Centésimas que mejora su mejor marca anterior (en esa piscina), o None. Prudente: sin marca anterior en historial.json no se afirma nada;
-        y si el tiempo de inscripción (que la federación toma de su mejor marca) es más rápido, tampoco."""
-        if not f.get('t') or f.get('estado') or not hist:
-            return None
-        previa = mejor_previa(hist, f.get('rfen'), p.get('nombre'), piscina_de(c), c.get('desde') or '9999')
-        if not previa or f['t'] >= previa or (f.get('ins') and f['t'] >= f['ins']):
-            return None
-        return previa - f['t']
+    pb_de = lambda c, p, f: mejora_pb(hist, c, p, f)
 
     def series_de(c, solo_pendientes):
         """{licencia: [(fecha, hora, num, prueba, fila)]} de los nadadores del club que salen en las series de la competición."""
@@ -269,11 +279,8 @@ def jornada_texto(nuestros, pb=None, pruebas=()):
         if f.get('t') and not f.get('estado') and k not in vistos:
             vistos.add(k); ok.append((p, f))
 
-    def oficial(p):
-        if 'final' in (p.get('categoria') or '').lower():
-            return True
-        return not any(q.get('nombre') == p.get('nombre') and q.get('sexo') == p.get('sexo') and 'final' in (q.get('categoria') or '').lower() for q in pruebas)
-    nad, pbs = len({f['rfen'] for _, f in ok}), sum(1 for p, f in ok if pb and pb(p, f))
+    oficial = lambda p: es_oficial(p, pruebas)
+    nad, pbs = len({f['rfen'] for _, f in ok}), len({(f['rfen'], p.get('nombre')) for p, f in ok if pb and pb(p, f)})      # una marca por nadador y prueba
     pod = sum(1 for p, f in ok if f.get('puesto') and f['puesto'] <= 3 and oficial(p))
     return f"{nad} nadador{'' if nad == 1 else 'es'} · {len(ok)} carrera{'' if len(ok) == 1 else 's'}" + (f' · {pbs} mejor{"" if pbs == 1 else "es"} marca{"" if pbs == 1 else "s"}' if pbs else '') \
         + (f' · {pod} podio{"" if pod == 1 else "s"}' if pod else '') + '. Toca para ver la foto del resumen.'

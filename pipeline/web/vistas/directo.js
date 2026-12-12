@@ -958,6 +958,9 @@ function dirDetalle(c, f) {
   const hoyISO = new Date().toLocaleDateString('sv');
   const dia = dias.length < 2 ? '' : dias.includes(f.dia) ? f.dia : c.estado === 'en_curso' && dias.includes(hoyISO) ? hoyISO : c.estado === 'en_curso' && marchaP && marchaP.fecha ? marchaP.fecha : dias[0];
   const diaTxt = d => { const x = new Date(d + 'T12:00:00'); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][x.getDay()] + ' ' + x.getDate(); };
+  /* Resumen de la jornada en imagen (la misma que llega con el aviso de fin de jornada): se puede abrir cuando se quiera, un botón por día con carreras del club */
+  const diasRes = typeof tarjetaAbrir === 'function' ? [...new Set(nos.filter(x => x.t && !x.estado && x.p && x.p.fecha).map(x => x.p.fecha))].sort() : [];
+  const resumenHTML = diasRes.length ? `<div class="card dir-resumenes"><b>Resumen de la jornada</b> <span class="tiny muted">en imagen, para ver o compartir</span><div class="chips sub">${diasRes.map(d => `<button type="button" class="chip" data-tj="j:${d}">${diasRes.length > 1 ? diaTxt(d) : 'Ver el resumen'}</button>`).join('')}</div></div>` : '';
   // El contenido de cada prueba (sus tablas) solo se monta al abrirla: con cientos de nadadores, dibujar todas a la vez eran ~14.000 elementos
   DIR_CUERPOS = new Map();
   const cuerpoDe = (p, m, vivo) => () => m.estado === 'hecha' ? `${dirClasifBloque(c, p, '', () => false, f.ano)}${m.series.some(n => n) ? `<details class="dir-mas"><summary>Ver por series</summary>${dirSeries(p, m, vivo)}</details>` : ''}` : dirSeries(p, m, vivo);
@@ -1011,6 +1014,7 @@ function dirDetalle(c, f) {
     ${dirDePdf(c) ? DIR_AVISO_PDF : ''}
     ${c.clubes ? `<div class="card dir-clubes">${dirClubesLinea(c)}</div>` : ''}
     ${f.miosHTML !== undefined && f.miosHTML !== '' ? f.miosHTML : dirMisNadadores(c)}
+    ${resumenHTML}
     ${sesionesHTML}
     ${dirSelector(c, '')}
     ${(lista => f.miosHTML ? `<details class="dir-mas dir-todas"${f.cat || f.sx || f.ano || !f.solo ? ' open' : ''}><summary><b>Todas las pruebas de la competición</b> (${L.pruebas.length})</summary>${lista}</details>` : lista)(`
@@ -1083,6 +1087,7 @@ function vistaDirecto(app, p) {
       onChips(host, 'dano', v => ir({ano: v}));
       onChips(host, 'dsx', v => ir({sx: v}));
       onChips(host, 'ddia', v => ir({dia: v}));
+      host.querySelectorAll('[data-tj]').forEach(b => { b.onclick = () => tarjetaAbrir(c, b.dataset.tj); });      // resumen de la jornada en imagen
       host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); } });
       if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target);
         if (e.target.open && e.target.matches('.dir-sesion, .dir-todas')) {      // al abrir la sesión: directo a la prueba que se está nadando (o a la próxima)

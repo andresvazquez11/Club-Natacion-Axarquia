@@ -124,7 +124,13 @@ jobs:
             else
               echo "✅ ACTUALIZACIÓN AUTOMÁTICA — la semanal, lanzada por el horario. El sistema funciona."
             fi
-            echo; cat resumen.txt
+            if [ "$TIPO" = "tras competición" ] && python pipeline/resumen_jornada.py > "$RUNNER_TEMP/jornada.txt" 2>/dev/null && [ -s "$RUNNER_TEMP/jornada.txt" ]; then
+              # correo corto: el resumen de la jornada (podios, mejores marcas…) y el enlace a su imagen; el informe largo de la temporada, solo en el semanal
+              echo; cat "$RUNNER_TEMP/jornada.txt"
+              echo; echo "📄 Informe completo de la temporada: $(python -c 'from pipeline.sitio import url_sitio; print(url_sitio())' 2>/dev/null || echo 'https://andresvazquez11.github.io/Club-Natacion-Axarquia/')temporada.html"
+            else
+              echo; cat resumen.txt
+            fi
             echo; echo "📊 Visitas a la web (solo tú, con tu contraseña): https://andresvazquez11.goatcounter.com"
             echo "   Qué secciones visita más la gente: en el panel, la lista «Pages»."
             echo "$d"
