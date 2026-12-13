@@ -99,7 +99,7 @@ function openStat(st, mantenerScroll) {
     body = R.length ? rkLista(R.map(x => { const s = SW[String(x.id)]; return rkFila({
         pos: posB(x.pos), nom: esc(x.n), sub: `${nivelHTML(x.lv === 'es' ? 'es' : 'an')} ${franja(x.ev)}${x.ev} <span class="of">${x.pool}</span>`, marca: fmt(x.cs),
         cls: s.benicio ? 'me yo mio' : '',
-        det: [['Puesto', `${x.pos}º de ${x.of}`], ['Año', `${x.y} ${SEXO[x.g]}`], ['Campeonato', `${nivelHTML(x.lv === 'es' ? 'es' : 'an')} ${esc(x.comp)}`], ['Fecha', dtag(x.date)]],
+        det: [['Puesto', `${x.pos}º de ${x.of} ${puestoGrupo(x.g, x.y, x.cat, x.date)}`], ['Año', `${x.y} ${SEXO[x.g]}`], ['Campeonato', `${nivelHTML(x.lv === 'es' ? 'es' : 'an')} ${esc(x.comp)}`], ['Fecha', dtag(x.date)]],
         acc: [['Ver evolución', `data-evo="${x.id}|${x.ev}"`], ['Ver ficha', `href="${fichaHref(s)}" onclick="closeEvo()"`]] }); }))
       : '<p class="empty">Ninguno todavía.</p>';
   } else if (kind === 'sw' || kind === 'avg') {

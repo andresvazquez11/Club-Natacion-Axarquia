@@ -435,14 +435,14 @@ function estaSemanaCard() {
   if (BEN) {
     const mm = mejoras.filter(x => x[0].id === BEN.id), ms = subidas.filter(x => x[5] === BEN.id), mc = ctos.filter(x => x.id === BEN.id);
     const nb = nadadas.filter(x => x[0].id === BEN.id), esPb = x => mm.some(m => m[1] === x[1] && m[2] === x[2] && m[4] === x[3]);
-    const L = [...mc.map(x => linea('copa', `<b>${x.pos}º</b> en ${x.ev} · ${esc(x.comp)}`, fichaHref(BEN, 'resumen'))),
+    const L = [...mc.map(x => linea('copa', `<b>${x.pos}º</b> de ${x.of} ${puestoGrupo(x.g, x.y, x.cat, x.date)} en ${x.ev} · ${esc(x.comp)}`, fichaHref(BEN, 'resumen'))),
       ...mm.map(x => linea('crono', `Mejor marca en <b>${x[1]}</b>: <b class="sun">${fmt(x[2])}</b> (${x[4]}, −${secs(x[3])} s)`, fichaHref(BEN, 'pruebas') + '?ev=' + encodeURIComponent(x[1]))),
       ...ms.map(x => linea('tendencia', `Sube en el ranking de España de ${x[2]}: <b>${x[3]}º → ${x[4]}º</b>`, fichaHref(BEN, 'ranking') + '?rev=' + encodeURIComponent(x[2]))),
       // lo que nadó aunque no fuera mejor marca (antes solo salían las mejoras y se decía «no ha competido»)
       ...nb.filter(x => !esPb(x)).map(x => linea('crono', `Nadó <b>${x[1]}</b> <span class="of">${x[3]}</span>: <b class="sun">${fmt(x[2])}</b> <span class="of">${dfmt(x[4])}</span>`, fichaHref(BEN, 'pruebas') + '?ev=' + encodeURIComponent(x[1])))];
     mio = `<div class="sem-mio"><b>${nombreCorto(BEN)} esta semana</b>${nb.length ? `<p class="tiny muted" style="margin:2px 0 4px">Ha nadado ${nb.length} prueba${nb.length === 1 ? '' : 's'}${mm.length ? ` y ha mejorado su marca en ${mm.length}` : ''}.</p>` : ''}${L.length ? `<ul class="ins">${L.join('')}</ul>` : `<p class="small muted">No ha competido en los últimos 8 días.</p>`}</div>`;
   }
-  const cl = [...ctos.slice(0, 4).map(x => linea('copa', `<b>${corto(x.n)}</b> ${x.pos}º en ${x.ev} · ${x.lv === 'es' ? 'Cto. España' : 'Cto. Andalucía'}`, '#campeonatos')),
+  const cl = [...ctos.slice(0, 4).map(x => linea('copa', `<b>${corto(x.n)}</b> ${x.pos}º de ${x.of} ${puestoGrupo(x.g, x.y, x.cat, x.date)} en ${x.ev} · ${x.lv === 'es' ? 'Cto. España' : 'Cto. Andalucía'}`, '#campeonatos')),
     ...variadas.slice(0, 6).map(x => linea('crono', `<b>${corto(x[0].n)}</b> · ${x[1]} <span class="of">${x[4]}</span> <b class="sun">${fmt(x[2])}</b> <span class="good">−${secs(x[3])} s</span>`, fichaHref(x[0], 'pruebas') + '?ev=' + encodeURIComponent(x[1]))),
     ...subidas.slice(0, 4).map(x => linea('tendencia', `<b>${esc(String(x[1]).split(' ').slice(0, 2).join(' '))}</b> sube ${x[0]} puestos en España en ${x[2]} (${x[3]}º → ${x[4]}º)`, SW[String(x[5])] ? fichaHref(SW[String(x[5])], 'ranking') + '?rev=' + encodeURIComponent(x[2]) : ''))];
   const nNad = new Set(nadadas.map(x => x[0].id)).size, nMej = new Set(mejoras.map(x => x[0].id)).size;
