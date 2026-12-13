@@ -1642,3 +1642,6 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-pi{display:block;width:fit-content;margin:1px 0 0 auto;font-size:.5rem;font-weight:700;line-height:1.55;padding:0 4px;border:0;letter-spacing:.02em;vertical-align:baseline}
 .dir-pi-50{background:rgba(90,169,230,.14);color:#8cc8f5}.dir-pi-25{background:rgba(255,159,67,.16);color:#ffb877}
 html.clara .dir-pi-50,html.ligero .dir-pi-50{background:#d6e9fb;color:#14518f}html.clara .dir-pi-25,html.ligero .dir-pi-25{background:#ffe6cc;color:#9a5008}
+/* posición dentro de la serie: columna estrecha antes de la calle */
+.dir-t .dir-pos-h,.dir-t .dir-pos{width:1%;white-space:nowrap;padding-left:6px;padding-right:4px}
+.dir-t .dir-pos b{font-size:.95rem;color:var(--big,inherit)}

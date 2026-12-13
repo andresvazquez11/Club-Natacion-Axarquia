@@ -1654,6 +1654,9 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-pi{display:block;width:fit-content;margin:1px 0 0 auto;font-size:.5rem;font-weight:700;line-height:1.55;padding:0 4px;border:0;letter-spacing:.02em;vertical-align:baseline}
 .dir-pi-50{background:rgba(90,169,230,.14);color:#8cc8f5}.dir-pi-25{background:rgba(255,159,67,.16);color:#ffb877}
 html.clara .dir-pi-50,html.ligero .dir-pi-50{background:#d6e9fb;color:#14518f}html.clara .dir-pi-25,html.ligero .dir-pi-25{background:#ffe6cc;color:#9a5008}
+/* posición dentro de la serie: columna estrecha antes de la calle */
+.dir-t .dir-pos-h,.dir-t .dir-pos{width:1%;white-space:nowrap;padding-left:6px;padding-right:4px}
+.dir-t .dir-pos b{font-size:.95rem;color:var(--big,inherit)}
 
 </style>
 </head>
@@ -8990,9 +8993,12 @@ const dirRowspan = d => d.filas ? ` rowspan="${d.filas + 1}"` : '';
 /* Una fila de nadador con tiempo es pulsable: abre su carrera en esa competición (sus «Marcas» si es del club, o una ventana con su carrera) */
 const dirNadAttr = f => f.t && !f.estado && !f.rel && !/\(relevo\)/.test(f.n || '') ? ` data-nad="${esc(f.n)}|${f.nac || ''}|${esc(f.club || '')}|${f.rfen && f.rfen !== '?' && f.rfen !== 'club' ? esc(String(f.rfen)) : ''}" title="Ver su carrera, sus tiempos por tramo y compararla"` : '';
 const dirTablaFilas = (filas, marcar, dist = 0, rfen, prueba) => { const ins = filas.some(f => f.ins);   // sin ninguna inscripción conocida (la ventana de la carrera guardada), la columna se quita
-  return `<div class="tw"><table class="rt dir-t"><tr><th class="num">Calle</th><th>Nadador</th>${ins ? '<th class="num">Inscrito</th>' : ''}<th class="num">Tiempo</th><th class="num">Puesto</th></tr>
+  // posición dentro de la serie (por tiempo), antes de la calle; solo cuando ya hay tiempos en la serie
+  const conT = filas.filter(f => f.t && !f.estado), pos = new Map(); if (conT.length) conT.slice().sort((a, b) => a.t - b.t).forEach((f, i, L) => pos.set(f, i && L[i - 1].t === f.t ? pos.get(L[i - 1]) : i + 1));
+  const colPos = conT.length > 0;
+  return `<div class="tw"><table class="rt dir-t">${colPos ? '<tr><th class="num dir-pos-h" title="Posición en su serie">Serie</th>' : '<tr>'}<th class="num">Calle</th><th>Nadador</th>${ins ? '<th class="num">Inscrito</th>' : ''}<th class="num">Tiempo</th><th class="num">Puesto</th></tr>
   ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, ins ? 4 : 3, rfen);
-    return `<tr${cls}${dirNadAttr(f)}><td class="num"${dirRowspan(d)}>${f.calle}</td><td><b>${dirNombre(f, prueba)}</b>${f.nac ? ` <span class="tiny muted">${f.nac}</span>` : ''}<div class="tiny muted dir-club">${esc(f.club)}</div></td>
+    return `<tr${cls}${dirNadAttr(f)}>${colPos ? `<td class="num dir-pos"${dirRowspan(d)}>${pos.has(f) ? `<b>${pos.get(f)}º</b>` : '<span class="muted">—</span>'}</td>` : ''}<td class="num"${dirRowspan(d)}>${f.calle}</td><td><b>${dirNombre(f, prueba)}</b>${f.nac ? ` <span class="tiny muted">${f.nac}</span>` : ''}<div class="tiny muted dir-club">${esc(f.club)}</div></td>
     ${ins ? `<td class="num tiny">${f.ins ? fmt(f.ins) : '—'}${f.ins && f.pi ? `<span class="dir-fl dir-pi dir-pi-${Number(f.pi)}" title="Marca de inscripción en piscina de ${Number(f.pi)} m">${Number(f.pi)} m</span>` : ''}</td>` : ''}<td class="num"><b>${dirTiempo(f)}</b></td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
 /* Prueba terminada: clasificación por año de nacimiento (del más pequeño al mayor) y, dentro, por puesto/tiempo;
    las bajas y descalificados al final de su año */
