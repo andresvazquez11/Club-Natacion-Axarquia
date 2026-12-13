@@ -361,7 +361,7 @@ function familiaHTML(s) {
   if (!ESTRELLA_ELEGIBLE || !s.benicio) return '';
   const ids = familiaIds();
   const chip = id => { const x = SW[id]; if (!x) return ''; const on = String(x.id) === String(s.id);
-    return `<button type="button" class="${on ? 'on' : ''}" data-fam="${esc(id)}"${on ? ' aria-current="true"' : ''}><b>${esc(String(x.n).split(' ')[0])}</b><small>${x.last ? 'última marca ' + dfmt(x.last).slice(0, 5) : 'sin marcas'}</small></button>`; };
+    return `<button type="button" class="${on ? 'on' : ''}" data-fam="${esc(id)}"${on ? ' aria-current="true"' : ''}><b>${esc(String(x.n).split(' ')[0])}</b><small>${x.last ? 'última marca ' + dfmt(x.last).slice(0, 5) : 'sin marcas'}</small><span class="fam-x" role="button" tabindex="0" data-fam-x="${esc(id)}" aria-label="Quitar a ${esc(String(x.n).split(' ')[0])}" title="Quitar de Mi nadador">✕</span></button>`; };
   return `<div class="fam" aria-label="Mi familia">${ids.map(chip).join('')}<a class="mas-hijo" href="#elegir">+ Añadir otro hijo o hija</a></div>`;
 }
 /* y el análisis de varias temporadas de «Para seguir mejorando» (historial.json) */
@@ -844,9 +844,12 @@ function vistaFicha(app, s, sub, params) {
     app.innerHTML = resumenHTML(s, cat);
     app.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => abrirKpiFicha(s, b.dataset.kd));
     const camb = app.querySelector('[data-cambiar]');
-    if (camb) camb.onclick = () => elegirEstrella(null);
+    if (camb) camb.onclick = () => { location.hash = '#elegir?cambiar=1'; };      // abre el buscador SIN borrar nada: si no se elige a nadie, se vuelve y todo sigue igual
     bindResEvo(app, s); bindPisc(app);
-    app.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => { if (b.dataset.fam !== String(s.id)) elegirEstrella(b.dataset.fam); });
+    app.querySelectorAll('[data-fam]').forEach(b => b.onclick = ev => {
+      const x = ev.target.closest && ev.target.closest('[data-fam-x]');      // la ✕ de la tarjeta: dejar de seguir a ese hijo o hija
+      if (x) { ev.stopPropagation(); const o = SW[x.dataset.famX]; if (o && confirm(`¿Quitar a ${o.n} de «Mi nadador» en este dispositivo?`)) quitarDeFamilia(o.id); return; }
+      if (b.dataset.fam !== String(s.id)) elegirEstrella(b.dataset.fam); });
     const q = app.querySelector('[data-quitar]'); if (q) q.onclick = () => { if (confirm(`¿Dejar de seguir a ${s.n} en este dispositivo?`)) quitarDeFamilia(s.id); };
     pintarDirectoNadador(app, s);   // próximas competiciones y últimos resultados (directo de la FAN)
     pintarOficial(app, s); famAsociarCompeticiones(app, s);

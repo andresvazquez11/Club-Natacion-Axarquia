@@ -447,6 +447,14 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   const [id, ...n] = a.dataset.dirEvo.split('|'); if (!Object.hasOwn(SW, id)) return;
   ev.preventDefault(); openEvo(id, n.join('|'), null);
 });
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', ev => {
+  const b = ev.target && ev.target.closest && ev.target.closest('[data-tj-arch]'); if (!b) return;
+  const c = DIR_RES_ARCH.get(b.dataset.tjArch); if (!c || typeof tarjetaAbrir !== 'function') return;
+  const abrir = L => L && tarjetaAbrir(Object.assign({}, c, {lenex: L}), 'c:*');
+  /* con lo guardado de esa competición (carreras/<id>.json: todos los clubes y los relevos) si existe; si no, con las marcas del club en esas fechas */
+  (typeof carCompeticion === 'function' ? carCompeticion(String(c.id)).catch(() => null) : Promise.resolve(null))
+    .then(a => (a && a.pruebas && typeof carComoLenex === 'function' ? carComoLenex(a) : null) || dirLenexArchivo(c)).then(abrir);
+});
 /* ¿Nada este nadador en esta fila? (la suya o, en un relevo, como relevista) */
 const dirEsDe = (f, rfen) => f.rfen === rfen || (f.rel || []).some(r => r.rfen === rfen);
 /* Relevistas de un equipo: «1. Nombre 26.35 · 2. …» (tiempo de su posta); el que se sigue, en negrita */
@@ -900,6 +908,21 @@ function dirFichaCompeticion(c) {
     <div class="card"><p class="small" style="margin:0">${c.estado === 'terminada' || c.archivo ? 'Competición terminada: las series y los resultados completos están en la web de la federación; los tiempos de cada nadador del club, en su ficha.' : 'Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición. Si tienes los avisos activados, te avisamos al móvil en cuanto salgan.'}</p></div>
     ${docs.length ? `<div class="card"><div class="h">Documentos de la federación</div><div class="dir-docs">${docs.join('')}</div></div>` : ''}`;
 }
+/* Competiciones ya archivadas (sin series de la FAN): se arma el mismo «lenex» con lo que ya sabemos de cada nadador del club (sus marcas de esos días
+   y el puesto que guardó la RFEN), para poder sacar el mismo «Resumen del campeonato · para compartir» que en las demás. Sin relevos (no se guardan). */
+const DIR_RES_ARCH = new Map();
+function dirLenexArchivo(c) {
+  const hasta = c.hasta || c.desde, P = new Map(); let pool = '';
+  DATA.swimmers.forEach(s => (s.ev || []).forEach(e => (e.h || []).forEach(x => {
+    if (x[8] || !(x[1] > 0) || x[0] < c.desde || x[0] > hasta) return;
+    pool = pool || ({'25m': '25 m', '50m': '50 m'}[x[2]] || '');
+    const k = [e.e, s.g, x[0]].join('|');
+    if (!P.has(k)) P.set(k, {nombre: e.e, sexo: s.g, fecha: x[0], hora: '', num: P.size + 1, categoria: '', filas: []});
+    P.get(k).filas.push({rfen: String(s.id), n: s.n, club: 'C.N. Axarquia', t: x[1], puesto: x[6] || 0, nac: s.y, serie: 0, calle: 0, estado: ''});
+  })));
+  const pruebas = [...P.values()].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre));
+  return pruebas.length ? {piscina: pool, lugar: c.lugar || '', pruebas} : null;
+}
 function dirTarjeta(c) {
   const nos = dirNuestras(c), hechas = nos.filter(f => f.t || f.estado).length;
   const docs = (c.docs || []).filter(d => dirUrlOk(d.url)).map(d => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.t)}</a>`);
@@ -920,7 +943,8 @@ function dirTarjeta(c) {
       : '<p class="small muted" style="margin:6px 0">Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición.</p>'}
     ${dirClubesLinea(c)}
     ${c.lenex ? `<a class="btn" href="#directo?c=${Number(c.id)}" style="margin-top:8px">${dirDePdf(c) ? 'Ver las series' : 'Ver series y resultados'}</a>` : ''}
-    ${c.lenex && hechas && typeof tarjetaAbrir === 'function' ? `<a class="btn ghost" href="#directo?c=${Number(c.id)}&tarjeta=c:*" style="margin-top:8px">Resumen del campeonato · para compartir</a>` : ''}
+    ${typeof tarjetaAbrir !== 'function' ? '' : c.lenex && hechas ? `<a class="btn ghost" href="#directo?c=${Number(c.id)}&tarjeta=c:*" style="margin-top:8px">Resumen del campeonato · para compartir</a>`
+      : c.archivo && !c.lenex && (DIR_RES_ARCH.set(String(c.id), c), dirLenexArchivo(c)) ? `<button type="button" class="btn ghost" data-tj-arch="${Number(c.id)}" style="margin-top:8px">Resumen del campeonato · para compartir</button>` : ''}
     ${docs.length ? `<div class="dir-docs"><span class="muted">Documentos de la federación:</span>${docs.join('')}</div>` : ''}
     ${c.archivo ? [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, L) => x && L.indexOf(x) === i && dirCompitio(x, c)).map(x => `<a class="btn dir-btn-mio" href="#nadador/${x.id}/resultados">Ver los resultados de ${esc(String(x.n).split(' ')[0])} ›</a>`).join('') : BEN && dirSusPruebas(c, String(BEN.id)).length ? `<a class="btn dir-btn-mio" href="#directo?c=${Number(c.id)}&n=${Number(BEN.id)}">Seguir a ${esc(BEN.n.split(' ')[0])}: sus pruebas y horarios</a>` : ''}
   </div>`;

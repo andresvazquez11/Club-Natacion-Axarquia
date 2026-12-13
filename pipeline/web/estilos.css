@@ -1722,3 +1722,8 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 .dir-logo{display:block;width:22px;height:22px;margin:4px auto 0;border-radius:50%;object-fit:cover}
 .dir-fecha .dir-logo{margin-top:3px;box-shadow:0 0 0 1.5px rgba(5,34,59,.35)}
 .cc-rv{background:rgba(74,163,255,.14);border-radius:6px}
+
+.fam button{position:relative}
+.fam .fam-x{position:absolute;top:4px;right:4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:.8rem;font-weight:900;color:var(--ink2);background:rgba(127,127,127,.18);cursor:pointer}
+.fam .fam-x:hover,.fam .fam-x:focus-visible{background:rgba(220,60,60,.35);color:var(--ink)}
+.fam button b{padding-right:22px}

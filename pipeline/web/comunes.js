@@ -50,6 +50,11 @@ function familiaIds() {
   try { const L = JSON.parse(localStorage.getItem(FAMILIA_LS) || '[]'); return (Array.isArray(L) ? L : []).map(String).filter(x => Object.hasOwn(SW, x)).slice(0, 6); } catch (e) { return []; }
 }
 function guardarFamilia(L) { try { localStorage.setItem(FAMILIA_LS, JSON.stringify([...new Set(L.map(String))].slice(0, 6))); } catch (e) {} }
+/* «Cambiar»: sustituye al nadador que se ve ahora por otro (el anterior deja de seguirse); si no se elige a nadie, no cambia nada. */
+function cambiarNadador(id) {
+  if (BEN && String(BEN.id) !== String(id)) { guardarFamilia(familiaIds().filter(x => x !== String(BEN.id))); avisosQuitar(BEN.id); }
+  elegirEstrella(id);
+}
 function elegirEstrella(id) {
   try { if (id) localStorage.setItem(ESTRELLA_LS, String(id)); else localStorage.removeItem(ESTRELLA_LS); } catch (e) {}
   if (id) guardarFamilia([...familiaIds(), id]);
@@ -77,8 +82,9 @@ async function avisosQuitar(id) {
   } catch (e) { /* sin conexión: queda para la página de avisos */ }
 }
 function quitarDeFamilia(id) {
-  guardarFamilia(familiaIds().filter(x => x !== String(id)));
-  try { if (String(id) === String(BEN_ID)) localStorage.removeItem(ESTRELLA_LS); } catch (e) {}
+  const resto = familiaIds().filter(x => x !== String(id));
+  guardarFamilia(resto);
+  try { if (String(id) === String(BEN_ID)) { if (resto.length) localStorage.setItem(ESTRELLA_LS, resto[0]); else localStorage.removeItem(ESTRELLA_LS); } } catch (e) {}   // si quedan otros hijos, pasa a verse el primero (no se queda sin nadador)
   Promise.race([avisosQuitar(id), new Promise(ok => setTimeout(ok, 3000))]).finally(() => { location.hash = '#mi'; location.reload(); });
 }
 /* Objetivos privados: un tiempo que la familia se pone para una prueba y piscina; se guardan solo en este dispositivo y no

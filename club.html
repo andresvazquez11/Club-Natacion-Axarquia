@@ -1735,6 +1735,11 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 .dir-fecha .dir-logo{margin-top:3px;box-shadow:0 0 0 1.5px rgba(5,34,59,.35)}
 .cc-rv{background:rgba(74,163,255,.14);border-radius:6px}
 
+.fam button{position:relative}
+.fam .fam-x{position:absolute;top:4px;right:4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:.8rem;font-weight:900;color:var(--ink2);background:rgba(127,127,127,.18);cursor:pointer}
+.fam .fam-x:hover,.fam .fam-x:focus-visible{background:rgba(220,60,60,.35);color:var(--ink)}
+.fam button b{padding-right:22px}
+
 </style>
 </head>
 <body>
@@ -1814,6 +1819,11 @@ function familiaIds() {
   try { const L = JSON.parse(localStorage.getItem(FAMILIA_LS) || '[]'); return (Array.isArray(L) ? L : []).map(String).filter(x => Object.hasOwn(SW, x)).slice(0, 6); } catch (e) { return []; }
 }
 function guardarFamilia(L) { try { localStorage.setItem(FAMILIA_LS, JSON.stringify([...new Set(L.map(String))].slice(0, 6))); } catch (e) {} }
+/* «Cambiar»: sustituye al nadador que se ve ahora por otro (el anterior deja de seguirse); si no se elige a nadie, no cambia nada. */
+function cambiarNadador(id) {
+  if (BEN && String(BEN.id) !== String(id)) { guardarFamilia(familiaIds().filter(x => x !== String(BEN.id))); avisosQuitar(BEN.id); }
+  elegirEstrella(id);
+}
 function elegirEstrella(id) {
   try { if (id) localStorage.setItem(ESTRELLA_LS, String(id)); else localStorage.removeItem(ESTRELLA_LS); } catch (e) {}
   if (id) guardarFamilia([...familiaIds(), id]);
@@ -1841,8 +1851,9 @@ async function avisosQuitar(id) {
   } catch (e) { /* sin conexión: queda para la página de avisos */ }
 }
 function quitarDeFamilia(id) {
-  guardarFamilia(familiaIds().filter(x => x !== String(id)));
-  try { if (String(id) === String(BEN_ID)) localStorage.removeItem(ESTRELLA_LS); } catch (e) {}
+  const resto = familiaIds().filter(x => x !== String(id));
+  guardarFamilia(resto);
+  try { if (String(id) === String(BEN_ID)) { if (resto.length) localStorage.setItem(ESTRELLA_LS, resto[0]); else localStorage.removeItem(ESTRELLA_LS); } } catch (e) {}   // si quedan otros hijos, pasa a verse el primero (no se queda sin nadador)
   Promise.race([avisosQuitar(id), new Promise(ok => setTimeout(ok, 3000))]).finally(() => { location.hash = '#mi'; location.reload(); });
 }
 /* Objetivos privados: un tiempo que la familia se pone para una prueba y piscina; se guardan solo en este dispositivo y no
@@ -4054,7 +4065,7 @@ function familiaHTML(s) {
   if (!ESTRELLA_ELEGIBLE || !s.benicio) return '';
   const ids = familiaIds();
   const chip = id => { const x = SW[id]; if (!x) return ''; const on = String(x.id) === String(s.id);
-    return `<button type="button" class="${on ? 'on' : ''}" data-fam="${esc(id)}"${on ? ' aria-current="true"' : ''}><b>${esc(String(x.n).split(' ')[0])}</b><small>${x.last ? 'última marca ' + dfmt(x.last).slice(0, 5) : 'sin marcas'}</small></button>`; };
+    return `<button type="button" class="${on ? 'on' : ''}" data-fam="${esc(id)}"${on ? ' aria-current="true"' : ''}><b>${esc(String(x.n).split(' ')[0])}</b><small>${x.last ? 'última marca ' + dfmt(x.last).slice(0, 5) : 'sin marcas'}</small><span class="fam-x" role="button" tabindex="0" data-fam-x="${esc(id)}" aria-label="Quitar a ${esc(String(x.n).split(' ')[0])}" title="Quitar de Mi nadador">✕</span></button>`; };
   return `<div class="fam" aria-label="Mi familia">${ids.map(chip).join('')}<a class="mas-hijo" href="#elegir">+ Añadir otro hijo o hija</a></div>`;
 }
 /* y el análisis de varias temporadas de «Para seguir mejorando» (historial.json) */
@@ -4537,9 +4548,12 @@ function vistaFicha(app, s, sub, params) {
     app.innerHTML = resumenHTML(s, cat);
     app.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => abrirKpiFicha(s, b.dataset.kd));
     const camb = app.querySelector('[data-cambiar]');
-    if (camb) camb.onclick = () => elegirEstrella(null);
+    if (camb) camb.onclick = () => { location.hash = '#elegir?cambiar=1'; };      // abre el buscador SIN borrar nada: si no se elige a nadie, se vuelve y todo sigue igual
     bindResEvo(app, s); bindPisc(app);
-    app.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => { if (b.dataset.fam !== String(s.id)) elegirEstrella(b.dataset.fam); });
+    app.querySelectorAll('[data-fam]').forEach(b => b.onclick = ev => {
+      const x = ev.target.closest && ev.target.closest('[data-fam-x]');      // la ✕ de la tarjeta: dejar de seguir a ese hijo o hija
+      if (x) { ev.stopPropagation(); const o = SW[x.dataset.famX]; if (o && confirm(`¿Quitar a ${o.n} de «Mi nadador» en este dispositivo?`)) quitarDeFamilia(o.id); return; }
+      if (b.dataset.fam !== String(s.id)) elegirEstrella(b.dataset.fam); });
     const q = app.querySelector('[data-quitar]'); if (q) q.onclick = () => { if (confirm(`¿Dejar de seguir a ${s.n} en este dispositivo?`)) quitarDeFamilia(s.id); };
     pintarDirectoNadador(app, s);   // próximas competiciones y últimos resultados (directo de la FAN)
     pintarOficial(app, s); famAsociarCompeticiones(app, s);
@@ -5218,12 +5232,16 @@ function cmpCuerpo(C, ids, p) {
 /* ── vistas/elegir.js ── */
 /* Elegir «mi nadador» (solo en la página compartida, club.html): misma portada que la pantalla del nadador */
 function vistaElegir(app, p) {
-  const anadir = !!BEN;      // ya hay un nadador elegido: se añade otro (hijo, hija…) sin cambiar el principal
+  const cambiar = !!p.cambiar && !!BEN, anadir = !!BEN && !cambiar;      // ya hay un nadador elegido: se añade otro (hijo, hija…) sin cambiar el principal
+  const gId = [...new Set([BEN ? String(BEN.id) : '', ...familiaIds()].filter(x => x && Object.hasOwn(SW, x)))];      // los ya guardados: siempre hay una salida
+  const guardados = gId.length ? `<div class="card" style="margin-top:12px"><div class="h">${BEN ? 'Volver sin cambiar nada' : 'Tus nadadores guardados'}</div>
+      <div class="fam">${gId.map(id => `<button type="button" data-vuelve="${esc(id)}"><b>${esc(String(SW[id].n).split(' ')[0])}</b><small>${BEN ? (String(BEN.id) === id ? 'el que ves ahora' : 'ver su pantalla') : 'volver a verlo'}</small></button>`).join('')}</div></div>` : '';
   app.innerHTML = `
     <div class="portada" style="--foto:url(img/mi-nadador.jpg)">
       <div class="portada-tit"><div class="av" aria-hidden="true">${ico('nadador')}</div>
-        <div class="portada-txt"><small>Mi nadador</small><h1>${anadir ? 'Añade a otro hijo o hija' : 'Elige a tu nadador'}</h1><p>Se guarda solo en este móvil u ordenador</p></div></div>
+        <div class="portada-txt"><small>Mi nadador</small><h1>${anadir ? 'Añade a otro hijo o hija' : cambiar ? 'Cambia de nadador' : 'Elige a tu nadador'}</h1><p>Se guarda solo en este móvil u ordenador</p></div></div>
     </div>
+    ${guardados}
     <div class="card" style="margin-top:12px">
       <p class="small muted" style="margin-bottom:10px">${anadir ? 'Busca a tu otro hijo o hija y púlsalo. Quedará guardado en «Mi nadador», junto a los que ya tienes, y podrás cambiar de uno a otro con un toque.' : 'Busca a tu hijo o hija y púlsalo. Desde entonces lo verás en «Mi nadador». Puedes cambiarlo cuando quieras con el botón «Cambiar».'}</p>
       <input class="search" id="q-est" type="search" placeholder="Escribe su nombre…" value="${esc(p.q || '')}" autocomplete="off">
@@ -5234,9 +5252,10 @@ function vistaElegir(app, p) {
     const L = DATA.swimmers.filter(s => !vv || s.n.toLowerCase().includes(vv)).sort((a, b) => a.n.localeCompare(b.n));
     document.getElementById('est-l').innerHTML = L.map(s => `<button class="fila" data-est="${s.id}">
       <span><b>${esc(s.n)}</b><br><span class="muted">${s.y} · ${SEXO_TXT[s.g]}${s.catl ? ' · ' + esc(s.catl) : ''}</span></span>
-      <span class="dcha">${anadir ? 'Añadir ›' : 'Elegir ›'}</span></button>`).join('') || '<div class="vacio">Ningún nadador con ese nombre.</div>';
-    document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => anadir ? anadirHijo(b.dataset.est) : elegirEstrella(b.dataset.est));
+      <span class="dcha">${anadir ? 'Añadir ›' : cambiar ? 'Cambiar a este ›' : 'Elegir ›'}</span></button>`).join('') || '<div class="vacio">Ningún nadador con ese nombre.</div>';
+    document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => anadir ? anadirHijo(b.dataset.est) : cambiar ? cambiarNadador(b.dataset.est) : elegirEstrella(b.dataset.est));
   };
+  app.querySelectorAll('[data-vuelve]').forEach(b => b.onclick = () => BEN && String(BEN.id) !== b.dataset.vuelve ? elegirEstrella(b.dataset.vuelve) : BEN ? (location.hash = '#mi') : elegirEstrella(b.dataset.vuelve));
   pinta(p.q || '');
   document.getElementById('q-est').oninput = ev => pinta(ev.target.value);
 }
@@ -9078,6 +9097,14 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   const [id, ...n] = a.dataset.dirEvo.split('|'); if (!Object.hasOwn(SW, id)) return;
   ev.preventDefault(); openEvo(id, n.join('|'), null);
 });
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', ev => {
+  const b = ev.target && ev.target.closest && ev.target.closest('[data-tj-arch]'); if (!b) return;
+  const c = DIR_RES_ARCH.get(b.dataset.tjArch); if (!c || typeof tarjetaAbrir !== 'function') return;
+  const abrir = L => L && tarjetaAbrir(Object.assign({}, c, {lenex: L}), 'c:*');
+  /* con lo guardado de esa competición (carreras/<id>.json: todos los clubes y los relevos) si existe; si no, con las marcas del club en esas fechas */
+  (typeof carCompeticion === 'function' ? carCompeticion(String(c.id)).catch(() => null) : Promise.resolve(null))
+    .then(a => (a && a.pruebas && typeof carComoLenex === 'function' ? carComoLenex(a) : null) || dirLenexArchivo(c)).then(abrir);
+});
 /* ¿Nada este nadador en esta fila? (la suya o, en un relevo, como relevista) */
 const dirEsDe = (f, rfen) => f.rfen === rfen || (f.rel || []).some(r => r.rfen === rfen);
 /* Relevistas de un equipo: «1. Nombre 26.35 · 2. …» (tiempo de su posta); el que se sigue, en negrita */
@@ -9531,6 +9558,21 @@ function dirFichaCompeticion(c) {
     <div class="card"><p class="small" style="margin:0">${c.estado === 'terminada' || c.archivo ? 'Competición terminada: las series y los resultados completos están en la web de la federación; los tiempos de cada nadador del club, en su ficha.' : 'Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición. Si tienes los avisos activados, te avisamos al móvil en cuanto salgan.'}</p></div>
     ${docs.length ? `<div class="card"><div class="h">Documentos de la federación</div><div class="dir-docs">${docs.join('')}</div></div>` : ''}`;
 }
+/* Competiciones ya archivadas (sin series de la FAN): se arma el mismo «lenex» con lo que ya sabemos de cada nadador del club (sus marcas de esos días
+   y el puesto que guardó la RFEN), para poder sacar el mismo «Resumen del campeonato · para compartir» que en las demás. Sin relevos (no se guardan). */
+const DIR_RES_ARCH = new Map();
+function dirLenexArchivo(c) {
+  const hasta = c.hasta || c.desde, P = new Map(); let pool = '';
+  DATA.swimmers.forEach(s => (s.ev || []).forEach(e => (e.h || []).forEach(x => {
+    if (x[8] || !(x[1] > 0) || x[0] < c.desde || x[0] > hasta) return;
+    pool = pool || ({'25m': '25 m', '50m': '50 m'}[x[2]] || '');
+    const k = [e.e, s.g, x[0]].join('|');
+    if (!P.has(k)) P.set(k, {nombre: e.e, sexo: s.g, fecha: x[0], hora: '', num: P.size + 1, categoria: '', filas: []});
+    P.get(k).filas.push({rfen: String(s.id), n: s.n, club: 'C.N. Axarquia', t: x[1], puesto: x[6] || 0, nac: s.y, serie: 0, calle: 0, estado: ''});
+  })));
+  const pruebas = [...P.values()].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre));
+  return pruebas.length ? {piscina: pool, lugar: c.lugar || '', pruebas} : null;
+}
 function dirTarjeta(c) {
   const nos = dirNuestras(c), hechas = nos.filter(f => f.t || f.estado).length;
   const docs = (c.docs || []).filter(d => dirUrlOk(d.url)).map(d => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.t)}</a>`);
@@ -9551,7 +9593,8 @@ function dirTarjeta(c) {
       : '<p class="small muted" style="margin:6px 0">Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición.</p>'}
     ${dirClubesLinea(c)}
     ${c.lenex ? `<a class="btn" href="#directo?c=${Number(c.id)}" style="margin-top:8px">${dirDePdf(c) ? 'Ver las series' : 'Ver series y resultados'}</a>` : ''}
-    ${c.lenex && hechas && typeof tarjetaAbrir === 'function' ? `<a class="btn ghost" href="#directo?c=${Number(c.id)}&tarjeta=c:*" style="margin-top:8px">Resumen del campeonato · para compartir</a>` : ''}
+    ${typeof tarjetaAbrir !== 'function' ? '' : c.lenex && hechas ? `<a class="btn ghost" href="#directo?c=${Number(c.id)}&tarjeta=c:*" style="margin-top:8px">Resumen del campeonato · para compartir</a>`
+      : c.archivo && !c.lenex && (DIR_RES_ARCH.set(String(c.id), c), dirLenexArchivo(c)) ? `<button type="button" class="btn ghost" data-tj-arch="${Number(c.id)}" style="margin-top:8px">Resumen del campeonato · para compartir</button>` : ''}
     ${docs.length ? `<div class="dir-docs"><span class="muted">Documentos de la federación:</span>${docs.join('')}</div>` : ''}
     ${c.archivo ? [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, L) => x && L.indexOf(x) === i && dirCompitio(x, c)).map(x => `<a class="btn dir-btn-mio" href="#nadador/${x.id}/resultados">Ver los resultados de ${esc(String(x.n).split(' ')[0])} ›</a>`).join('') : BEN && dirSusPruebas(c, String(BEN.id)).length ? `<a class="btn dir-btn-mio" href="#directo?c=${Number(c.id)}&n=${Number(BEN.id)}">Seguir a ${esc(BEN.n.split(' ')[0])}: sus pruebas y horarios</a>` : ''}
   </div>`;
