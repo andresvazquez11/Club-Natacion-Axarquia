@@ -2491,17 +2491,18 @@ function tablaMarcas(rows, e, pl, s) {
   const first = rows[0][1]; let best = Infinity;
   const dd = (x, a) => a === null || a === Infinity ? '—' : x - a < 0 ? `<span class="good">−${secs(a - x)}</span>` : x - a > 0 ? `<span class="bad">+${secs(x - a)}</span>` : '=';
   let h = `<table class="rt cards"><tr><th>Fecha</th><th>Competición</th><th class="num">Marca</th><th>Puesto</th><th class="num">Pts</th><th class="num">vs anterior</th><th class="num">vs mejor previa</th></tr>`;
+  const filas = [];
   rows.forEach((x, k) => { const prev = k ? rows[k - 1][1] : null, isPb = x[1] < best, prevBest = best; if (isPb) best = x[1];
     const otros = x[9] && x[9].length ? `<div class="tiny muted">También nadó ${x[9].map(o => fmt(o[0])).join(', ')} ese día (eliminatoria/final)</div>` : '';
-    h += `<tr class="${x[1] === e.cs && pl === e.pool ? 'me' : ''} ${s ? 'click' : ''}" ${s ? cmpAttr(s, x[0], x[3], e.e) : ''}>
+    filas.push(`<tr class="${x[1] === e.cs && pl === e.pool ? 'me' : ''} ${s ? 'click' : ''}" ${s ? cmpAttr(s, x[0], x[3], e.e) : ''}>
       <td class="t" data-l="Fecha">${dtag(x[0])} ${s ? edadTag(x[0], s.y) : ''}</td>
       <td data-l="Competición" style="white-space:normal">${esc(x[3] || '—')}<div class="tiny muted">${esc(x[4] || '')}</div>${otros}</td>
       <td class="num" data-l="Marca"><b>${isPb ? '<span class="sun">★ </span>' : ''}${fmt(x[1])}</b> <span class="pool-tag${Array.isArray(x[10]) ? ' eq' : ''}">${pl.replace('m', ' m')}</span>${Array.isArray(x[10]) ? `<div class="tiny muted">real ${fmt(x[10][0])} <span class="pool-tag">${x[10][1].replace('m', ' m')}</span></div>` : ''}</td>
       <td data-l="Puesto">${x[6] ? posB(x[6]) + `<span class="of">de ${x[7]}</span>` : '<span class="muted">—</span>'}</td>
       <td class="num" data-l="Pts">${x[5] || '—'}</td>
       <td class="num" data-l="vs anterior">${k ? dd(x[1], prev) : '—'}</td>
-      <td class="num" data-l="vs mejor previa">${k ? dd(x[1], prevBest) : '—'}</td></tr>`; });
-  return h + '</table>';
+      <td class="num" data-l="vs mejor previa">${k ? dd(x[1], prevBest) : '—'}</td></tr>`); });
+  return h + filas.reverse().join('') + '</table>';      // la marca más reciente arriba (los «vs» se calculan en orden cronológico)
 }
 
 /* Números de cabecera de la evolución: mejor marca, mejora desde la primera, la última y cuántas */
@@ -3928,8 +3929,15 @@ function pintarParcFicha(app, s, ev, comp) {
   const host = app.querySelector('[data-parc-host]'); if (!host) return;
   cargarParciales().then(P => {
     if (!host.isConnected) return;
-    const C = parcCarreras(P, s, ev); if (!C.length) return;
+    const C = parcCarreras(P, s, ev);
     host.className = 'card'; host.style.margin = '0 0 12px';
+    if (!C.length) {      // 50 m (o sin tiempos por tramo): no hay parciales, pero su carrera de la competición y la comparación con los demás sí se ven
+      host.innerHTML = `<h3>${ico('crono')}Sus carreras en ${esc(ev)}</h3><p class="tiny muted" style="margin:2px 0 6px">${parseInt(ev, 10) <= 50 ? 'En 50 m no hay tiempos por tramo: se compara el tiempo final.' : 'Sin tiempos por tramo guardados.'}</p>`;
+      carPintarFicha(host, s, ev);
+      if (typeof carCompararFicha === 'function') carCompararFicha(host, s, ev, comp);
+      if (comp) setTimeout(() => host.scrollIntoView({block: 'start'}), 600);
+      return;
+    }
     host.innerHTML = `<h3>${ico('crono')}Parciales de sus carreras <span class="muted small">· piscina de ${esc(C[0].pool || '')} · ${C.length} carrera${C.length > 1 ? 's' : ''}</span>${glos('parcial')}</h3>
       <div data-parc-panel></div><p class="tiny muted" style="margin-top:6px">Parciales publicados por la Federación Andaluza en sus competiciones (se guardan desde la temporada 26-27).</p>`;
     gParcPanel(host.querySelector('[data-parc-panel]'), C, {i0: comp ? C.findIndex(x => x.comp === String(comp)) : -1});

@@ -237,8 +237,15 @@ function pintarParcFicha(app, s, ev, comp) {
   const host = app.querySelector('[data-parc-host]'); if (!host) return;
   cargarParciales().then(P => {
     if (!host.isConnected) return;
-    const C = parcCarreras(P, s, ev); if (!C.length) return;
+    const C = parcCarreras(P, s, ev);
     host.className = 'card'; host.style.margin = '0 0 12px';
+    if (!C.length) {      // 50 m (o sin tiempos por tramo): no hay parciales, pero su carrera de la competición y la comparación con los demás sí se ven
+      host.innerHTML = `<h3>${ico('crono')}Sus carreras en ${esc(ev)}</h3><p class="tiny muted" style="margin:2px 0 6px">${parseInt(ev, 10) <= 50 ? 'En 50 m no hay tiempos por tramo: se compara el tiempo final.' : 'Sin tiempos por tramo guardados.'}</p>`;
+      carPintarFicha(host, s, ev);
+      if (typeof carCompararFicha === 'function') carCompararFicha(host, s, ev, comp);
+      if (comp) setTimeout(() => host.scrollIntoView({block: 'start'}), 600);
+      return;
+    }
     host.innerHTML = `<h3>${ico('crono')}Parciales de sus carreras <span class="muted small">· piscina de ${esc(C[0].pool || '')} · ${C.length} carrera${C.length > 1 ? 's' : ''}</span>${glos('parcial')}</h3>
       <div data-parc-panel></div><p class="tiny muted" style="margin-top:6px">Parciales publicados por la Federación Andaluza en sus competiciones (se guardan desde la temporada 26-27).</p>`;
     gParcPanel(host.querySelector('[data-parc-panel]'), C, {i0: comp ? C.findIndex(x => x.comp === String(comp)) : -1});
