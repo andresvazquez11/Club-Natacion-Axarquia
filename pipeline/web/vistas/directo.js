@@ -1389,6 +1389,7 @@ function vistaDirecto(app, p) {
     const d = await dirCargar(forzar);
     if (!location.hash.startsWith('#directo') || !host.isConnected) { clearInterval(DIR_RELOJ); return; }
     if (!d) { host.innerHTML = '<div class="vacio">No se pudo cargar el calendario de competiciones. ¿Hay conexión?</div>'; return; }
+    if (!p.tarjeta) DIR_TARJ = '';      // se salió de la imagen: la próxima vez que se pida (mismo aviso o el resumen del campeonato) se vuelve a abrir
     const pedida = () => !p.tarjeta || !p.c || DIR_TARJ === p.c + p.tarjeta || (/^s:/.test(p.tarjeta) && dirIrSerie(host, p.tarjeta) && (DIR_TARJ = p.c + p.tarjeta, true)) || (typeof tarjetaAbrir === 'function' && (cc => cc && tarjetaAbrir(cc, p.tarjeta))(d.competiciones.find(x => String(x.id) === String(p.c))) && (DIR_TARJ = p.c + p.tarjeta, true));      // llegó desde un aviso: la tarjeta-foto
     if (!pintado) { dirAplicarGuardado(d); render(d, false); pintado = true; firma = firmaDe(d); pedida(); }   // se pinta ya, con lo que hay (y la tarjeta del aviso, sin esperar a la red); lo del momento llega después
     try { await dirAlMomento(d); } catch (e) { /* sin red o la FAN no contesta: se queda lo de directo.json */ }
