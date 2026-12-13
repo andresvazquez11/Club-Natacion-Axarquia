@@ -913,6 +913,38 @@ def _salida_de_final(L, api, e, num, sexo, fecha, version, nuestros):
     return 1
 
 
+def piscina_de_ec(ec):
+    """Código de piscina de la marca de inscripción en la API de la FAN: «LCM» = 50 m, «SCM» = 25 m (vacío en las finales: la marca es la de la eliminatoria)."""
+    return {'LCM': 50, 'SCM': 25}.get(str(ec or '').upper())
+
+
+def _piscina_de_inscripcion(L, api, e, num, sexo, fecha, version):
+    """Las pruebas leídas de los PDF no traen de qué piscina (25 o 50 m) es cada marca de inscripción; la API sí («ec»). Se anota una vez por cambio de versión."""
+    cand = [p for p in L['pruebas'] if p.get('num') == num and p.get('sexo') == sexo and p.get('fecha') == fecha and not re.search(r'\dx|x\d', p.get('nombre') or '', re.I)
+            and ('final' in (p.get('categoria') or '').lower()) == (e.get('round') or '').lower().startswith('final')]
+    if len(cand) != 1 or not cand[0].get('filas') or cand[0].get('pv') == version or (e.get('round') or '').lower().startswith('final'):
+        return
+    p = cand[0]
+    if all(f.get('pi') or not f.get('ins') for f in p['filas']):
+        p['pv'] = version
+        return
+    try:
+        ev = json.loads(obtener(f"{api}/prueba/{e['id']}"))
+    except Exception as ex:
+        print('Aviso API de la FAN, piscina de inscripción', e.get('id'), ex, file=sys.stderr)
+        return
+    pis = {}
+    for fuente in [r for g in ev.get('groups') or [] for r in g.get('rows') or []] + [r for h in ev.get('start') or [] for r in h.get('rows') or []]:
+        ap, _, nom = (fuente.get('n') or '').partition(',')
+        if piscina_de_ec(fuente.get('ec')):
+            pis[(norm(f'{nom.strip()} {ap.strip()}' if nom else ap), int(fuente['y']) if str(fuente.get('y') or '').isdigit() else None)] = piscina_de_ec(fuente['ec'])
+    for f in p['filas']:
+        v = pis.get((norm(f.get('n')), f.get('nac')))
+        if v:
+            f['pi'] = v
+    p['pv'] = version
+
+
 def añadir_series_pendientes(filas, start, previa, nuestros):
     """La API pone en «groups» solo las series ya nadadas; las que faltan (con calle, nadador y marca) están en «start». Se añaden a la prueba para que
     sigan a la vista, con su calle y su marca, hasta que entren sus tiempos (nadie desaparece mientras espera a nadar)."""
@@ -931,7 +963,7 @@ def añadir_series_pendientes(filas, start, previa, nuestros):
             club = (r.get('c') or '').strip()
             filas.append({'serie': ns, 'calle': int(r['lane']) if str(r.get('lane') or '').isdigit() else 0, 'club': club, 't': None, 'ins': cs_texto(r.get('et')),
                           'puesto': None, 'estado': '', 'n': nombre, 'nac': nac, 'cat': cats.get((norm(nombre), nac)) or '',
-                          'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None})
+                          'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None, **({'pi': piscina_de_ec(r.get('ec'))} if piscina_de_ec(r.get('ec')) else {})})
 
 
 def _relevistas_de_salida(L, api, e, num, sexo, fecha, version, nuestros):
@@ -996,6 +1028,8 @@ def completar_con_api(L, enlace, nuestros):
             if num and not e.get('count') and (e.get('round') or '').lower().startswith('final') and e.get('hn') and not e.get('relay'):
                 hechas += _salida_de_final(L, api, e, int(num.group()), sexo, ses.get('date'), version, nuestros)      # final con lista de salida pero aún sin tiempos
                 continue
+            if num and not e.get('relay') and (e.get('count') or e.get('sl')):
+                _piscina_de_inscripcion(L, api, e, int(num.group()), sexo, ses.get('date'), version)
             if num and e.get('relay') and not e.get('count') and e.get('sl'):      # relevo aún sin nadar: la FAN ya publica quién compone cada equipo
                 hechas += _relevistas_de_salida(L, api, e, int(num.group()), sexo, ses.get('date'), version, nuestros)
                 continue
@@ -1028,6 +1062,8 @@ def completar_con_api(L, enlace, nuestros):
                     base = {'serie': int(r['heat']) if str(r.get('heat') or '').isdigit() else 0, 'calle': int(r['lane']) if str(r.get('lane') or '').isdigit() else 0,
                             'club': club, 't': t, 'ins': cs_texto(r.get('et')), 'puesto': int(r['place']) if t and str(r.get('place') or '').isdigit() else None,
                             'estado': est}
+                    if piscina_de_ec(r.get('ec')):
+                        base['pi'] = piscina_de_ec(r.get('ec'))
                     if re.match(r'^\d[.,]\d{2}$', str(r.get('rt') or '')):
                         base['rt'] = rt_texto('+' + str(r['rt']).replace(',', '.'))
                     if relevo:
