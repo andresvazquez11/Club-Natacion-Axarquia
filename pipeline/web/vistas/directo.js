@@ -607,7 +607,8 @@ const dirDebajo = (f, dist, cls, n, rfen) => { const rel = dirRelevistas(f, rfen
 const dirRowspan = d => d.filas ? ` rowspan="${d.filas + 1}"` : '';
 /* El club va bajo el nombre (no en columna aparte) para que la tabla entre entera en la pantalla del móvil */
 /* Una fila de nadador con tiempo es pulsable: abre su carrera en esa competición (sus «Marcas» si es del club, o una ventana con su carrera) */
-const dirNadAttr = f => f.t && !f.estado && !f.rel && !/\(relevo\)/.test(f.n || '') ? ` data-nad="${esc(f.n)}|${f.nac || ''}|${esc(f.club || '')}|${f.rfen && f.rfen !== '?' && f.rfen !== 'club' ? esc(String(f.rfen)) : ''}" title="Ver su carrera, sus tiempos por tramo y compararla"` : '';
+const dirRelAttr = f => f.t && !f.estado && Array.isArray(f.rel) && f.rel.length >= 2 ? ` data-nad="relevo" data-relequipo="${f.serie}|${f.calle}" title="Ver su relevo, posta a posta, y compararlo con los demás equipos"` : '';
+const dirNadAttr = f => dirRelAttr(f) || (f.t && !f.estado && !f.rel && !/\(relevo\)/.test(f.n || '') ? ` data-nad="${esc(f.n)}|${f.nac || ''}|${esc(f.club || '')}|${f.rfen && f.rfen !== '?' && f.rfen !== 'club' ? esc(String(f.rfen)) : ''}" title="Ver su carrera, sus tiempos por tramo y compararla"` : '');
 /* Diferencia del tiempo de hoy con su marca de referencia (la inscripción): verde si bajó (mejor), naranja si subió. Si la marca es de otra piscina que la de la
    competición (25 frente a 50 m) no es comparable: se enseña en gris. */
 let DIR_PISC = 0;
@@ -1613,11 +1614,12 @@ function dirUltimaResumen(app, s, rec) {
    Del club → su pestaña «Marcas» ya abierta en esa prueba y esa competición (sus tiempos por tramo y comparar con otros).
    De otro club → una ventana con su carrera: tiempo, tramos y la comparación con otros nadadores de la prueba. */
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => {
-  const tr = e.target.closest && e.target.closest('tr[data-nad]'); if (!tr || e.target.closest('a,button,summary,select,input')) return;
+  const tr = e.target.closest && e.target.closest('tr[data-nad], tr[data-relequipo]'); if (!tr || e.target.closest('a,button,summary,select,input')) return;
   const host = tr.closest('[data-car-clave]'); if (!host) return;
   const m = /^(.*)\|(\d+)$/.exec(host.dataset.carClave || ''); if (!m) return;
   const cid = (location.hash.match(/[?&]c=(\d+)/) || [])[1]; const comp = cid && DIR && DIR.competiciones.find(c => String(c.id) === cid); if (!comp || !comp.lenex) return;
   const p = comp.lenex.pruebas.find(q => (q.sesion || '') === m[1] && String(q.num) === m[2]); if (!p) return;
+  if (tr.dataset.relequipo) { if (typeof carAbrirRelevoDirecto === 'function') carAbrirRelevoDirecto(comp, p, tr.dataset.relequipo); return; }
   const [nombre, nac, club, rfen] = tr.dataset.nad.split('|');
   if (rfen && Object.hasOwn(SW, rfen)) { location.hash = `${fichaHref(SW[rfen], 'marcas')}?ev=${encodeURIComponent(p.nombre)}&c=${cid}`; return; }
   if (typeof carAbrirCarreraDe === 'function') carAbrirCarreraDe(comp, p, {nombre, nac: nac ? Number(nac) : null, club});
