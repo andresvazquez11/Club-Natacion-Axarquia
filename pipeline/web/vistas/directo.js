@@ -758,6 +758,7 @@ function dirSeguirHTML(c, rfen, op = {}) {
       <div class="dir-seg-cuerpo">
       <div class="tiny muted" style="margin:0 0 6px">Prueba ${x.p.num}${x.p.sesion ? (dirSesTexto(c) ? ` · ${esc(x.p.sesion)}` : ` · sesión ${esc(x.p.sesion)}`) : ''}</div>
       <div class="dir-datos"><div><small>Serie</small><b>${x.posSerie} de ${x.series}</b></div><div><small>Calle</small><b>${x.f.calle}</b></div><div><small>Inscrito</small><b>${x.f.ins ? fmt(x.f.ins) : '—'}</b></div>${x.f.rt != null ? `<div><small>Reacción</small><b>${dirReaccion(x.f.rt)}</b></div>` : ''}</div>
+      ${x.estado !== 'hecha' && x.p.id && x.f.serie && typeof avBtn === 'function' ? `<div class="dir-av-fila">${avBtn('sr:' + x.p.id + '|' + x.f.serie, 'Avisarme cuando termine su serie')}<span class="tiny muted">Avisarme cuando termine su serie</span></div>` : ''}
       ${dirCuentaHTML(c, x)}
       ${est}
       ${x.estado === 'hecha' ? phHTML(s, c, x.p, x.f) : ''}
@@ -1275,7 +1276,7 @@ function vistaDirecto(app, p) {
       const f = {solo: p.solo !== '0', cat: /^[A-Z]{2,4}$/.test(p.cat || '') ? p.cat : '', sx: /^[FM]$/.test(p.sx || '') ? p.sx : '', ano: /^\d{4}$/.test(p.ano || '') ? p.ano : '', dia: /^\d{4}-\d{2}-\d{2}$/.test(p.d || '') ? p.d : ''};
       // con nadador designado (el tuyo o los de tu familia): lo mismo que ve en su página (resumen, gráficas, comparación y relevos) arriba de todos los resultados
       const mios = [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i && dirSusPruebas(c, String(x.id)).length);
-      const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3>${esc(x.n.split(' ')[0])} en esta competición</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
+      const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3 class="dir-mi-h">${esc(x.n.split(' ')[0])} en esta competición${typeof avBtn === 'function' ? avBtn('id:' + Number(x.id), 'Avisarme de ' + x.n.split(' ')[0] + ' (cuando nade pronto, cuando salga y su resultado)') : ''}</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
       host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie; dirTarjetasFirmar(host, c);      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
       restS();
