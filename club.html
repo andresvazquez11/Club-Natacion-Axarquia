@@ -8517,9 +8517,15 @@ function tjCompeticion(c) {
   nads.forEach(o => {
     x.fillStyle = TJ.linea; x.fillRect(60, y + 68, TJ.ancho - 120, 1);
     tjTexto(x, tjCorto(o.nom), 30, y + 30, {x: 60, peso: 800, max: 520});
-    tjTexto(x, `${o.n} ${o.n === 1 ? 'carrera' : 'carreras'}${o.rel ? ` · ${o.rel} ${o.rel === 1 ? 'relevo' : 'relevos'}` : ''}${o.pb ? ` · ${o.pb} ${o.pb === 1 ? 'mejor marca' : 'mejores marcas'} ★` : ''}`, 22, y + 58, {x: 60, col: o.pb ? TJ.oro : TJ.suave, max: 700});
-    const ind = o.pods.sort((a, b) => a - b).slice(0, 5); ind.forEach((pos, i) => tjInsignia(x, pos, 1020 - i * 46, y + 36, true));
-    o.relPods.sort((a, b) => a - b).slice(0, 4).forEach((pos, i) => tjInsignia(x, pos, 1020 - ind.length * 46 - 14 - i * 36, y + 36, false));      // medallas de relevo: más pequeñas, a continuación de las individuales
+    const ind = o.pods.sort((a, b) => a - b).slice(0, 5), rp = o.relPods.sort((a, b) => a - b).slice(0, 4), COL = ['#f2c94c', '#d3dae6', '#d18b4b'];
+    const izqInd = ind.length ? 1020 - (ind.length - 1) * 46 - 22 : 1042, ancho = rp.length ? 20 + 76 + rp.length * 40 + 6 : 0, izqCap = izqInd - 14 - ancho;
+    tjTexto(x, `${o.n} ${o.n === 1 ? 'carrera' : 'carreras'}${o.rel ? ` · ${o.rel} ${o.rel === 1 ? 'relevo' : 'relevos'}` : ''}${o.pb ? ` · ${o.pb} ${o.pb === 1 ? 'mejor marca' : 'mejores marcas'} ★` : ''}`, 22, y + 58, {x: 60, col: o.pb ? TJ.oro : TJ.suave, max: Math.min(700, (rp.length ? izqCap : izqInd) - 70)});
+    ind.forEach((pos, i) => tjInsignia(x, pos, 1020 - i * 46, y + 36, true));
+    if (rp.length) {      // medallas de relevo: en una cápsula con la palabra RELEVO, a la izquierda de las individuales
+      x.beginPath(); x.roundRect(izqCap, y + 12, ancho, 48, 24); x.fillStyle = 'rgba(255,255,255,.10)'; x.fill();
+      tjTexto(x, 'RELEVO', 17, y + 42, {x: izqCap + 16, peso: 800, col: TJ.suave});
+      rp.forEach((pos, i) => { const cx = izqCap + 20 + 76 + 18 + i * 40; x.beginPath(); x.arc(cx, y + 36, 15, 0, 7); x.fillStyle = COL[pos - 1]; x.fill(); tjTexto(x, pos, 19, y + 43, {x: cx, alin: 'center', peso: 800, col: '#0b2447'}); });
+    }
     y += 70;
   });
   if (SIN.length) {
@@ -8531,7 +8537,7 @@ function tjCompeticion(c) {
       tjTexto(x, r.p.nombre, 22, y + 52, {x: 60, col: TJ.suave, max: 700}); y += 64;
     });
   }
-  tjTexto(x, '★ mejor marca personal · medalla grande = podio individual · pequeña = podio en relevo', 19, alto - 74, {x: 60, col: TJ.suave, max: 960});
+  tjTexto(x, '★ mejor marca personal · medalla grande = podio individual · cápsula RELEVO = podio en relevo', 19, alto - 74, {x: 60, col: TJ.suave, max: 960});
   tjPie(x, alto); return cv;
 }
 
