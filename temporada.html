@@ -8335,16 +8335,16 @@ function tjGruposDia(c, fecha) {
   const R = tjCarrerasDia(c, fecha), cats = dirCatPorNac(c), grupos = new Map();
   R.forEach(x => {
     const fin = dirEsFinal(x.p), clave = x.p.id || (x.p.num + x.p.nombre);
-    if (!grupos.has(clave)) grupos.set(clave, {p: x.p, fin, conFinal: !fin && !!dirFinalDe(c, x.p), items: []});
+    if (!grupos.has(clave)) { const conFinal = !fin && !!dirFinalDe(c, x.p); grupos.set(clave, {p: x.p, fin, conFinal, unica: !fin && !conFinal, items: []}); }
     const rg = !fin ? dirRangos(x.p, x.f) : null, dst = !fin ? dirDestino(c, x.p, x.f) : null, letra = fin ? dirLetraFinal(x.p, x.f) : '';
     const cat = cats[x.f.nac] || '';
     let l2 = [];
     if (fin) { l2.push(letra ? 'Final ' + letra : 'Final'); if (x.f.puesto) l2.push(x.f.puesto + 'º'); }
     else if (rg) { l2.push(rg.gen + 'º gen.'); if (rg.cat) l2.push(rg.cat + 'º ' + (cat ? cat.slice(0, 3).toLowerCase() + '.' : 'cat.')); l2.push(rg.ano + 'º de ' + x.f.nac); if (dst) l2.push(dst.pasa ? dirDestinoTxt(dst) : 'Sin plaza'); }
-    grupos.get(clave).items.push(Object.assign({}, x, {l2: l2.join(' · '), dst, letra, pos: fin ? (x.f.puesto || 0) : 0}));
+    grupos.get(clave).items.push(Object.assign({}, x, {l2: l2.join(' · '), dst, letra, pos: fin || grupos.get(clave).unica ? (x.f.puesto || 0) : 0, ord: fin ? (x.f.puesto || 99) : 0}));      // prueba única (800, 1500…, sin eliminatoria ni final): su puesto ya es el definitivo y da podio
   });
   const G = [...grupos.values()];
-  G.forEach(g => g.items.sort((a, b) => (a.pos || 99) - (b.pos || 99) || a.f.t - b.f.t));
+  G.forEach(g => g.items.sort((a, b) => a.ord - b.ord || a.f.t - b.f.t));
   return G.sort((a, b) => (a.p.fecha || '').localeCompare(b.p.fecha || '') || (a.p.hora || '').localeCompare(b.p.hora || '') || a.p.num - b.p.num);
 }
 /* Fondo de piscina: agua turquesa que se oscurece hacia abajo, corcheras con boyas de colores y reflejos de luz */
@@ -8424,8 +8424,9 @@ function tjJornada(c, fecha) {
         const g = b.g, sx = g.p.sexo === 'F' ? 'chicas' : g.p.sexo === 'M' ? 'chicos' : '';
         cab(g.p.nombre + (sx ? ' · ' + sx : ''), g.fin ? 'FINAL' : g.conFinal ? 'ELIMINATORIA' : '', 62 + g.items.length * HF + 6);
         g.items.forEach((r, i) => {
-          if (g.fin && r.pos) insignia(r.pos, cx + 17, y + 24);
-          const xn = cx + (g.fin ? GUT : 0), gw = g.fin ? GUT : 0;
+          const conPuesto = g.fin || g.unica;
+          if (conPuesto && r.pos) insignia(r.pos, cx + 17, y + 24);
+          const xn = cx + (conPuesto ? GUT : 0), gw = conPuesto ? GUT : 0;
           tjTexto(x, tjCorto(r.nom), 27, y + 30, {x: xn, peso: 800, col: '#ffffff', max: W - gw - 120});
           tjTexto(x, fmt(r.f.t), 28, y + 30, {x: cx + W - (r.pb ? 28 : 0), alin: 'right', peso: 800, col: r.pb ? AMA : '#ffffff'});
           if (r.pb) tjTexto(x, '★', 26, y + 30, {x: cx + W - 9, alin: 'center', col: AMA});
