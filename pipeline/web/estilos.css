@@ -1718,3 +1718,7 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 /* parciales: cada tramo centrado (distancia, tiempo del tramo y acumulado en la misma vertical) */
 .dir-pt{align-items:center;text-align:center}
 .car-pill{border:0;font-family:inherit;line-height:1.2}
+/* pruebas en las que nada el club: fondo amarillo muy suave y etiqueta «Nada el club» (se ve toda la competición; el borde amarillo grueso es de un nadador seguido) */
+.dir-p-club:not(.dir-p-en_marcha){background:color-mix(in srgb,#ffd400 8%,var(--surf,transparent))}
+.dir-club-tag{display:inline-block;margin:4px 0 0;padding:1px 8px;border-radius:10px;font-size:.62rem;font-weight:800;letter-spacing:.03em;background:#ffd400;color:#3a2e00}
+.dir-club-tag+.dir-quien{margin-top:4px}

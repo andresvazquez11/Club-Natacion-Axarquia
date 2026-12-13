@@ -1730,6 +1730,10 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 /* parciales: cada tramo centrado (distancia, tiempo del tramo y acumulado en la misma vertical) */
 .dir-pt{align-items:center;text-align:center}
 .car-pill{border:0;font-family:inherit;line-height:1.2}
+/* pruebas en las que nada el club: fondo amarillo muy suave y etiqueta «Nada el club» (se ve toda la competición; el borde amarillo grueso es de un nadador seguido) */
+.dir-p-club:not(.dir-p-en_marcha){background:color-mix(in srgb,#ffd400 8%,var(--surf,transparent))}
+.dir-club-tag{display:inline-block;margin:4px 0 0;padding:1px 8px;border-radius:10px;font-size:.62rem;font-weight:800;letter-spacing:.03em;background:#ffd400;color:#3a2e00}
+.dir-club-tag+.dir-quien{margin-top:4px}
 
 </style>
 </head>
@@ -9569,7 +9573,7 @@ function dirCalendarioHTML(comps, mes, qCat) {
 }
 function dirDetalle(c, f) {
   dirConjunta(c); dirColores(c);
-  f = Object.assign({solo: true, cat: '', sx: '', ano: ''}, f);
+  f = Object.assign({solo: false, cat: '', sx: '', ano: ''}, f);      // por defecto TODA la competición; las pruebas del club se marcan aparte
   const L = c.lenex, nos = dirNuestras(c), del = dirDelClub(c), pruebas = dirFiltrar(c, f);
   const cats = [...new Set(L.pruebas.flatMap(p => p.filas.map(x => dirCatDeNac(x.nac))).filter(Boolean))]
     .sort((a, b) => (a === 'PRE' ? -1 : DATA.cats.findIndex(x => x.key === a)) - (b === 'PRE' ? -1 : DATA.cats.findIndex(x => x.key === b)));
@@ -9577,13 +9581,13 @@ function dirDetalle(c, f) {
   const anos = [...new Set(L.pruebas.flatMap(p => p.filas.filter(x => (!f.solo || x.rfen) && (!f.cat || dirCatDeNac(x.nac) === f.cat)).map(x => x.nac)).filter(Boolean))].sort((a, b) => b - a);
   const chips = (nombre, ops, actual) => `<div class="chips sub" data-chips="${nombre}">${ops.map(([v, t]) => `<button class="chip ${v === actual ? 'on' : ''}" data-v="${esc(v)}">${esc(t)}</button>`).join('')}</div>`;
   const filtros = `<div class="card dir-filtros">
-      ${chips('dsolo', [['1', 'Con nadadores del club'], ['', 'Todas las pruebas']], f.solo ? '1' : '')}
+      ${chips('dsolo', [['', 'Todas las pruebas'], ['1', 'Solo con nadadores del club']], f.solo ? '1' : '')}
       ${cats.length > 1 ? chips('dcat', [['', 'Todas las categorías'], ...cats.map(k => [k, dirCatLabel(k)])], f.cat) : ''}
       ${anos.length > 1 ? chips('dano', [['', 'Todos los años'], ...anos.map(y => [String(y), String(y)])], f.ano) : ''}
       ${chips('dsx', DIR_SEXOS, f.sx)}
     </div>`;
   const varios = c.desde !== c.hasta;
-  const hayFiltro = !!(f.cat || f.sx || f.ano || !f.solo);
+  const hayFiltro = !!(f.cat || f.sx || f.ano || f.solo);
   // los colores se explican abiertos la primera vez que se entra (después, con el botón «Colores»)
   const leyPrimera = (() => { try { if (localStorage.getItem('cna_ley_vista')) return false; localStorage.setItem('cna_ley_vista', '1'); return true; } catch (e) { return false; } })();
   /* Varios días: botones con los días arriba (una sola lista de pruebas, la del día elegido) y, dentro del día, las sesiones de mañana y tarde plegables.
@@ -9612,10 +9616,10 @@ function dirDetalle(c, f) {
     }
     DIR_CUERPOS.set(String(p.id || p.num), cuerpoDe(p, m, vivo));
     const mia = (f.miosIds || []).some(id => p.filas.some(x => dirEsDe(x, id)));      // prueba de un nadador seguido: destacada, sin ocultar las demás
-    return `<details class="card dir-p dir-p-${m.estado}${mia ? ' dir-p-mia' : ''}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">
+    return `<details class="card dir-p dir-p-${m.estado}${mia ? ' dir-p-mia' : ''}${club.length ? ' dir-p-club' : ''}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">
       <summary><div class="dir-hora"><small>${varios && p.fecha && !dia ? dfmt(p.fecha) : 'hora'}</small><b>${esc(p.hora || '--:--')}</b></div>
         <div class="dir-p-txt">${dirNombrePrueba(p)}
-          <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${quien}</div>
+          <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${club.length ? '<span class="dir-club-tag">Nada el club</span>' : ''}${quien}</div>
         <span class="dir-chev" aria-hidden="true">›</span></summary>
       <div class="dir-cuerpo" data-cuerpo="${esc(String(p.id || p.num))}"></div>
     </details>`;
@@ -9761,14 +9765,14 @@ function vistaDirecto(app, p) {
     } else if (c && !c.lenex && p.c) {
       host.innerHTML = dirFichaCompeticion(c) + pie;      // competición del calendario: dónde, cuándo, documentos y las dos acciones
     } else if (c && c.lenex) {
-      const f = {solo: p.solo !== '0', cat: /^[A-Z]{2,4}$/.test(p.cat || '') ? p.cat : '', sx: /^[FM]$/.test(p.sx || '') ? p.sx : '', ano: /^\d{4}$/.test(p.ano || '') ? p.ano : '', dia: /^\d{4}-\d{2}-\d{2}$/.test(p.d || '') ? p.d : ''};
+      const f = {solo: p.solo === '1', cat: /^[A-Z]{2,4}$/.test(p.cat || '') ? p.cat : '', sx: /^[FM]$/.test(p.sx || '') ? p.sx : '', ano: /^\d{4}$/.test(p.ano || '') ? p.ano : '', dia: /^\d{4}-\d{2}-\d{2}$/.test(p.d || '') ? p.d : ''};
       // con nadador designado (el tuyo o los de tu familia): lo mismo que ve en su página (resumen, gráficas, comparación y relevos) arriba de todos los resultados
       const mios = [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i && dirSusPruebas(c, String(x.id)).length);
       const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3 class="dir-mi-h">${esc(x.n.split(' ')[0])} en esta competición${typeof avBtn === 'function' ? avBtn('id:' + Number(x.id), 'Avisarme de ' + x.n.split(' ')[0] + ' (cuando nade pronto, cuando salga y su resultado)') : ''}</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
       host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie; dirTarjetasFirmar(host, c);      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
       restS();
-      const ir = o => { DIR_SIN_SALTO = true; DIR_Y = window.scrollY; const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '' : '&solo=0'}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}${q.dia ? '&d=' + q.dia : ''}`; };
+      const ir = o => { DIR_SIN_SALTO = true; DIR_Y = window.scrollY; const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '&solo=1' : ''}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}${q.dia ? '&d=' + q.dia : ''}`; };
       onChips(host, 'dsolo', v => ir({solo: !!v}));
       onChips(host, 'dcat', v => ir({cat: v, ano: ''}));   // al cambiar de categoría, el año vuelve a «todos»
       onChips(host, 'dano', v => ir({ano: v}));

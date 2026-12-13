@@ -259,12 +259,12 @@ test('con un nadador seguido se ve toda la competición (botones de día y todas
 });
 
 test('barra compacta bajo los días: recuento, «Filtrar» y «Colores» como paneles (no desplegables sueltos)', () => {
-  const h = evalIn(ctx, "dirDetalle(__v, {solo: true, dia: '2026-12-10'})");
+  const h = evalIn(ctx, "dirDetalle(__v, {solo: false, dia: '2026-12-10'})");
   assert.match(h, /class="dir-barra"/); assert.match(h, /data-panel="dir-p-filtros"/); assert.match(h, /data-panel="dir-p-colores"/);
-  assert.match(h, /id="dir-p-filtros" hidden/);                      // sin filtros activos, el panel está cerrado
+  assert.match(h, /id="dir-p-filtros" hidden/);                      // sin filtros activos (por defecto se ve TODA la competición), el panel está cerrado
   assert.doesNotMatch(h, /Filtrar las pruebas \(categoría/); assert.doesNotMatch(h, /¿Qué significan los colores\?/);
-  const f = evalIn(ctx, "dirDetalle(__v, {solo: false, dia: '2026-12-10'})");
-  assert.match(f, /id="dir-p-filtros">/);                            // con un filtro activo se ve abierto
+  const f = evalIn(ctx, "dirDetalle(__v, {solo: true, dia: '2026-12-10'})");
+  assert.match(f, /id="dir-p-filtros">/);                            // con un filtro activo («solo el club») se ve abierto
 });
 
 test('finales A y B: la última serie de cada categoría es la A; destino de la eliminatoria (A, B o sin plaza)', () => {
