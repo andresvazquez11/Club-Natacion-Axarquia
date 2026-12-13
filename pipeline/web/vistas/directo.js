@@ -362,7 +362,8 @@ function dirVivoAplicar(p, rows) {
 /* Prueba de hoy a la que corresponde un evento de la lista de la FAN (mismo número, sexo, día y ser o no final) */
 function dirVivoPrueba(c, ses, e) {
   const sexo = /femenin/i.test(e.name) ? 'F' : /masculin/i.test(e.name) ? 'M' : 'X', final = /^final/i.test(e.round || '');
-  return (c.lenex.pruebas || []).find(p => p.num === parseInt(e.num, 10) && p.sexo === sexo && p.fecha === ses.date && (dirEsFinal(p) === final || /\dx|x\d/i.test(p.nombre || '')));   // los relevos son «Final directa» en la API pero en nuestros datos no llevan «Final»
+  const mismas = (c.lenex.pruebas || []).filter(p => p.num === parseInt(e.num, 10) && p.sexo === sexo && p.fecha === ses.date);
+  return mismas.find(p => e.time && p.hora === e.time) || mismas.find(p => dirEsFinal(p) === final || /\dx|x\d/i.test(p.nombre || ''));   // los relevos son «Final directa» en la API pero en nuestros datos no llevan «Final»
 }
 async function dirVivoPedir(ruta, dia) {
   const r = await fetch(`${DIR_PROXY}/?fan=${encodeURIComponent(ruta)}${dia ? '&dia=' + dia : ''}`, {cache: 'no-store'});
@@ -384,10 +385,13 @@ async function dirVivoApi(d, idc) {
     const pend = c.lenex.pruebas.filter(p => p.fecha === hoy && p.filas.length && (dirMarcha(p).estado !== 'hecha' || dirMarcha(p).porPublicar)).slice(0, DIR_VIVO.maxPruebas);
     let ok = true;
     for (const p of pend) {
-      const e = ses.flatMap(s => s.events.map(x => [s, x])).find(([s, x]) => dirVivoPrueba(c, s, x) === p);
-      if (!e) continue;
+      const todos = ses.flatMap(s => s.events.map(x => [s, x]));
+      let es = todos.filter(([s, x]) => dirVivoPrueba(c, s, x) === p);
+      if (es.length) es = es.concat(todos.filter(([s, x]) => !es.includes([s, x]) && /directa/i.test(x.round || '') && s.date === p.fecha && parseInt(x.num, 10) === p.num && dirVivoPrueba(c, s, x) !== p && (c.lenex.pruebas || []).some(q => q !== p && dirVivoPrueba(c, s, x) === q && q.num === p.num && q.sexo === p.sexo)));   // 800/1500 «final directa»: la FAN junta mañana y tarde en un evento; los tiempos de cada serie se reparten por nombre
+      if (!es.length) continue;
       try {
-        const j = await dirVivoPedir(`${c.lenex.api.ruta}/prueba/${e[1].id}`), rows = (j.groups || []).flatMap(g => g.rows || []);
+        let rows = [];
+        for (const [, ev] of es) { const j = await dirVivoPedir(`${c.lenex.api.ruta}/prueba/${ev.id}`); rows = rows.concat((j.groups || []).flatMap(g => g.rows || [])); }
         DIR_VIVO_ST.filas[c.id + '|' + p.id] = rows; dirVivoAplicar(p, rows);
       } catch (x) { ok = false; }
     }

@@ -958,6 +958,38 @@ def _piscina_de_inscripcion(L, api, e, num, sexo, fecha, version):
     p['pv'] = version
 
 
+def _repartir_final_directa(L, e, fecha):
+    """800/1500 m («final directa»): la FAN los trata como UNA prueba de varias series (hn), pero las series más lentas se nadan por la mañana y la
+    más rápida (la última) por la tarde, en el hueco que el horario deja a esa prueba como «final». Esa última serie pasa a la prueba de la tarde
+    (con su lista de salida y, cuando se nada, sus tiempos); la de la mañana se queda con las anteriores. Es idempotente: se aplica en cada lectura."""
+    ronda = (e.get('round') or '').lower()
+    num = re.match(r'\d+', str(e.get('num')))
+    if not num or not ronda.startswith('final') or 'directa' not in ronda or e.get('relay') or int(e.get('hn') or 0) < 2:
+        return 0
+    sexo = SEXO_PDF.get(next((k for k in SEXO_PDF if k in (e.get('name') or '').lower()), ''), '')
+    mismos = [p for p in L['pruebas'] if p.get('num') == int(num.group()) and p.get('sexo') == sexo and p.get('fecha') == fecha]
+    manana = [p for p in mismos if not str(p.get('id', '')).endswith('-F') and e.get('time') and p.get('hora') == e.get('time')]
+    if len(manana) != 1:
+        return 0
+    p = manana[0]
+    tarde = [q for q in mismos if q is not p and str(q.get('id', '')).endswith('-F') and (q.get('hora') or '') > (p.get('hora') or '')]
+    ultima = int(e['hn'])
+    ultimas = [f for f in p.get('filas', []) if f.get('serie') == ultima]
+    if len(tarde) != 1 or not ultimas:
+        return 0
+    q = tarde[0]
+    i = L['pruebas'].index(q)
+    L['pruebas'][i] = dict(q, filas=ultimas, nadadas=sum(1 for f in ultimas if f.get('t') or f.get('estado')), src='api', hn=1,
+                           **({'prov': True} if not all(f.get('t') or f.get('estado') for f in ultimas) else {}))
+    L['pruebas'][i].pop('sv', None)
+    p['filas'] = [f for f in p['filas'] if f.get('serie') != ultima]
+    p['nadadas'] = sum(1 for f in p['filas'] if f.get('t') or f.get('estado'))
+    p['hn'] = ultima - 1
+    if (e.get('hoff') or 0) >= p['hn']:
+        p.pop('prov', None)
+    return 1
+
+
 def añadir_series_pendientes(filas, start, previa, nuestros):
     """La API pone en «groups» solo las series ya nadadas; las que faltan (con calle, nadador y marca) están en «start». Se añaden a la prueba para que
     sigan a la vista, con su calle y su marca, hasta que entren sus tiempos (nadie desaparece mientras espera a nadar)."""
@@ -1112,6 +1144,9 @@ def completar_con_api(L, enlace, nuestros):
             if ev.get('hn') and (ev.get('hoff') or 0) < ev['hn']:
                 p['prov'] = True
             hechas += 1
+    for ses in sesiones:
+        for e in ses.get('events') or []:
+            _repartir_final_directa(L, e, ses.get('date'))
     por_id = {p.get('id'): p for p in L['pruebas']}
     L['api'] = {'oficiales': len(oficiales), 'sin_leer': [n for i, n in oficiales if i is None or not (por_id.get(i) or {}).get('nadadas')][:12],
                 'ruta': api[len('https://candresultados.fanatacion.com'):]}      # la ruta de la API: la web la usa para ver los tiempos al momento mientras está abierto el directo
