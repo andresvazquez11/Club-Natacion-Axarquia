@@ -918,10 +918,20 @@ def piscina_de_ec(ec):
     return {'LCM': 50, 'SCM': 25}.get(str(ec or '').upper())
 
 
+def _de_esta_ronda(cand, e):
+    """De las pruebas con el mismo nº/sexo/día (la ronda de la mañana y la final de la tarde), las que corresponden a ESTE evento de la API.
+    Primero por la HORA (una «final directa» —800/1500 m— se nada UNA vez, por la mañana, y la FAN también deja un hueco vacío en la sesión de la tarde:
+    emparejar por «final» mandaba los tiempos de la mañana a la tarde); si la hora no decide, por si es o no es final."""
+    if len(cand) > 1:
+        h = [p for p in cand if e.get('time') and p.get('hora') == e.get('time')]
+        if len(h) == 1:
+            return h
+        return [p for p in cand if ('final' in (p.get('categoria') or '').lower()) == (e.get('round') or '').lower().startswith('final')]
+    return cand
 def _piscina_de_inscripcion(L, api, e, num, sexo, fecha, version):
     """Las pruebas leídas de los PDF no traen de qué piscina (25 o 50 m) es cada marca de inscripción; la API sí («ec»). Se anota una vez por cambio de versión."""
-    cand = [p for p in L['pruebas'] if p.get('num') == num and p.get('sexo') == sexo and p.get('fecha') == fecha and not re.search(r'\dx|x\d', p.get('nombre') or '', re.I)
-            and ('final' in (p.get('categoria') or '').lower()) == (e.get('round') or '').lower().startswith('final')]
+    cand = [p for p in L['pruebas'] if p.get('num') == num and p.get('sexo') == sexo and p.get('fecha') == fecha and not re.search(r'\dx|x\d', p.get('nombre') or '', re.I)]
+    cand = _de_esta_ronda(cand, e)
     if len(cand) != 1 or not cand[0].get('filas') or cand[0].get('pv') == version or (e.get('round') or '').lower().startswith('final'):
         return
     p = cand[0]
@@ -1036,8 +1046,7 @@ def completar_con_api(L, enlace, nuestros):
             if not num or not e.get('count'):
                 continue
             cand = [p for p in L['pruebas'] if p.get('num') == int(num.group()) and p.get('sexo') == sexo and p.get('fecha') == ses.get('date')]
-            if len(cand) > 1:
-                cand = [p for p in cand if ('final' in (p.get('categoria') or '').lower()) == (e.get('round') or '').lower().startswith('final')]
+            cand = _de_esta_ronda(cand, e)
             if e.get('off') and (e.get('hoff') or 0) > 0:      # la API da esta prueba (o parte de ella) como oficial: debe acabar con tiempos en nuestro directo (vigilante regla 10)
                 oficiales.append((cand[0]['id'] if len(cand) == 1 else None, f"{e.get('num')} {e.get('name') or ''}".strip()))
             if len(cand) != 1 or cand[0].get('nadadas', 0) >= int(e['count']):
