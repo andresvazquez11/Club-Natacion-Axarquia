@@ -882,6 +882,9 @@ def _salida_de_final(L, api, e, num, sexo, fecha, version, nuestros):
     cand = [p for p in L['pruebas'] if p.get('num') == num and p.get('sexo') == sexo and p.get('fecha') == fecha and str(p.get('id', '')).endswith('-F')]
     if len(cand) != 1 or cand[0].get('src') not in ('horario', 'salida') or cand[0].get('nadadas'):
         return 0
+    if any(q.get('num') == num and q.get('sexo') == sexo and q.get('fecha') == fecha and not str(q.get('id', '')).endswith('-F') and e.get('time') and q.get('hora') == e.get('time') for q in L['pruebas']):
+        # «final directa» (800/1500 m): se nada UNA vez, en la sesión de su hora; la lista de salida es de ESA prueba y no de la final vacía que la FAN deja en otra sesión
+        return 0
     if cand[0].get('sv') == version and cand[0].get('filas'):
         return 0      # nada ha cambiado en la FAN desde la última lectura
     try:
