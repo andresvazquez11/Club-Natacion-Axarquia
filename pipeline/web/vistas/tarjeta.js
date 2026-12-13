@@ -53,9 +53,10 @@ function tjSerie(c, p, n) {
 
 /* Carreras del club de ese día, sin repetir (misma persona, prueba y tiempo) y con lo que hace «oficial» su puesto:
    en una prueba con eliminatorias y final, el podio y el top 10 se cuentan solo en la final (en la eliminatoria el puesto solo da acceso a ella). */
+const tjEnDia = (c, p, fecha) => fecha === '*' || (p.fecha || c.desde) === fecha;      // '*' = toda la competición
 function tjCarrerasDia(c, fecha) {
   const vistos = new Set(), pr = c.lenex.pruebas, esFinal = p => /final/i.test(p.categoria || '');
-  return dirCarrerasClub(c).filter(x => x.ok && (x.p.fecha || c.desde) === fecha).filter(x => { const k = [x.f.rfen, x.p.nombre, x.p.sexo, x.f.t].join('|'); if (vistos.has(k)) return false; vistos.add(k); return true; })
+  return dirCarrerasClub(c).filter(x => x.ok && tjEnDia(c, x.p, fecha)).filter(x => { const k = [x.f.rfen, x.p.nombre, x.p.sexo, x.f.t].join('|'); if (vistos.has(k)) return false; vistos.add(k); return true; })
     .map(x => { const final = esFinal(x.p), conFinal = !final && pr.some(q => q.nombre === x.p.nombre && q.sexo === x.p.sexo && esFinal(q)), pu = x.f.puesto || 0;
       return Object.assign({}, x, {fase: final ? 'Final' : conFinal ? 'Elim.' : '', pos: conFinal ? 0 : pu, puesto: pu}); })
     .sort((a, b) => tjCorto(a.nom).localeCompare(tjCorto(b.nom)) || (a.p.num - b.p.num));
@@ -64,14 +65,14 @@ function tjCarrerasDia(c, fecha) {
 const TJ_SIN = {DSQ: 'Descalificación', DNF: 'No terminó', DNS: 'No se presentó', SICK: 'Baja'};
 function tjSinTiempoDia(c, fecha) {
   const vistos = new Set();
-  return dirCarrerasClub(c).filter(x => !x.ok && x.f.estado && (x.p.fecha || c.desde) === fecha).filter(x => { const k = [x.f.rfen, x.p.nombre, x.p.sexo, x.f.estado].join('|'); if (vistos.has(k)) return false; vistos.add(k); return true; })
+  return dirCarrerasClub(c).filter(x => !x.ok && x.f.estado && tjEnDia(c, x.p, fecha)).filter(x => { const k = [x.f.rfen, x.p.nombre, x.p.sexo, x.f.estado].join('|'); if (vistos.has(k)) return false; vistos.add(k); return true; })
     .map(x => Object.assign({}, x, {txt: TJ_SIN[x.f.estado] || x.f.estado, nunca: x.f.estado === 'DNS' || x.f.estado === 'SICK'}))
     .sort((a, b) => tjCorto(a.nom).localeCompare(tjCorto(b.nom)) || (a.p.num - b.p.num));
 }
 /* Relevos del club ese día (dirCarrerasClub los deja fuera): prueba, puesto en su prueba, tiempo y los cuatro relevistas con su posta */
 function tjRelevosDia(c, fecha) {
   const R = [];
-  c.lenex.pruebas.forEach(p => { if (!/\dx\d|x\s*\d/i.test(p.nombre) || (p.fecha || c.desde) !== fecha) return;
+  c.lenex.pruebas.forEach(p => { if (!/\dx\d|x\s*\d/i.test(p.nombre) || !tjEnDia(c, p, fecha)) return;
     p.filas.forEach(f => { if (f.rfen === 'club' && f.t && !f.estado) R.push({p, f, puesto: f.puesto || 0, rel: f.rel || []}); }); });
   return R.sort((a, b) => (a.p.hora || '').localeCompare(b.p.hora || '') || a.p.num - b.p.num);
 }
@@ -307,21 +308,84 @@ function tjJornada(c, fecha) {
   tjPie(x, alto); return cv;
 }
 
+
+/* Resumen de TODA la competición (todos los días) para compartir: cifras, lo más destacado, podios, relevos y una línea por nadador del club */
+function tjCompeticion(c) {
+  const R = tjCarrerasDia(c, '*'), rels = tjRelevosDia(c, '*'), SIN = tjSinTiempoDia(c, '*');
+  const nad = new Set(R.concat(SIN.filter(x => !x.nunca)).map(x => x.f.rfen)).size, pbs = R.filter(x => x.pb).length, pods = R.filter(x => x.pos && x.pos <= 3);
+  const medallas = pods.slice().sort((a, b) => a.pos - b.pos || (a.p.fecha || '').localeCompare(b.p.fecha || '') || a.p.num - b.p.num), dest = tjDestacados(R, rels), nPodios = pods.length + rels.filter(x => x.puesto && x.puesto <= 3).length;
+  const por = new Map(); R.forEach(r => { const k = r.f.rfen; if (!por.has(k)) por.set(k, {nom: r.nom, n: 0, pb: 0, pods: []}); const o = por.get(k); o.n++; if (r.pb) o.pb++; if (r.pos && r.pos <= 3) o.pods.push(r.pos); });
+  SIN.filter(x => !x.nunca).forEach(r => { if (!por.has(r.f.rfen)) por.set(r.f.rfen, {nom: r.nom, n: 0, pb: 0, pods: []}); });
+  const nads = [...por.values()].sort((a, b) => b.pods.length - a.pods.length || b.pb - a.pb || b.n - a.n || tjCorto(a.nom).localeCompare(tjCorto(b.nom)));
+  const ctx0 = tjLienzo(10).x; ctx0.font = tjFuente(500, 27);
+  let nl = 0; dest.forEach(t => { let l = '', n = 1; t.split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (ctx0.measureText(q).width > 900 && l) { n++; l = w; } else l = q; }); nl += n; });
+  const altoMed = medallas.length ? 70 + medallas.length * 64 : 0, altoDest = dest.length ? 70 + nl * 38 + dest.length * 8 : 0, altoRel = rels.length ? 70 + rels.length * 90 + 20 : 0, altoSin = SIN.length ? 70 + SIN.length * 64 + 10 : 0;
+  const alto = 430 + altoDest + altoMed + altoRel + 60 + nads.length * 70 + altoSin + 110, {cv, x} = tjLienzo(alto);
+  const dias = [...new Set(c.lenex.pruebas.map(p => p.fecha).filter(Boolean))].sort(), f1 = dias[0] || c.desde, f2 = dias[dias.length - 1] || c.hasta || f1;
+  tjCabecera(x, c, 'Resumen del campeonato', `${typeof dfmt === 'function' ? dfmt(f1) : f1}${f2 !== f1 ? ' – ' + (typeof dfmt === 'function' ? dfmt(f2) : f2) : ''} · nadadores del club`);
+  [['Nadadores', nad], ['Carreras', R.length + rels.length], ['Mejores marcas', pbs], ['Podios', nPodios]].forEach(([l, v], i) => {
+    const cx = 60 + i * 245; x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(cx, 276, 225, 104);
+    tjTexto(x, v, 52, 336, {x: cx + 20, peso: 800, col: i >= 2 && v ? TJ.oro : TJ.texto}); tjTexto(x, l, 20, 366, {x: cx + 20, col: TJ.suave});
+  });
+  let y = 430;
+  if (dest.length) {
+    tjTexto(x, 'LO MÁS DESTACADO', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 52;
+    dest.forEach(t => { x.beginPath(); x.arc(70, y - 9, 5, 0, 7); x.fillStyle = TJ.oro; x.fill(); y = tjParrafo(x, t, 27, y, 900, 92, TJ.texto, 38) + 8; });
+    y += 14;
+  }
+  if (medallas.length) {
+    tjTexto(x, 'PODIOS', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 40;
+    medallas.forEach(r => { tjInsignia(x, r.pos, 86, y + 26, true);
+      tjTexto(x, tjCorto(r.nom), 31, y + 24, {x: 130, peso: 800, max: 500}); tjTexto(x, `${r.p.nombre}${r.fase ? ' · ' + r.fase : ''}`, 22, y + 50, {x: 130, col: TJ.suave, max: 500});
+      tjTexto(x, fmt(r.f.t), 33, y + 40, {x: 1020, alin: 'right', peso: 800, col: r.pb ? TJ.oro : TJ.texto}); y += 64; });
+    y += 34;
+  }
+  if (rels.length) {
+    tjTexto(x, `RELEVOS (${rels.length})`, 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 44;
+    rels.forEach(r => { const pu = r.puesto;
+      if (pu && pu <= 10) tjInsignia(x, pu, 86, y + 30, true); else if (pu) tjTexto(x, pu + 'º', 26, y + 38, {x: 100, alin: 'center', col: TJ.suave});
+      tjTexto(x, `${r.p.nombre}${r.p.categoria ? ' · ' + r.p.categoria : ''}`, 29, y + 26, {x: 130, peso: 800, max: 640});
+      tjTexto(x, fmt(r.f.t), 33, y + 26, {x: 1020, alin: 'right', peso: 800});
+      tjTexto(x, r.rel.map(q => `${tjCorto(q.n).split(' ')[0]} ${q.t ? fmt(q.t) : ''}`.trim()).join('  ·  '), 21, y + 62, {x: 130, col: TJ.suave, max: 900}); y += 90; });
+    y += 20;
+  }
+  tjTexto(x, `NADADORES DEL CLUB (${nads.length})`, 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 40;
+  nads.forEach(o => {
+    x.fillStyle = TJ.linea; x.fillRect(60, y + 68, TJ.ancho - 120, 1);
+    tjTexto(x, tjCorto(o.nom), 30, y + 30, {x: 60, peso: 800, max: 520});
+    tjTexto(x, `${o.n} ${o.n === 1 ? 'carrera' : 'carreras'}${o.pb ? ` · ${o.pb} ${o.pb === 1 ? 'mejor marca' : 'mejores marcas'} ★` : ''}`, 22, y + 58, {x: 60, col: o.pb ? TJ.oro : TJ.suave, max: 620});
+    o.pods.sort((a, b) => a - b).slice(0, 6).forEach((pos, i) => tjInsignia(x, pos, 1020 - i * 46, y + 36, true));
+    y += 70;
+  });
+  if (SIN.length) {
+    y += 24; tjTexto(x, 'SIN TIEMPO VÁLIDO', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 44;
+    SIN.forEach(r => {
+      x.fillStyle = TJ.linea; x.fillRect(60, y + 58, TJ.ancho - 120, 1);
+      tjTexto(x, tjCorto(r.nom), 30, y + 26, {x: 60, peso: 800, max: 520});
+      tjTexto(x, r.txt, 27, y + 26, {x: 1020, alin: 'right', peso: 800, col: r.nunca ? TJ.suave : '#ff8f8f'});
+      tjTexto(x, r.p.nombre, 22, y + 52, {x: 60, col: TJ.suave, max: 700}); y += 64;
+    });
+  }
+  tjTexto(x, '★ mejor marca personal · medalla = podio · aro = top 10 · en pruebas con final, solo cuenta la final', 19, alto - 74, {x: 60, col: TJ.suave, max: 960});
+  tjPie(x, alto); return cv;
+}
+
 /* Ventana con la tarjeta como imagen (se puede mantener pulsada para guardarla) y botón de compartir/guardar */
 function tarjetaAbrir(c, spec) {
   if (!c || !c.lenex || typeof abrirVentana !== 'function') return false;
-  const m = /^(jd|[sj]):(.+)$/.exec(spec || ''); if (!m) return false;
+  const m = /^(jd|[sjc]):(.+)$/.exec(spec || ''); if (!m) return false;
   let cv, nombre = 'cna-resultados';
   if (m[1] === 's') {
     const [pid, n] = [m[2].replace(/:\d+$/, ''), Number((/:(\d+)$/.exec(m[2]) || [])[1])], p = c.lenex.pruebas.find(q => String(q.id || q.num) === pid);
     if (!p || !n) return false; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
+  } else if (m[1] === 'c') { cv = tjCompeticion(c); nombre = 'cna-resumen-campeonato';
   } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return false; cv = m[1] === 'jd' ? tjJornadaDetalle(c, m[2]) : tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}${m[1] === 'jd' ? '-detalle' : ''}`; }
   const url = cv.toDataURL('image/png');
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
-    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
+    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'c' ? 'Resumen del campeonato' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
       <img src="${url}" alt="Tarjeta de resultados" style="width:100%;height:auto;border-radius:12px;margin:10px 0;display:block">
-      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar</button>${m[1] === 's' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
+      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar</button>${m[1] === 's' || m[1] === 'c' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
       <p class="tiny muted">También puedes mantener pulsada la imagen para guardarla.</p>`;
     const otra = box.querySelector('[data-tj-otra]'); if (otra) otra.onclick = () => tarjetaAbrir(c, (m[1] === 'jd' ? 'j:' : 'jd:') + m[2]);
     box.querySelector('[data-tj-comp]').onclick = () => cv.toBlob(async b => {

@@ -920,6 +920,7 @@ function dirTarjeta(c) {
       : '<p class="small muted" style="margin:6px 0">Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición.</p>'}
     ${dirClubesLinea(c)}
     ${c.lenex ? `<a class="btn" href="#directo?c=${Number(c.id)}" style="margin-top:8px">${dirDePdf(c) ? 'Ver las series' : 'Ver series y resultados'}</a>` : ''}
+    ${c.lenex && hechas && typeof tarjetaAbrir === 'function' ? `<a class="btn ghost" href="#directo?c=${Number(c.id)}&tarjeta=c:*" style="margin-top:8px">Resumen del campeonato · para compartir</a>` : ''}
     ${docs.length ? `<div class="dir-docs"><span class="muted">Documentos de la federación:</span>${docs.join('')}</div>` : ''}
     ${c.archivo ? [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, L) => x && L.indexOf(x) === i && dirCompitio(x, c)).map(x => `<a class="btn dir-btn-mio" href="#nadador/${x.id}/resultados">Ver los resultados de ${esc(String(x.n).split(' ')[0])} ›</a>`).join('') : BEN && dirSusPruebas(c, String(BEN.id)).length ? `<a class="btn dir-btn-mio" href="#directo?c=${Number(c.id)}&n=${Number(BEN.id)}">Seguir a ${esc(BEN.n.split(' ')[0])}: sus pruebas y horarios</a>` : ''}
   </div>`;
@@ -1214,7 +1215,7 @@ function dirDetalle(c, f) {
       <div class="dir-barra"><span class="tiny muted">${delDia.length} de ${L.pruebas.length} pruebas${dia ? ' · ' + diaTxt(dia) : ''}</span>
         <button type="button" class="chip peq${hayFiltro ? ' on' : ''}" data-panel="dir-p-filtros">Filtrar${hayFiltro ? ' •' : ''}</button>
         <button type="button" class="chip peq" data-panel="dir-p-colores">Colores</button>
-        ${typeof tarjetaAbrir === 'function' ? `<button type="button" class="chip peq dir-resumen-b"${conResumen ? ` data-tj="j:${esc(diaSel)}"` : ' disabled title="Aún no hay carreras del club este día"'}>Resumen</button>` : ''}</div>
+        ${typeof tarjetaAbrir === 'function' ? `<button type="button" class="chip peq dir-resumen-b"${conResumen ? ` data-tj="j:${esc(diaSel)}"` : ' disabled title="Aún no hay carreras del club este día"'}>${dias.length > 1 ? 'Resumen del día' : 'Resumen'}</button>${diasRes.length && dias.length > 1 ? '<button type="button" class="chip peq dir-resumen-b" data-tj="c:*" title="Todas las carreras del club en el campeonato">Resumen del campeonato</button>' : ''}` : ''}</div>
       <div class="dir-panel" id="dir-p-filtros"${hayFiltro ? '' : ' hidden'}>${filtros}</div>
       <div class="dir-panel" id="dir-p-colores"${leyPrimera ? '' : ' hidden'}>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 0 0"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}</div></div>
     ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
