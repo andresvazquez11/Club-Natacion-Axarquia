@@ -1013,6 +1013,14 @@ def añadir_series_pendientes(filas, start, previa, nuestros):
                           'rfen': (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None, 'parc': None, **({'pi': piscina_de_ec(r.get('ec'))} if piscina_de_ec(r.get('ec')) else {})})
 
 
+def conservar_series_sin_publicar(filas, previas):
+    """Relevos: la API solo trae las series ya nadadas. Las que aún no tienen tiempos se quedan como estaban en nuestra lista de salida (calle y equipo),
+    para que la serie que se está nadando no desaparezca de la pantalla hasta que entren sus resultados."""
+    hay = {f['serie'] for f in filas}
+    filas.extend(dict(f) for f in previas or [] if 'serie' in f and 'calle' in f and f['serie'] not in hay and not f.get('t') and not f.get('estado'))
+    return filas
+
+
 def _relevistas_de_salida(L, api, e, num, sexo, fecha, version, nuestros):
     """Los relevos que aún no se han nadado: la lista de salida de la API trae, en cada calle, los 4 relevistas del equipo («Verdejo Jaen, Elena (2012)»).
     Se añaden a cada equipo (fila.rel, sin tiempos) para saber quién nada y poder identificar a los del club antes de la carrera."""
@@ -1136,6 +1144,8 @@ def completar_con_api(L, enlace, nuestros):
                 continue
             if not relevo:
                 añadir_series_pendientes(filas, ev.get('start'), cand[0], nuestros)
+            else:
+                conservar_series_sin_publicar(filas, cand[0].get('filas'))
             filas.sort(key=lambda f: (f['serie'], f['calle']))
             p['filas'], p['nadadas'] = filas, sum(1 for f in filas if f['t'] or f['estado'])
             if p.get('src') == 'horario':
