@@ -24,7 +24,7 @@ function vistaCampeonatos(app, p) {
     return rkFila({
       pos: posB(x.pos), nom: esc(x.n), sub: `${nivelHTML(x.lv)} ${franja(x.ev)}${x.ev} <span class="of">${x.pool}</span>`,
       marca: fmt(x.cs), cls: s.benicio ? 'me yo mio' : '',
-      det: [['Puesto', `${x.pos}º de ${x.of}`], ['Año', `${x.y} ${SEXO[x.g]}${s.catl ? ' · ' + s.catl : ''}`], ['Campeonato', `${nivelHTML(x.lv)} ${esc(x.comp)}`], ['Fecha', dtag(x.date)]],
+      det: [['Puesto', `${x.pos}º de ${x.of} ${puestoGrupo(x.g, x.y, x.cat, x.date)}`], ['Año', `${x.y} ${SEXO[x.g]}${s.catl ? ' · ' + s.catl : ''}`], ['Campeonato', `${nivelHTML(x.lv)} ${esc(x.comp)}`], ['Fecha', dtag(x.date)]],
       acc: [['Ver competición', cmpAttr(s, x.date, x.comp, x.ev)], ['Ver ficha', `href="${fichaHref(s)}"`]].filter(a => a[1]),
     }); };
 

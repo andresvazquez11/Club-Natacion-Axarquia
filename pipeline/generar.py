@@ -78,6 +78,13 @@ def cat_of(g, year):
     return None, None, None, None
 
 
+def grupo_clasif(g, year):
+    """Con quién se compara un nadador en una competición de la 26-27: Infantil, Junior y Absoluto van por CATEGORÍA (todos los de su
+    categoría, de cualquier año); de Alevín para abajo, por AÑO de nacimiento."""
+    k = cat_of(g, int(year))[0]
+    return ('cat', k) if k in ('INF', 'JUN', 'ABS') else ('año', int(year))
+
+
 def quitar_repetidas(h):
     """La RFEN a veces apunta la MISMA marca (misma piscina, mismo tiempo y competición con el mismo nombre de base) con dos fechas
     distintas (p. ej. 24/01 y 26/02 de la 3ª Jornada). Se queda la primera: así el historial y los «mejoró» no cuentan marcas dobles.
@@ -162,7 +169,7 @@ def marcas_directo(rows, directo):
                 if (pid, nombre, fecha, pool) in ya:
                     continue
                 # puesto entre los de su año de nacimiento: primero los que llegaron a la final (por su tiempo de la final), luego el resto
-                rivales = [x for x in d.values() if x[3] == nac]
+                rivales = [x for x in d.values() if x[3] and nac and grupo_clasif(sexo, x[3]) == grupo_clasif(sexo, nac)]
                 cpos = 1 + sum(1 for x in rivales if (not x[2], x[4]) < (not tuvo_final, t_fin))
                 nuevas.append(dict(base, estilo=nombre, valor_original=t, id_tipo_piscina=pool,
                                    value=f'00:{t // 6000:02d}:{t // 100 % 60:02d}.{t % 100:02d}',
@@ -188,12 +195,18 @@ def main():
 
     # ── Puesto en cada competición ─────────────────────────────────────────────
     # El campo 'posicion' de la RFEN es el puesto en la SERIE, no en la competición.
-    # Calculamos el puesto real: entre los nadadores del mismo año de nacimiento,
-    # misma prueba, piscina y sexo de esa competición (sin contar parciales).
+    # Calculamos el puesto real: entre los de su categoría (Infantil/Junior/Absoluto, 26-27) o de su año de nacimiento (Alevín para abajo
+    # y temporadas anteriores), misma prueba, piscina y sexo de esa competición (sin contar parciales).
     comp_best = defaultdict(dict)
+
+    def gclave(r):      # 26-27: Infantil/Junior/Absoluto se clasifican por categoría; lo anterior (y Alevín para abajo), por año de nacimiento
+        try:
+            return grupo_clasif(r['genero'], r['fecha_nacimiento']) if r.get('_ss') == '26-27' else r['fecha_nacimiento']
+        except (TypeError, ValueError):
+            return r['fecha_nacimiento']
     for r in rows:
         if r.get('id_competicion') and not r.get('parcial') and r.get('valor_original') and r.get('profile_id'):
-            g = comp_best[(r['id_competicion'], r['estilo'], r['id_tipo_piscina'], r['genero'], r['fecha_nacimiento'])]
+            g = comp_best[(r['id_competicion'], r['estilo'], r['id_tipo_piscina'], r['genero'], gclave(r))]
             if r['profile_id'] not in g or r['valor_original'] < g[r['profile_id']]:
                 g[r['profile_id']] = r['valor_original']
 
@@ -202,7 +215,7 @@ def main():
             return r['cpos'], r['cn']
         if r.get('parcial') or not r.get('id_competicion'):
             return None, None
-        g = comp_best.get((r['id_competicion'], r['estilo'], r['id_tipo_piscina'], r['genero'], r['fecha_nacimiento']))
+        g = comp_best.get((r['id_competicion'], r['estilo'], r['id_tipo_piscina'], r['genero'], gclave(r)))
         if not g or g.get(r['profile_id']) != r['valor_original']:
             return None, None                 # no es su mejor tiempo en esa competición
         return 1 + sum(1 for p, v in g.items() if v < r['valor_original'] and p != r['profile_id']), len(g)

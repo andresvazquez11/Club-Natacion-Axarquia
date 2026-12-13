@@ -1813,6 +1813,13 @@ if (BEN_ID) SW[BEN_ID].benicio = true;
 const BEN = BEN_ID ? SW[BEN_ID] : null;
 const ESTRELLA_ELEGIBLE = !DATA.estrella_fija;
 const nombreCorto = s => esc(String(s.n).split(' ')[0]);
+/* ¿Entre quiénes es un puesto en una competición? Desde la 26-27, Infantil, Junior y Absoluto se clasifican por CATEGORÍA; Alevín y menores, y las
+   temporadas anteriores, por AÑO de nacimiento. Devuelve la frase que va detrás de «3º de 40»: «en Infantil» / «nacidas en 2012». */
+const CAT_PUESTO = {INF: 'Infantil', JUN: 'Junior', ABS: 'Absoluto'};
+function puestoGrupo(g, y, cat, fecha) {
+  if (String(fecha || '') >= '2026-09-01' && CAT_PUESTO[cat]) return 'en ' + CAT_PUESTO[cat];
+  return (g === 'F' ? 'nacidas' : 'nacidos') + ' en ' + y;
+}
 /* Familia: una misma familia puede seguir a varios hijos; el «activo» es la ★ de siempre. Se guarda solo en este dispositivo. */
 const FAMILIA_LS = 'cna_familia';
 function familiaIds() {
@@ -3290,7 +3297,7 @@ function abrirSemana() {
       ${gKpis([['Nadadores', new Set(nadadas.map(x => x[0].id)).size, 'han competido'], ['Marcas', nadadas.length, ''], ['Mejores marcas', mejoras.length, '', 'good'], ['Top-10 campeonatos', ctos.length, ''], ['Suben en España', subidas.length, '']])}
       <div class="h h-sub" style="margin-top:14px">${ico('crono')}Mejores marcas personales <span class="h-n">· de más a menos mejora (en %)</span></div>${barras}
       ${compTabla ? `<div class="h h-sub" style="margin-top:14px">${ico('copa')}Competiciones</div><table class="rt"><tr><th>Competición</th><th class="num">Nad.</th><th class="num">Marcas</th><th class="num">Mejoras</th></tr>${compTabla}</table>` : ''}
-      ${ctos.length ? `<div class="h h-sub" style="margin-top:14px">${ico('medalla')}Top-10 en campeonatos</div><ul class="ins">${ctos.map(x => `<li><i class="ins-i">${ico('copa')}</i><b>${corto(x.n)}</b> ${x.pos}º de ${x.of} ${x.g === 'F' ? 'nacidas' : 'nacidos'}${x.y ? ' en ' + x.y : ''} en ${x.ev} · ${esc(x.comp)}</li>`).join('')}</ul>` : ''}
+      ${ctos.length ? `<div class="h h-sub" style="margin-top:14px">${ico('medalla')}Top-10 en campeonatos</div><ul class="ins">${ctos.map(x => `<li><i class="ins-i">${ico('copa')}</i><b>${corto(x.n)}</b> ${x.pos}º de ${x.of} ${puestoGrupo(x.g, x.y, x.cat, x.date)} en ${x.ev} · ${esc(x.comp)}</li>`).join('')}</ul>` : ''}
       ${subidas.length ? `<div class="h h-sub" style="margin-top:14px">${ico('tendencia')}Suben en el ranking de España</div><ul class="ins">${subidas.map(x => `<li><i class="ins-i">${ico('tendencia')}</i><b>${esc(String(x[1]).split(' ').slice(0, 2).join(' '))}</b> sube ${x[0]} puestos en ${x[2]} (${x[3]}º → ${x[4]}º)</li>`).join('')}</ul>` : ''}
       ${nadTabla ? `<div class="h h-sub" style="margin-top:14px">${ico('grupo')}Cada nadador</div><table class="rt"><tr><th>Nadador</th><th class="num">Marcas</th><th class="num">Mejoras</th></tr>${nadTabla}</table>` : ''}
       <p class="tiny muted" style="margin-top:8px">★ = mejor marca personal (misma prueba y piscina). Pulsa una barra o un nadador para abrir su ficha.</p>`;
@@ -3326,7 +3333,7 @@ function vistaCampeonatos(app, p) {
     return rkFila({
       pos: posB(x.pos), nom: esc(x.n), sub: `${nivelHTML(x.lv)} ${franja(x.ev)}${x.ev} <span class="of">${x.pool}</span>`,
       marca: fmt(x.cs), cls: s.benicio ? 'me yo mio' : '',
-      det: [['Puesto', `${x.pos}º de ${x.of}`], ['Año', `${x.y} ${SEXO[x.g]}${s.catl ? ' · ' + s.catl : ''}`], ['Campeonato', `${nivelHTML(x.lv)} ${esc(x.comp)}`], ['Fecha', dtag(x.date)]],
+      det: [['Puesto', `${x.pos}º de ${x.of} ${puestoGrupo(x.g, x.y, x.cat, x.date)}`], ['Año', `${x.y} ${SEXO[x.g]}${s.catl ? ' · ' + s.catl : ''}`], ['Campeonato', `${nivelHTML(x.lv)} ${esc(x.comp)}`], ['Fecha', dtag(x.date)]],
       acc: [['Ver competición', cmpAttr(s, x.date, x.comp, x.ev)], ['Ver ficha', `href="${fichaHref(s)}"`]].filter(a => a[1]),
     }); };
 
@@ -3912,7 +3919,7 @@ function tabPruebas(s, sk, p) {
           <span class="pr-x">${ab ? '▲' : '▼'}</span></button>
         ${ab ? `<div class="pr-b">
           <div class="kv"><span>Fecha</span><b class="cmp-l" ${cmpAttr(s, e.date, e.comp, e.e)}>${dtag(e.date)} ${esc(e.comp)} <span class="sun">›</span></b></div>
-          ${e.cpos ? `<div class="kv"><span>Puesto en esa competición</span><b>${posB(e.cpos[0])} de ${e.cpos[1]}</b></div>` : ''}
+          ${e.cpos ? `<div class="kv"><span>Puesto en esa competición</span><b>${posB(e.cpos[0])} de ${e.cpos[1]} ${puestoGrupo(s.g, s.y, s.cat, e.date)}</b></div>` : ''}
           ${mej > 0 ? `<div class="kv"><span>Mejora en la temporada</span><b class="good">−${secs(mej)} s</b></div>` : ''}
           <div class="kv"><span>Ranking (${scopeLbl(s, sk)})</span><b>${LV.map(([lv, l]) => r[lv] ? `<button type="button" class="cmp-l" ${rkfAttr(s, e.e, lv, sk)}>${l} ${r[lv][0]}º/${r[lv][1]} <span class="sun">›</span></button>` : '').filter(Boolean).join(' · ')}</b></div>
           ${m ? `<div class="kv"><span>Marca real</span><b>${fmt(e.cs)} en ${e.pool}${m[2] !== e.pool ? ` · equivalente de ${fmt(m[1])} en ${m[2]}` : ''}</b></div>` : ''}
@@ -8490,6 +8497,33 @@ function tjJornada(c, fecha) {
 
 
 /* Resumen de TODA la competición (todos los días) para compartir: cifras, lo más destacado, podios, relevos y una línea por nadador del club */
+/* Una tarjeta muy larga no se lee en el móvil (ni en WhatsApp): se parte en varias imágenes de tamaño móvil (1080 × ≤1440), cortando siempre
+   entre filas, nunca por la mitad. Cada una lleva arriba el título (menos la primera, que ya tiene la cabecera) y «1 / 3» abajo.
+   Devuelve un array de lienzos (uno solo si cabe). cortes = alturas (y) donde se puede cortar; fin = y hasta donde llega el contenido. */
+function tjPaginar(cv, c, titulo, cortes, fin, maxAlto = 1440) {
+  const CAB = 128, PIE = 96, util = maxAlto - CAB - PIE, pts = [...new Set(cortes)].filter(v => v > 0 && v < fin).sort((a, b) => a - b);
+  if (cv.height <= maxAlto) return [cv];
+  let ini = 0; const paginas = [];      // [desde, hasta] de cada página
+  while (ini < fin) {
+    const lim = ini + (paginas.length ? util : util + CAB - 10);      // la primera ya trae su cabecera dentro del contenido
+    if (fin <= lim) { paginas.push([ini, fin]); break; }
+    const corte = pts.filter(v => v > ini && v <= lim).pop();
+    if (!corte) { paginas.push([ini, lim]); ini = lim; continue; }
+    paginas.push([ini, corte]); ini = corte;
+  }
+  const n = paginas.length;
+  return paginas.map(([a, b], i) => {
+    const alto = (i ? CAB : 0) + (b - a) + PIE, {cv: pg, x} = tjLienzo(alto), off = i ? CAB : 0;
+    x.drawImage(cv, 0, a, TJ.ancho, b - a, 0, off, TJ.ancho, b - a);
+    if (i) {
+      tjTexto(x, 'C.N. AXARQUÍA', 26, 62, {x: 60, peso: 800, col: TJ.oro});
+      tjTexto(x, `${titulo} · ${String(c.titulo || '').replace(/\s*\(provisional\)/i, '')}`, 22, 92, {x: 60, col: TJ.suave, max: 960});
+    }
+    tjTexto(x, `${i + 1} / ${n}`, 24, alto - 34, {x: 1020, alin: 'right', peso: 800, col: TJ.oro});
+    tjTexto(x, 'Resultados de la Federación Andaluza · club.html', 20, alto - 34, {x: 60, col: TJ.suave});
+    return pg;
+  });
+}
 function tjCompeticion(c) {
   const R = tjCarrerasDia(c, '*'), rels = tjRelevosDia(c, '*'), SIN = tjSinTiempoDia(c, '*');
   const nad = new Set(R.concat(SIN.filter(x => !x.nunca)).map(x => x.f.rfen)).size, pbs = R.filter(x => x.pb).length, pods = R.filter(x => x.pos && x.pos <= 3);
@@ -8510,29 +8544,29 @@ function tjCompeticion(c) {
     const cx = 60 + i * 245; x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(cx, 276, 225, 104);
     tjTexto(x, v, 52, 336, {x: cx + 20, peso: 800, col: i >= 2 && v ? TJ.oro : TJ.texto}); tjTexto(x, l, 20, 366, {x: cx + 20, col: TJ.suave});
   });
-  let y = 430;
+  let y = 430; const cortes = [];
   if (dest.length) {
     tjTexto(x, 'LO MÁS DESTACADO', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 52;
-    dest.forEach(t => { x.beginPath(); x.arc(70, y - 9, 5, 0, 7); x.fillStyle = TJ.oro; x.fill(); y = tjParrafo(x, t, 27, y, 900, 92, TJ.texto, 38) + 8; });
-    y += 14;
+    dest.forEach(t => { x.beginPath(); x.arc(70, y - 9, 5, 0, 7); x.fillStyle = TJ.oro; x.fill(); y = tjParrafo(x, t, 27, y, 900, 92, TJ.texto, 38) + 8; cortes.push(y); });
+    y += 14; cortes.push(y);
   }
   if (medallas.length) {
-    tjTexto(x, 'PODIOS', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 40;
+    cortes.push(y); tjTexto(x, 'PODIOS', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 40;
     medallas.forEach(r => { tjInsignia(x, r.pos, 86, y + 26, true);
       tjTexto(x, tjCorto(r.nom), 31, y + 24, {x: 130, peso: 800, max: 500}); tjTexto(x, `${r.p.nombre}${r.fase ? ' · ' + r.fase : ''}`, 22, y + 50, {x: 130, col: TJ.suave, max: 500});
-      tjTexto(x, fmt(r.f.t), 33, y + 40, {x: 1020, alin: 'right', peso: 800, col: r.pb ? TJ.oro : TJ.texto}); y += 64; });
-    y += 34;
+      tjTexto(x, fmt(r.f.t), 33, y + 40, {x: 1020, alin: 'right', peso: 800, col: r.pb ? TJ.oro : TJ.texto}); y += 64; cortes.push(y); });
+    y += 34; cortes.push(y);
   }
   if (rels.length) {
-    tjTexto(x, `RELEVOS (${rels.length})`, 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 44;
+    cortes.push(y); tjTexto(x, `RELEVOS (${rels.length})`, 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 44;
     rels.forEach(r => { const pu = r.puesto;
       if (pu && pu <= 10) tjInsignia(x, pu, 86, y + 30, true); else if (pu) tjTexto(x, pu + 'º', 26, y + 38, {x: 100, alin: 'center', col: TJ.suave});
       tjTexto(x, `${r.p.nombre}${r.p.categoria ? ' · ' + r.p.categoria : ''}`, 29, y + 26, {x: 130, peso: 800, max: 640});
       tjTexto(x, fmt(r.f.t), 33, y + 26, {x: 1020, alin: 'right', peso: 800});
-      tjTexto(x, r.rel.map(q => `${tjCorto(q.n).split(' ')[0]} ${q.t ? fmt(q.t) : ''}`.trim()).join('  ·  '), 21, y + 62, {x: 130, col: TJ.suave, max: 900}); y += 90; });
-    y += 20;
+      tjTexto(x, r.rel.map(q => `${tjCorto(q.n).split(' ')[0]} ${q.t ? fmt(q.t) : ''}`.trim()).join('  ·  '), 21, y + 62, {x: 130, col: TJ.suave, max: 900}); y += 90; cortes.push(y); });
+    y += 20; cortes.push(y);
   }
-  tjTexto(x, `NADADORES DEL CLUB (${nads.length})`, 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 40;
+  cortes.push(y); tjTexto(x, `NADADORES DEL CLUB (${nads.length})`, 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 40;
   nads.forEach(o => {
     x.fillStyle = TJ.linea; x.fillRect(60, y + 68, TJ.ancho - 120, 1);
     tjTexto(x, tjCorto(o.nom), 30, y + 30, {x: 60, peso: 800, max: 520});
@@ -8545,19 +8579,19 @@ function tjCompeticion(c) {
       tjTexto(x, 'RELEVO', 17, y + 42, {x: izqCap + 16, peso: 800, col: TJ.suave});
       rp.forEach((pos, i) => { const cx = izqCap + 20 + 76 + 18 + i * 40; x.beginPath(); x.arc(cx, y + 36, 15, 0, 7); x.fillStyle = COL[pos - 1]; x.fill(); tjTexto(x, pos, 19, y + 43, {x: cx, alin: 'center', peso: 800, col: '#0b2447'}); });
     }
-    y += 70;
+    y += 70; cortes.push(y);
   });
   if (SIN.length) {
-    y += 24; tjTexto(x, 'SIN TIEMPO VÁLIDO', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 44;
+    y += 24; cortes.push(y); tjTexto(x, 'SIN TIEMPO VÁLIDO', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 44;
     SIN.forEach(r => {
       x.fillStyle = TJ.linea; x.fillRect(60, y + 58, TJ.ancho - 120, 1);
       tjTexto(x, tjCorto(r.nom), 30, y + 26, {x: 60, peso: 800, max: 520});
       tjTexto(x, r.txt, 27, y + 26, {x: 1020, alin: 'right', peso: 800, col: r.nunca ? TJ.suave : '#ff8f8f'});
-      tjTexto(x, r.p.nombre, 22, y + 52, {x: 60, col: TJ.suave, max: 700}); y += 64;
+      tjTexto(x, r.p.nombre, 22, y + 52, {x: 60, col: TJ.suave, max: 700}); y += 64; cortes.push(y);
     });
   }
   tjTexto(x, '★ mejor marca personal · medalla grande = podio individual · cápsula RELEVO = podio en relevo', 19, alto - 74, {x: 60, col: TJ.suave, max: 960});
-  tjPie(x, alto); return cv;
+  tjPie(x, alto); return tjPaginar(cv, c, 'Resumen del campeonato', [430, ...cortes], alto - 110);
 }
 
 /* Ventana con la tarjeta como imagen (se puede mantener pulsada para guardarla) y botón de compartir/guardar */
@@ -8570,19 +8604,20 @@ function tarjetaAbrir(c, spec) {
     if (!p || !n) return false; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
   } else if (m[1] === 'c') { cv = tjCompeticion(c); nombre = 'cna-resumen-campeonato';
   } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return false; cv = m[1] === 'jd' ? tjJornadaDetalle(c, m[2]) : tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}${m[1] === 'jd' ? '-detalle' : ''}`; }
-  const url = cv.toDataURL('image/png');
+  const cvs = Array.isArray(cv) ? cv : [cv], urls = cvs.map(q => q.toDataURL('image/png')), url = urls[0];
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
     box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'c' ? 'Resumen del campeonato' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
-      <img src="${url}" alt="Tarjeta de resultados" style="width:100%;height:auto;border-radius:12px;margin:10px 0;display:block">
-      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar</button>${m[1] === 's' || m[1] === 'c' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
-      <p class="tiny muted">También puedes mantener pulsada la imagen para guardarla.</p>`;
+      ${cvs.length > 1 ? `<p class="small muted" style="margin:6px 0 0">Son ${cvs.length} imágenes, cada una cabe en la pantalla del móvil. «Compartir o guardar» las envía todas juntas.</p>` : ''}
+      ${urls.map((u, i) => `<img src="${u}" alt="Tarjeta de resultados${cvs.length > 1 ? ` ${i + 1} de ${cvs.length}` : ''}" style="width:100%;height:auto;border-radius:12px;margin:10px 0;display:block">`).join('')}
+      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar${cvs.length > 1 ? ` (${cvs.length} imágenes)` : ''}</button>${m[1] === 's' || m[1] === 'c' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
+      <p class="tiny muted">También puedes mantener pulsada una imagen para guardarla.</p>`;
     const otra = box.querySelector('[data-tj-otra]'); if (otra) otra.onclick = () => tarjetaAbrir(c, (m[1] === 'jd' ? 'j:' : 'jd:') + m[2]);
-    box.querySelector('[data-tj-comp]').onclick = () => cv.toBlob(async b => {
-      const f = new File([b], nombre + '.png', {type: 'image/png'});
-      try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: 'C.N. Axarquía'}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-      const a = document.createElement('a'); a.href = url; a.download = nombre + '.png'; a.click();
-    }, 'image/png');
+    box.querySelector('[data-tj-comp]').onclick = async () => {
+      const blobs = await Promise.all(cvs.map(q => new Promise(ok => q.toBlob(ok, 'image/png')))), files = blobs.map((b, i) => new File([b], nombre + (blobs.length > 1 ? `-${i + 1}de${blobs.length}` : '') + '.png', {type: 'image/png'}));
+      try { if (navigator.canShare && navigator.canShare({files})) { await navigator.share({files, title: 'C.N. Axarquía'}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      urls.forEach((u, i) => setTimeout(() => { const a = document.createElement('a'); a.href = u; a.download = files[i].name; a.click(); }, i * 400));
+    };
     abrirModal();
   });
   return true;

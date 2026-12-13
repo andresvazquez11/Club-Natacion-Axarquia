@@ -208,7 +208,7 @@ function tabPruebas(s, sk, p) {
           <span class="pr-x">${ab ? '▲' : '▼'}</span></button>
         ${ab ? `<div class="pr-b">
           <div class="kv"><span>Fecha</span><b class="cmp-l" ${cmpAttr(s, e.date, e.comp, e.e)}>${dtag(e.date)} ${esc(e.comp)} <span class="sun">›</span></b></div>
-          ${e.cpos ? `<div class="kv"><span>Puesto en esa competición</span><b>${posB(e.cpos[0])} de ${e.cpos[1]}</b></div>` : ''}
+          ${e.cpos ? `<div class="kv"><span>Puesto en esa competición</span><b>${posB(e.cpos[0])} de ${e.cpos[1]} ${puestoGrupo(s.g, s.y, s.cat, e.date)}</b></div>` : ''}
           ${mej > 0 ? `<div class="kv"><span>Mejora en la temporada</span><b class="good">−${secs(mej)} s</b></div>` : ''}
           <div class="kv"><span>Ranking (${scopeLbl(s, sk)})</span><b>${LV.map(([lv, l]) => r[lv] ? `<button type="button" class="cmp-l" ${rkfAttr(s, e.e, lv, sk)}>${l} ${r[lv][0]}º/${r[lv][1]} <span class="sun">›</span></button>` : '').filter(Boolean).join(' · ')}</b></div>
           ${m ? `<div class="kv"><span>Marca real</span><b>${fmt(e.cs)} en ${e.pool}${m[2] !== e.pool ? ` · equivalente de ${fmt(m[1])} en ${m[2]}` : ''}</b></div>` : ''}

@@ -44,6 +44,13 @@ if (BEN_ID) SW[BEN_ID].benicio = true;
 const BEN = BEN_ID ? SW[BEN_ID] : null;
 const ESTRELLA_ELEGIBLE = !DATA.estrella_fija;
 const nombreCorto = s => esc(String(s.n).split(' ')[0]);
+/* ¿Entre quiénes es un puesto en una competición? Desde la 26-27, Infantil, Junior y Absoluto se clasifican por CATEGORÍA; Alevín y menores, y las
+   temporadas anteriores, por AÑO de nacimiento. Devuelve la frase que va detrás de «3º de 40»: «en Infantil» / «nacidas en 2012». */
+const CAT_PUESTO = {INF: 'Infantil', JUN: 'Junior', ABS: 'Absoluto'};
+function puestoGrupo(g, y, cat, fecha) {
+  if (String(fecha || '') >= '2026-09-01' && CAT_PUESTO[cat]) return 'en ' + CAT_PUESTO[cat];
+  return (g === 'F' ? 'nacidas' : 'nacidos') + ' en ' + y;
+}
 /* Familia: una misma familia puede seguir a varios hijos; el «activo» es la ★ de siempre. Se guarda solo en este dispositivo. */
 const FAMILIA_LS = 'cna_familia';
 function familiaIds() {
