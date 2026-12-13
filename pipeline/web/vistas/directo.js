@@ -1263,7 +1263,7 @@ function vistaDirecto(app, p) {
   clearInterval(DIR_RELOJ);
   app.innerHTML = '<div class="card sub-cab"><span class="ante">Federación Andaluza de Natación</span><h1>Competiciones</h1></div><div id="dir-host"><p class="empty">Cargando competiciones…</p></div>';
   // al elegir un día (o un filtro) la pantalla se queda donde está: solo se coloca sola al ABRIR la competición; para ir a la serie en curso está el botón
-  let pintado = false, firma = '', desplazado = DIR_SIN_SALTO; DIR_SIN_SALTO = false;
+  let pintado = false, firma = '', desplazado = DIR_SIN_SALTO; DIR_SIN_SALTO = false; const toque0 = DIR_TOQUE;      // toque0: si el usuario toca o desplaza la pantalla, ya no se le coloca sola
   // huella de lo que se ve: si en 30 s no cambió nada, no se vuelve a montar la pantalla (menos trabajo y menos calor en el móvil)
   const firmaDe = d => dirHashTxt(JSON.stringify(d.competiciones, (k, v) => k === 'alMomento' ? undefined : v));
   const render = (d, forzar) => {
@@ -1354,8 +1354,10 @@ function vistaDirecto(app, p) {
       // viendo a un nadador cuya prueba aún no ha empezado: el botón lleva a lo que se está nadando ahora en la competición, no a su prueba pendiente
       host.insertAdjacentHTML('beforeend', `<button type="button" class="dir-ir-ya">${ico('flecha-abajo')}${suyo && !nadando ? 'Ver qué se está nadando ahora' : `Ir a ${suyo ? 'su prueba' : 'la serie'} en curso`}</button>`);
       host.querySelector('.dir-ir-ya').onclick = () => suyo && !nadando ? (location.hash = `#directo?c=${Number(c.id)}`) : dirIrActual(host, true, !suyo);
-      if (!desplazado && window.scrollY < 120) { desplazado = true; dirIrActual(host, false, !suyo); }
+      // solo al ABRIR y mientras no se haya tocado la pantalla; se usa la altura de ANTES de repintar (al repintar la página se encoge y el scroll baja a 0 sin que el usuario haya hecho nada)
+      if (!desplazado && y < 120 && DIR_TOQUE === toque0) { desplazado = true; dirIrActual(host, false, !suyo); }
     }
+    if (forzar) desplazado = true;      // los refrescos del directo nunca recolocan la pantalla
     if (DIR_Y !== null) { const yy = DIR_Y; DIR_Y = null; [0, 80, 300, 700].forEach(t => setTimeout(() => window.scrollTo(0, yy), t)); }   // al elegir un día/filtro: la pantalla se queda donde estaba
     if (paneles) paneles.forEach((oculto, id) => { const x = host.querySelector('#' + id); if (x && oculto !== null) x.hidden = oculto; });
     if (forzar) { dirTarjetasReusar(host, viejas); window.scrollTo(0, y); dirAnclaPoner(host, ancla); }
