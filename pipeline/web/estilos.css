@@ -1713,3 +1713,7 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 .tw .dir-t tr.dir-nuestro td:first-child,.tw .dir-t tr.dir-nuestro td.dir-parc{background:color-mix(in srgb,var(--hl) 14%,transparent)}
 .tw .dir-t tr.dir-yo td:first-child,.tw .dir-t tr.dir-yo td.dir-parc{background:color-mix(in srgb,var(--hl) 30%,transparent)}
 .dir-t tr[data-nad]:hover + tr td.dir-parc,.dir-t tr[data-nad]:has(+ tr:hover) td{background:color-mix(in srgb,var(--sun,#ffd400) 12%,transparent)}
+/* «Por puesto» (3 columnas): el tiempo gana el ancho que en «Por serie» tiene la columna Puesto */
+.dir-t3 .c-t{width:34%}
+/* parciales: cada tramo centrado (distancia, tiempo del tramo y acumulado en la misma vertical) */
+.dir-pt{align-items:center;text-align:center}
