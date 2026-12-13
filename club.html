@@ -1712,6 +1712,9 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 /* la fila de parciales y la columna de posición comparten el fondo de la tarjeta (sin franjas más oscuras); las filas resaltadas (del club / el nadador) mantienen su color también en los parciales */
 .tw .dir-t2 th:first-child,.tw .dir-t2 td:first-child{position:static;box-shadow:none;max-width:none;background:transparent;z-index:auto}      /* sin columna pegada a la izquierda con fondo oscuro: la tarjeta es de un solo color */
 .tw .dir-t2 tr.dir-nuestro td:first-child{background:color-mix(in srgb,var(--hl) 14%,transparent)}.tw .dir-t2 tr.dir-yo td:first-child{background:color-mix(in srgb,var(--hl) 30%,transparent)}
+/* la primera línea de cada celda (posición · nombre · tiempo · puesto) comparte línea base: el tiempo queda a la altura del nombre, igual en todas las filas */
+.dir-t2 td{vertical-align:baseline}
+.dir-t2 td.dir-parc{vertical-align:top}
 
 </style>
 </head>
