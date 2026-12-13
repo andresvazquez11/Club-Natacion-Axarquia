@@ -1698,14 +1698,20 @@ html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a500
 .dir-calle small{display:block;font-size:.42rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:0 0 1px}
 .dir-calle-g{font-size:1rem;padding:2px 6px 3px;margin:0}
 /* parciales: discretos, para que el protagonista sea el tiempo (sin marco; fondo casi transparente; letra pequeña y apagada) */
-.rt td.dir-parc,.dir-t2 td.dir-parc{padding:0 4px 6px!important;background:transparent!important;border-top:0}
+.rt td.dir-parc,.dir-t2 td.dir-parc{padding:0 4px 6px 4px!important;border-top:0}
+.dir-t2 td.dir-parc .dir-pg{padding-left:0}
 .dir-pg-t{display:none}
-.dir-pg{display:flex;flex-wrap:wrap;gap:3px}
-.dir-pt{display:flex;flex-direction:column;align-items:center;min-width:34px;padding:0 3px;border:0;border-radius:5px;background:transparent;line-height:1.15}
-.dir-pt small{font-size:.36rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);opacity:.5}
-.dir-pt b{font-size:.56rem;font-weight:500;color:var(--ink2);opacity:.85;font-variant-numeric:tabular-nums}
-.dir-pt i{font-style:normal;font-size:.45rem;font-weight:400;color:var(--ink2);opacity:.45;font-variant-numeric:tabular-nums;min-height:.8em}
+.dir-pg{display:flex;flex-wrap:wrap;gap:2px 10px}
+.dir-pt{display:flex;flex-direction:column;align-items:flex-start;min-width:30px;padding:0;border:0;background:transparent;line-height:1.2}
+/* la distancia va en azul claro y en minúscula para distinguirla de los tiempos (que son neutros) */
+.dir-pt small{font-size:.44rem;font-weight:700;letter-spacing:.02em;text-transform:none;color:#8cc3ec;opacity:.8;margin-bottom:1px}
+.dir-pt b{font-size:.58rem;font-weight:500;color:var(--ink2);opacity:.9;font-variant-numeric:tabular-nums}
+.dir-pt i{font-style:normal;font-size:.46rem;font-weight:400;color:var(--ink2);opacity:.45;font-variant-numeric:tabular-nums;min-height:.8em}
 .dir-pt-mor{background:transparent}.dir-pt-mor b{color:#d8b4fe;opacity:1;font-weight:600}.dir-pt-mor i{color:#d8b4fe;opacity:.7}
+html.clara .dir-pt small{color:#14518f;opacity:.85}
+/* la fila de parciales y la columna de posición comparten el fondo de la tarjeta (sin franjas más oscuras); las filas resaltadas (del club / el nadador) mantienen su color también en los parciales */
+.tw .dir-t2 th:first-child,.tw .dir-t2 td:first-child{position:static;box-shadow:none;max-width:none;background:transparent;z-index:auto}      /* sin columna pegada a la izquierda con fondo oscuro: la tarjeta es de un solo color */
+.tw .dir-t2 tr.dir-nuestro td:first-child{background:color-mix(in srgb,var(--hl) 14%,transparent)}.tw .dir-t2 tr.dir-yo td:first-child{background:color-mix(in srgb,var(--hl) 30%,transparent)}
 
 </style>
 </head>
