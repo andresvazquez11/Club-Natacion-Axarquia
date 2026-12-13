@@ -1685,12 +1685,12 @@ html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a500
 .dir-calle{display:inline-block;margin-top:3px;min-width:2.2em;padding:1px 3px 2px;border:1px solid var(--ln,rgba(255,255,255,.35));border-radius:6px;font-size:.78rem;font-weight:800;line-height:1.1;color:var(--ink);text-align:center}
 .dir-calle small{display:block;font-size:.42rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:0 0 1px}
 .dir-calle-g{font-size:1rem;padding:2px 6px 3px;margin:0}
-/* parciales: cada tramo en una cajita discreta (distancia diminuta · parcial del tramo, lo principal · acumulado debajo, apagado) */
-.rt td.dir-parc{padding:2px 4px 7px!important}
-.dir-pg-t{display:block;font-size:.5rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);opacity:.8;margin:0 0 2px}
+/* parciales: discretos, para que el protagonista sea el tiempo (sin marco; fondo casi transparente; letra pequeña y apagada) */
+.rt td.dir-parc,.dir-t2 td.dir-parc{padding:0 4px 6px!important;background:transparent!important;border-top:0}
+.dir-pg-t{display:none}
 .dir-pg{display:flex;flex-wrap:wrap;gap:3px}
-.dir-pt{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:1px 5px 2px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:transparent;line-height:1.15}
-.dir-pt small{font-size:.44rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);opacity:.8}
-.dir-pt b{font-size:.74rem;font-weight:700;font-variant-numeric:tabular-nums}
-.dir-pt i{font-style:normal;font-size:.55rem;font-weight:500;color:var(--ink2);opacity:.65;font-variant-numeric:tabular-nums;min-height:.8em}
-.dir-pt-mor{background:rgba(168,85,247,.2);border-color:rgba(168,85,247,.7)}.dir-pt-mor i{color:#e9d5ff;opacity:.8}
+.dir-pt{display:flex;flex-direction:column;align-items:center;min-width:40px;padding:1px 4px;border:0;border-radius:5px;background:transparent;line-height:1.15}
+.dir-pt small{font-size:.4rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);opacity:.6}
+.dir-pt b{font-size:.64rem;font-weight:600;color:var(--ink2);opacity:.95;font-variant-numeric:tabular-nums}
+.dir-pt i{font-style:normal;font-size:.5rem;font-weight:400;color:var(--ink2);opacity:.5;font-variant-numeric:tabular-nums;min-height:.8em}
+.dir-pt-mor{background:transparent}.dir-pt-mor b{color:#d8b4fe;opacity:1;font-weight:700}.dir-pt-mor i{color:#d8b4fe;opacity:.7}
