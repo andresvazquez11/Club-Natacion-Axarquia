@@ -975,11 +975,13 @@ def _repartir_final_directa(L, e, fecha):
     tarde = [q for q in mismos if q is not p and str(q.get('id', '')).endswith('-F') and (q.get('hora') or '') > (p.get('hora') or '')]
     ultima = int(e['hn'])
     ultimas = [f for f in p.get('filas', []) if f.get('serie') == ultima]
+    if len(tarde) == 1:
+        tarde[0]['categoria'] = p.get('categoria', '')      # no es una «Final»: es la misma prueba, la última serie se nada por la tarde (sin preliminar ni final A/B)
     if len(tarde) != 1 or not ultimas:
         return 0
     q = tarde[0]
     i = L['pruebas'].index(q)
-    L['pruebas'][i] = dict(q, filas=ultimas, nadadas=sum(1 for f in ultimas if f.get('t') or f.get('estado')), src='api', hn=1,
+    L['pruebas'][i] = dict(q, categoria=p.get('categoria', ''), filas=ultimas, nadadas=sum(1 for f in ultimas if f.get('t') or f.get('estado')), src='api', hn=1,
                            **({'prov': True} if not all(f.get('t') or f.get('estado') for f in ultimas) else {}))
     L['pruebas'][i].pop('sv', None)
     p['filas'] = [f for f in p['filas'] if f.get('serie') != ultima]
