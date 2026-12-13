@@ -1730,10 +1730,9 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 /* parciales: cada tramo centrado (distancia, tiempo del tramo y acumulado en la misma vertical) */
 .dir-pt{align-items:center;text-align:center}
 .car-pill{border:0;font-family:inherit;line-height:1.2}
-/* pruebas en las que nada el club: fondo amarillo muy suave y etiqueta «Nada el club» (se ve toda la competición; el borde amarillo grueso es de un nadador seguido) */
-.dir-p-club:not(.dir-p-en_marcha){background:color-mix(in srgb,#ffd400 8%,var(--surf,transparent))}
-.dir-club-tag{display:inline-block;margin:4px 0 0;padding:1px 8px;border-radius:10px;font-size:.62rem;font-weight:800;letter-spacing:.03em;background:#ffd400;color:#3a2e00}
-.dir-club-tag+.dir-quien{margin-top:4px}
+/* pruebas y competiciones en las que nada el club: el escudo va DENTRO del recuadro de la hora/fecha, como una línea más (no flota, no tapa nada) */
+.dir-logo{display:block;width:22px;height:22px;margin:4px auto 0;border-radius:50%;object-fit:cover}
+.dir-fecha .dir-logo{margin-top:3px;box-shadow:0 0 0 1.5px rgba(5,34,59,.35)}
 
 </style>
 </head>
@@ -9290,7 +9289,7 @@ function dirFechaTile(c) {
   const a = String(c.desde || ''), z = String(c.hasta || c.desde || '');
   if (!a) return '';
   const da = +a.slice(8, 10), dz = +z.slice(8, 10), ma = MES[+a.slice(5, 7) - 1], mz = MES[+z.slice(5, 7) - 1];
-  return `<div class="dir-fecha" aria-label="${esc(dirFechas(c))}"><b>${a === z ? da : `${da}–${dz}`}</b><span>${ma === mz ? ma : `${ma}–${mz}`}</span><small>${a.slice(0, 4)}</small></div>`;
+  return `<div class="dir-fecha" aria-label="${esc(dirFechas(c))}"><b>${a === z ? da : `${da}–${dz}`}</b><span>${ma === mz ? ma : `${ma}–${mz}`}</span><small>${a.slice(0, 4)}</small>${dirNuestras(c).length ? '<img class="dir-logo" src="logo_cna.png" alt="Nada el club" title="Nada el club">' : ''}</div>`;
 }
 const dirAlMomentoTxt = c => `Resultados al momento · ${[c.alMomento.getHours(), c.alMomento.getMinutes(), c.alMomento.getSeconds()].map(n => String(n).padStart(2, '0')).join(':')}`;
 const dirPts = n => Number(n).toLocaleString('es', {maximumFractionDigits: 1});
@@ -9617,9 +9616,9 @@ function dirDetalle(c, f) {
     DIR_CUERPOS.set(String(p.id || p.num), cuerpoDe(p, m, vivo));
     const mia = (f.miosIds || []).some(id => p.filas.some(x => dirEsDe(x, id)));      // prueba de un nadador seguido: destacada, sin ocultar las demás
     return `<details class="card dir-p dir-p-${m.estado}${mia ? ' dir-p-mia' : ''}${club.length ? ' dir-p-club' : ''}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">
-      <summary><div class="dir-hora"><small>${varios && p.fecha && !dia ? dfmt(p.fecha) : 'hora'}</small><b>${esc(p.hora || '--:--')}</b></div>
+      <summary><div class="dir-hora"><small>${varios && p.fecha && !dia ? dfmt(p.fecha) : 'hora'}</small><b>${esc(p.hora || '--:--')}</b>${club.length ? '<img class="dir-logo" src="logo_cna.png" alt="Nada el club" title="Nada el club">' : ''}</div>
         <div class="dir-p-txt">${dirNombrePrueba(p)}
-          <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${club.length ? '<span class="dir-club-tag">Nada el club</span>' : ''}${quien}</div>
+          <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${quien}</div>
         <span class="dir-chev" aria-hidden="true">›</span></summary>
       <div class="dir-cuerpo" data-cuerpo="${esc(String(p.id || p.num))}"></div>
     </details>`;
