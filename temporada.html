@@ -1689,7 +1689,7 @@ html.clara .dir-pi-50{color:#14518f}html.clara .dir-pi-25{color:#9a5008}
 .dir-t2 .dir-tt>b{font-size:1.1rem}
 .dir-t2 .dir-club{font-size:.72rem}
 .dir-th-ref{font-weight:600;opacity:.8;text-transform:none;letter-spacing:0}
-.dir-ref{display:block;font-size:.62rem;font-weight:600;color:var(--ink2);margin-top:1px;white-space:nowrap}
+.dir-ref{display:block;font-size:.62rem;font-weight:500;color:var(--ink2);opacity:.85;margin-top:1px;white-space:nowrap}
 .dir-ref .dir-pi{display:inline;margin:0;font-size:.62rem;font-weight:800}
 .dir-pi-50{color:#fff;opacity:.9}.dir-pi-25{color:#ffb866}
 html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a5008}
@@ -1697,15 +1697,15 @@ html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a500
 .dir-calle{display:inline-block;margin-top:3px;min-width:2.2em;padding:1px 3px 2px;border:1px solid var(--ln,rgba(255,255,255,.35));border-radius:6px;font-size:.78rem;font-weight:800;line-height:1.1;color:var(--ink);text-align:center}
 .dir-calle small{display:block;font-size:.42rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:0 0 1px}
 .dir-calle-g{font-size:1rem;padding:2px 6px 3px;margin:0}
-/* parciales: cada tramo en su cajita (distancia · tiempo acumulado · tramo) */
-.rt td.dir-parc{padding:2px 4px 8px!important}
-.dir-pg-t{display:block;font-size:.55rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin:0 0 2px}
-.dir-pg{display:flex;flex-wrap:wrap;gap:4px}
-.dir-pt{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:2px 6px 3px;border:1px solid var(--ln,rgba(255,255,255,.22));border-radius:7px;background:rgba(255,255,255,.05);line-height:1.15}
-.dir-pt small{font-size:.5rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--ink2)}
-.dir-pt b{font-size:.78rem;font-variant-numeric:tabular-nums}
-.dir-pt i{font-style:normal;font-size:.62rem;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;min-height:.8em}
-.dir-pt-mor{background:rgba(168,85,247,.35);border-color:#a855f7}.dir-pt-mor i{color:#e9d5ff}
+/* parciales: cada tramo en una cajita discreta (distancia diminuta · parcial del tramo, lo principal · acumulado debajo, apagado) */
+.rt td.dir-parc{padding:2px 4px 7px!important}
+.dir-pg-t{display:block;font-size:.5rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);opacity:.8;margin:0 0 2px}
+.dir-pg{display:flex;flex-wrap:wrap;gap:3px}
+.dir-pt{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:1px 5px 2px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:transparent;line-height:1.15}
+.dir-pt small{font-size:.44rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);opacity:.8}
+.dir-pt b{font-size:.74rem;font-weight:700;font-variant-numeric:tabular-nums}
+.dir-pt i{font-style:normal;font-size:.55rem;font-weight:500;color:var(--ink2);opacity:.65;font-variant-numeric:tabular-nums;min-height:.8em}
+.dir-pt-mor{background:rgba(168,85,247,.2);border-color:rgba(168,85,247,.7)}.dir-pt-mor i{color:#e9d5ff;opacity:.8}
 
 </style>
 </head>
@@ -9029,8 +9029,8 @@ function dirParciales(f, dist) {
   const acu = f.parc[f.parc.length - 1] === f.t ? f.parc : [...f.parc, f.t];
   if (acu.length < 2) return '';
   const paso = dist && dist % acu.length === 0 ? dist / acu.length : 0;
-  // cada tramo en su cajita: distancia (pequeña), tiempo acumulado (grande) y el tramo suelto debajo; el tramo más rápido de la prueba, en morado
-  return `<span class="dir-pg">${acu.map((t, i) => `<span class="dir-pt${f.tm && f.tm[i] ? ' dir-pt-mor' : ''}"><small>${paso ? paso * (i + 1) + ' m' : i + 1 + 'º'}</small><b>${fmt(t)}</b>${i ? `<i title="Lo que tardó en este tramo">${fmt(t - acu[i - 1])}</i>` : '<i></i>'}</span>`).join('')}</span>`;
+  // cada tramo en su cajita tenue: distancia (diminuta), el parcial del tramo (lo principal) y debajo el acumulado, más apagado; el tramo más rápido de la prueba, en morado
+  return `<span class="dir-pg">${acu.map((t, i) => `<span class="dir-pt${f.tm && f.tm[i] ? ' dir-pt-mor' : ''}"><small>${paso ? paso * (i + 1) + ' m' : i + 1 + 'º'}</small><b title="Lo que tardó en este tramo">${fmt(i ? t - acu[i - 1] : t)}</b>${i ? `<i title="Tiempo acumulado">${fmt(t)}</i>` : '<i></i>'}</span>`).join('')}</span>`;
 }
 const dirDist = nombre => { const m = /^(?:(\d+)\s*[x×]\s*)?(\d+)/i.exec(nombre || ''); return m ? (+m[1] || 1) * +m[2] : 0; };   // «4x50 Libre» → 200
 /* Filas debajo de un resultado: relevistas (en los relevos) y parciales; n = columnas que ocupan */
@@ -9054,10 +9054,10 @@ const dirTablaFilas = (filas, marcar, dist = 0, rfen, prueba) => { const ins = f
   // posición dentro de la serie (por tiempo); solo cuando ya hay tiempos en la serie. Va junto a la calle en una sola columna estrecha
   const conT = filas.filter(f => f.t && !f.estado), pos = new Map(); if (conT.length) conT.slice().sort((a, b) => a.t - b.t).forEach((f, i, L) => pos.set(f, i && L[i - 1].t === f.t ? pos.get(L[i - 1]) : i + 1));
   const colPos = conT.length > 0;
-  return `<div class="tw"><table class="rt dir-t dir-t2"><tr><th class="dir-pos-h" title="${colPos ? 'Posición en su serie · en la cajita, la calle' : 'Calle'}">${colPos ? 'Pos.' : 'Calle'}</th><th>Nadador</th><th class="num c-t">Tiempo${ins ? '<small class="dir-th-ref"> · ref.</small>' : ''}</th><th class="num c-p">Puesto</th></tr>
+  return `<div class="tw"><table class="rt dir-t dir-t2"><tr><th class="dir-pos-h" title="${colPos ? 'Posición en su serie · en la cajita, la calle' : 'Calle'}">${colPos ? 'Pos.' : 'Calle'}</th><th>Nadador</th><th class="num c-t">Tiempo${ins ? '<small class="dir-th-ref"> · inscrito</small>' : ''}</th><th class="num c-p">Puesto</th></tr>
   ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, 3, rfen);
     return `<tr${cls}${dirNadAttr(f)}><td class="dir-pos"${dirRowspan(d)}>${colPos ? (pos.has(f) ? `<b>${pos.get(f)}º</b>` : '<b class="muted">—</b>') + `<span class="dir-calle" title="Calle ${f.calle}"><small>calle</small>${f.calle}</span>` : `<span class="dir-calle dir-calle-g" title="Calle ${f.calle}"><small>calle</small>${f.calle}</span>`}</td><td><b>${dirNombre(f, prueba)}</b><div class="tiny muted dir-club">${esc(f.club)}${f.nac ? ` · ${f.nac}` : ''}</div></td>
-    <td class="num dir-tt"><b>${dirTiempo(f)}</b>${dirDelta(f)}${f.ins ? `<small class="dir-ref">ref. ${fmt(f.ins)}${f.pi ? ` <span class="dir-pi dir-pi-${Number(f.pi)}" title="Marca de referencia en piscina de ${Number(f.pi)} m">· ${Number(f.pi)} m</span>` : ''}</small>` : ''}</td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
+    <td class="num dir-tt"><b>${dirTiempo(f)}</b>${dirDelta(f)}${f.ins ? `<small class="dir-ref" title="Marca de inscripción">${fmt(f.ins)}${f.pi ? ` <span class="dir-pi dir-pi-${Number(f.pi)}" title="Marca de inscripción en piscina de ${Number(f.pi)} m">· ${Number(f.pi)} m</span>` : ''}</small>` : ''}</td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
 /* Prueba terminada: clasificación por año de nacimiento (del más pequeño al mayor) y, dentro, por puesto/tiempo;
    las bajas y descalificados al final de su año */
 /* Puesto OFICIAL de la federación: «14º de 19 · 16-90 años». La federación clasifica por tramos de edad («14-90 años» = todos los de 14 años o más

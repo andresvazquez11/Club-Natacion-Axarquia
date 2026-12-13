@@ -590,8 +590,8 @@ function dirParciales(f, dist) {
   const acu = f.parc[f.parc.length - 1] === f.t ? f.parc : [...f.parc, f.t];
   if (acu.length < 2) return '';
   const paso = dist && dist % acu.length === 0 ? dist / acu.length : 0;
-  // cada tramo en su cajita: distancia (pequeña), tiempo acumulado (grande) y el tramo suelto debajo; el tramo más rápido de la prueba, en morado
-  return `<span class="dir-pg">${acu.map((t, i) => `<span class="dir-pt${f.tm && f.tm[i] ? ' dir-pt-mor' : ''}"><small>${paso ? paso * (i + 1) + ' m' : i + 1 + 'º'}</small><b>${fmt(t)}</b>${i ? `<i title="Lo que tardó en este tramo">${fmt(t - acu[i - 1])}</i>` : '<i></i>'}</span>`).join('')}</span>`;
+  // cada tramo en su cajita tenue: distancia (diminuta), el parcial del tramo (lo principal) y debajo el acumulado, más apagado; el tramo más rápido de la prueba, en morado
+  return `<span class="dir-pg">${acu.map((t, i) => `<span class="dir-pt${f.tm && f.tm[i] ? ' dir-pt-mor' : ''}"><small>${paso ? paso * (i + 1) + ' m' : i + 1 + 'º'}</small><b title="Lo que tardó en este tramo">${fmt(i ? t - acu[i - 1] : t)}</b>${i ? `<i title="Tiempo acumulado">${fmt(t)}</i>` : '<i></i>'}</span>`).join('')}</span>`;
 }
 const dirDist = nombre => { const m = /^(?:(\d+)\s*[x×]\s*)?(\d+)/i.exec(nombre || ''); return m ? (+m[1] || 1) * +m[2] : 0; };   // «4x50 Libre» → 200
 /* Filas debajo de un resultado: relevistas (en los relevos) y parciales; n = columnas que ocupan */
@@ -615,10 +615,10 @@ const dirTablaFilas = (filas, marcar, dist = 0, rfen, prueba) => { const ins = f
   // posición dentro de la serie (por tiempo); solo cuando ya hay tiempos en la serie. Va junto a la calle en una sola columna estrecha
   const conT = filas.filter(f => f.t && !f.estado), pos = new Map(); if (conT.length) conT.slice().sort((a, b) => a.t - b.t).forEach((f, i, L) => pos.set(f, i && L[i - 1].t === f.t ? pos.get(L[i - 1]) : i + 1));
   const colPos = conT.length > 0;
-  return `<div class="tw"><table class="rt dir-t dir-t2"><tr><th class="dir-pos-h" title="${colPos ? 'Posición en su serie · en la cajita, la calle' : 'Calle'}">${colPos ? 'Pos.' : 'Calle'}</th><th>Nadador</th><th class="num c-t">Tiempo${ins ? '<small class="dir-th-ref"> · ref.</small>' : ''}</th><th class="num c-p">Puesto</th></tr>
+  return `<div class="tw"><table class="rt dir-t dir-t2"><tr><th class="dir-pos-h" title="${colPos ? 'Posición en su serie · en la cajita, la calle' : 'Calle'}">${colPos ? 'Pos.' : 'Calle'}</th><th>Nadador</th><th class="num c-t">Tiempo${ins ? '<small class="dir-th-ref"> · inscrito</small>' : ''}</th><th class="num c-p">Puesto</th></tr>
   ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, 3, rfen);
     return `<tr${cls}${dirNadAttr(f)}><td class="dir-pos"${dirRowspan(d)}>${colPos ? (pos.has(f) ? `<b>${pos.get(f)}º</b>` : '<b class="muted">—</b>') + `<span class="dir-calle" title="Calle ${f.calle}"><small>calle</small>${f.calle}</span>` : `<span class="dir-calle dir-calle-g" title="Calle ${f.calle}"><small>calle</small>${f.calle}</span>`}</td><td><b>${dirNombre(f, prueba)}</b><div class="tiny muted dir-club">${esc(f.club)}${f.nac ? ` · ${f.nac}` : ''}</div></td>
-    <td class="num dir-tt"><b>${dirTiempo(f)}</b>${dirDelta(f)}${f.ins ? `<small class="dir-ref">ref. ${fmt(f.ins)}${f.pi ? ` <span class="dir-pi dir-pi-${Number(f.pi)}" title="Marca de referencia en piscina de ${Number(f.pi)} m">· ${Number(f.pi)} m</span>` : ''}</small>` : ''}</td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
+    <td class="num dir-tt"><b>${dirTiempo(f)}</b>${dirDelta(f)}${f.ins ? `<small class="dir-ref" title="Marca de inscripción">${fmt(f.ins)}${f.pi ? ` <span class="dir-pi dir-pi-${Number(f.pi)}" title="Marca de inscripción en piscina de ${Number(f.pi)} m">· ${Number(f.pi)} m</span>` : ''}</small>` : ''}</td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
 /* Prueba terminada: clasificación por año de nacimiento (del más pequeño al mayor) y, dentro, por puesto/tiempo;
    las bajas y descalificados al final de su año */
 /* Puesto OFICIAL de la federación: «14º de 19 · 16-90 años». La federación clasifica por tramos de edad («14-90 años» = todos los de 14 años o más

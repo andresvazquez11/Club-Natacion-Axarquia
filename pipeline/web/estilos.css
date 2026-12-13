@@ -1677,7 +1677,7 @@ html.clara .dir-pi-50{color:#14518f}html.clara .dir-pi-25{color:#9a5008}
 .dir-t2 .dir-tt>b{font-size:1.1rem}
 .dir-t2 .dir-club{font-size:.72rem}
 .dir-th-ref{font-weight:600;opacity:.8;text-transform:none;letter-spacing:0}
-.dir-ref{display:block;font-size:.62rem;font-weight:600;color:var(--ink2);margin-top:1px;white-space:nowrap}
+.dir-ref{display:block;font-size:.62rem;font-weight:500;color:var(--ink2);opacity:.85;margin-top:1px;white-space:nowrap}
 .dir-ref .dir-pi{display:inline;margin:0;font-size:.62rem;font-weight:800}
 .dir-pi-50{color:#fff;opacity:.9}.dir-pi-25{color:#ffb866}
 html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a5008}
@@ -1685,12 +1685,12 @@ html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a500
 .dir-calle{display:inline-block;margin-top:3px;min-width:2.2em;padding:1px 3px 2px;border:1px solid var(--ln,rgba(255,255,255,.35));border-radius:6px;font-size:.78rem;font-weight:800;line-height:1.1;color:var(--ink);text-align:center}
 .dir-calle small{display:block;font-size:.42rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:0 0 1px}
 .dir-calle-g{font-size:1rem;padding:2px 6px 3px;margin:0}
-/* parciales: cada tramo en su cajita (distancia · tiempo acumulado · tramo) */
-.rt td.dir-parc{padding:2px 4px 8px!important}
-.dir-pg-t{display:block;font-size:.55rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin:0 0 2px}
-.dir-pg{display:flex;flex-wrap:wrap;gap:4px}
-.dir-pt{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:2px 6px 3px;border:1px solid var(--ln,rgba(255,255,255,.22));border-radius:7px;background:rgba(255,255,255,.05);line-height:1.15}
-.dir-pt small{font-size:.5rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--ink2)}
-.dir-pt b{font-size:.78rem;font-variant-numeric:tabular-nums}
-.dir-pt i{font-style:normal;font-size:.62rem;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;min-height:.8em}
-.dir-pt-mor{background:rgba(168,85,247,.35);border-color:#a855f7}.dir-pt-mor i{color:#e9d5ff}
+/* parciales: cada tramo en una cajita discreta (distancia diminuta · parcial del tramo, lo principal · acumulado debajo, apagado) */
+.rt td.dir-parc{padding:2px 4px 7px!important}
+.dir-pg-t{display:block;font-size:.5rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);opacity:.8;margin:0 0 2px}
+.dir-pg{display:flex;flex-wrap:wrap;gap:3px}
+.dir-pt{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:1px 5px 2px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:transparent;line-height:1.15}
+.dir-pt small{font-size:.44rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);opacity:.8}
+.dir-pt b{font-size:.74rem;font-weight:700;font-variant-numeric:tabular-nums}
+.dir-pt i{font-style:normal;font-size:.55rem;font-weight:500;color:var(--ink2);opacity:.65;font-variant-numeric:tabular-nums;min-height:.8em}
+.dir-pt-mor{background:rgba(168,85,247,.2);border-color:rgba(168,85,247,.7)}.dir-pt-mor i{color:#e9d5ff;opacity:.8}
