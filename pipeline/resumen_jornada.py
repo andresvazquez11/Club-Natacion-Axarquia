@@ -6,6 +6,7 @@ Sin repetir carreras; en pruebas con final, el podio y el top 10 son los de la f
 
 Uso: python pipeline/resumen_jornada.py [--directo directo.json] [--hoy AAAA-MM-DD]   → escribe el texto por la salida estándar (vacío si no hay nada que contar)."""
 import argparse, json, os, sys
+import re
 from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,6 +43,24 @@ def carreras_del_dia(c, fecha):
     return out
 
 
+SIN_TIEMPO = {'DSQ': 'descalificación', 'DNF': 'no terminó', 'DNS': 'no se presentó', 'SICK': 'baja'}
+
+
+def sin_tiempo_del_dia(c, fecha):
+    """[(prueba, fila)] del club ese día SIN tiempo válido (descalificados, no terminaron, no se presentaron, bajas): su familia también quiere saber cómo le fue."""
+    vistos, out = set(), []
+    for p in (c.get('lenex') or {}).get('pruebas', []):
+        if p.get('fecha') != fecha or re.search(r'\dx|x\d', p.get('nombre') or '', re.I):
+            continue
+        for f in p.get('filas', []):
+            k = (f.get('rfen'), p.get('nombre'), p.get('sexo'), f.get('estado'))
+            if A.es_nuestro(f) and not f.get('t') and f.get('estado') and k not in vistos:
+                vistos.add(k)
+                out.append((p, f))
+    out.sort(key=lambda x: (x[0].get('hora') or '', x[0].get('num') or 0))
+    return out
+
+
 def relevos_del_dia(c, fecha):
     """[(prueba, fila)] de los relevos del club ese día, con tiempo."""
     out = [(p, f) for p in (c.get('lenex') or {}).get('pruebas', []) if p.get('fecha') == fecha and A.es_relevo(p)
@@ -59,8 +78,8 @@ def resumen_dia(c, fecha, hist=None):
     """Texto del resumen de un día de una competición (o '' si el club no tiene carreras ese día)."""
     L = (c.get('lenex') or {})
     pruebas = L.get('pruebas', [])
-    ok, rels = carreras_del_dia(c, fecha), relevos_del_dia(c, fecha)
-    if not ok and not rels:
+    ok, rels, sin = carreras_del_dia(c, fecha), relevos_del_dia(c, fecha), sin_tiempo_del_dia(c, fecha)
+    if not ok and not rels and not sin:
         return ''
     mejoras = {(p.get('id'), f.get('rfen')): A.mejora_pb(hist, c, p, f) for p, f in ok}
     mejor = {}      # una marca por nadador y prueba (la eliminatoria y la final de la misma prueba cuentan una sola vez: la mejor)
@@ -73,7 +92,7 @@ def resumen_dia(c, fecha, hist=None):
     podios_rel = [(p, f) for p, f in rels if f.get('puesto') and f['puesto'] <= 3]
     top10 = [(p, f) for p, f in ok if f.get('puesto') and 4 <= f['puesto'] <= 10 and A.es_oficial(p, pruebas)]
     d = date.fromisoformat(fecha)
-    nad = len({f['rfen'] for _, f in ok})
+    nad = len({f['rfen'] for _, f in ok} | {f['rfen'] for _, f in sin if f.get('estado') in ('DSQ', 'DNF')})
     cab = f"{nad} nadador{'' if nad == 1 else 'es'} · {len(ok)} carrera{'' if len(ok) == 1 else 's'}" + (f' · {len(pbs)} mejor{"" if len(pbs) == 1 else "es"} marca{"" if len(pbs) == 1 else "s"}' if pbs else '') \
         + (f' · {len(podios) + len(podios_rel)} podio{"" if len(podios) + len(podios_rel) == 1 else "s"}' if podios or podios_rel else '') \
         + (f' · {len(rels)} relevo{"" if len(rels) == 1 else "s"}' if rels else '')
@@ -109,6 +128,9 @@ def resumen_dia(c, fecha, hist=None):
         for p, f in rels:
             quien = ' · '.join(f"{nombre(q['n']).split()[0]} {A.fmt(q['t'])}" for q in f.get('rel') or [] if q.get('t'))
             out.append(f"  {p.get('nombre')} {p.get('categoria') or ''}".rstrip() + f": {f['puesto']}º · {A.fmt(f['t'])}" + (f'  ({quien})' if quien else ''))
+    if sin:
+        out += ['', 'SIN TIEMPO VÁLIDO']
+        out += [f"  {nombre(f['n'])} — {p.get('nombre')}{fase(p, pruebas)}: {SIN_TIEMPO.get(f.get('estado'), f.get('estado'))}" for p, f in sin]
     veces = {}
     for p, f in ok:
         veces.setdefault(f['rfen'], []).append(f)

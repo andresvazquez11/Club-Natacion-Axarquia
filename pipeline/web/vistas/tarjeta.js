@@ -60,6 +60,14 @@ function tjCarrerasDia(c, fecha) {
       return Object.assign({}, x, {fase: final ? 'Final' : conFinal ? 'Elim.' : '', pos: conFinal ? 0 : pu, puesto: pu}); })
     .sort((a, b) => tjCorto(a.nom).localeCompare(tjCorto(b.nom)) || (a.p.num - b.p.num));
 }
+/* Nadadores del club que ese día NO tienen tiempo válido: descalificados, no terminaron, no se presentaron, bajas. Su familia también quiere saber cómo le fue */
+const TJ_SIN = {DSQ: 'Descalificación', DNF: 'No terminó', DNS: 'No se presentó', SICK: 'Baja'};
+function tjSinTiempoDia(c, fecha) {
+  const vistos = new Set();
+  return dirCarrerasClub(c).filter(x => !x.ok && x.f.estado && (x.p.fecha || c.desde) === fecha).filter(x => { const k = [x.f.rfen, x.p.nombre, x.p.sexo, x.f.estado].join('|'); if (vistos.has(k)) return false; vistos.add(k); return true; })
+    .map(x => Object.assign({}, x, {txt: TJ_SIN[x.f.estado] || x.f.estado, nunca: x.f.estado === 'DNS' || x.f.estado === 'SICK'}))
+    .sort((a, b) => tjCorto(a.nom).localeCompare(tjCorto(b.nom)) || (a.p.num - b.p.num));
+}
 /* Relevos del club ese día (dirCarrerasClub los deja fuera): prueba, puesto en su prueba, tiempo y los cuatro relevistas con su posta */
 function tjRelevosDia(c, fecha) {
   const R = [];
@@ -96,13 +104,13 @@ function tjInsignia(x, pos, cx, cy, grande) {
   else tjTexto(x, pos + 'º', r * 1.2, cy + r * .4, {x: cx, alin: 'center', col: TJ.suave});
 }
 function tjJornadaDetalle(c, fecha) {
-  const R = tjCarrerasDia(c, fecha), rels = tjRelevosDia(c, fecha), nad = new Set(R.map(x => x.f.rfen)).size, pbs = R.filter(x => x.pb).length, pods = R.filter(x => x.pos && x.pos <= 3);
+  const R = tjCarrerasDia(c, fecha), rels = tjRelevosDia(c, fecha), SIN = tjSinTiempoDia(c, fecha), nad = new Set(R.concat(SIN.filter(x => !x.nunca)).map(x => x.f.rfen)).size, pbs = R.filter(x => x.pb).length, pods = R.filter(x => x.pos && x.pos <= 3);
   const medallas = pods.slice().sort((a, b) => a.pos - b.pos || a.p.num - b.p.num), dest = tjDestacados(R, rels), nPodios = pods.length + rels.filter(x => x.puesto && x.puesto <= 3).length;
   const veces = R.reduce((m, x) => (m[x.f.rfen] = (m[x.f.rfen] || 0) + 1, m), {});
   const ctx0 = tjLienzo(10).x; ctx0.font = tjFuente(500, 27);
   let nl = 0; dest.forEach(t => { let l = '', n = 1; t.split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (ctx0.measureText(q).width > 900 && l) { n++; l = w; } else l = q; }); nl += n; });
   const h = R.length > 26 ? 56 : 68, altoMed = medallas.length ? 70 + medallas.length * 64 : 0, altoDest = dest.length ? 70 + nl * 38 + dest.length * 8 : 0;
-  const altoRel = rels.length ? 70 + rels.length * 90 + 20 : 0, alto = 430 + altoDest + altoMed + altoRel + 60 + R.length * h + 110, {cv, x} = tjLienzo(alto);
+  const altoRel = rels.length ? 70 + rels.length * 90 + 20 : 0, altoSin = SIN.length ? 70 + SIN.length * 64 + 10 : 0, alto = 430 + altoDest + altoMed + altoRel + 60 + R.length * h + altoSin + 110, {cv, x} = tjLienzo(alto);
   const d = new Date(fecha + 'T12:00:00'), dia = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getDay()];
   tjCabecera(x, c, 'Resumen de la jornada', `${dia} ${d.getDate()}/${d.getMonth() + 1} · nadadores del club`);
   [['Nadadores', nad], ['Carreras', R.length], ['Mejores marcas', pbs], ['Podios', nPodios]].forEach(([l, v], i) => {
@@ -145,6 +153,15 @@ function tjJornadaDetalle(c, fecha) {
     if (r.pos) tjInsignia(x, r.pos, 1000, y + h * .5, false); else if (r.puesto) tjTexto(x, r.puesto + 'º', g ? 26 : 23, y + h * .62, {x: 1010, alin: 'right', col: TJ.suave});
     y += h;
   });
+  if (SIN.length) {
+    y += 24; tjTexto(x, 'SIN TIEMPO VÁLIDO', 22, y + 12, {x: 60, peso: 800, col: TJ.oro}); y += 44;
+    SIN.forEach(r => {
+      x.fillStyle = TJ.linea; x.fillRect(60, y + 58, TJ.ancho - 120, 1);
+      tjTexto(x, tjCorto(r.nom), 30, y + 26, {x: 60, peso: 800, max: 520});
+      tjTexto(x, r.txt, 27, y + 26, {x: 1020, alin: 'right', peso: 800, col: r.nunca ? TJ.suave : '#ff8f8f'});
+      tjTexto(x, r.p.nombre + (r.p.fecha ? '' : ''), 22, y + 52, {x: 60, col: TJ.suave, max: 700}); y += 64;
+    });
+  }
   tjTexto(x, '★ mejor marca personal · medalla = podio · aro = top 10 · en pruebas con final, solo cuenta la final', 19, alto - 74, {x: 60, col: TJ.suave, max: 960});
   tjPie(x, alto); return cv;
 }
@@ -193,7 +210,7 @@ function tjAgua(x, alto, desde = 0) {
 }
 function tjJornada(c, fecha) {
   const G = tjGruposDia(c, fecha), rels = tjRelevosDia(c, fecha), todas = G.flatMap(g => g.items);
-  const nad = new Set(todas.map(x => x.f.rfen)).size, pbs = new Set(todas.filter(x => x.pb).map(x => x.f.rfen + '|' + x.p.nombre)).size;
+  const SIN = tjSinTiempoDia(c, fecha), nad = new Set(todas.concat(SIN.filter(x => !x.nunca)).map(x => x.f.rfen)).size, pbs = new Set(todas.filter(x => x.pb).map(x => x.f.rfen + '|' + x.p.nombre)).size;
   const pods = todas.filter(x => x.pos && x.pos <= 3).length + rels.filter(x => x.puesto && x.puesto <= 3).length;
   const pases = new Map(); G.filter(g => !g.fin).forEach(g => g.items.forEach(x => { if (x.dst && x.dst.pasa) pases.set(x.f.rfen + '|' + g.p.nombre + '|' + g.p.sexo, x.dst.letra); }));
   const nA = [...pases.values()].filter(l => l === 'A').length, nB = [...pases.values()].filter(l => l === 'B').length;
@@ -206,6 +223,7 @@ function tjJornada(c, fecha) {
   const alt = g => HG + g.items.length * HF + 24, altRel = x => HR + (x.rel.length > 2 ? 22 : 0);
   const bloques = G.map(g => ({t: 'g', g, h: alt(g)}));
   if (rels.length) bloques.push({t: 'r', h: 62 + rels.reduce((a, x) => a + altRel(x), 0) + 18});
+  if (SIN.length) bloques.push({t: 's', h: 62 + SIN.length * HF + 6 + 18});
   const total = bloques.reduce((a, b) => a + b.h, 0), mitad = total / 2, cols = [[], []], hs = [0, 0];
   let ci = 0; bloques.forEach(b => { if (ci === 0 && hs[0] + b.h / 2 > mitad && hs[0] > 0) ci = 1; cols[ci].push(b); hs[ci] += b.h; });
   const conBanner = pases.size > 0 || sinPlaza.size > 0;
@@ -257,6 +275,16 @@ function tjJornada(c, fecha) {
           y += HF;
         });
         y += 6 + 18;
+      } else if (b.t === 's') {
+        cab('Sin tiempo válido', '', 62 + SIN.length * HF + 6);
+        SIN.forEach((r, i) => {
+          tjTexto(x, tjCorto(r.nom), 27, y + 30, {x: cx, peso: 800, col: '#ffffff', max: W - 190});
+          tjTexto(x, r.txt, 22, y + 30, {x: cx + W, alin: 'right', peso: 800, col: r.nunca ? TX2 : '#ff8f8f', max: 190});
+          tjTexto(x, r.p.nombre, 18, y + 55, {x: cx, col: TX2, max: W});
+          if (i < SIN.length - 1) { x.fillStyle = LIN; x.fillRect(cx, y + HF - 7, W, 1); }
+          y += HF;
+        });
+        y += 18;
       } else {
         cab(`Relevos (${rels.length})`, '', 62 + rels.reduce((a, r) => a + altRel(r), 0) + 0);
         rels.forEach((r, i) => {
