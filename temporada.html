@@ -8475,9 +8475,12 @@ function tjCompeticion(c) {
   const R = tjCarrerasDia(c, '*'), rels = tjRelevosDia(c, '*'), SIN = tjSinTiempoDia(c, '*');
   const nad = new Set(R.concat(SIN.filter(x => !x.nunca)).map(x => x.f.rfen)).size, pbs = R.filter(x => x.pb).length, pods = R.filter(x => x.pos && x.pos <= 3);
   const medallas = pods.slice().sort((a, b) => a.pos - b.pos || (a.p.fecha || '').localeCompare(b.p.fecha || '') || a.p.num - b.p.num), dest = tjDestacados(R, rels), nPodios = pods.length + rels.filter(x => x.puesto && x.puesto <= 3).length;
-  const por = new Map(); R.forEach(r => { const k = r.f.rfen; if (!por.has(k)) por.set(k, {nom: r.nom, n: 0, pb: 0, pods: []}); const o = por.get(k); o.n++; if (r.pb) o.pb++; if (r.pos && r.pos <= 3) o.pods.push(r.pos); });
-  SIN.filter(x => !x.nunca).forEach(r => { if (!por.has(r.f.rfen)) por.set(r.f.rfen, {nom: r.nom, n: 0, pb: 0, pods: []}); });
-  const nads = [...por.values()].sort((a, b) => b.pods.length - a.pods.length || b.pb - a.pb || b.n - a.n || tjCorto(a.nom).localeCompare(tjCorto(b.nom)));
+  const nuevo = nom => ({nom, n: 0, pb: 0, pods: [], rel: 0, relPods: []});
+  const por = new Map(); R.forEach(r => { const k = r.f.rfen; if (!por.has(k)) por.set(k, nuevo(r.nom)); const o = por.get(k); o.n++; if (r.pb) o.pb++; if (r.pos && r.pos <= 3) o.pods.push(r.pos); });
+  SIN.filter(x => !x.nunca).forEach(r => { if (!por.has(r.f.rfen)) por.set(r.f.rfen, nuevo(r.nom)); });
+  rels.forEach(r => (r.rel || []).forEach(q => { const k = String(q.rfen || ''); if (!/^\d+$/.test(k)) return;      // cada relevista suma su relevo (y su medalla si el equipo subió al podio)
+    if (!por.has(k)) por.set(k, nuevo(q.n)); const o = por.get(k); o.rel++; if (r.puesto && r.puesto <= 3) o.relPods.push(r.puesto); }));
+  const nads = [...por.values()].sort((a, b) => (b.pods.length + b.relPods.length) - (a.pods.length + a.relPods.length) || b.pods.length - a.pods.length || b.pb - a.pb || b.n - a.n || tjCorto(a.nom).localeCompare(tjCorto(b.nom)));
   const ctx0 = tjLienzo(10).x; ctx0.font = tjFuente(500, 27);
   let nl = 0; dest.forEach(t => { let l = '', n = 1; t.split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (ctx0.measureText(q).width > 900 && l) { n++; l = w; } else l = q; }); nl += n; });
   const altoMed = medallas.length ? 70 + medallas.length * 64 : 0, altoDest = dest.length ? 70 + nl * 38 + dest.length * 8 : 0, altoRel = rels.length ? 70 + rels.length * 90 + 20 : 0, altoSin = SIN.length ? 70 + SIN.length * 64 + 10 : 0;
@@ -8514,8 +8517,9 @@ function tjCompeticion(c) {
   nads.forEach(o => {
     x.fillStyle = TJ.linea; x.fillRect(60, y + 68, TJ.ancho - 120, 1);
     tjTexto(x, tjCorto(o.nom), 30, y + 30, {x: 60, peso: 800, max: 520});
-    tjTexto(x, `${o.n} ${o.n === 1 ? 'carrera' : 'carreras'}${o.pb ? ` · ${o.pb} ${o.pb === 1 ? 'mejor marca' : 'mejores marcas'} ★` : ''}`, 22, y + 58, {x: 60, col: o.pb ? TJ.oro : TJ.suave, max: 620});
-    o.pods.sort((a, b) => a - b).slice(0, 6).forEach((pos, i) => tjInsignia(x, pos, 1020 - i * 46, y + 36, true));
+    tjTexto(x, `${o.n} ${o.n === 1 ? 'carrera' : 'carreras'}${o.rel ? ` · ${o.rel} ${o.rel === 1 ? 'relevo' : 'relevos'}` : ''}${o.pb ? ` · ${o.pb} ${o.pb === 1 ? 'mejor marca' : 'mejores marcas'} ★` : ''}`, 22, y + 58, {x: 60, col: o.pb ? TJ.oro : TJ.suave, max: 700});
+    const ind = o.pods.sort((a, b) => a - b).slice(0, 5); ind.forEach((pos, i) => tjInsignia(x, pos, 1020 - i * 46, y + 36, true));
+    o.relPods.sort((a, b) => a - b).slice(0, 4).forEach((pos, i) => tjInsignia(x, pos, 1020 - ind.length * 46 - 14 - i * 36, y + 36, false));      // medallas de relevo: más pequeñas, a continuación de las individuales
     y += 70;
   });
   if (SIN.length) {
@@ -8527,7 +8531,7 @@ function tjCompeticion(c) {
       tjTexto(x, r.p.nombre, 22, y + 52, {x: 60, col: TJ.suave, max: 700}); y += 64;
     });
   }
-  tjTexto(x, '★ mejor marca personal · medalla = podio · aro = top 10 · en pruebas con final, solo cuenta la final', 19, alto - 74, {x: 60, col: TJ.suave, max: 960});
+  tjTexto(x, '★ mejor marca personal · medalla grande = podio individual · pequeña = podio en relevo', 19, alto - 74, {x: 60, col: TJ.suave, max: 960});
   tjPie(x, alto); return cv;
 }
 
