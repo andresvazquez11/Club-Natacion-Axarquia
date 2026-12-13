@@ -203,7 +203,7 @@ function evoChart(rows, s, ent, obj) {
   rows.forEach((x, i) => { const isPb = x[1] < best, antes = best; if (isPb) best = x[1];
     const cx = X(Date.parse(x[0])), cy = Y(x[1]), ant = i ? rows[i - 1][1] : null;
     const tip = [`${fmt(x[1])}${isPb ? ' · ★ mejor marca' : ''}`, `${dfmt(x[0])}${s ? ` · ${edadFecha(x[0], s.y)} años` : ''}`, x[3] || '',
-      x[6] ? `${x[6]}º de ${x[7]}${x[5] ? ` · ${x[5]} pts` : ''}` : x[5] ? `${x[5]} pts` : '',
+      x[6] ? `${x[6]}º de ${x[7]}${s ? ' ' + puestoGrupo(s.g, s.y, s.cat, x[0]) : ''}${x[5] ? ` · ${x[5]} pts` : ''}` : x[5] ? `${x[5]} pts` : '',
       ant ? `Frente a la anterior: ${gDif(x[1] - ant)}${isPb && antes < Infinity ? ` · mejora su marca ${gDif(x[1] - antes)}` : ''}` : 'Primera marca',
       s ? 'Pulsa para ver la competición' : ''].filter(Boolean).join('\n');
     g += `<g class="ent-pt-g g-evo-pt"${tipAttr(tip)} ${s ? cmpAttr(s, x[0], x[3], '') : ''}><line x1="${cx}" x2="${cx}" y1="${P.t}" y2="${H - P.b}" class="g-guia"/><circle cx="${cx}" cy="${cy}" r="16" class="ent-hit"/><circle cx="${cx}" cy="${cy}" r="${isPb ? 6 : 4.5}" class="${isPb ? 'g-evo-dpb' : 'g-evo-d'}"/></g>`;
@@ -234,7 +234,7 @@ function tablaMarcas(rows, e, pl, s) {
       <td class="t" data-l="Fecha">${dtag(x[0])} ${s ? edadTag(x[0], s.y) : ''}</td>
       <td data-l="Competición" style="white-space:normal">${esc(x[3] || '—')}<div class="tiny muted">${esc(x[4] || '')}</div>${otros}</td>
       <td class="num" data-l="Marca"><b>${isPb ? '<span class="sun">★ </span>' : ''}${fmt(x[1])}</b> <span class="pool-tag${Array.isArray(x[10]) ? ' eq' : ''}">${pl.replace('m', ' m')}</span>${Array.isArray(x[10]) ? `<div class="tiny muted">real ${fmt(x[10][0])} <span class="pool-tag">${x[10][1].replace('m', ' m')}</span></div>` : ''}</td>
-      <td data-l="Puesto">${x[6] ? posB(x[6]) + `<span class="of">de ${x[7]}</span>` : '<span class="muted">—</span>'}</td>
+      <td data-l="Puesto">${x[6] ? posB(x[6]) + `<span class="of">de ${x[7]}</span>` + (s ? `<div class="tiny muted">${puestoGrupo(s.g, s.y, s.cat, x[0])}</div>` : '') : '<span class="muted">—</span>'}</td>
       <td class="num" data-l="Pts">${x[5] || '—'}</td>
       <td class="num" data-l="vs anterior">${k ? dd(x[1], prev) : '—'}</td>
       <td class="num" data-l="vs mejor previa">${k ? dd(x[1], prevBest) : '—'}</td></tr>`); });
@@ -349,7 +349,7 @@ function abrirCompeticion(s, fecha, comp, foco) {
       porDia[d].sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2]).map(x => `<tr class="${x[1] === foco ? 'me' : ''} ${s.ev.find(e => e.e === x[1]) ? 'click' : ''}" data-ir="${x[1]}">
         <td><b>${x[1]}</b> <span class="of">${x[3] || ''}</span></td>
         <td class="num"><b>${esPb(x) ? '<span class="sun">★ </span>' : ''}${fmt(x[2])}</b></td>
-        <td>${x[7] ? posB(x[7]) + `<span class="of">de ${x[8]}</span>` : '<span class="muted">—</span>'}</td>
+        <td>${x[7] ? posB(x[7]) + `<span class="of">de ${x[8]}</span><div class="tiny muted">${puestoGrupo(s.g, s.y, s.cat, x[0])}</div>` : '<span class="muted">—</span>'}</td>
         <td class="num">${x[6] || '—'} <span class="of">pts</span></td></tr>`).join('')).join('');
     const pods = sel.filter(x => x[7] && x[7] <= 3).length, pbs = sel.filter(esPb).length;
     const grupo = typeof competicionesDe === 'function' ? competicionesDe(s).find(g => g.comp === nombre && sel.some(x => x[0] >= g.desde && x[0] <= g.fecha)) : null;

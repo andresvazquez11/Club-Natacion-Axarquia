@@ -156,7 +156,7 @@ function perfilActividadHTML(s) {
           <table class="rt">${c.sw.map(([ev, x]) => `<tr class="click" data-goto="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(ev)}">
             <td><b>${ev}</b> <span class="of">${x[2]}</span>${x[9] && x[9].length ? `<div class="tiny muted">también ${x[9].map(o => fmt(o[0])).join(', ')}</div>` : ''}</td>
             <td class="num"><b>${esPb.has(x) ? '<span class="sun">★ </span>' : ''}${fmt(x[1])}</b></td>
-            <td>${x[6] ? posB(x[6]) + `<span class="of">de ${x[7]}</span>` : '<span class="muted">—</span>'}</td>
+            <td>${x[6] ? posB(x[6]) + `<span class="of">de ${x[7]}</span><div class="tiny muted">${puestoGrupo(s.g, s.y, s.cat, x[0])}</div>` : '<span class="muted">—</span>'}</td>
             <td class="num">${x[5] || '—'} <span class="of">pts</span></td></tr>`).join('')}</table>
           <p class="tiny muted" style="margin-top:4px">★ = mejor marca personal ese día · puesto entre los nacidos en ${s.y} · pulsa una prueba para ver su evolución.</p></details>`).join('');
   return bloque('barras', 'Perfil', `<div class="grid g2"><div><h3>Por estilo</h3>${toBars(pSt)}</div><div><h3>Por distancia</h3>${toBars(pDi)}</div></div>`,
