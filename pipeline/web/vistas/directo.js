@@ -554,6 +554,7 @@ function dirConjunta(c) {
    del club antes de esta competición, misma piscina); amarillo = sin mejora; sin color = sin marca anterior (o nadador de otro club). En los parciales,
    morado = el mejor tramo de esa prueba. Se calcula al pintar y se deja en cada fila: f.tt (tiempo) y f.tm (tramos). */
 function dirColores(c) {
+  DIR_PISC = ({'25 m': 25, '50 m': 50})[(c.lenex || {}).piscina] || 0;
   const L = c.lenex || {}, pool = {'25 m': '25m', '50 m': '50m'}[L.piscina] || null;
   (L.pruebas || []).forEach(p => {      // Final A / Final B (en las finales) y a qué final pasa cada nadador del club (en las eliminatorias)
     const fin = dirEsFinal(p);
@@ -589,27 +590,35 @@ function dirParciales(f, dist) {
   const acu = f.parc[f.parc.length - 1] === f.t ? f.parc : [...f.parc, f.t];
   if (acu.length < 2) return '';
   const paso = dist && dist % acu.length === 0 ? dist / acu.length : 0;
-  const mor = (txt, i) => f.tm && f.tm[i] ? `<span class="tt tt-mor">${txt}</span>` : txt;
-  return acu.map((t, i) => `${paso ? `<span class="muted">${paso * (i + 1)} m</span> ` : ''}${i ? fmt(t) : mor(fmt(t), 0)}${i ? ` <span class="muted">(${mor(fmt(t - acu[i - 1]), i)})</span>` : ''}`).join(' · ');
+  // cada tramo en su cajita: distancia (pequeña), tiempo acumulado (grande) y el tramo suelto debajo; el tramo más rápido de la prueba, en morado
+  return `<span class="dir-pg">${acu.map((t, i) => `<span class="dir-pt${f.tm && f.tm[i] ? ' dir-pt-mor' : ''}"><small>${paso ? paso * (i + 1) + ' m' : i + 1 + 'º'}</small><b>${fmt(t)}</b>${i ? `<i title="Lo que tardó en este tramo">${fmt(t - acu[i - 1])}</i>` : '<i></i>'}</span>`).join('')}</span>`;
 }
 const dirDist = nombre => { const m = /^(?:(\d+)\s*[x×]\s*)?(\d+)/i.exec(nombre || ''); return m ? (+m[1] || 1) * +m[2] : 0; };   // «4x50 Libre» → 200
 /* Filas debajo de un resultado: relevistas (en los relevos) y parciales; n = columnas que ocupan */
 /* Tiempo de reacción en la salida (centésimas con signo → «+0,78 s»); '' si la federación no lo publica. Se enseña solo en la tarjeta del nadador, no en las tablas */
 const dirReaccion = rt => rt == null || !isFinite(rt) ? '' : `${rt < 0 ? '−' : '+'}${(Math.abs(rt) / 100).toFixed(2).replace('.', ',')} s`;
 const dirDebajo = (f, dist, cls, n, rfen) => { const rel = dirRelevistas(f, rfen), parc = dirParciales(f, dist);
-  return {filas: (rel ? 1 : 0) + (parc ? 1 : 0), html: `${rel ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc dir-rel">Relevistas: ${rel}</td></tr>` : ''}${parc ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc">Parciales: ${parc}</td></tr>` : ''}`}; };
+  return {filas: (rel ? 1 : 0) + (parc ? 1 : 0), html: `${rel ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc dir-rel">Relevistas: ${rel}</td></tr>` : ''}${parc ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc"><span class="dir-pg-t">Parciales</span>${parc}</td></tr>` : ''}`}; };
 const dirRowspan = d => d.filas ? ` rowspan="${d.filas + 1}"` : '';
 /* El club va bajo el nombre (no en columna aparte) para que la tabla entre entera en la pantalla del móvil */
 /* Una fila de nadador con tiempo es pulsable: abre su carrera en esa competición (sus «Marcas» si es del club, o una ventana con su carrera) */
 const dirNadAttr = f => f.t && !f.estado && !f.rel && !/\(relevo\)/.test(f.n || '') ? ` data-nad="${esc(f.n)}|${f.nac || ''}|${esc(f.club || '')}|${f.rfen && f.rfen !== '?' && f.rfen !== 'club' ? esc(String(f.rfen)) : ''}" title="Ver su carrera, sus tiempos por tramo y compararla"` : '';
-const dirTablaFilas = (filas, marcar, dist = 0, rfen, prueba) => { const ins = filas.some(f => f.ins);   // sin ninguna inscripción conocida (la ventana de la carrera guardada), la columna se quita
-  // posición dentro de la serie (por tiempo), antes de la calle; solo cuando ya hay tiempos en la serie
+/* Diferencia del tiempo de hoy con su marca de referencia (la inscripción): verde si bajó (mejor), naranja si subió. Si la marca es de otra piscina que la de la
+   competición (25 frente a 50 m) no es comparable: se enseña en gris. */
+let DIR_PISC = 0;
+function dirDelta(f) {
+  if (!f.t || f.estado || !f.ins || f.rel) return '';
+  const d = f.t - f.ins, ok = !f.pi || !DIR_PISC || f.pi === DIR_PISC;
+  return `<small class="dir-delta ${!ok ? 'dir-d-nc' : d < 0 ? 'dir-d-bien' : d > 0 ? 'dir-d-mal' : ''}"${!ok ? ` title="Su marca de referencia es de piscina de ${Number(f.pi)} m: no es comparable con esta carrera"` : ''}>${d < 0 ? '−' : d > 0 ? '+' : '='}${d ? secs(d) : ''}</small>`;
+}
+const dirTablaFilas = (filas, marcar, dist = 0, rfen, prueba) => { const ins = filas.some(f => f.ins);
+  // posición dentro de la serie (por tiempo); solo cuando ya hay tiempos en la serie. Va junto a la calle en una sola columna estrecha
   const conT = filas.filter(f => f.t && !f.estado), pos = new Map(); if (conT.length) conT.slice().sort((a, b) => a.t - b.t).forEach((f, i, L) => pos.set(f, i && L[i - 1].t === f.t ? pos.get(L[i - 1]) : i + 1));
   const colPos = conT.length > 0;
-  return `<div class="tw"><table class="rt dir-t">${colPos ? '<tr><th class="num dir-pos-h" title="Posición en su serie">Serie</th>' : '<tr>'}<th class="num">Calle</th><th>Nadador</th>${ins ? '<th class="num">Inscrito</th>' : ''}<th class="num">Tiempo</th><th class="num">Puesto</th></tr>
-  ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, ins ? 4 : 3, rfen);
-    return `<tr${cls}${dirNadAttr(f)}>${colPos ? `<td class="num dir-pos"${dirRowspan(d)}>${pos.has(f) ? `<b>${pos.get(f)}º</b>` : '<span class="muted">—</span>'}</td>` : ''}<td class="num"${dirRowspan(d)}>${f.calle}</td><td><b>${dirNombre(f, prueba)}</b>${f.nac ? ` <span class="tiny muted">${f.nac}</span>` : ''}<div class="tiny muted dir-club">${esc(f.club)}</div></td>
-    ${ins ? `<td class="num tiny">${f.ins ? fmt(f.ins) : '—'}${f.ins && f.pi ? `<span class="dir-fl dir-pi dir-pi-${Number(f.pi)}" title="Marca de inscripción en piscina de ${Number(f.pi)} m">${Number(f.pi)} m</span>` : ''}</td>` : ''}<td class="num"><b>${dirTiempo(f)}</b></td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
+  return `<div class="tw"><table class="rt dir-t dir-t2"><tr><th class="dir-pos-h" title="${colPos ? 'Posición en su serie · en la cajita, la calle' : 'Calle'}">${colPos ? 'Pos.' : 'Calle'}</th><th>Nadador</th><th class="num c-t">Tiempo${ins ? '<small class="dir-th-ref"> · ref.</small>' : ''}</th><th class="num c-p">Puesto</th></tr>
+  ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, 3, rfen);
+    return `<tr${cls}${dirNadAttr(f)}><td class="dir-pos"${dirRowspan(d)}>${colPos ? (pos.has(f) ? `<b>${pos.get(f)}º</b>` : '<b class="muted">—</b>') + `<span class="dir-calle" title="Calle ${f.calle}"><small>calle</small>${f.calle}</span>` : `<span class="dir-calle dir-calle-g" title="Calle ${f.calle}"><small>calle</small>${f.calle}</span>`}</td><td><b>${dirNombre(f, prueba)}</b><div class="tiny muted dir-club">${esc(f.club)}${f.nac ? ` · ${f.nac}` : ''}</div></td>
+    <td class="num dir-tt"><b>${dirTiempo(f)}</b>${dirDelta(f)}${f.ins ? `<small class="dir-ref">ref. ${fmt(f.ins)}${f.pi ? ` <span class="dir-pi dir-pi-${Number(f.pi)}" title="Marca de referencia en piscina de ${Number(f.pi)} m">· ${Number(f.pi)} m</span>` : ''}</small>` : ''}</td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
 /* Prueba terminada: clasificación por año de nacimiento (del más pequeño al mayor) y, dentro, por puesto/tiempo;
    las bajas y descalificados al final de su año */
 /* Puesto OFICIAL de la federación: «14º de 19 · 16-90 años». La federación clasifica por tramos de edad («14-90 años» = todos los de 14 años o más

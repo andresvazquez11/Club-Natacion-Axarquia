@@ -1428,17 +1428,17 @@ tr.pk-on td{background:rgba(255,212,0,.12)}
 .tp-comp b{display:block;line-height:1.25}.tp-comp small{display:block;opacity:.75;margin-top:3px}
 .tp-mej{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid var(--surf-bd);border-left:6px solid #58d49a;background:var(--surf)}
 .tp-mej b{display:block}.tp-mej small{display:block;opacity:.75;margin-top:3px}
-html.clara .tp-tit-c,html.ligero .tp-tit-c{background:#fff3c2;color:#6b5000}html.clara .tp-tit-m,html.ligero .tp-tit-m{background:#d9f5e6;color:#0a6a43}
+html.clara .tp-tit-c{background:#fff3c2;color:#6b5000}html.clara .tp-tit-m{background:#d9f5e6;color:#0a6a43}
 .kpi.kc{border-top:4px solid var(--kc);background:linear-gradient(160deg,color-mix(in srgb,var(--kc) 20%,var(--surf)) 0%,var(--surf) 70%)}
 .kpi.kc b{color:var(--kc);font-size:2rem}
 .kc-a{--kc:#ffd400}.kc-b{--kc:#5aa9e6}.kc-c{--kc:#58d49a}.kc-d{--kc:#ff9f43}.kc-e{--kc:#b48cff}
-html.clara .kc-a,html.ligero .kc-a{--kc:#c79a00}html.clara .kc-b,html.ligero .kc-b{--kc:#1f78c8}html.clara .kc-c,html.ligero .kc-c{--kc:#0f9a63}html.clara .kc-d,html.ligero .kc-d{--kc:#d9730d}html.clara .kc-e,html.ligero .kc-e{--kc:#7a4fd6}
+html.clara .kc-a{--kc:#c79a00}html.clara .kc-b{--kc:#1f78c8}html.clara .kc-c{--kc:#0f9a63}html.clara .kc-d{--kc:#d9730d}html.clara .kc-e{--kc:#7a4fd6}
 
 /* ── Misma línea visual en toda la web: tarjetas de cifras con color y tarjetas de competición/prueba con franja lateral ── */
 .kpis>.kpi{border-top:4px solid var(--kc,#5aa9e6);background:linear-gradient(160deg,color-mix(in srgb,var(--kc,#5aa9e6) 18%,var(--surf)) 0%,var(--surf) 70%)}
 .kpis>.kpi b{color:var(--kc,#5aa9e6)}
 .kpis>.kpi:nth-child(5n+1){--kc:#ffd400}.kpis>.kpi:nth-child(5n+2){--kc:#5aa9e6}.kpis>.kpi:nth-child(5n+3){--kc:#58d49a}.kpis>.kpi:nth-child(5n+4){--kc:#ff9f43}.kpis>.kpi:nth-child(5n+5){--kc:#b48cff}
-html.clara .kpis>.kpi:nth-child(5n+1),html.ligero .kpis>.kpi:nth-child(5n+1){--kc:#c79a00}html.clara .kpis>.kpi:nth-child(5n+2),html.ligero .kpis>.kpi:nth-child(5n+2){--kc:#1f78c8}html.clara .kpis>.kpi:nth-child(5n+3),html.ligero .kpis>.kpi:nth-child(5n+3){--kc:#0f9a63}html.clara .kpis>.kpi:nth-child(5n+4),html.ligero .kpis>.kpi:nth-child(5n+4){--kc:#d9730d}html.clara .kpis>.kpi:nth-child(5n+5),html.ligero .kpis>.kpi:nth-child(5n+5){--kc:#7a4fd6}
+html.clara .kpis>.kpi:nth-child(5n+1){--kc:#c79a00}html.clara .kpis>.kpi:nth-child(5n+2){--kc:#1f78c8}html.clara .kpis>.kpi:nth-child(5n+3){--kc:#0f9a63}html.clara .kpis>.kpi:nth-child(5n+4){--kc:#d9730d}html.clara .kpis>.kpi:nth-child(5n+5){--kc:#7a4fd6}
 .dir-datos div{border-top:3px solid #5aa9e6}.dir-datos div:nth-child(2){border-top-color:#ffd400}.dir-datos div:nth-child(3){border-top-color:#58d49a}
 .dir-c,.fam-comp{border-left:6px solid #ffd400}
 .dir-c.dir-en_curso{border-left-color:#e5484d}.dir-c.dir-terminada{border-left-color:#58d49a}.dir-c.dir-proxima{border-left-color:#5aa9e6}
@@ -1455,7 +1455,7 @@ html.clara .kpis>.kpi:nth-child(5n+1),html.ligero .kpis>.kpi:nth-child(5n+1){--k
 .seccion-nav a:nth-child(1){--ic:#b48cff}.seccion-nav a:nth-child(2){--ic:#ffd400}.seccion-nav a:nth-child(3){--ic:#5aa9e6}
 .chip{transition:transform .12s,box-shadow .12s,background .12s}.chip:active{transform:scale(.97)}
 .chip.on{box-shadow:0 3px 10px rgba(0,0,0,.25),inset 0 -3px 0 #ffd400}
-html.clara .tabs a.on,html.ligero .tabs a.on{box-shadow:0 3px 10px rgba(0,0,0,.14),inset 0 -3px 0 var(--ic,#c79a00)}
+html.clara .tabs a.on{box-shadow:0 3px 10px rgba(0,0,0,.14),inset 0 -3px 0 var(--ic,#c79a00)}
 
 /* ═══ Unificación visual (móvil primero) ═══
    Pestañas y chips: una sola forma (píldora de 44 px, misma letra); la activa, con relieve. Botones: principal (amarillo) · secundario (borde) · enlace.
@@ -1641,7 +1641,56 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 /* piscina de la marca de inscripción (50 m / 25 m): mismo estilo de pastilla que «Final A/B» */
 .dir-pi{display:block;width:fit-content;margin:1px 0 0 auto;font-size:.5rem;font-weight:700;line-height:1.55;padding:0 4px;border:0;letter-spacing:.02em;vertical-align:baseline}
 .dir-pi-50{background:rgba(90,169,230,.14);color:#8cc8f5}.dir-pi-25{background:rgba(255,159,67,.16);color:#ffb877}
-html.clara .dir-pi-50,html.ligero .dir-pi-50{background:#d6e9fb;color:#14518f}html.clara .dir-pi-25,html.ligero .dir-pi-25{background:#ffe6cc;color:#9a5008}
+html.clara .dir-pi-50{background:#d6e9fb;color:#14518f}html.clara .dir-pi-25{background:#ffe6cc;color:#9a5008}
 /* posición dentro de la serie: columna estrecha antes de la calle */
 .dir-t .dir-pos-h,.dir-t .dir-pos{width:1%;white-space:nowrap;padding-left:6px;padding-right:4px}
 .dir-t .dir-pos b{font-size:.95rem;color:var(--big,inherit)}
+
+/* ── Tabla de series (diseño compacto): posición+calle en una columna, el tiempo de hoy destacado con su diferencia frente a la marca de referencia ──
+   Alineación: la primera columna centrada; el nombre a la izquierda; Inscrito, Tiempo y Puesto a la DERECHA (cabecera y celda igual); todo centrado en vertical. */
+.dir-t2 td,.dir-t2 th{vertical-align:middle}
+.dir-t2 td{padding:7px 6px}.dir-t2 th{padding:6px 6px;font-size:.62rem}
+.dir-t2 th.num,.dir-t2 td.num{text-align:right}
+.dir-t2 .dir-pos-h,.dir-t2 .dir-pos{width:1%;white-space:nowrap;text-align:center;padding-left:6px;padding-right:6px}
+.dir-t2 .dir-pos b{display:block;font-size:1.05rem;line-height:1.1}
+/* la calle: solo el número, en una cajita pequeña (se explica al pasar el dedo y en la cabecera) */
+.dir-calle{display:inline-block;margin-top:3px;min-width:1.35em;padding:0 4px;border:1px solid var(--ln,rgba(255,255,255,.35));border-radius:5px;font-size:.62rem;font-weight:800;line-height:1.35;color:var(--ink2)}
+.dir-calle-g{font-size:.9rem;padding:1px 6px;margin:0}
+.dir-t2 .dir-club{line-height:1.25;margin-top:1px}
+.dir-t2 .dir-ins{color:var(--ink2)}
+.dir-t2 .dir-tt{white-space:nowrap}.dir-t2 .dir-tt>b{font-size:1.12rem;letter-spacing:-.01em;font-weight:800}
+.dir-t2 td.num .dir-pc,.dir-t2 td.num .dir-pi,.dir-t2 td.num .dir-delta,.dir-t2 td.num .dir-conj{text-align:right;margin-left:auto}
+.dir-delta{display:block;font-size:.66rem;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.dir-d-bien{color:#58d49a}.dir-d-mal{color:#ffa45c}.dir-d-nc{color:var(--ink2);opacity:.7;font-weight:600}
+html.clara .dir-d-bien{color:#0a7a43}html.clara .dir-d-mal{color:#b45309}
+/* piscina de la marca de inscripción: solo texto pequeño, sin pastilla */
+.dir-pi{display:block;margin:0 0 0 auto;font-size:.5rem;font-weight:700;letter-spacing:.03em;line-height:1.3;background:none!important;padding:0;border:0}
+.dir-pi-50{color:#a9d4f5}.dir-pi-25{color:#f7b87f}
+html.clara .dir-pi-50{color:#14518f}html.clara .dir-pi-25{color:#9a5008}
+/* columnas de ancho fijo: todas las series de la pantalla quedan alineadas igual (posición · nombre · tiempo con su referencia · puesto) */
+.dir-t2{table-layout:fixed;width:100%}
+.dir-t2 .dir-pos-h,.dir-t2 .dir-pos{width:44px;padding-left:2px;padding-right:2px}
+.dir-t2 .c-t{width:29%}.dir-t2 .c-p{width:12%}
+.dir-t2 td,.dir-t2 th{padding-left:4px;padding-right:4px}
+.dir-t2 td:nth-child(2){overflow-wrap:anywhere}
+.dir-t2 td:nth-child(2)>b{font-size:.88rem;line-height:1.2}
+.dir-t2 .dir-tt>b{font-size:1.1rem}
+.dir-t2 .dir-club{font-size:.72rem}
+.dir-th-ref{font-weight:600;opacity:.8;text-transform:none;letter-spacing:0}
+.dir-ref{display:block;font-size:.62rem;font-weight:600;color:var(--ink2);margin-top:1px;white-space:nowrap}
+.dir-ref .dir-pi{display:inline;margin:0;font-size:.62rem;font-weight:800}
+.dir-pi-50{color:#fff;opacity:.9}.dir-pi-25{color:#ffb866}
+html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a5008}
+/* la calle: cajita con «calle» pequeño arriba y el número debajo */
+.dir-calle{display:inline-block;margin-top:3px;min-width:2.2em;padding:1px 3px 2px;border:1px solid var(--ln,rgba(255,255,255,.35));border-radius:6px;font-size:.78rem;font-weight:800;line-height:1.1;color:var(--ink);text-align:center}
+.dir-calle small{display:block;font-size:.42rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);margin:0 0 1px}
+.dir-calle-g{font-size:1rem;padding:2px 6px 3px;margin:0}
+/* parciales: cada tramo en su cajita (distancia · tiempo acumulado · tramo) */
+.rt td.dir-parc{padding:2px 4px 8px!important}
+.dir-pg-t{display:block;font-size:.55rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin:0 0 2px}
+.dir-pg{display:flex;flex-wrap:wrap;gap:4px}
+.dir-pt{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:2px 6px 3px;border:1px solid var(--ln,rgba(255,255,255,.22));border-radius:7px;background:rgba(255,255,255,.05);line-height:1.15}
+.dir-pt small{font-size:.5rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--ink2)}
+.dir-pt b{font-size:.78rem;font-variant-numeric:tabular-nums}
+.dir-pt i{font-style:normal;font-size:.62rem;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;min-height:.8em}
+.dir-pt-mor{background:rgba(168,85,247,.35);border-color:#a855f7}.dir-pt-mor i{color:#e9d5ff}
