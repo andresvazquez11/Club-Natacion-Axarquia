@@ -9160,7 +9160,7 @@ function dirClasificacion(p, marcar, ano, rfen) {
    Por defecto se ve como siempre: por categoría o año de nacimiento y solo el grupo del nadador. Dos botones permiten verla de otra manera:
    «Todos los años juntos» (una sola tabla, por tiempo) y «Todos los grupos juntos» (los demás grupos de la MISMA prueba, p. ej. FAN 1 y FAN 2:
    sus tiempos, no solo el puesto «total»). La elección se mantiene mientras la web está abierta. */
-let DIR_UNIF = {anos: false, grupos: false};
+let DIR_UNIF = {anos: false, grupos: false, serie: true};
 const DIR_CLASIF = new Map(); let DIR_CLASIF_N = 0;
 /* Otros grupos de la misma prueba (mismo nombre, sexo y categoría; «FAN 1» con «FAN 2»): los mismos que junta dirConjunta */
 function dirPares(c, p) {
@@ -9195,7 +9195,7 @@ function dirClasifInterior(id) {
   const ctl = [varios ? `<div class="chips sub dir-unif">${boton('anos', false, 'Por año')}${boton('anos', true, 'Todos los años juntos')}</div>` : '',
     pares.length ? `<div class="chips sub dir-unif">${boton('grupos', false, 'Solo este grupo')}${boton('grupos', true, 'Todos los grupos juntos')}</div>` : ''].join('');
   const hayS = p.filas.some(f => f.serie) && new Set(p.filas.map(f => f.serie)).size > 1, m = hayS ? dirMarcha(p) : null;
-  const ord = hayS ? `<div class="chips sub dir-unif">${boton('serie', false, 'Por puesto')}${boton('serie', true, 'Por serie')}</div>` : '';
+  const ord = hayS ? `<div class="chips sub dir-unif">${boton('serie', true, 'Por serie')}${boton('serie', false, 'Por puesto')}</div>` : '';
   const vp = '';
   const cuerpo = hayS && DIR_UNIF.serie ? dirSeries(p, m, false) : ctl + dirClasifHTML(c, p, rfen, marcar, ano, {anos: varios && DIR_UNIF.anos, grupos: pares.length && DIR_UNIF.grupos});
   return ord + vp + cuerpo;
