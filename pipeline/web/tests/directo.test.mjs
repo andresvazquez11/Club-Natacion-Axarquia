@@ -342,3 +342,13 @@ test('al momento: solo dentro de la ventana de una sesión de hoy (15 min antes 
   assert.equal(en(17, 0), true); assert.equal(en(20, 54), true); assert.equal(en(20, 55), false);
   assert.equal(evalIn(ctx, `dirVivoEnVentana(__vc, new Date(2026, 11, 14, 10, 30))`), false);      // un día sin pruebas
 });
+
+test('una prueba con series sin publicar NO sigue «nadándose» si ya se nada una posterior (800 chicas sin su serie 5, chicos en marcha)', () => {
+  const fila = (serie, t) => ({ n: 'X' + serie + t, nac: 2010, serie, t, estado: '' });
+  ctx.__cc = { lenex: { pruebas: [
+    { id: 'f', num: 45, hora: '11:56', fecha: '2026-12-13', hn: 5, filas: [fila(1, 100), fila(2, 100), fila(3, 100), fila(4, 100), fila(5, null)] },
+    { id: 'm', num: 46, hora: '12:40', fecha: '2026-12-13', hn: 5, filas: [fila(1, 100), fila(2, 100), fila(3, 100), fila(4, null), fila(5, null)] },
+    { id: 'tarde', num: 45, hora: '18:20', fecha: '2026-12-13', filas: [fila(1, null)] }] } };
+  const r = JSON.parse(evalIn(ctx, "(dirConjunta(__cc), JSON.stringify(__cc.lenex.pruebas.map(p => { const m = dirMarcha(p); return [m.estado, m.porPublicar]; })))"));
+  assert.deepEqual(r, [['hecha', true], ['en_marcha', false], ['pendiente', false]]);
+});
