@@ -140,29 +140,38 @@ def marcas_directo(rows, directo):
         pool = {'25 m': '25m', '50 m': '50m'}.get(L.get('piscina'))
         if not pool:
             continue
-        juntas = defaultdict(list)          # (prueba, sexo) → filas con tiempo de todos los grupos
-        for p in L.get('pruebas', []):
-            juntas[(p['nombre'], p['sexo'])] += [f for f in p['filas'] if f.get('t') and not f.get('estado')]
-        for p in L.get('pruebas', []):
-            if p['nombre'] not in PRUEBA_ORDER or not p.get('fecha'):
-                continue
+        # Una misma prueba puede venir en dos trozos (series de la mañana + final de la tarde): el nadador sale en los dos.
+        # Se junta por nadador (una sola vez): vale la carrera de la ÚLTIMA sesión (la final) o, si fue más rápido antes, su mejor tiempo.
+        por_nad = defaultdict(dict)         # (prueba, sexo, día) → {clave de nadador: (...)}
+        for p in sorted(L.get('pruebas', []), key=lambda q: (q.get('fecha') or '', q.get('hora') or '')):
             for f in p['filas']:
-                rf = str(f.get('rfen') or '')
-                if not rf.isdigit() or not f.get('t') or f.get('estado') or int(rf) not in plantilla:
+                if not f.get('t') or f.get('estado'):
+                    continue
+                k = f.get('rfen') or (f.get('n'), f.get('club'))
+                d = por_nad[(p['nombre'], p['sexo'], p.get('fecha'))]
+                ant = d.get(k)
+                d[k] = (min(f['t'], ant[0]) if ant else f['t'], f.get('puesto'), bool(ant), f.get('nac'), f['t'])   # (mejor tiempo, puesto de la última, ¿tuvo final?, año, tiempo de la última)
+        for (nombre, sexo, fecha), d in por_nad.items():
+            if nombre not in PRUEBA_ORDER or not fecha:
+                continue
+            for k, (t, puesto, tuvo_final, nac, t_fin) in d.items():
+                rf = str(k) if not isinstance(k, tuple) else ''
+                if not rf.isdigit() or int(rf) not in plantilla:
                     continue
                 pid, base = int(rf), plantilla[int(rf)]
-                if (pid, p['nombre'], p['fecha'], pool) in ya:
+                if (pid, nombre, fecha, pool) in ya:
                     continue
-                rivales = [x['t'] for x in juntas[(p['nombre'], p['sexo'])] if x.get('nac') == f.get('nac')]
-                t = f['t']
-                nuevas.append(dict(base, estilo=p['nombre'], valor_original=t, id_tipo_piscina=pool,
+                # puesto entre los de su año de nacimiento: primero los que llegaron a la final (por su tiempo de la final), luego el resto
+                rivales = [x for x in d.values() if x[3] == nac]
+                cpos = 1 + sum(1 for x in rivales if (not x[2], x[4]) < (not tuvo_final, t_fin))
+                nuevas.append(dict(base, estilo=nombre, valor_original=t, id_tipo_piscina=pool,
                                    value=f'00:{t // 6000:02d}:{t // 100 % 60:02d}.{t % 100:02d}',
-                                   record_mundo=wr.get((base.get('genero'), p['nombre'], pool)) or base.get('record_mundo'),
+                                   record_mundo=wr.get((base.get('genero'), nombre, pool)) or base.get('record_mundo'),
                                    id_tipo_crono='Electrónico', competition_name=f"{c.get('titulo', '')} (provisional)",
-                                   location=L.get('lugar') or '', date=datetime.strptime(p['fecha'], '%Y-%m-%d').strftime('%d/%m/%Y'),
-                                   parcial=False, id_competicion=f"fan{c.get('id')}", posicion=f.get('puesto'),
-                                   cpos=1 + sum(1 for x in rivales if x < t), cn=len(rivales) or 1, _ss='26-27'))
-                ya.add((pid, p['nombre'], p['fecha'], pool))
+                                   location=L.get('lugar') or '', date=datetime.strptime(fecha, '%Y-%m-%d').strftime('%d/%m/%Y'),
+                                   parcial=False, id_competicion=f"fan{c.get('id')}", posicion=puesto,
+                                   cpos=cpos, cn=len(rivales) or 1, _ss='26-27'))
+                ya.add((pid, nombre, fecha, pool))
     return nuevas
 
 
