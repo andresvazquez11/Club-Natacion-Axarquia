@@ -1729,6 +1729,7 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 .dir-t3 .c-t{width:34%}
 /* parciales: cada tramo centrado (distancia, tiempo del tramo y acumulado en la misma vertical) */
 .dir-pt{align-items:center;text-align:center}
+.car-pill{border:0;font-family:inherit;line-height:1.2}
 
 </style>
 </head>
@@ -6941,16 +6942,21 @@ async function carCompletaComp(host, comp) {
   return c;
 }
 /* Vista «Seguir a un nadador» y ventana «Última competición» (rfen vacío): en cada tarjeta de prueba ya nadada (data-car-clave = «sesión|nº»), el botón de foto finish con ese nadador destacado */
+/* Un solo acceso a la foto finish y la repetición: la pastillita «Foto finish» (en la cabecera de la prueba si la hay; si no, suelta en la tarjeta) */
+function carPildora(card, abrir) {
+  const pill = document.createElement('button'); pill.type = 'button'; pill.className = 'car-pill'; pill.setAttribute('data-car-abrir', ''); pill.innerHTML = `${ico('crono')}Foto finish`; pill.onclick = abrir;
+  const t = card.querySelector('summary .dir-p-txt');
+  if (t) { t.appendChild(pill); return; }
+  const pos = card.querySelector('details.dir-mas'), sum = card.matches('details') && card.querySelector('summary');
+  if (pos) pos.insertAdjacentElement('beforebegin', pill); else if (sum) sum.insertAdjacentElement('afterend', pill); else card.appendChild(pill);
+}
 async function carBotonesSeguir(host, comp, rfen) {
   const c = await carCompletaComp(host, comp); if (!c) return;
   const ok = carDisponibles(c);
   host.querySelectorAll('[data-car-clave]').forEach(card => {
     if (card.querySelector('[data-car-abrir]')) return;
     const m = /^(.*)\|(\d+)$/.exec(card.dataset.carClave || ''); if (!m || !ok.has(card.dataset.carClave)) return;
-    const b = document.createElement('button'); b.className = 'btn car-abrir'; b.setAttribute('data-car-abrir', ''); b.innerHTML = `${ico('crono')}Ver foto finish y repetición de la carrera`;
-    b.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); carAbrirPrueba(c, Number(m[2]), m[1], rfen ? String(rfen) : undefined); };
-    const pos = card.querySelector('details.dir-mas'), sum = card.matches('details') && card.querySelector('summary');
-    if (pos) pos.insertAdjacentElement('beforebegin', b); else if (sum) sum.insertAdjacentElement('afterend', b); else card.appendChild(b);
+    carPildora(card, ev => { ev.preventDefault(); ev.stopPropagation(); carAbrirPrueba(c, Number(m[2]), m[1], rfen ? String(rfen) : undefined); });
   });
   if (rfen) host.querySelectorAll('[data-car-clave]').forEach(card => carBloqueCarrera(card, c, String(rfen)));   // con nadador: resumen, gráficas y comparación
 }
@@ -6994,10 +7000,7 @@ async function carBotonesDetalle(host, comp) {
     if (det.querySelector('[data-car-abrir]')) return;
     const m = /^(.*)\|(\d+)$/.exec(det.dataset.carClave || ''); if (!m || !ok.has(det.dataset.carClave)) return;   // «sesión|nº» (data-pid es el id de la prueba en la federación, no sirve)
     const abrir = ev => { ev.preventDefault(); ev.stopPropagation(); carAbrirPrueba(c, Number(m[2]), m[1]); };
-    const b = document.createElement('button'); b.className = 'btn car-abrir'; b.setAttribute('data-car-abrir', ''); b.innerHTML = `${ico('crono')}Ver foto finish y repetición de la carrera`; b.onclick = abrir;
-    const sum = det.querySelector('summary'); sum.insertAdjacentElement('afterend', b);
-    const pill = document.createElement('span'); pill.className = 'car-pill'; pill.innerHTML = `${ico('crono')}Foto finish`; pill.onclick = abrir;   // visible con la prueba cerrada
-    const t = sum.querySelector('.dir-p-txt'); if (t) t.appendChild(pill);
+    carPildora(det, abrir);
   });
 }
 

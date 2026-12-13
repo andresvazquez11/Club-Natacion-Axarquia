@@ -1717,3 +1717,4 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 .dir-t3 .c-t{width:34%}
 /* parciales: cada tramo centrado (distancia, tiempo del tramo y acumulado en la misma vertical) */
 .dir-pt{align-items:center;text-align:center}
+.car-pill{border:0;font-family:inherit;line-height:1.2}
