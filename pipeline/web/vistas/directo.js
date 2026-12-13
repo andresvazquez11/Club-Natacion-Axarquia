@@ -562,6 +562,10 @@ function dirColores(c) {
   (L.pruebas || []).forEach(p => {
     if (/\dx|x\d/i.test(p.nombre || '')) return;      // relevos: sin colores
     const ok = p.filas.filter(f => f.t && !f.estado), min = ok.length ? Math.min(...ok.map(f => f.t)) : null;
+    // categorías clasificadas por separado (Infantil y Júnior…): los puestos se repiten, así que se pone la categoría pequeña junto al puesto
+    const veces = new Map(); ok.forEach(f => { if (f.puesto) veces.set(f.puesto, (veces.get(f.puesto) || 0) + 1); });
+    const sep = [...veces.values()].some(v => v > 1) && new Set(ok.map(f => dirCatFinal(f)).filter(Boolean)).size > 1;
+    p.filas.forEach(f => { f.pc = sep && f.puesto ? dirCatCorta(dirCatFinal(f)) : ''; });
     const tramos = f => { const a = f.parc && f.parc.length ? (f.parc[f.parc.length - 1] === f.t ? f.parc : [...f.parc, f.t]) : null; return a && a.length > 1 && a.every((t, i) => !i || t > a[i - 1]) ? a.map((t, i) => t - (i ? a[i - 1] : 0)) : null; };   // parciales que no crecen: se ignoran
     const mejor = {};
     ok.forEach(f => { const t = tramos(f); if (t) t.forEach((v, i) => { const k = `${t.length}|${i}`; if (mejor[k] == null || v < mejor[k]) mejor[k] = v; }); });
@@ -602,7 +606,7 @@ const dirTablaFilas = (filas, marcar, dist = 0, rfen, prueba) => { const ins = f
   return `<div class="tw"><table class="rt dir-t"><tr><th class="num">Calle</th><th>Nadador</th>${ins ? '<th class="num">Inscrito</th>' : ''}<th class="num">Tiempo</th><th class="num">Puesto</th></tr>
   ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, ins ? 4 : 3, rfen);
     return `<tr${cls}${dirNadAttr(f)}><td class="num"${dirRowspan(d)}>${f.calle}</td><td><b>${dirNombre(f, prueba)}</b>${f.nac ? ` <span class="tiny muted">${f.nac}</span>` : ''}<div class="tiny muted dir-club">${esc(f.club)}</div></td>
-    ${ins ? `<td class="num tiny">${f.ins ? fmt(f.ins) : '—'}</td>` : ''}<td class="num"><b>${dirTiempo(f)}</b></td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
+    ${ins ? `<td class="num tiny">${f.ins ? fmt(f.ins) : '—'}</td>` : ''}<td class="num"><b>${dirTiempo(f)}</b></td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
 /* Prueba terminada: clasificación por año de nacimiento (del más pequeño al mayor) y, dentro, por puesto/tiempo;
    las bajas y descalificados al final de su año */
 /* Puesto OFICIAL de la federación: «14º de 19 · 16-90 años». La federación clasifica por tramos de edad («14-90 años» = todos los de 14 años o más
@@ -620,6 +624,8 @@ const dirEsFinal = p => /final/i.test((p && p.categoria) || '');
 /* categoría de una fila de una final: la que publica la federación o, si no la trae (es lo habitual en las finales), la que corresponde a su año de nacimiento.
    Así Infantil y Júnior tienen cada uno su final y no se confunden dos categorías distintas con «Final A» y «Final B» */
 const dirCatFinal = f => f.cat || dirCatDeNac(f.nac) || '';
+/* «Infantil Fem.» / «INF» / «Junior» → «Inf.» / «Jún.» (3 letras): la categoría pequeña que va junto al puesto */
+const dirCatCorta = k => { const t = String(dirCatLabel(k) || k || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return t ? t.slice(0, 3).replace(/^./, m => m.toUpperCase()) + '.' : ''; };
 function dirLetraFinal(p, f) {
   const cat = dirCatFinal(f), series = [...new Set(p.filas.filter(y => dirCatFinal(y) === cat && y.serie != null).map(y => y.serie))].sort((a, b) => a - b);
   if (series.length < 2 || f.serie == null) return '';
@@ -656,7 +662,7 @@ function dirRangos(p, f) {
 const dirOrdenClasif = (a, b) => (!a.t - !b.t) || (a.puesto || 999) - (b.puesto || 999) || (a.t || 0) - (b.t || 0);
 const dirTablaClasif = (filas, marcar, dist = 0, rfen, prueba) => `<div class="tw"><table class="rt dir-t"><tr><th class="num">Puesto</th><th>Nadador</th><th class="num">Tiempo</th></tr>
   ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, 2, rfen);
-    return `<tr${cls}${dirNadAttr(f)}><td class="num"${dirRowspan(d)}><b>${f.puesto ? `${f.puesto}º` : '—'}</b>${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td>
+    return `<tr${cls}${dirNadAttr(f)}><td class="num"${dirRowspan(d)}><b>${f.puesto ? `${f.puesto}º` : '—'}</b>${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td>
     <td><b>${dirNombre(f, prueba)}</b>${f.nac ? ` <span class="tiny muted">${f.nac}</span>` : ''}<div class="tiny muted dir-club">${esc(f.club)}</div></td><td class="num"><b>${dirTiempo(f)}</b></td></tr>${d.html}`; }).join('')}</table></div>`;
 /* Orden de los tramos oficiales: de menor a mayor edad de inicio («14-15 años», «14-90 años», «16-90 años») */
 const dirOrdenTramo = t => { const m = /(\d+)\D+(\d+)/.exec(t || ''); return m ? +m[1] * 1000 + +m[2] : 1e9; };

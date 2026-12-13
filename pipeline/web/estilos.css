@@ -1637,3 +1637,4 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .dir-serie-aviso{outline:3px solid #ffd400;outline-offset:3px;border-radius:8px;background:rgba(255,212,0,.16);transition:background .6s}
 .dir-mi-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .dir-av-fila{display:flex;align-items:center;gap:10px;margin:6px 0}
+.dir-pc{display:block;font-size:.62rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--ink2);opacity:.9;margin-top:1px}
