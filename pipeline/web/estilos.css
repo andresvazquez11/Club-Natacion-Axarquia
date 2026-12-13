@@ -1703,3 +1703,8 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 /* la primera línea de cada celda (posición · nombre · tiempo · puesto) comparte línea base: el tiempo queda a la altura del nombre, igual en todas las filas */
 .dir-t2 td{vertical-align:baseline}
 .dir-t2 td.dir-parc{vertical-align:top}
+/* tarjeta seleccionada: la fila de parciales lleva el mismo fondo que la principal, así se ve un solo bloque */
+.tw .dir-t2 tr.dir-nuestro td.dir-parc{background:color-mix(in srgb,var(--hl) 14%,transparent)}
+.tw .dir-t2 tr.dir-yo td.dir-parc{background:color-mix(in srgb,var(--hl) 30%,transparent)}
+/* al tocar/pasar por una tarjeta se ilumina entera: nombre, tiempo y también la fila de parciales (y viceversa) */
+.dir-t2 tr[data-nad]:hover + tr td.dir-parc,.dir-t2 tr[data-nad]:has(+ tr:hover) td{background:color-mix(in srgb,var(--sun,#ffd400) 12%,transparent)}
