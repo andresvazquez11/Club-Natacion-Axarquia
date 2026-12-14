@@ -1848,8 +1848,12 @@ function anadirHijo(id) {
 async function avisosQuitar(id) {
   try {
     const L = JSON.parse(localStorage.getItem('cna_avisos') || 'null');
-    if (!L || !(L.ids || []).includes(String(id))) return;
-    L.ids = L.ids.filter(x => x !== String(id)); localStorage.setItem('cna_avisos', JSON.stringify(L));
+    if (!L) return;
+    const seguia = (L.ids || []).includes(String(id));
+    L.ids = (L.ids || []).filter(x => x !== String(id));
+    if (L.nombres) delete L.nombres[String(id)]; if (L.cats) delete L.cats[String(id)];      // se olvida también su nombre: ya no aparece en la lista de avisos
+    localStorage.setItem('cna_avisos', JSON.stringify(L));
+    if (!seguia) return;      // no tenía avisos activos: no hay nada que cambiar en el servidor
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
     const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (!sub) return;
     const P = typeof DIR_PROXY === 'string' && DIR_PROXY ? DIR_PROXY : 'https://cna-directo.andrescovidelpi.workers.dev', llamar = (a, o) => fetch(P + '/?push=' + a, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(o)}).then(r => r.json());
@@ -3128,7 +3132,7 @@ function clubHistoria(app, p, head) {
     niv: 'Puntos World Aquatics de la mejor marca de cada nadador, de media.'};
   app.innerHTML = `${head}
     <div class="note">Datos de la RFEN desde la temporada <b>13-14</b> (antes su sistema da error), con todos los nadadores que pasaron por el club. En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números (sobre todo de campeonatos) pueden salir más bajos por falta de datos. La 19-20 tuvo muchas menos competiciones (pandemia).
-      <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Cómo se calcula</summary>Rankings: puesto de la mejor marca de cada nadador en cada prueba entre los nacidos en su año (España, Andalucía y Málaga). Campeonatos: Campeonatos de Andalucía y de España (sin jornadas de liga), puesto entre los nacidos en su año. Puesto del club: veces que mete a un nadador entre los 8 mejores de su año en cada prueba, frente a los clubes de Málaga y de Andalucía. Mejor temporada: la de más top-10 de España + top-3 de Andalucía + nº1 de Málaga + 3 × podios en campeonatos. Lo bueno y lo malo se calculan comparando con la temporada anterior.</details></div>
+      <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Cómo se calcula</summary>Rankings: puesto de la mejor marca de cada nadador en cada prueba entre los nacidos en su año (España, Andalucía y Málaga). Campeonatos: Campeonatos de Andalucía y de España (sin jornadas de liga); desde la temporada 26-27, Infantil, Junior y Absoluto puntúan por su categoría, y Alevín y menores (y lo anterior) por año de nacimiento; cada puesto lo indica. Puesto del club: veces que mete a un nadador entre los 8 mejores de su año en cada prueba, frente a los clubes de Málaga y de Andalucía. Mejor temporada: la de más top-10 de España + top-3 de Andalucía + nº1 de Málaga + 3 × podios en campeonatos. Lo bueno y lo malo se calculan comparando con la temporada anterior.</details></div>
     <div class="kpis" style="margin-bottom:12px">
       <div class="kpi hl"><b>${H.length}</b><span>temporadas (${tl(H[0].t)} a ${tl(H[H.length - 1].t)})</span></div>
       <div class="kpi"><b>${mejor ? tl(mejor.t) : '—'}</b><span>mejor temporada</span></div>
@@ -3459,7 +3463,7 @@ function rankingClubHist(s, e) {
     return {pid: String(pid), n: o ? o.n : (DATA.cln || {})[pid] || ex, c50, cs, pool, yo: String(pid) === String(s.id), actual: !!o}; }))};
 }
 
-/* Victorias y podios en sus competiciones (puesto entre los nacidos en su año), para la fila del Resumen que abre la ventana «pod» */
+/* Victorias y podios en sus competiciones (puesto en su categoría o en su año, según el caso), para la fila del Resumen que abre la ventana «pod» */
 function podiosDe(s) {
   const C = new Set(); let victorias = 0, podios = 0;
   (s.ev || []).forEach(e => (e.h || []).forEach(x => { C.add(x[0] + '|' + x[3]); if (x[6] === 1) victorias++; if (x[6] && x[6] <= 3) podios++; }));
@@ -7902,6 +7906,11 @@ function famContextoTemporada(s) {
   });
   return {mejoras, pruebasMej: pruebasMej.size, items};
 }
+/* «en la categoría Infantil» / «entre los nacidos en 2014»: contra quién es un puesto (ver puestoGrupo) */
+function famQuien(s, fecha) {
+  const g = puestoGrupo(s.g, s.y, s.cat, fecha);
+  return /^en /.test(g) ? 'en la categoría ' + g.slice(3) : 'entre los ' + (s.g === 'F' ? 'nacidas' : 'nacidos') + ' en ' + s.y;
+}
 function famResumenCalido(s, c, sinComparacion) {
   const nombre = String(s.n).split(' ')[0], F = c.filas || [], n = F.length; if (!n) return [];
   // «estreno» solo si no hay NINGUNA marca anterior en esa prueba (en ninguna piscina); si la nadó antes en la otra piscina, es su primera marca en esta
@@ -7923,7 +7932,7 @@ function famResumenCalido(s, c, sinComparacion) {
   if (mayor) L.push(`Lo mejor: ${mayor.e}, ${fmt(mayor.t)}, ${famEs(famSeg(-mayor.dif))} s menos que su mejor marca anterior.`);
   if (prim.length && pb.length) L.push(`Además, primera vez en ${famListado(prim.map(f => f.e))}.`);
   const podio = F.filter(f => f.puesto && f.de >= 4 && f.puesto <= 3).sort((a, b) => a.puesto - b.puesto)[0];
-  if (podio) L.push(podio.puesto === 1 ? `¡Primer puesto entre los nacidos en su año en ${podio.e}: ${ord(podio)}!` : `Muy buen puesto entre los nacidos en su año en ${podio.e}: ${ord(podio)}.`);
+  if (podio) L.push(podio.puesto === 1 ? `¡Primer puesto ${famQuien(s, c.fecha)} en ${podio.e}: ${ord(podio)}!` : `Muy buen puesto ${famQuien(s, c.fecha)} en ${podio.e}: ${ord(podio)}.`);
   // 3) cómo va la temporada y frente a la anterior (solo si la competición es de esta temporada)
   if (c.fecha >= SEASON_NEW) {
     const t = famContextoTemporada(s);
@@ -8051,7 +8060,7 @@ function famTemporadaFrases(s, T) {
   const F = [`${nombre} ha nadado ${plural(T.carreras, 'carrera', 'carreras')} en ${plural(T.comps, 'competición', 'competiciones')} esta temporada.`];
   if (T.mejoras.length) F.push(`Ha mejorado su marca en ${plural(T.mejoras.length, 'prueba', 'pruebas')}${T.mejoras[0] ? `; la mayor, ${T.mejoras[0].e}: ${famEs(famSeg(T.mejoras[0].bajada))} s menos que antes de la temporada` : ''}.`);
   else if (T.pbs) F.push(`Ha batido ${plural(T.pbs, 'vez', 'veces')} su mejor marca personal.`);
-  if (T.podios) F.push(`${plural(T.podios, 'puesto', 'puestos')} de podio entre los nacidos en su año${T.victorias ? `, ${T.victorias} ${T.victorias === 1 ? 'victoria' : 'victorias'}` : ''}.`);
+  if (T.podios) F.push(`${plural(T.podios, 'puesto', 'puestos')} de podio en sus competiciones (por categoría desde Infantil; por año de nacimiento de Alevín para abajo)${T.victorias ? `, ${T.victorias} ${T.victorias === 1 ? 'victoria' : 'victorias'}` : ''}.`);
   return F;
 }
 /* Relevos que ha nadado el nadador (de las competiciones guardadas): [{c: carreras/<id>.json, rel}] */

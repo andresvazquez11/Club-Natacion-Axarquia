@@ -389,6 +389,11 @@ function famContextoTemporada(s) {
   });
   return {mejoras, pruebasMej: pruebasMej.size, items};
 }
+/* «en la categoría Infantil» / «entre los nacidos en 2014»: contra quién es un puesto (ver puestoGrupo) */
+function famQuien(s, fecha) {
+  const g = puestoGrupo(s.g, s.y, s.cat, fecha);
+  return /^en /.test(g) ? 'en la categoría ' + g.slice(3) : 'entre los ' + (s.g === 'F' ? 'nacidas' : 'nacidos') + ' en ' + s.y;
+}
 function famResumenCalido(s, c, sinComparacion) {
   const nombre = String(s.n).split(' ')[0], F = c.filas || [], n = F.length; if (!n) return [];
   // «estreno» solo si no hay NINGUNA marca anterior en esa prueba (en ninguna piscina); si la nadó antes en la otra piscina, es su primera marca en esta
@@ -410,7 +415,7 @@ function famResumenCalido(s, c, sinComparacion) {
   if (mayor) L.push(`Lo mejor: ${mayor.e}, ${fmt(mayor.t)}, ${famEs(famSeg(-mayor.dif))} s menos que su mejor marca anterior.`);
   if (prim.length && pb.length) L.push(`Además, primera vez en ${famListado(prim.map(f => f.e))}.`);
   const podio = F.filter(f => f.puesto && f.de >= 4 && f.puesto <= 3).sort((a, b) => a.puesto - b.puesto)[0];
-  if (podio) L.push(podio.puesto === 1 ? `¡Primer puesto entre los nacidos en su año en ${podio.e}: ${ord(podio)}!` : `Muy buen puesto entre los nacidos en su año en ${podio.e}: ${ord(podio)}.`);
+  if (podio) L.push(podio.puesto === 1 ? `¡Primer puesto ${famQuien(s, c.fecha)} en ${podio.e}: ${ord(podio)}!` : `Muy buen puesto ${famQuien(s, c.fecha)} en ${podio.e}: ${ord(podio)}.`);
   // 3) cómo va la temporada y frente a la anterior (solo si la competición es de esta temporada)
   if (c.fecha >= SEASON_NEW) {
     const t = famContextoTemporada(s);
@@ -538,7 +543,7 @@ function famTemporadaFrases(s, T) {
   const F = [`${nombre} ha nadado ${plural(T.carreras, 'carrera', 'carreras')} en ${plural(T.comps, 'competición', 'competiciones')} esta temporada.`];
   if (T.mejoras.length) F.push(`Ha mejorado su marca en ${plural(T.mejoras.length, 'prueba', 'pruebas')}${T.mejoras[0] ? `; la mayor, ${T.mejoras[0].e}: ${famEs(famSeg(T.mejoras[0].bajada))} s menos que antes de la temporada` : ''}.`);
   else if (T.pbs) F.push(`Ha batido ${plural(T.pbs, 'vez', 'veces')} su mejor marca personal.`);
-  if (T.podios) F.push(`${plural(T.podios, 'puesto', 'puestos')} de podio entre los nacidos en su año${T.victorias ? `, ${T.victorias} ${T.victorias === 1 ? 'victoria' : 'victorias'}` : ''}.`);
+  if (T.podios) F.push(`${plural(T.podios, 'puesto', 'puestos')} de podio en sus competiciones (por categoría desde Infantil; por año de nacimiento de Alevín para abajo)${T.victorias ? `, ${T.victorias} ${T.victorias === 1 ? 'victoria' : 'victorias'}` : ''}.`);
   return F;
 }
 /* Relevos que ha nadado el nadador (de las competiciones guardadas): [{c: carreras/<id>.json, rel}] */

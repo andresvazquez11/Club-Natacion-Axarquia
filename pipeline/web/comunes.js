@@ -79,8 +79,12 @@ function anadirHijo(id) {
 async function avisosQuitar(id) {
   try {
     const L = JSON.parse(localStorage.getItem('cna_avisos') || 'null');
-    if (!L || !(L.ids || []).includes(String(id))) return;
-    L.ids = L.ids.filter(x => x !== String(id)); localStorage.setItem('cna_avisos', JSON.stringify(L));
+    if (!L) return;
+    const seguia = (L.ids || []).includes(String(id));
+    L.ids = (L.ids || []).filter(x => x !== String(id));
+    if (L.nombres) delete L.nombres[String(id)]; if (L.cats) delete L.cats[String(id)];      // se olvida también su nombre: ya no aparece en la lista de avisos
+    localStorage.setItem('cna_avisos', JSON.stringify(L));
+    if (!seguia) return;      // no tenía avisos activos: no hay nada que cambiar en el servidor
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
     const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (!sub) return;
     const P = typeof DIR_PROXY === 'string' && DIR_PROXY ? DIR_PROXY : 'https://cna-directo.andrescovidelpi.workers.dev', llamar = (a, o) => fetch(P + '/?push=' + a, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(o)}).then(r => r.json());

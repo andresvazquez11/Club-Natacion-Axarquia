@@ -79,7 +79,7 @@ function rankingClubHist(s, e) {
     return {pid: String(pid), n: o ? o.n : (DATA.cln || {})[pid] || ex, c50, cs, pool, yo: String(pid) === String(s.id), actual: !!o}; }))};
 }
 
-/* Victorias y podios en sus competiciones (puesto entre los nacidos en su año), para la fila del Resumen que abre la ventana «pod» */
+/* Victorias y podios en sus competiciones (puesto en su categoría o en su año, según el caso), para la fila del Resumen que abre la ventana «pod» */
 function podiosDe(s) {
   const C = new Set(); let victorias = 0, podios = 0;
   (s.ev || []).forEach(e => (e.h || []).forEach(x => { C.add(x[0] + '|' + x[3]); if (x[6] === 1) victorias++; if (x[6] && x[6] <= 3) podios++; }));

@@ -133,7 +133,10 @@ const eleccion = () => ({ids: [...document.querySelectorAll('#lista-nadadores in
 function pintarNadadores(marcados) {
   const L = leer(); nuevos.forEach(([id, n, c]) => { L.nombres[id] = n || L.nombres[id] || 'nadador'; if (c) L.cats[id] = c; if (!L.ids.includes(id) && !(estadoServidor && estadoServidor.activo)) L.ids.push(id); });
   guardar(L);
-  const todos = [...new Set([...Object.keys(L.nombres)])];
+  // solo los que se siguen ahora en este móvil (el principal y los de la familia); los que se quitaron de «Mi nadador» no aparecen aunque quedara su nombre guardado
+  let sig = []; try { sig = [localStorage.getItem('cna_estrella'), ...(JSON.parse(localStorage.getItem('cna_familia') || '[]') || [])].filter(Boolean).map(String); } catch (e) { sig = []; }
+  nuevos.forEach(x => sig.push(x[0]));
+  const ord = [...new Set(sig)], todos = ord.length ? ord.filter(id => L.nombres[id]).concat(Object.keys(L.nombres).filter(id => !ord.includes(id) && L.ids.includes(id))) : Object.keys(L.nombres);
   const sel = marcados || L.ids;
   $('lista-nadadores').innerHTML = todos.length ? todos.map(id => `<label class="op"><input type="checkbox" value="${esc(id)}" ${sel.includes(id) ? 'checked' : ''}><span><b>${esc(L.nombres[id])}</b><small>Avisos de este nadador</small></span></label>`).join('')
     : '<p class="muted">Abre esta página desde la ficha de tu nadador («Activar avisos») para elegir a quién sigues. Los avisos del club los recibes igualmente.</p>';
