@@ -788,7 +788,7 @@ function dirSeguirHTML(c, rfen, op = {}) {
     const corto = x.estado === 'hecha' ? `<b>${dirTiempo(x.f)}</b>${po ? ` · ${esc(po.puesto + 'º' + (po.de >= po.puesto ? ' de ' + po.de : ''))}` : ''}${posta ? ' · relevo' : ''}`
       : x.estado === 'en_marcha' ? `<span class="dir-punto"></span><b>Se está nadando</b> · serie ${x.posSerie} de ${x.series}` : `Serie ${x.posSerie} de ${x.series} · calle ${x.f.calle}`;
     return `<details class="card dir-seg dir-seg-${x.estado}" data-car-clave="${esc(`${x.p.sesion || ''}|${x.p.num}`)}"${L.length === 1 ? ' open' : ''}>
-      <summary class="dir-seg-top"><div class="dir-hora"><small>${varios && x.p.fecha ? dfmt(x.p.fecha) : 'empieza'}</small><b>${esc(x.p.hora || '--:--')}</b></div>
+      <summary class="dir-seg-top"><div class="dir-hora">${dirHoraTxt(x.p, varios && x.p.fecha ? dfmt(x.p.fecha) : 'empieza')}</div>
         <div class="dir-seg-txt">${dirNombrePrueba(x.p)}<div class="dir-seg-corto">${corto}</div></div><span class="dir-chev" aria-hidden="true">›</span></summary>
       <div class="dir-seg-cuerpo">
       <div class="tiny muted" style="margin:0 0 6px">Prueba ${x.p.num}${x.p.sesion ? (dirSesTexto(c) ? ` · ${esc(x.p.sesion)}` : ` · sesión ${esc(x.p.sesion)}`) : ''}</div>
@@ -922,6 +922,12 @@ function dirLenexArchivo(c) {
   })));
   const pruebas = [...P.values()].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre));
   return pruebas.length ? {piscina: pool, lugar: c.lugar || '', pruebas} : null;
+}
+/* Cuadro de la izquierda de cada prueba: la hora de salida; si la federación no la publica (competiciones ya archivadas), el número de la prueba
+   en lugar de un «--:--» que no dice nada */
+function dirHoraTxt(p, etiqueta) {
+  if (p && /^\d{1,2}:\d{2}$/.test(String(p.hora || ''))) return `<small>${etiqueta}</small><b>${esc(p.hora)}</b>`;
+  return p && p.num ? `<small>prueba</small><b>${esc(String(p.num))}</b>` : `<small>&nbsp;</small><b>·</b>`;
 }
 function dirTarjeta(c) {
   const nos = dirNuestras(c), hechas = nos.filter(f => f.t || f.estado).length;
@@ -1185,13 +1191,13 @@ function dirDetalle(c, f) {
     const est = m.estado === 'hecha' ? '<span class="dir-est hecha">Terminada</span>' + (m.porPublicar ? ' <span class="tiny muted">· faltan resultados por publicar</span>' : '') : vivo ? `<span class="dir-est vivo"><span class="dir-punto"></span>Serie ${m.hechas + 1} de ${m.total}</span>` : `<span class="dir-est">${m.total} ${m.total === 1 ? 'serie' : 'series'}</span>`;
     if (!p.filas.length) {      // final del horario sin lista todavía: solo la hora y el aviso (se rellena sola cuando la FAN la publica)
       const pre = c.lenex.pruebas.find(q => q !== p && q.num === p.num && q.sexo === p.sexo && q.fecha === p.fecha), hechas = pre && pre.filas.length && pre.filas.every(x => x.t || x.estado);
-      return `<div class="card dir-p dir-p-pendiente dir-p-hueco" data-pid="${esc(String(p.id || p.num))}"><div class="dir-hora"><small>hora</small><b>${esc(p.hora || '--:--')}</b></div>
+      return `<div class="card dir-p dir-p-pendiente dir-p-hueco" data-pid="${esc(String(p.id || p.num))}"><div class="dir-hora">${dirHoraTxt(p, 'hora')}</div>
         <div class="dir-p-txt">${dirNombrePrueba(p)}<div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${hechas ? 'se publicará la lista de la final en cuanto la FAN la saque' : 'se nada cuando acaben las eliminatorias'}</div>${quien}</div></div>`;
     }
     DIR_CUERPOS.set(String(p.id || p.num), cuerpoDe(p, m, vivo));
     const mia = (f.miosIds || []).some(id => p.filas.some(x => dirEsDe(x, id)));      // prueba de un nadador seguido: destacada, sin ocultar las demás
     return `<details class="card dir-p dir-p-${m.estado}${mia ? ' dir-p-mia' : ''}${club.length ? ' dir-p-club' : ''}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">
-      <summary><div class="dir-hora"><small>${varios && p.fecha && !dia ? dfmt(p.fecha) : 'hora'}</small><b>${esc(p.hora || '--:--')}</b>${club.length ? '<img class="dir-logo" src="logo_cna.png" alt="Nada el club" title="Nada el club">' : ''}</div>
+      <summary><div class="dir-hora">${dirHoraTxt(p, varios && p.fecha && !dia ? dfmt(p.fecha) : 'hora')}${club.length ? '<img class="dir-logo" src="logo_cna.png" alt="Nada el club" title="Nada el club">' : ''}</div>
         <div class="dir-p-txt">${dirNombrePrueba(p)}
           <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${quien}</div>
         <span class="dir-chev" aria-hidden="true">›</span></summary>
