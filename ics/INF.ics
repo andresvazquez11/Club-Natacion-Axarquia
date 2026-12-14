@@ -8,21 +8,6 @@ X-WR-TIMEZONE:Europe/Madrid
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:cna-3186@cna-axarquia
-DTSTAMP:20260101T000000Z
-DTSTART:20261210T080000
-DTEND:20261213T180000
-SUMMARY:XLII Campeonato Andalucía Infantil - Júnior invierno
-LOCATION:Complejo Deportivo Ciudad de Cádiz\, Cádiz
-DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Complejo%20Deportivo%20Ciudad%20de%20C%C3%A1diz%2C%20C%C3%A1diz\n
- Series\, horarios y resultados en la web del club: https://andresvazq
- uez11.github.io/Club-Natacion-Axarquia/club.html#directo?c=3186\nAnda
- lucía
-URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=3186
-END:VEVENT
-BEGIN:VEVENT
 UID:cna-900007@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270123
