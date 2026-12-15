@@ -62,3 +62,12 @@ class TestTocaLeer(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestForzar(unittest.TestCase):
+    def test_forzar_salta_el_filtro(self):
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'out')
+            T.main(['--salida', f, '--forzar'])
+            self.assertIn('toca=si', open(f).read())

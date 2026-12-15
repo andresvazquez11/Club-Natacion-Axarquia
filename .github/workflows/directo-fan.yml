@@ -13,6 +13,11 @@ on:
     - cron: '3,13,23,33,43,53 5-21 * * 5,6,0'
     - cron: '41 6-21 * * 1-4'
   workflow_dispatch:
+    inputs:
+      forzar:
+        description: 'Leer ya, aunque hoy no toque (series publicadas en un día sin competición)'
+        type: boolean
+        default: false
 
 concurrency:
   group: directo-fan
@@ -36,7 +41,7 @@ jobs:
 
       - name: ¿Toca leer ahora?
         id: gate
-        run: python3 pipeline/toca_leer.py --salida "$GITHUB_OUTPUT"
+        run: python3 pipeline/toca_leer.py --salida "$GITHUB_OUTPUT" ${{ inputs.forzar && '--forzar' || '' }}
 
       - uses: actions/setup-python@v6
         if: steps.gate.outputs.toca == 'si'
