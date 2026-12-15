@@ -1557,6 +1557,23 @@ def relevos_de(L):
     return out
 
 
+def datos_de_rescate(previo, nuevo):
+    """Competiciones que acaban de pasar a «terminada» y se han quedado SIN sus datos (carreras con serie y calle): las que se leen de listas
+    en PDF (web-pdf) los pierden en cuanto la FAN las retira al terminar, y entonces ya no hay nada que guardar en carreras/ (pasó con el
+    Campeonato de Andalucía de invierno, Cádiz, 3186). Se devuelve, con el mismo formato que directo.json, esas competiciones con los datos
+    de la última lectura anterior (`previo`, la copia que estaba publicada), para guardarlas con guardar_carreras antes de perderlas.
+    Solo las que no estén ya guardadas se escriben (guardar_carreras no reescribe una existente)."""
+    if not previo:
+        return None
+    antes = {str(c.get('id')): c for c in previo.get('competiciones', []) if (c.get('lenex') or {}).get('pruebas')}
+    out = []
+    for c in (nuevo or {}).get('competiciones', []):
+        p = antes.get(str(c.get('id')))
+        if c.get('estado') == 'terminada' and not (c.get('lenex') or {}).get('pruebas') and p:
+            out.append(dict(c, lenex=p['lenex']))
+    return {'competiciones': out} if out else None
+
+
 def guardar_carreras(d, carpeta, nuestros=None, series_fn=series_de_web, avisar=False):
     """Guarda, UNA vez por competición terminada, todas las carreras individuales de todos los clubes: serie, calle, tiempo,
     parciales y puesto. Un archivo por competición (carreras/<id>.json, no se vuelve a escribir) y un índice (carreras/indice.json).
@@ -1786,7 +1803,11 @@ def main():
         with open(ruta_arch, 'w', encoding='utf-8') as f:
             json.dump(arch, f, ensure_ascii=False, separators=(',', ':'))
         print(f"Parciales del club: {sum(len(v) for v in arch['n'].values())} carreras → {ruta_arch}")
-    nuevas = guardar_carreras(nuevo, os.path.join(os.path.dirname(a.salida), 'carreras'), nuestros_de(a.nadadores))
+    carpeta_car = os.path.join(os.path.dirname(a.salida), 'carreras')
+    nuevas = guardar_carreras(nuevo, carpeta_car, nuestros_de(a.nadadores))
+    rescate = datos_de_rescate(previo_orig, nuevo)     # competiciones que acaban de terminar y ya no tienen sus datos: se guardan los de la última lectura
+    if rescate:
+        nuevas += guardar_carreras(rescate, carpeta_car, nuestros_de(a.nadadores), avisar=True)
     n_ics = escribir_ics(nuevo, os.path.join(os.path.dirname(a.salida), 'ics')) + escribir_calendarios(nuevo, os.path.join(os.path.dirname(a.salida), 'ics'))
     if n_ics:
         print(f'Calendario (.ics): {n_ics} competiciones nuevas o cambiadas')

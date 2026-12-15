@@ -257,6 +257,24 @@ class TestGuardarCarreras(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(tmp, '9.json')))
         self.assertEqual(F.guardar_carreras(self.comp('en_curso'), tmp, None, lambda *a, **k: {}), [])
 
+    def test_rescate_al_terminar_sin_datos(self):
+        """Pasó con Cádiz (3186): al terminar, la FAN retira las listas en PDF y la competición se quedaba sin datos → no se guardaba nunca."""
+        import tempfile
+        antes, tmp = self.comp('en_curso'), tempfile.mkdtemp()
+        despues = {'competiciones': [{'id': 9, 'titulo': 'Jornada', 'desde': '2026-10-24', 'estado': 'terminada'}]}     # sin lenex
+        fn = lambda *a, **k: {}
+        self.assertEqual(F.guardar_carreras(despues, tmp, None, fn), [])        # sin el rescate no hay nada que guardar
+        r = F.datos_de_rescate(antes, despues)
+        self.assertEqual([c['id'] for c in r['competiciones']], [9])
+        self.assertEqual(r['competiciones'][0]['estado'], 'terminada')
+        self.assertIsNone(F.datos_de_rescate(antes, antes))                      # sigue en curso: nada que rescatar
+        self.assertIsNone(F.datos_de_rescate(None, despues))
+        fila = antes['competiciones'][0]['lenex']['pruebas'][0]['filas']
+        for i, f in enumerate(fila):
+            f['serie'], f['calle'] = 1, i + 1
+        self.assertEqual(F.guardar_carreras(F.datos_de_rescate(antes, despues), tmp, None, fn, avisar=True), [9])
+        self.assertTrue(os.path.exists(os.path.join(tmp, '9.json')))
+
 
 class TestCompletarSeries(unittest.TestCase):
     def prueba(self):
