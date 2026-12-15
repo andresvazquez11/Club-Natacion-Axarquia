@@ -1324,6 +1324,11 @@ EXTRAS = [
 LUGARES = {3144: 'Granada', 3145: 'Granada', 3187: 'Cádiz', 3191: 'Sevilla'}
 
 
+def conservar_series(ant):
+    """Lo leído la vez anterior de unas series en PDF (con sus pruebas), para no perderlo si esta vez no se pudieron leer; si no, None."""
+    return ant if ant and ant.get('origen') == 'pdf' and ant.get('pruebas') else None
+
+
 def construir(hoy, nuestros, solo_resultados=False, previo=None):
     """Arma el contenido de directo.json. solo_resultados: no vuelve a leer el calendario (usa el de previo)."""
     if solo_resultados and previo:
@@ -1422,6 +1427,8 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
             if series:
                 c['lenex'] = series
         ant_l = next((x.get('lenex') for x in (previo or {}).get('competiciones', []) if x.get('id') == c.get('id')), None)
+        if not c.get('lenex') and c['estado'] != 'terminada':
+            c['lenex'] = conservar_series(ant_l)      # la FAN a veces retira un momento el enlace (al cambiar el PDF de series) o la página falla: no se pierde lo ya leído
         if c.get('estado') == 'en_curso':
             c['lenex'] = no_retroceder(c.get('lenex'), ant_l)
     previas_c = {x['id']: x for x in (previo or {}).get('competiciones', [])}

@@ -675,6 +675,19 @@ class TestRelevistasDeSalida(unittest.TestCase):
         self.assertEqual([(x['n'], x['nac'], x['rfen']) for x in rel], [('Sara Escobar', 2012, '4476042'), ('Irene Galvez', 2012, '?')])
 
 
+class TestConservarSeries(unittest.TestCase):
+    """15-dic-2026: la FAN cambió el PDF de series de la Liga Alevín y su página dejó un rato solo el «Horario»: se perdieron las 38 pruebas ya leídas."""
+    def test_se_conserva_lo_leido_si_esta_vez_no_hay_series(self):
+        ant = {'origen': 'pdf', 'pruebas': [{'num': 1}], 'urls': ['u']}
+        self.assertIs(F.conservar_series(ant), ant)
+
+    def test_no_se_inventa_nada(self):
+        self.assertIsNone(F.conservar_series(None))
+        self.assertIsNone(F.conservar_series({}))
+        self.assertIsNone(F.conservar_series({'origen': 'pdf', 'pruebas': []}))
+        self.assertIsNone(F.conservar_series({'origen': 'web-pdf', 'pruebas': [{'num': 1}]}))
+
+
 class TestSeriesSinDiaEnLaSesion(unittest.TestCase):
     """Series de la Liga Alevín (Splash, dic-2026): «1 - 1ª SESIÓN 19/12/2026», sin el día de la semana, y la hora delante en apertura y calentamiento."""
     TEXTO = """3ª JORNADA LIGA PROVINCIAL ALEVIN - ZONA ORIENTAL
