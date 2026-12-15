@@ -9579,6 +9579,11 @@ function dirSuscripcionHTML(cat) {
     <div><b>Android</b><button type="button" class="btn ghost" data-copiar="${esc(https)}">Copiar enlace</button><span class="tiny muted">En Google Calendar (web): Otros calendarios → Desde URL.</span></div></div></details>`;
 }
 /* Cómo llegar (mapa) y Añadir al calendario: en la ficha de una competición y en el Resumen */
+/* Botón «Mi vídeo de la carrera» (página video-carrera/): en las competiciones de esta temporada que ya tienen carreras (en curso, terminadas o con resultados) */
+function dirBtnVideo(c) {
+  const hay = c.estado === 'en_curso' || c.estado === 'terminada' || c.archivo || (c.lenex && (c.lenex.pruebas || []).some(p => (p.filas || []).some(f => f.t && f.serie && f.calle)));
+  return String(c.desde || '') >= '2026-09-01' && hay ? `<a class="btn ghost" href="video-carrera/?c=${Number(c.id)}" style="margin-top:8px">Mi vídeo de la carrera · foto finish con tu vídeo</a>` : '';
+}
 function dirAccionesComp(c) {
   const lugar = [c.instalacion, lugarC(c) || c.lugar].filter((x, i, A) => x && A.indexOf(x) === i).join(', ');
   const mapa = lugar && !/confirmar|designar|determinar/i.test(lugar) ? `<a class="btn btn-ama" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${ico('ubicacion')}Cómo llegar</a>` : '';
@@ -9598,7 +9603,7 @@ function dirFichaCompeticion(c) {
     <div class="card sub-cab"><span class="ante">${dirFechas(c)} · ${esc(c.ambito || '')}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</span><h1>${esc(c.titulo)}</h1>
       <div class="dir-cats">${dirCatEtiquetas(c.titulo).map(l => `<span class="dir-cat">${esc(l)}</span>`).join('')}${c.estado !== 'terminada' ? `<span class="dir-cuando">${esc(ccFalta(c))}</span>` : ''}</div>
       ${dirDondeCuando(c)}${dirNotaAprox(c)}</div>
-    ${dirAccionesComp(c)}
+    ${dirAccionesComp(c)}${dirBtnVideo(c)}
     <div class="card"><p class="small" style="margin:0">${c.estado === 'terminada' || c.archivo ? 'Competición terminada: las series y los resultados completos están en la web de la federación; los tiempos de cada nadador del club, en su ficha.' : 'Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición. Si tienes los avisos activados, te avisamos al móvil en cuanto salgan.'}</p></div>
     ${docs.length ? `<div class="card"><div class="h">Documentos de la federación</div><div class="dir-docs">${docs.join('')}</div></div>` : ''}`;
 }
@@ -9643,7 +9648,7 @@ function dirTarjeta(c) {
       : '<p class="small muted" style="margin:6px 0">Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición.</p>'}
     ${dirClubesLinea(c)}
     ${c.lenex ? `<a class="btn" href="#directo?c=${Number(c.id)}" style="margin-top:8px">${dirDePdf(c) ? 'Ver las series' : 'Ver series y resultados'}</a>` : ''}
-    ${c.estado === 'en_curso' || (c.lenex && (c.lenex.pruebas || []).some(p => (p.filas || []).some(f => f.t && f.serie && f.calle))) ? `<a class="btn ghost" href="video-carrera/?c=${Number(c.id)}" style="margin-top:8px">Mi vídeo de la carrera · foto finish con tu vídeo</a>` : ''}
+    ${dirBtnVideo(c)}
     ${typeof tarjetaAbrir !== 'function' ? '' : c.lenex && hechas ? `<a class="btn ghost" href="#directo?c=${Number(c.id)}&tarjeta=c:*" style="margin-top:8px">Resumen del campeonato · para compartir</a>`
       : c.archivo && !c.lenex && (DIR_RES_ARCH.set(String(c.id), c), dirLenexArchivo(c)) ? `<button type="button" class="btn ghost" data-tj-arch="${Number(c.id)}" style="margin-top:8px">Resumen del campeonato · para compartir</button>` : ''}
     ${docs.length ? `<div class="dir-docs"><span class="muted">Documentos de la federación:</span>${docs.join('')}</div>` : ''}
@@ -9928,7 +9933,7 @@ function dirDetalle(c, f) {
     <div class="card sub-cab"><span class="ante">${c.estado === 'en_curso' ? '<span class="dir-punto"></span>EN DIRECTO · ' : ''}${dirFechas(c)} · ${esc(c.ambito)}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</span><h1>${esc(c.titulo)}</h1>
       ${dirDondeCuando(c)}
       ${nos.length ? `<p class="small" style="margin:6px 0 0">${del.length} nadadores del club · ${nos.length} participaciones</p>` : ''}</div>
-    ${dirAccionesComp(c)}
+    ${dirAccionesComp(c)}${dirBtnVideo(c)}
     ${dirDePdf(c) ? DIR_AVISO_PDF : ''}
     ${c.clubes ? `<div class="card dir-clubes">${dirClubesLinea(c)}</div>` : ''}
     ${f.miosHTML !== undefined && f.miosHTML !== '' ? f.miosHTML : dirMisNadadores(c)}
