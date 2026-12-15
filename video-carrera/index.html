@@ -31,11 +31,12 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:.92rem;margin:6px 0}
 .btn.g{background:var(--card2);color:var(--ink);border:1px solid var(--bd);font-weight:600}
 .btn[disabled]{opacity:.45;cursor:default}
 .fila{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-canvas{max-width:100%;max-height:72vh;width:auto;height:auto;display:block;margin:0 auto;border-radius:10px;background:#000}
+#stage{position:relative;margin:0 auto;width:min(100%,calc(72vh * var(--ar,1.7)));aspect-ratio:var(--ar,1.7);background:#000;border-radius:10px;overflow:hidden}
+#stage video,#stage canvas{position:absolute;display:block}
+#stage video{object-fit:contain;background:#000}
 input[type=range]{width:100%;margin:8px 0}
 .mut{color:var(--mut);font-size:.88rem}
 .ok{color:var(--good)}
-#vid{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
 .hide{display:none!important}
 progress{width:100%;height:14px}
 </style>
@@ -66,8 +67,8 @@ progress{width:100%;height:14px}
 
   <div class="card hide" id="c3">
     <h2><span class="n">3</span>Marca la salida</h2>
-    <p class="mut">Mueve el vídeo hasta el <b>pitido de salida</b> (o el instante en que se tiran) y pulsa <b>Marcar salida</b>. Si no se ve bien la salida, mueve el vídeo hasta el instante en que <b>tu nadador toca la pared</b> y pulsa <b>Marcar llegada</b>: la salida se calcula con su tiempo oficial.</p>
-    <canvas id="cv"></canvas>
+    <p class="mut">Mueve el vídeo hasta el <b>pitido de salida</b> (o el instante en que se tiran) y pulsa <b>Marcar salida</b>. Con la barra vas rápido; con los botones, por segundos, décimas o fotograma a fotograma. Después pulsa «Comprobar la llegada»: si tu nadador toca la pared justo ahí, la salida está bien puesta; si no, ajústala con ±0,05 s.</p>
+    <div id="stage"><video id="vid" playsinline webkit-playsinline preload="auto"></video><canvas id="pn"></canvas></div>
     <input type="range" id="barra" min="0" max="1" step="0.01" value="0">
     <div class="fila">
       <button class="btn g" data-p="-1">−1 s</button><button class="btn g" data-p="-0.1">−0,1</button><button class="btn g" data-p="-0.0333">◀ foto</button>
@@ -76,7 +77,7 @@ progress{width:100%;height:14px}
     </div>
     <div class="fila">
       <button class="btn" id="mSal">Marcar salida</button>
-      <button class="btn" id="mLle">Marcar llegada</button>
+      <button class="btn g hide" id="irLle">Comprobar la llegada</button>
     </div>
     <p class="mut" id="salInfo">Salida: sin marcar.</p>
     <div class="fila hide" id="ajuste"><button class="btn g" data-a="-0.05">Salida −0,05 s</button><button class="btn g" data-a="0.05">Salida +0,05 s</button></div>
@@ -88,7 +89,7 @@ progress{width:100%;height:14px}
       <button class="btn" id="bFoto">Foto del final</button>
       <button class="btn" id="bVid">Guardar vídeo con el panel</button>
     </div>
-    <p class="mut">El vídeo se guarda <b>mientras se reproduce</b>: dura lo mismo que tu vídeo. Mantén esta pantalla abierta y encendida hasta que termine.</p>
+    <p class="mut">El vídeo se guarda <b>desde el principio</b> y <b>mientras se reproduce</b>: tarda lo mismo que dura tu vídeo. Mantén esta pantalla abierta y encendida hasta que termine, y no cambies de aplicación.</p>
     <progress id="prog" class="hide" value="0" max="1"></progress>
     <p id="estado" class="mut"></p>
     <div class="fila"><button class="btn hide" id="bGuardar">Guardar / compartir</button></div>
@@ -96,7 +97,6 @@ progress{width:100%;height:14px}
 
   <p class="mut" style="margin-top:18px">Los tiempos, calles y nombres son los resultados oficiales de la Federación Andaluza, ya publicados en la web del club. Los <b>metros durante la carrera son una estimación</b> (ritmo constante entre los parciales oficiales; en 50 m, ritmo medio). El instante de la salida lo marcas tú: un error de una décima desplaza el reloj una décima.</p>
 </div>
-<video id="vid" playsinline preload="auto"></video>
 
 <script>
 'use strict';
@@ -204,7 +204,7 @@ function filasEn(clock) {
 }
 
 /* ───────── dibujo ───────── */
-const V = $('#vid'), cv = $('#cv'), cx = cv.getContext('2d');
+const V = $('#vid'), pn = $('#pn'), pcx = pn.getContext('2d'), stage = $('#stage');
 let VW = 0, VH = 0, FORZAR = null;
 function medidas() {
   if (!VW) return {W: 1280, H: 720};
@@ -247,15 +247,20 @@ function panel(c, X, Y, W, H, clock) {
   T(c, 'Tiempos oficiales FAN · metros estimados (ritmo constante entre parciales)', X + P, Y + H - 18, '11px Arial', '#6f88a8', 'left', W - 2 * P);
   T(c, 'C.N. Axarquía · foto finish con tu vídeo', X + P, Y + H - 5, '11px Arial', '#6f88a8', 'left', W - 2 * P);
 }
+/* Vista previa: el vídeo se ve con su propio elemento (así se ve siempre, también al moverlo, en iPhone) y el panel se dibuja en un lienzo a su lado */
+function maquetar() {
+  const m = medidas(), pc = v => (100 * v).toFixed(3) + '%';
+  stage.style.setProperty('--ar', (m.W / m.H).toFixed(4));
+  Object.assign(V.style, {left: pc(m.vx / m.W), top: pc(m.vy / m.H), width: pc(m.vw / m.W), height: pc(m.vh / m.H)});
+  Object.assign(pn.style, {left: pc(m.px / m.W), top: pc(m.py / m.H), width: pc(m.pw / m.W), height: pc(m.ph / m.H)});
+  if (pn.width !== m.pw || pn.height !== m.ph) { pn.width = m.pw; pn.height = m.ph; }
+  return m;
+}
 function dibujar() {
-  const m = medidas();
-  if (cv.width !== m.W || cv.height !== m.H) { cv.width = m.W; cv.height = m.H; }
-  cx.fillStyle = '#000'; cx.fillRect(0, 0, m.W, m.H);
-  if (VW && V.readyState >= 2) cx.drawImage(V, m.vx, m.vy, m.vw, m.vh);
-  else if (VW) { /* aún sin fotograma */ }
-  if (VW) panel(cx, m.px, m.py, m.pw, m.ph, clockActual());
-  else panel(cx, 0, 0, m.W, m.H, 0);
-  if (VW && V.duration) { const b = $('#barra'); if (document.activeElement !== b) b.value = V.currentTime; }
+  if (!VW) return;
+  const m = medidas(); if (pn.width !== m.pw || pn.height !== m.ph) maquetar();
+  panel(pcx, 0, 0, m.pw, m.ph, clockActual());
+  if (V.duration) { const b = $('#barra'); if (document.activeElement !== b) b.value = V.currentTime; }
 }
 (function bucle() { dibujar(); requestAnimationFrame(bucle); })();
 
@@ -264,31 +269,30 @@ let URL_V = null;
 $('#file').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   if (URL_V) URL.revokeObjectURL(URL_V);
-  URL_V = URL.createObjectURL(f); V.src = URL_V; V.dataset.nombre = f.name;
+  URL_V = URL.createObjectURL(f); VW = 0; V.src = URL_V + '#t=0.001'; V.load();      // #t=0.001: el iPhone enseña ya el primer fotograma
   V.onloadedmetadata = () => {
-    VW = V.videoWidth; VH = V.videoHeight; $('#barra').max = V.duration;
+    VW = V.videoWidth; VH = V.videoHeight; $('#barra').max = V.duration; maquetar();
     $('#vinfo').classList.remove('hide'); $('#vinfo').textContent = `${VW >= VH ? 'Horizontal' : 'Vertical'} · ${VW}×${VH} · ${V.duration.toFixed(1)} s`;
-    $('#c3').classList.remove('hide'); $('#c4').classList.remove('hide'); V.currentTime = 0; SALIDA = null; SALIDA_DE = ''; info();
+    $('#c3').classList.remove('hide'); $('#c4').classList.remove('hide'); SALIDA = null; SALIDA_DE = ''; info();
     if (V.duration < SEL.f.t / 100 + 5) $('#vinfo').innerHTML += '<br><b style="color:#ffd400">Ojo: este vídeo dura menos de lo que tarda la carrera más la salida. ¿Está completo?</b>';
     $('#c3').scrollIntoView({behavior: 'smooth', block: 'nearest'});
   };
   V.onerror = () => { $('#vinfo').classList.remove('hide'); $('#vinfo').textContent = 'Este navegador no puede abrir ese vídeo. Prueba con otro navegador (Safari en iPhone, Chrome en Android).'; };
 });
-const AA = {pausa: () => V.pause()};
-$('#play').onclick = () => { if (V.paused) { V.play(); } else V.pause(); };
+$('#play').onclick = () => { if (V.paused) { V.play().catch(() => {}); } else V.pause(); };
 V.onplay = () => $('#play').textContent = '⏸ Pausa'; V.onpause = () => $('#play').textContent = '▶ Reproducir';
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { V.pause(); V.currentTime = Math.min(V.duration, Math.max(0, V.currentTime + Number(b.dataset.p))); });
-$('#barra').addEventListener('input', e => { V.currentTime = Number(e.target.value); });
+$('#barra').addEventListener('input', e => { V.pause(); V.currentTime = Number(e.target.value); });
 function info() {
-  $('#salInfo').innerHTML = SALIDA == null ? 'Salida: sin marcar.' : `Salida fijada en <b>${SALIDA.toFixed(2).replace('.', ',')} s</b> del vídeo (${SALIDA_DE}). Llegada de ${SEL.f.n.split(' ')[0]} en <b>${(SALIDA + SEL.f.t / 100).toFixed(2).replace('.', ',')} s</b>.`;
-  $('#ajuste').classList.toggle('hide', SALIDA == null);
+  $('#salInfo').innerHTML = SALIDA == null ? 'Salida: sin marcar.' : `Salida fijada en <b>${SALIDA.toFixed(2).replace('.', ',')} s</b> del vídeo. La llegada de ${SEL.f.n.split(' ')[0]} debería estar en <b>${(SALIDA + SEL.f.t / 100).toFixed(2).replace('.', ',')} s</b>.`;
+  $('#ajuste').classList.toggle('hide', SALIDA == null); $('#irLle').classList.toggle('hide', SALIDA == null);
 }
-$('#mSal').onclick = () => { if (!SEL) return; V.pause(); SALIDA = V.currentTime; SALIDA_DE = 'marcada en la salida'; info(); };
-$('#mLle').onclick = () => { if (!SEL) return; V.pause(); SALIDA = V.currentTime - SEL.f.t / 100; SALIDA_DE = 'calculada desde la llegada'; info(); };
+$('#mSal').onclick = () => { if (!SEL) return; V.pause(); SALIDA = V.currentTime; info(); };
+$('#irLle').onclick = () => { if (SALIDA != null) { V.pause(); V.currentTime = Math.min(V.duration, SALIDA + SEL.f.t / 100); } };
 document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (SALIDA != null) { SALIDA += Number(b.dataset.a); info(); } });
 
 /* ───────── guardar ───────── */
-let BLOB = null, NOMBRE = '';
+let BLOB = null, NOMBRE = '', AUD = null;
 const nomArch = ext => `carrera-${String(SEL.f.n).split(' ')[0].toLowerCase()}-${SEL.p.nombre.replace(/\s+/g, '-').toLowerCase()}.${ext}`.normalize('NFD').replace(/[̀-ͯ]/g, '');
 function entregar(blob, nombre) {
   BLOB = blob; NOMBRE = nombre; const b = $('#bGuardar'); b.classList.remove('hide'); b.textContent = 'Guardar / compartir (' + nombre + ')';
@@ -298,34 +302,65 @@ function entregar(blob, nombre) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(BLOB); a.download = NOMBRE; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   };
 }
+/* Ir a un instante y esperar de verdad a que esté colocado (en el iPhone el aviso «seeked» a veces no llega: se comprueba la posición y se reintenta) */
+async function irA(t) {
+  for (let k = 0; k < 4; k++) {
+    await new Promise(r => { let ya = false; const f = () => { if (!ya) { ya = true; V.removeEventListener('seeked', f); r(); } }; V.addEventListener('seeked', f); V.currentTime = t; setTimeout(f, 1500); });
+    if (Math.abs(V.currentTime - t) < 0.25 && V.readyState >= 2) return true;
+    await new Promise(r => setTimeout(r, 200));
+  }
+  return Math.abs(V.currentTime - t) < 0.5;
+}
+function componer(ex, ectx) {   // un fotograma de lo que se guarda: el vídeo y el panel
+  const m = medidas();
+  if (ex.width !== m.W || ex.height !== m.H) { ex.width = m.W; ex.height = m.H; }
+  ectx.fillStyle = '#000'; ectx.fillRect(0, 0, m.W, m.H);
+  try { ectx.drawImage(V, m.vx, m.vy, m.vw, m.vh); } catch (e) { /* sin fotograma */ }
+  panel(ectx, m.px, m.py, m.pw, m.ph, clockActual());
+}
 $('#bFoto').onclick = async () => {
   if (!SEL || SALIDA == null) { $('#estado').textContent = 'Primero marca la salida (paso 3).'; return; }
-  V.pause(); const t = Math.min(V.duration, SALIDA + SEL.f.t / 100);
-  await new Promise(r => { V.onseeked = r; V.currentTime = t; }); V.onseeked = null; FORZAR = t; dibujar();
-  cv.toBlob(b => { FORZAR = null; entregar(b, nomArch('png')); $('#estado').textContent = 'Foto lista.'; }, 'image/png');
+  V.pause(); const t = Math.min(V.duration - 0.05, SALIDA + SEL.f.t / 100);
+  if (!(await irA(t))) { $('#estado').textContent = 'No se pudo colocar el vídeo en la llegada. Prueba otra vez.'; return; }
+  await new Promise(r => setTimeout(r, 250));
+  const ex = document.createElement('canvas'), ectx = ex.getContext('2d'); componer(ex, ectx);
+  ex.toBlob(b => { entregar(b, nomArch('png')); $('#estado').textContent = 'Foto lista. Pulsa «Guardar / compartir».'; }, 'image/png');
 };
 $('#bVid').onclick = async () => {
   if (!SEL || SALIDA == null) { $('#estado').textContent = 'Primero marca la salida (paso 3).'; return; }
-  if (!window.MediaRecorder || !cv.captureStream) { $('#estado').textContent = 'Este navegador no puede guardar vídeo desde aquí. Usa «Foto del final» o prueba con Chrome o Safari actualizados.'; return; }
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { $('#estado').textContent = 'Este navegador no puede guardar vídeo desde aquí. Usa «Foto del final» o prueba con Chrome o Safari actualizados.'; return; }
   const tipos = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   const mime = tipos.find(t => MediaRecorder.isTypeSupported(t)); if (!mime) { $('#estado').textContent = 'Este navegador no sabe grabar vídeo.'; return; }
-  V.pause(); await new Promise(r => { V.onseeked = r; V.currentTime = 0; }); V.onseeked = null;
-  const stream = cv.captureStream(30);
+  const prog = $('#prog'), btns = [$('#bVid'), $('#bFoto')];
+  V.pause(); $('#bGuardar').classList.add('hide'); btns.forEach(b => b.disabled = true); prog.classList.remove('hide'); $('#estado').textContent = 'Colocando el vídeo al principio…';
+  if (!(await irA(0))) { $('#estado').textContent = 'No se pudo volver al principio del vídeo. Recarga la página e inténtalo otra vez.'; btns.forEach(b => b.disabled = false); prog.classList.add('hide'); return; }
+  const ex = document.createElement('canvas'), ectx = ex.getContext('2d'); componer(ex, ectx);
+  const stream = ex.captureStream(30);
   try {   // el sonido del vídeo, si el navegador lo permite
-    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), src = ac.createMediaElementSource(V), dst = ac.createMediaStreamDestination();
-    src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    if (!AUD) { const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); AUD = {ac, src: ac.createMediaElementSource(V), dst: ac.createMediaStreamDestination()}; }
+    await AUD.ac.resume(); AUD.src.disconnect(); AUD.src.connect(AUD.dst); AUD.dst.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   } catch (e) { /* sin sonido */ }
   const trozos = [], rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 4e6});
   rec.ondataavailable = e => { if (e.data.size) trozos.push(e.data); };
-  const prog = $('#prog'); prog.classList.remove('hide'); $('#bVid').disabled = $('#bFoto').disabled = true; $('#bGuardar').classList.add('hide');
-  const tick = setInterval(() => { prog.value = V.currentTime / V.duration; $('#estado').textContent = `Guardando… ${Math.round(100 * V.currentTime / V.duration)} % · no cambies de aplicación ni apagues la pantalla`; }, 400);
-  V.onended = () => { rec.stop(); };
-  rec.onstop = () => {
-    clearInterval(tick); V.onended = null; prog.classList.add('hide'); $('#bVid').disabled = $('#bFoto').disabled = false;
-    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm'; entregar(new Blob(trozos, {type: mime.split(';')[0]}), nomArch(ext));
-    $('#estado').textContent = 'Vídeo listo. Pulsa «Guardar / compartir».';
+  let vivo = true;
+  const pintar = () => { if (!vivo) return; componer(ex, ectx); requestAnimationFrame(pintar); }; pintar();
+  const fin = () => {
+    if (!vivo) return; vivo = false; clearInterval(tick); V.removeEventListener('ended', fin); V.pause();
+    setTimeout(() => rec.state !== 'inactive' && rec.stop(), 300);
   };
-  rec.start(500); V.play().catch(() => { rec.stop(); $('#estado').textContent = 'No se pudo reproducir el vídeo.'; });
+  const tick = setInterval(() => {
+    prog.value = V.currentTime / V.duration; $('#estado').textContent = `Guardando… ${Math.round(100 * V.currentTime / V.duration)} % · no cambies de aplicación ni apagues la pantalla`;
+    if (V.currentTime >= V.duration - 0.1) fin();
+  }, 300);
+  V.addEventListener('ended', fin);
+  rec.onstop = () => {
+    try { if (AUD) { AUD.src.disconnect(); AUD.src.connect(AUD.ac.destination); } } catch (e) {}
+    prog.classList.add('hide'); btns.forEach(b => b.disabled = false);
+    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm'; entregar(new Blob(trozos, {type: mime.split(';')[0]}), nomArch(ext));
+    $('#estado').textContent = 'Vídeo listo (' + (V.duration).toFixed(0) + ' s, desde el principio). Pulsa «Guardar / compartir».';
+  };
+  rec.start(500);
+  try { await V.play(); } catch (e) { vivo = false; clearInterval(tick); rec.stop(); $('#estado').textContent = 'No se pudo reproducir el vídeo.'; }
 };
 cargar();
 </script>
