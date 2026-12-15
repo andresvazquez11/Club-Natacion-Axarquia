@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#032a4d">
+<meta name="robots" content="noindex">
+<title>Mi vídeo de la carrera · C.N. Axarquía</title>
+<style>
+:root{--bg:#032a4d;--card:#0a3a63;--card2:#0e4a7a;--ink:#eaf4ff;--mut:#9cc0e0;--hl:#ffd400;--good:#5ee6a8;--bad:#ff8f8f;--bd:rgba(255,255,255,.14)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0 0 60px}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 0}
+a{color:var(--hl)}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top img{width:38px;height:38px;border-radius:50%}
+.top a{font-size:.9rem}
+h1{font-size:1.25rem;margin:4px 0 2px}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+.card h2{font-size:1rem;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl);color:#1a1200;font-weight:900;font-size:.85rem}
+.aviso{background:rgba(255,212,0,.12);border:1px solid rgba(255,212,0,.5);border-radius:10px;padding:10px 12px;font-size:.92rem;margin:8px 0}
+select,input[type=search],input[type=text]{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--bd);background:#06223d;color:var(--ink);padding:0 12px;font-size:1rem;margin:4px 0}
+label.chk{display:flex;gap:8px;align-items:center;font-size:.92rem;margin:6px 0}
+.lista{display:grid;gap:6px;margin-top:8px;max-height:340px;overflow:auto}
+.nad{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--bd);border-radius:10px;color:var(--ink);padding:9px 12px;font-size:.95rem;cursor:pointer}
+.nad small{display:block;color:var(--mut)}
+.nad.on{border-color:var(--hl);box-shadow:0 0 0 2px rgba(255,212,0,.35)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:99px;border:0;background:var(--hl);color:#1a1200;font-weight:800;font-size:.95rem;cursor:pointer}
+.btn.g{background:var(--card2);color:var(--ink);border:1px solid var(--bd);font-weight:600}
+.btn[disabled]{opacity:.45;cursor:default}
+.fila{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+canvas{max-width:100%;max-height:72vh;width:auto;height:auto;display:block;margin:0 auto;border-radius:10px;background:#000}
+input[type=range]{width:100%;margin:8px 0}
+.mut{color:var(--mut);font-size:.88rem}
+.ok{color:var(--good)}
+#vid{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.hide{display:none!important}
+progress{width:100%;height:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="../logo_cna.png" alt="C.N. Axarquía"><a id="volver" href="../club.html#directo">← Volver a la web del club</a></div>
+  <h1>Mi vídeo de la carrera</h1>
+  <p class="sub" id="comp">Cargando competición…</p>
+
+  <div class="aviso"><b>Antes de empezar:</b> el vídeo tiene que estar <b>completo</b>, desde antes de la salida hasta que el nadador toca la pared. Puede ser en vertical o en horizontal. <b>El vídeo no se sube a ningún sitio</b>: se queda en tu móvil y se procesa aquí mismo.</div>
+
+  <div class="card" id="c1">
+    <h2><span class="n">1</span>¿Quién es?</h2>
+    <select id="selPrueba"></select>
+    <input type="search" id="busca" placeholder="Buscar nadador por nombre…" autocomplete="off">
+    <label class="chk"><input type="checkbox" id="soloCNA" checked> Solo C.N. Axarquía</label>
+    <div class="lista" id="lista"></div>
+    <p class="mut" id="elegido"></p>
+  </div>
+
+  <div class="card hide" id="c2">
+    <h2><span class="n">2</span>Tu vídeo</h2>
+    <p class="mut">Elige el vídeo de la galería. La carrera debe verse completa.</p>
+    <input type="file" id="file" accept="video/*">
+    <p class="mut hide" id="vinfo"></p>
+  </div>
+
+  <div class="card hide" id="c3">
+    <h2><span class="n">3</span>Marca la salida</h2>
+    <p class="mut">Mueve el vídeo hasta el <b>pitido de salida</b> (o el instante en que se tiran) y pulsa <b>Marcar salida</b>. Si no se ve bien la salida, mueve el vídeo hasta el instante en que <b>tu nadador toca la pared</b> y pulsa <b>Marcar llegada</b>: la salida se calcula con su tiempo oficial.</p>
+    <canvas id="cv"></canvas>
+    <input type="range" id="barra" min="0" max="1" step="0.01" value="0">
+    <div class="fila">
+      <button class="btn g" data-p="-1">−1 s</button><button class="btn g" data-p="-0.1">−0,1</button><button class="btn g" data-p="-0.0333">◀ foto</button>
+      <button class="btn g" id="play">▶ Reproducir</button>
+      <button class="btn g" data-p="0.0333">foto ▶</button><button class="btn g" data-p="0.1">+0,1</button><button class="btn g" data-p="1">+1 s</button>
+    </div>
+    <div class="fila">
+      <button class="btn" id="mSal">Marcar salida</button>
+      <button class="btn" id="mLle">Marcar llegada</button>
+    </div>
+    <p class="mut" id="salInfo">Salida: sin marcar.</p>
+    <div class="fila hide" id="ajuste"><button class="btn g" data-a="-0.05">Salida −0,05 s</button><button class="btn g" data-a="0.05">Salida +0,05 s</button></div>
+  </div>
+
+  <div class="card hide" id="c4">
+    <h2><span class="n">4</span>Guardar</h2>
+    <div class="fila">
+      <button class="btn" id="bFoto">Foto del final</button>
+      <button class="btn" id="bVid">Guardar vídeo con el panel</button>
+    </div>
+    <p class="mut">El vídeo se guarda <b>mientras se reproduce</b>: dura lo mismo que tu vídeo. Mantén esta pantalla abierta y encendida hasta que termine.</p>
+    <progress id="prog" class="hide" value="0" max="1"></progress>
+    <p id="estado" class="mut"></p>
+    <div class="fila"><button class="btn hide" id="bGuardar">Guardar / compartir</button></div>
+  </div>
+
+  <p class="mut" style="margin-top:18px">Los tiempos, calles y nombres son los resultados oficiales de la Federación Andaluza, ya publicados en la web del club. Los <b>metros durante la carrera son una estimación</b> (ritmo constante entre los parciales oficiales; en 50 m, ritmo medio). El instante de la salida lo marcas tú: un error de una décima desplaza el reloj una décima.</p>
+</div>
+<video id="vid" playsinline preload="auto"></video>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const qs = new URLSearchParams(location.search), CID = qs.get('c') || '';
+const fmtT = cs => { const s = cs / 100; if (s >= 60) { const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0').replace('.', ','); } return s.toFixed(2).replace('.', ','); };
+const fmtS = s => fmtT(s * 100);
+const f1 = x => Math.abs(x).toFixed(1).replace('.', ',');
+const f2 = x => Math.abs(x).toFixed(2).replace('.', ',');
+const club = c => String(c || '').replace(/^(C\.D\.N\.|C\.N\.|Club Natacion|Club Natación|C\.D\.)\s*/i, '').trim();
+const esCNA = c => /axarq/i.test(c || '');
+const fetchJ = u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
+
+/* ───────── datos ───────── */
+let TIT = '', FECHA = '', PRUEBAS = [];
+function normFilaLenex(f) { return {serie: f.serie || 0, calle: f.calle || 0, n: f.n, club: f.club || '', nac: f.nac, t: f.t, parc: f.parc || null, estado: f.estado || ''}; }
+function normFilaArch(a) { return {serie: a[0] || 0, calle: a[1] || 0, n: a[2], club: a[3] || '', nac: a[4], t: a[5], parc: a[6] || null, estado: a[8] || ''}; }
+async function cargar() {
+  const [dir, arch] = await Promise.all([fetchJ('../directo.json'), CID ? fetchJ('../carreras/' + encodeURIComponent(CID) + '.json') : null]);
+  const comp = dir && (dir.competiciones || []).find(c => String(c.id) === CID);
+  const vivo = comp && comp.lenex ? comp.lenex.pruebas.filter(p => /^\d+ [A-Za-zÁÉÍÓÚáéíóúñ]+$/.test(p.nombre || '')).map(p => ({
+    key: (p.sesion || '') + '|' + p.num, num: p.num, nombre: p.nombre, sexo: p.sexo || '', cat: p.categoria || '', filas: (p.filas || []).map(normFilaLenex)})) : [];
+  const guard = arch ? arch.pruebas.map(p => ({key: (p.sesion || '') + '|' + p.num, num: p.num, nombre: p.nombre, sexo: p.sexo || '', cat: p.cat || '', filas: p.filas.map(normFilaArch)})) : [];
+  const claves = new Set(vivo.map(p => p.key));
+  PRUEBAS = [...vivo, ...guard.filter(p => !claves.has(p.key))];
+  TIT = (comp && comp.titulo) || (arch && arch.titulo) || '';
+  FECHA = (comp && comp.desde) || (arch && arch.fecha) || '';
+  if (!TIT) { $('#comp').textContent = 'No encuentro esa competición. Vuelve a la web del club y entra desde su página.'; return; }
+  const [y, m, d] = String(FECHA).split('-');
+  $('#comp').textContent = TIT + (FECHA ? ' · ' + d + '/' + m + '/' + y : '');
+  $('#volver').href = '../club.html#directo?c=' + encodeURIComponent(CID);
+  /* nadadores elegibles: serie completa (todos con tiempo o estado) */
+  for (const p of PRUEBAS) {
+    const series = {};
+    p.filas.forEach(f => (series[f.serie] = series[f.serie] || []).push(f));
+    p.series = {};
+    for (const [s, fs] of Object.entries(series)) if (s > 0 && fs.every(f => f.t > 0 || f.estado)) p.series[s] = fs;
+    p.dist = parseInt(p.nombre, 10) || 0;
+    p.etq = `${p.num}. ${p.nombre}${p.sexo ? ' ' + p.sexo : ''}${p.cat ? ' · ' + p.cat : ''}`;
+  }
+  PRUEBAS = PRUEBAS.filter(p => Object.keys(p.series).length);
+  const sel = $('#selPrueba');
+  sel.innerHTML = '<option value="">Todas las pruebas</option>' + PRUEBAS.map((p, i) => `<option value="${i}">${p.etq}</option>`).join('');
+  if (!PRUEBAS.length) $('#lista').innerHTML = '<p class="mut">Todavía no hay series terminadas con calle y tiempo en esta competición. Vuelve cuando se publiquen los resultados.</p>';
+  pintarLista();
+}
+function pintarLista() {
+  const ip = $('#selPrueba').value, q = $('#busca').value.trim().toLowerCase(), solo = $('#soloCNA').checked, out = [];
+  PRUEBAS.forEach((p, i) => {
+    if (ip !== '' && Number(ip) !== i) return;
+    for (const [s, fs] of Object.entries(p.series)) for (const f of fs) {
+      if (!(f.t > 0) || f.estado || !f.calle) continue;
+      if (solo && !esCNA(f.club)) continue;
+      if (q && !String(f.n).toLowerCase().includes(q)) continue;
+      out.push({p, s: Number(s), f});
+    }
+  });
+  const L = $('#lista');
+  if (PRUEBAS.length) L.innerHTML = out.slice(0, 60).map((x, k) => `<button class="nad${SEL && SEL.f === x.f ? ' on' : ''}" data-k="${k}">${x.f.n}<small>${club(x.f.club)} · ${x.p.etq} · serie ${x.s}, calle ${x.f.calle} · ${fmtT(x.f.t)}</small></button>`).join('') || '<p class="mut">Nadie coincide. Prueba sin «Solo C.N. Axarquía» o con otra prueba.</p>';
+  L.onclick = e => { const b = e.target.closest('.nad'); if (b) elegir(out[Number(b.dataset.k)]); };
+}
+['#selPrueba', '#busca', '#soloCNA'].forEach(s => $(s).addEventListener('input', pintarLista));
+
+/* ───────── elección ───────── */
+let SEL = null, RIVALES = [], SALIDA = null, SALIDA_DE = '';
+function elegir(x) {
+  SEL = x;
+  RIVALES = x.p.series[x.s].slice().sort((a, b) => (a.t > 0 ? a.t : 9e9) - (b.t > 0 ? b.t : 9e9));
+  $('#elegido').innerHTML = `<b class="ok">✓ ${x.f.n}</b> · ${x.p.etq} · serie ${x.s}, calle ${x.f.calle} · ${fmtT(x.f.t)}`;
+  $('#c2').classList.remove('hide'); pintarLista(); $('#c2').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  dibujar();
+}
+
+/* ───────── modelo de la carrera ───────── */
+function puntos(f, dist) {
+  const T = f.t / 100, pts = [[0, 0]];
+  let pr = (f.parc || []).map(v => v / 100).filter(v => v > 0 && v < T - 0.001);
+  const paso = dist / (pr.length + 1);
+  pr.forEach((v, k) => pts.push([(k + 1) * paso, v]));
+  pts.push([dist, T]);
+  return pts;
+}
+function distEn(f, dist, t) {                 // metros recorridos a los t segundos de la salida
+  if (t <= 0) return 0; if (t >= f.t / 100) return dist;
+  const P = f._p || (f._p = puntos(f, dist));
+  for (let i = 1; i < P.length; i++) if (t <= P[i][1]) return P[i - 1][0] + (P[i][0] - P[i - 1][0]) * (t - P[i - 1][1]) / (P[i][1] - P[i - 1][1]);
+  return dist;
+}
+function tiempoEn(f, dist, d) {               // segundos en llegar a d metros
+  if (d <= 0) return 0; if (d >= dist) return f.t / 100;
+  const P = f._p || (f._p = puntos(f, dist));
+  for (let i = 1; i < P.length; i++) if (d <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (d - P[i - 1][0]) / (P[i][0] - P[i - 1][0]);
+  return f.t / 100;
+}
+function filasEn(clock) {
+  const p = SEL.p, dist = p.dist, T = SEL.f.t / 100, cs = Math.max(0, clock), cSel = Math.min(cs, T), dSel = distEn(SEL.f, dist, cSel);
+  const fin = RIVALES.filter(f => f.t > 0 && !f.estado && cs >= f.t / 100).sort((a, b) => a.t - b.t);
+  return RIVALES.map(f => {
+    const ok = f.t > 0 && !f.estado, Ti = f.t / 100, r = {f, ok, sel: f === SEL.f};
+    if (!ok) return r;
+    r.llego = cs >= Ti; r.pos = r.llego ? fin.indexOf(f) + 1 : 0; r.d = distEn(f, dist, cs);
+    if (!r.sel && cs > 0) { r.dg = distEn(f, dist, cSel) - dSel; r.tg = tiempoEn(f, dist, dSel) - cSel; }
+    return r;
+  });
+}
+
+/* ───────── dibujo ───────── */
+const V = $('#vid'), cv = $('#cv'), cx = cv.getContext('2d');
+let VW = 0, VH = 0, FORZAR = null;
+function medidas() {
+  if (!VW) return {W: 1280, H: 720};
+  if (VW >= VH) { const h = 480, w = Math.round(h * VW / VH / 2) * 2; return {W: w + 520, H: h, vx: 0, vy: 0, vw: w, vh: h, px: w, py: 0, pw: 520, ph: h}; }
+  const w = 560, h = Math.round(w * VH / VW / 2) * 2; return {W: w, H: h + 600, vx: 0, vy: 0, vw: w, vh: h, px: 0, py: h, pw: w, ph: 600};
+}
+function fit(c, s, max) { if (c.measureText(s).width <= max) return s; while (s.length > 1 && c.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; }
+function T(c, s, x, y, font, col, al, max) { c.font = font; c.fillStyle = col; c.textAlign = al || 'left'; c.fillText(max ? fit(c, s, max) : s, x, y); }
+function clockActual() { return SALIDA == null ? 0 : (FORZAR != null ? FORZAR : V.currentTime) - SALIDA; }
+function panel(c, X, Y, W, H, clock) {
+  c.fillStyle = '#0b1b30'; c.fillRect(X, Y, W, H);
+  const P = 20, p = SEL ? SEL.p : null;
+  if (!SEL) { T(c, 'Elige un nadador', X + P, Y + 40, 'bold 24px Arial', '#fff'); return; }
+  const Tsel = SEL.f.t / 100, hecho = SALIDA != null && clock >= Tsel;
+  T(c, `${p.nombre}${p.sexo ? ' ' + p.sexo : ''} · serie ${SEL.s}`, X + P, Y + 26, 'bold 19px Arial', '#fff', 'left', W - 2 * P);
+  T(c, `${TIT}${FECHA ? ' · ' + FECHA.split('-').reverse().join('-') : ''}`, X + P, Y + 46, '13px Arial', '#9cc0e0', 'left', W - 2 * P);
+  T(c, SALIDA == null ? '0,00' : fmtS(Math.min(Math.max(clock, 0), Tsel)), X + P, Y + 108, 'bold 64px Arial', hecho ? '#ffd400' : '#fff');
+  T(c, `Calle ${SEL.f.calle} · ${SEL.f.n} · ${club(SEL.f.club)}${hecho ? '  ·  LLEGADA' : ''}`, X + P, Y + 134, 'bold 16px Arial', hecho ? '#ffd400' : '#fff', 'left', W - 2 * P);
+  T(c, `▲ por delante · ▼ por detrás de ${String(SEL.f.n).split(' ')[0]} (metros · segundos)`, X + P, Y + 154, '12px Arial', '#9cc0e0', 'left', W - 2 * P);
+  const R = filasEn(SALIDA == null ? 0 : clock), n = R.length, top = Y + 164, area = H - 164 - 34, rh = Math.min(60, area / n);
+  const nf = Math.max(14, Math.min(20, rh * 0.40)), cf = Math.max(10.5, Math.min(14.5, rh * 0.28));
+  R.forEach((r, i) => {
+    const y = top + i * rh, f = r.f, h = rh - 3, my = y + h * 0.5;
+    c.fillStyle = r.sel ? '#1c3f6e' : '#132640'; c.fillRect(X + 6, y, W - 12, h);
+    T(c, r.llego ? r.pos + 'º' : '·', X + P, my + nf * 0.35, `bold ${nf + 1}px Arial`, r.llego ? '#ffd400' : '#5d7390');
+    T(c, 'C' + f.calle, X + P + 30, my + nf * 0.35, `bold ${nf + 1}px Arial`, r.sel ? '#fff' : '#cfe0f5');
+    const nx = X + P + 66, rw = Math.min(190, W * .37), nw = W - (nx - X) - rw - P + 4;
+    T(c, f.n, nx, y + h * 0.46, `bold ${nf}px Arial`, r.sel ? '#fff' : '#dbe8f8', 'left', nw);
+    T(c, club(f.club), nx, y + h * 0.84, `${cf}px Arial`, '#8fa8c6', 'left', nw);
+    const rx = X + W - P;
+    if (!r.ok) { T(c, f.estado || '—', rx, my + nf * 0.35, `bold ${nf}px Arial`, '#ff8f8f', 'right'); return; }
+    const l1 = r.llego ? fmtT(f.t) : (SALIDA == null || clock <= 0 ? '—' : Math.round(r.d) + ' m');
+    T(c, l1, rx, y + h * 0.46, `bold ${nf + 1}px Arial`, r.llego ? '#fff' : '#cfe0f5', 'right');
+    if (r.sel) { return; }
+    if (r.dg != null) {
+      const delante = r.tg < 0;
+      T(c, `${delante ? '▲' : '▼'} ${f1(r.dg)} m · ${f2(r.tg)} s`, rx, y + h * 0.84, `bold ${cf + 1.5}px Arial`, delante ? '#5ee6a8' : '#ff8f8f', 'right');
+    }
+  });
+  T(c, 'Tiempos oficiales FAN · metros estimados (ritmo constante entre parciales)', X + P, Y + H - 18, '11px Arial', '#6f88a8', 'left', W - 2 * P);
+  T(c, 'C.N. Axarquía · foto finish con tu vídeo', X + P, Y + H - 5, '11px Arial', '#6f88a8', 'left', W - 2 * P);
+}
+function dibujar() {
+  const m = medidas();
+  if (cv.width !== m.W || cv.height !== m.H) { cv.width = m.W; cv.height = m.H; }
+  cx.fillStyle = '#000'; cx.fillRect(0, 0, m.W, m.H);
+  if (VW && V.readyState >= 2) cx.drawImage(V, m.vx, m.vy, m.vw, m.vh);
+  else if (VW) { /* aún sin fotograma */ }
+  if (VW) panel(cx, m.px, m.py, m.pw, m.ph, clockActual());
+  else panel(cx, 0, 0, m.W, m.H, 0);
+  if (VW && V.duration) { const b = $('#barra'); if (document.activeElement !== b) b.value = V.currentTime; }
+}
+(function bucle() { dibujar(); requestAnimationFrame(bucle); })();
+
+/* ───────── vídeo ───────── */
+let URL_V = null;
+$('#file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (URL_V) URL.revokeObjectURL(URL_V);
+  URL_V = URL.createObjectURL(f); V.src = URL_V; V.dataset.nombre = f.name;
+  V.onloadedmetadata = () => {
+    VW = V.videoWidth; VH = V.videoHeight; $('#barra').max = V.duration;
+    $('#vinfo').classList.remove('hide'); $('#vinfo').textContent = `${VW >= VH ? 'Horizontal' : 'Vertical'} · ${VW}×${VH} · ${V.duration.toFixed(1)} s`;
+    $('#c3').classList.remove('hide'); $('#c4').classList.remove('hide'); V.currentTime = 0; SALIDA = null; SALIDA_DE = ''; info();
+    if (V.duration < SEL.f.t / 100 + 5) $('#vinfo').innerHTML += '<br><b style="color:#ffd400">Ojo: este vídeo dura menos de lo que tarda la carrera más la salida. ¿Está completo?</b>';
+    $('#c3').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  };
+  V.onerror = () => { $('#vinfo').classList.remove('hide'); $('#vinfo').textContent = 'Este navegador no puede abrir ese vídeo. Prueba con otro navegador (Safari en iPhone, Chrome en Android).'; };
+});
+const AA = {pausa: () => V.pause()};
+$('#play').onclick = () => { if (V.paused) { V.play(); } else V.pause(); };
+V.onplay = () => $('#play').textContent = '⏸ Pausa'; V.onpause = () => $('#play').textContent = '▶ Reproducir';
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { V.pause(); V.currentTime = Math.min(V.duration, Math.max(0, V.currentTime + Number(b.dataset.p))); });
+$('#barra').addEventListener('input', e => { V.currentTime = Number(e.target.value); });
+function info() {
+  $('#salInfo').innerHTML = SALIDA == null ? 'Salida: sin marcar.' : `Salida fijada en <b>${SALIDA.toFixed(2).replace('.', ',')} s</b> del vídeo (${SALIDA_DE}). Llegada de ${SEL.f.n.split(' ')[0]} en <b>${(SALIDA + SEL.f.t / 100).toFixed(2).replace('.', ',')} s</b>.`;
+  $('#ajuste').classList.toggle('hide', SALIDA == null);
+}
+$('#mSal').onclick = () => { if (!SEL) return; V.pause(); SALIDA = V.currentTime; SALIDA_DE = 'marcada en la salida'; info(); };
+$('#mLle').onclick = () => { if (!SEL) return; V.pause(); SALIDA = V.currentTime - SEL.f.t / 100; SALIDA_DE = 'calculada desde la llegada'; info(); };
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (SALIDA != null) { SALIDA += Number(b.dataset.a); info(); } });
+
+/* ───────── guardar ───────── */
+let BLOB = null, NOMBRE = '';
+const nomArch = ext => `carrera-${String(SEL.f.n).split(' ')[0].toLowerCase()}-${SEL.p.nombre.replace(/\s+/g, '-').toLowerCase()}.${ext}`.normalize('NFD').replace(/[̀-ͯ]/g, '');
+function entregar(blob, nombre) {
+  BLOB = blob; NOMBRE = nombre; const b = $('#bGuardar'); b.classList.remove('hide'); b.textContent = 'Guardar / compartir (' + nombre + ')';
+  b.onclick = async () => {
+    const file = new File([BLOB], NOMBRE, {type: BLOB.type});
+    try { if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file]}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(BLOB); a.download = NOMBRE; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  };
+}
+$('#bFoto').onclick = async () => {
+  if (!SEL || SALIDA == null) { $('#estado').textContent = 'Primero marca la salida (paso 3).'; return; }
+  V.pause(); const t = Math.min(V.duration, SALIDA + SEL.f.t / 100);
+  await new Promise(r => { V.onseeked = r; V.currentTime = t; }); V.onseeked = null; FORZAR = t; dibujar();
+  cv.toBlob(b => { FORZAR = null; entregar(b, nomArch('png')); $('#estado').textContent = 'Foto lista.'; }, 'image/png');
+};
+$('#bVid').onclick = async () => {
+  if (!SEL || SALIDA == null) { $('#estado').textContent = 'Primero marca la salida (paso 3).'; return; }
+  if (!window.MediaRecorder || !cv.captureStream) { $('#estado').textContent = 'Este navegador no puede guardar vídeo desde aquí. Usa «Foto del final» o prueba con Chrome o Safari actualizados.'; return; }
+  const tipos = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const mime = tipos.find(t => MediaRecorder.isTypeSupported(t)); if (!mime) { $('#estado').textContent = 'Este navegador no sabe grabar vídeo.'; return; }
+  V.pause(); await new Promise(r => { V.onseeked = r; V.currentTime = 0; }); V.onseeked = null;
+  const stream = cv.captureStream(30);
+  try {   // el sonido del vídeo, si el navegador lo permite
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), src = ac.createMediaElementSource(V), dst = ac.createMediaStreamDestination();
+    src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  } catch (e) { /* sin sonido */ }
+  const trozos = [], rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 4e6});
+  rec.ondataavailable = e => { if (e.data.size) trozos.push(e.data); };
+  const prog = $('#prog'); prog.classList.remove('hide'); $('#bVid').disabled = $('#bFoto').disabled = true; $('#bGuardar').classList.add('hide');
+  const tick = setInterval(() => { prog.value = V.currentTime / V.duration; $('#estado').textContent = `Guardando… ${Math.round(100 * V.currentTime / V.duration)} % · no cambies de aplicación ni apagues la pantalla`; }, 400);
+  V.onended = () => { rec.stop(); };
+  rec.onstop = () => {
+    clearInterval(tick); V.onended = null; prog.classList.add('hide'); $('#bVid').disabled = $('#bFoto').disabled = false;
+    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm'; entregar(new Blob(trozos, {type: mime.split(';')[0]}), nomArch(ext));
+    $('#estado').textContent = 'Vídeo listo. Pulsa «Guardar / compartir».';
+  };
+  rec.start(500); V.play().catch(() => { rec.stop(); $('#estado').textContent = 'No se pudo reproducir el vídeo.'; });
+};
+cargar();
+</script>
+</body>
+</html>

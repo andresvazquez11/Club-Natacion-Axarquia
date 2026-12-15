@@ -9643,6 +9643,7 @@ function dirTarjeta(c) {
       : '<p class="small muted" style="margin:6px 0">Las series y los resultados aparecerán aquí cuando la federación publique la web de la competición.</p>'}
     ${dirClubesLinea(c)}
     ${c.lenex ? `<a class="btn" href="#directo?c=${Number(c.id)}" style="margin-top:8px">${dirDePdf(c) ? 'Ver las series' : 'Ver series y resultados'}</a>` : ''}
+    ${c.estado === 'en_curso' || (c.lenex && (c.lenex.pruebas || []).some(p => (p.filas || []).some(f => f.t && f.serie && f.calle))) ? `<a class="btn ghost" href="video-carrera/?c=${Number(c.id)}" style="margin-top:8px">Mi vídeo de la carrera · foto finish con tu vídeo</a>` : ''}
     ${typeof tarjetaAbrir !== 'function' ? '' : c.lenex && hechas ? `<a class="btn ghost" href="#directo?c=${Number(c.id)}&tarjeta=c:*" style="margin-top:8px">Resumen del campeonato · para compartir</a>`
       : c.archivo && !c.lenex && (DIR_RES_ARCH.set(String(c.id), c), dirLenexArchivo(c)) ? `<button type="button" class="btn ghost" data-tj-arch="${Number(c.id)}" style="margin-top:8px">Resumen del campeonato · para compartir</button>` : ''}
     ${docs.length ? `<div class="dir-docs"><span class="muted">Documentos de la federación:</span>${docs.join('')}</div>` : ''}
