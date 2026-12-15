@@ -134,7 +134,7 @@ async function enviarAviso(env, sub, mensaje) {
   const endpoint = String((sub && sub.endpoint) || '');
   let u; try { u = new URL(endpoint); } catch (e) { return {error: 'dirección no válida'}; }
   if (u.protocol !== 'https:' || !PUSH_OK(u.hostname)) return {error: 'servicio de avisos no permitido'};
-  const cabeceras = {'Authorization': await firmaVapid(env, endpoint), 'TTL': '120', 'Urgency': 'high'};
+  const cabeceras = {'Authorization': await firmaVapid(env, endpoint), 'TTL': '1800', 'Urgency': 'high'};
   let cuerpo;
   if (mensaje && sub.keys && sub.keys.p256dh && sub.keys.auth) {
     try { cuerpo = await cifrarAviso(sub, JSON.stringify(mensaje)); } catch (e) { return {error: 'claves del móvil no válidas'}; }
