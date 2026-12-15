@@ -429,7 +429,9 @@ RE_TIEMPO = r'(NT|\d{1,2}:\d{2}\.\d{2}|\d{1,2}\.\d{2})'
 RE_NADADOR = re.compile(r'^(\d{1,2}) ([^,]+), (.+?) ?(\d{2}) (.+?) ' + RE_TIEMPO + r'(?: \d+)?(?: (25m|50m))?\s*$')      # (puntos FINA/WA opcionales: «6:05.42 375 50m»)
 RE_EQUIPO = re.compile(r'^(\d{1,2}) (.+?) ' + RE_TIEMPO + r'(?: \d+)?(?: (25m|50m))?\s*$')
 # Cabecera de cada sesión y sus horas («1 - JUEVES -1ª SESION 10/12/2026», «Apertura Instalación - 09:45», «Final Entrega Bajas - 10:30»)
-RE_SESION = re.compile(r'^(\d+) - ([^\W\d_]+)\s*-?\s*(\d+)ª\s*SESI[OÓ]N\s+(\d{2})/(\d{2})/(\d{4})', re.I)
+RE_SESION = re.compile(r'^(\d+) - (?:([^\W\d_]+)\s*-?\s*)?(\d+)ª\s*SESI[OÓ]N\s+(\d{2})/(\d{2})/(\d{4})', re.I)      # el día de la semana es opcional («1 - 1ª SESIÓN 19/12/2026»)
+RE_PREP2 = re.compile(r'^(\d{1,2}:\d{2})\s+(Apertura instalaci[oó]n|Calentamiento Grupo \d|Final Calentamiento)\s*$', re.I)      # variante: la hora va delante
+DIAS_ES = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
 RE_PREP = re.compile(r'^(Apertura Instalaci[oó]n|Inicio Calentamiento|Inicio Calentamiento Espec[ií]fico|Final Entrega Bajas[^-]*|Final Calentamiento)\s+-\s+(\d{1,2}:\d{2})\s*$', re.I)
 PREP_CLAVE = {'apertura': 'apertura', 'inicio calentamiento': 'calentamiento', 'inicio calentamiento especifico': 'especifico', 'final entrega bajas': 'bajas', 'final calentamiento': 'finCalentamiento'}
 
@@ -454,7 +456,9 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
     for linea in (l.strip() for l in texto.splitlines()):
         m = RE_SESION.match(linea)
         if m:
-            ses = {'nombre': f'{m.group(2).capitalize()} · {m.group(3)}ª sesión', 'fecha': f'{m.group(6)}-{m.group(5)}-{m.group(4)}'}
+            fecha = f'{m.group(6)}-{m.group(5)}-{m.group(4)}'
+            dia = (m.group(2) or DIAS_ES[date.fromisoformat(fecha).weekday()]).capitalize()      # sin día escrito en el PDF, el de la fecha
+            ses = {'nombre': f'{dia} · {m.group(3)}ª sesión', 'fecha': fecha}
             if sesiones is not None:
                 sesiones.append(ses)
             actual, serie = None, 0
@@ -464,6 +468,14 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
             k = re.sub(r'\s+', ' ', m.group(1).lower().replace('ó', 'o').replace('í', 'i')).strip()
             k = 'final entrega bajas' if k.startswith('final entrega bajas') else k.replace('instalacion', '').strip()
             ses[PREP_CLAVE.get(k, k)] = f'{int(m.group(2).split(":")[0]):02d}:{m.group(2).split(":")[1]}'
+            continue
+        m = RE_PREP2.match(linea)
+        if m and ses is not None:
+            k = m.group(2).lower().replace('ó', 'o')
+            clave = 'apertura' if k.startswith('apertura') else 'finCalentamiento' if k.startswith('final') else 'calentamiento'
+            hora = f"{int(m.group(1).split(':')[0]):02d}:{m.group(1).split(':')[1]}"
+            if clave != 'calentamiento' or clave not in ses:      # varios grupos de calentamiento: vale el primero
+                ses[clave] = hora
             continue
         m = RE_PRUEBA.match(linea)
         if m:

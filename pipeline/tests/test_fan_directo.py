@@ -655,3 +655,33 @@ class TestRelevistasDeSalida(unittest.TestCase):
         self.assertEqual(r, 1)
         rel = L['pruebas'][0]['filas'][0]['rel']
         self.assertEqual([(x['n'], x['nac'], x['rfen']) for x in rel], [('Sara Escobar', 2012, '4476042'), ('Irene Galvez', 2012, '?')])
+
+
+class TestSeriesSinDiaEnLaSesion(unittest.TestCase):
+    """Series de la Liga Alevín (Splash, dic-2026): «1 - 1ª SESIÓN 19/12/2026», sin el día de la semana, y la hora delante en apertura y calentamiento."""
+    TEXTO = """3ª JORNADA LIGA PROVINCIAL ALEVIN - ZONA ORIENTAL
+1 - 1ª SESIÓN 19/12/2026
+8:55 Apertura instalación
+9:05 Calentamiento Grupo 1
+9:30 Calentamiento Grupo 2
+9:55 Final Calentamiento
+Prueba 1 Fem., 50m Braza Alevín Fem.
+19/12/2026 - 10:00 Lista de salida
+Serie 1 de 1
+3 KOHUTOVA, Bea 14 C.N. Mijas NT
+4 VAZQUEZ ALTAMIRANO, Benicio 15 C.N. Axarquia 1:21.81 220 50m
+2 - 2ª SESIÓN 19/12/2026
+14:55 Apertura instalación
+Prueba 19 Fem., 100m Libre Alevín Fem.
+19/12/2026 - 16:00 Lista de salida
+Serie 1 de 1
+1 BUCHET, Jade 14 C.N. Mijas 49.31 190 25m
+"""
+
+    def test_sesiones_con_el_dia_de_la_fecha_y_preparativos(self):
+        ses = []
+        pr = F.leer_series_texto(self.TEXTO, 'Series', {('benicio vazquez altamirano', 2015): '6200218'}, ses)
+        self.assertEqual([s['nombre'] for s in ses], ['Sabado · 1ª sesión', 'Sabado · 2ª sesión'])
+        self.assertEqual({k: ses[0][k] for k in ('apertura', 'calentamiento', 'finCalentamiento')}, {'apertura': '08:55', 'calentamiento': '09:05', 'finCalentamiento': '09:55'})
+        self.assertEqual([(p['num'], p['sesion'], p['hora']) for p in pr], [(1, 'Sabado · 1ª sesión', '10:00'), (19, 'Sabado · 2ª sesión', '16:00')])
+        self.assertEqual(pr[0]['filas'][1]['rfen'], '6200218')
