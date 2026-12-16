@@ -70,12 +70,12 @@ const gSwitch = (attrs, on, txt) => `<label class="ent-sw"><input type="checkbox
    o = {sp: [cs de cada tramo], paso: m de cada tramo, nom, quien, prev: {nom, sp}|null, ref: [cs]|null, refNom, aria} */
 function gBarrasParc(o) {
   const sp = o.sp, n = sp.length, paso = o.paso || 50, prev = o.prev, ref = o.ref;
-  const movil = gMovil(), W = movil ? 400 : 760, H = movil ? 250 : 280, P = {l: 50, r: 14, t: 24, b: prev ? 46 : 30};
+  const movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280, P = {l: 50, r: 14, t: 24, b: prev ? 46 : 30};
   const vals = [...sp, ...(ref || []), ...(prev ? prev.sp : []), ...(o.rango || [])], mn = Math.min(...vals), mx = Math.max(...vals);
   const lo = Math.max(0, mn - Math.max((mx - mn) * 1.5, 200)), hi = mx + Math.max((mx - mn) * .2, 30);
   const Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b), base = H - P.b;
   const bw = (W - P.l - P.r) / n, cx = i => P.l + bw * (i + .5), ancho = Math.min(bw * (prev ? .32 : .5), 48);
-  const conTexto = n <= (movil ? 4 : 8);
+  const conTexto = true;
   let g = gEjeY(lo, hi, Y, P, W);
   sp.forEach((v, i) => {
     const xc = cx(i), bx = prev ? xc + 1 : xc - ancho / 2;
@@ -92,13 +92,13 @@ function gBarrasParc(o) {
   });
   if (ref) g += `<polyline points="${ref.map((v, i) => `${cx(i)},${Y(v)}`).join(' ')}" pathLength="1" class="ent-pl"/>`
     + ref.map((v, i) => `<circle cx="${cx(i)}" cy="${Y(v)}" r="3.5" class="ent-pl-dot"/>`).join('');
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
+  return `<div class="ent-graf"><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
     <div class="ent-leyenda"><span><i class="ent-l-bar" style="background:var(--s1)"></i>${esc(o.nom || '')}</span>${prev ? `<span><i class="ent-l-bar" style="background:var(--s2)"></i>${esc(prev.nom)}</span>` : ''}${ref ? `<span><i class="ent-l-med"></i>${esc(o.refNom)}</span>` : ''}</div></div>`;
 }
 /* Líneas superpuestas (x = cada tramo, y = su tiempo); la elegida, gruesa y encima.
    L = [{k, nombre, sp, col, on}] (todas con el mismo número de tramos) */
 function gConstancia(L, pie, paso = 50) {
-  const n = L[0].sp.length, movil = gMovil(), W = movil ? 400 : 760, H = movil ? 250 : 280, P = {l: 50, r: 22, t: 16, b: 30};
+  const n = L[0].sp.length, movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280, P = {l: 50, r: 22, t: 16, b: 30};
   const vals = L.flatMap(l => l.sp), mn = Math.min(...vals), mx = Math.max(...vals), pad = Math.max((mx - mn) * .12, 30), lo = mn - pad, hi = mx + pad;
   const X = i => P.l + 12 + i * (W - P.l - P.r - 24) / Math.max(1, n - 1), Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b);
   let g = gEjeY(lo, hi, Y, P, W), pts = '';
@@ -109,10 +109,10 @@ function gConstancia(L, pie, paso = 50) {
   });
   // los dos que se comparan (etq) llevan su tiempo escrito, pequeño: el más alto arriba del punto y el otro debajo; el resto, al pulsar el punto
   const marcadas = L.filter(l => l.etq);
-  if (marcadas.length && n <= (movil ? 6 : 10)) for (let i = 0; i < n; i++) [...marcadas].sort((a, b) => b.sp[i] - a.sp[i]).forEach((l, k) => {
+  if (marcadas.length) for (let i = 0; i < n; i++) [...marcadas].sort((a, b) => b.sp[i] - a.sp[i]).forEach((l, k) => {
     const arriba = k === 0 && marcadas.length > 1 || marcadas.length === 1;
     pts += `<text x="${X(i)}" y="${Y(l.sp[i]) + (arriba ? -8 : 15)}" text-anchor="middle" class="ent-etq-s" style="fill:${l.col}">${fmt(l.sp[i])}</text>`; });
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia: tiempo de cada tramo en varias carreras">${g}${pts}</svg></div>`;
+  return `<div class="ent-graf"><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia: tiempo de cada tramo en varias carreras">${g}${pts}</svg></div>`;
 }
 /* Parciales de una carrera de competición: acumulados (el último = tiempo final) → {sp: cs de cada tramo, paso: m} o null */
 function gParcCarrera(acu, dist) {
@@ -440,6 +440,12 @@ function destelloCNA(linea,scroll){
 function historialDeslizable(svg){
  if(!svg.isConnected||svg.hasAttribute('data-navegable'))return;
  const lineas=[...svg.querySelectorAll('polyline:not(.g-evo-pb)')].filter(l=>l.points.length>1);
+ const parc=Number(svg.dataset.tramosLargos);
+ if(!lineas.length&&parc){
+  const pts=Array.from(svg.querySelectorAll('.ent-col-g .ent-pb'),b=>[+b.getAttribute('x')+b.width.baseVal.value/2,+b.getAttribute('y')]);
+  const mini=document.createElementNS(svg.namespaceURI,'polyline');mini.setAttribute('points',pts.join(' '));
+  lineas.push(mini);
+ }
  if(!lineas.length)return;
  svg.dataset.navegable='';
  let caja=svg.parentElement;
@@ -472,6 +478,11 @@ function historialDeslizable(svg){
   prev.disabled=caja.scrollLeft<=1;
   next.disabled=fin.disabled=caja.scrollLeft>=max-1;
   fin.textContent=fin.disabled?'Final del historial':'Últimas ›';
+  if(parc){
+   const visibles=Array.from(svg.querySelectorAll('.ent-tx')).filter(e=>e.textContent.endsWith(' m')&&e.getBoundingClientRect().left>=caja.getBoundingClientRect().left&&e.getBoundingClientRect().right<=caja.getBoundingClientRect().right);
+   if(visibles.length)barra.querySelector('.tramo-pie span').textContent=visibles[0].textContent+' – '+visibles.at(-1).textContent+' de '+total*parc+' m';
+   fin.textContent='Ver final ›';
+  }
  };
  prev.onclick=()=>caja.scrollLeft-=caja.clientWidth*.75;
  next.onclick=()=>caja.scrollLeft+=caja.clientWidth*.75;
@@ -484,14 +495,25 @@ function historialDeslizable(svg){
   if(!ancho||ancho===anterior)return;
   anterior=ancho;
   const zoom=ranking?parseFloat(svg.style.width)/100:1;
-  svg.style.minWidth=Math.max(ancho*zoom,Math.min(w,total*74*zoom))+'px';
-  if(!ranking||zoom===1)caja.scrollLeft=caja.scrollWidth;
+  let min=Math.max(ancho*zoom,parc?w:Math.min(w,total*74*zoom));
+  if(parc&&total>=8){
+   const paso=(w-80)/total;
+   const bloque=Math.max(2,Math.floor((ancho-55)/91));
+   min=ancho*w/(55+bloque*paso);
+   caja.classList.add('parc-largo');
+   caja.querySelectorAll('i').forEach(el=>el.remove());
+   for(let j=0;j<total-bloque;j++){
+    const anchor=document.createElement('i');anchor.style.left=(j*paso*min/w)+'px';caja.append(anchor);
+   }
+  }
+  svg.style.minWidth=min+'px';
+  if(!parc&&(!ranking||zoom===1))caja.scrollLeft=caja.scrollWidth;
   refrescar();
  };
  medir();
  const ro=new ResizeObserver(()=>{if(!svg.isConnected)ro.disconnect();else medir()});
  ro.observe(caja);
- destelloCNA(linea,caja);
+ if(linea.ownerSVGElement)destelloCNA(linea,caja);
 }
 if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
  const selector='svg[data-recorrido]';

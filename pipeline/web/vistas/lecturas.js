@@ -210,11 +210,11 @@ function marcasAnalizadas(s,host,a,params){
   const dias=[...new Map([...L].reverse().map(r=>[r[0],r])).values()].reverse();
   const mediana=rows=>[...rows].sort((a,b)=>a[1]-b[1])[1];
   const otros=[];
-  const hallazgo=(title,text,refs)=>otros.push(`<details class="lect-hallazgo" ${otros.length===0?'open':''}><summary>${title}</summary><p>${text}</p>${refs.map(r=>link(r,`<span>${dfmt(r[0])}</span><b>${valor(r)} ›</b>`,'lect-registro')).join('')}</details>`);
+  const hallazgo=(title,text)=>otros.push(`<b>${title}</b><p>${text}</p>`);
   if(dias.length>=6){
    const rec=dias.slice(-3),ant=dias.slice(-6,-3),m=mediana(ant),u=mediana(rec),dif=m[1]-u[1];
    const rango=rows=>Math.max(...rows.map(x=>x[1]))-Math.min(...rows.map(x=>x[1]));
-   if(dif>0)hallazgo('Su tiempo habitual bajó '+secsTxt(dif),`El tiempo central de tres jornadas pasó de ${tiempo(m)} a ${tiempo(u)} en las tres siguientes. Usamos el mejor tiempo de cada día para que las finales no cuenten dos veces.`,[...ant,...rec]);
+   if(dif>0)hallazgo('Su tiempo habitual bajó '+secsTxt(dif),`La mediana pasó de ${tiempo(m)} a ${tiempo(u)} al comparar dos grupos de tres jornadas.`,[...ant,...rec]);
    if(rango(rec)<rango(ant))hallazgo('Ahora sus tiempos se parecen más',`Entre la mejor y la peor de las últimas tres jornadas hay ${secsTxt(rango(rec))} de diferencia. En las tres anteriores había ${secsTxt(rango(ant))}.`,[...ant,...rec]);
   }
   if(dias.length>=4){
@@ -242,12 +242,16 @@ function marcasAnalizadas(s,host,a,params){
   }
   const listaMarcas=L.slice().reverse().map(r=>link(r,`<span><small>${dfmt(r[0])} ${real(r)}</small>${esc(r[2])}</span><b>${valor(r)} ›</b>`,'lect-registro')).join('');
   host.querySelector('[data-tipo]').textContent=z.ia?'Análisis con IA':prev?'Datos del club':'Una marca';
-  zona.innerHTML=`<div class="lect-layout"><section>
+  const prueba=s.ev.find(e=>e.e===ev),sk=params.sk==='c'?'c':'y',rk=prueba?.rk?.[sk];
+  const puestos=rk&&Object.keys(rk).length?`<div class="puesto-prueba">
+    <small>Ranking · ${esc(scopeLbl(s,sk))} · ${fmt(prueba.cs)} ${etiquetaPiscina(prueba.pool)}</small>
+    <div>${LV.map(([nivel,label])=>{const r=rk[nivel];return r?`<button ${rkfAttr(s,ev,nivel,sk)}><span>${label}</span><b>${r[0]}º</b> de ${r[1]} ›</button>`:''}).join('')}</div></div>`:'';
+  zona.innerHTML=`${puestos}<div class="lect-layout"><section>
     <div class="lect-event">${nombre(z)} · ${L.length} ${L.length===1?'marca':'marcas'}</div>
     ${inactiva?`<p class="lect-caption">Última temporada con marca · ${curso(fin[0])}</p>`:''}
     <h2>${tit}</h2><p>${cuerpo}</p>${detalle}
     <div class="lect-graph"></div><div data-tramos-cna></div>
-    ${otros.length?'<div class="lect-otros"><small>Lo que revela el histórico</small>'+otros.join('')+'</div>':''}
+    ${otros.length?'<div class="lect-otros"><small>Lo que revela el histórico</small>'+otros[0]+'</div>':''}
     <details class="lect-datos"><summary>Cómo se ha analizado</summary><p>${z.ia?'La IA eligió qué comparación destacar a partir de los tiempos de esta prueba. ':''}El club calcula las diferencias con las marcas registradas ${mix?'convertidas a 25 m':'en piscina de '+piscinaTxt(z.pool)}. Las temporadas sin tiempo se omiten. Datos del ${DATA.fecha}.</p>${mix?convNota():''}</details>
     </section><aside><div class="lect-total"><small>Mejor marca por temporada</small>
     <div class="lect-lista">${A.slice().reverse().map(([k,t])=>link(ref([k,t]),`<span>${curso(k)} ${real(ref([k,t]))} ${t===mejor[1]?' · ★ Mejor':''}</span><strong>${valor(ref([k,t]))} ›</strong>`)).join('')}</div>
@@ -447,8 +451,8 @@ function tramosDePrueba(host,s,ev,solo=piscSolo()){
     <div class="tr-mitad"><span>Últimos ${dist/2} m</span><b class="${der<0?'good':''}">${cambio(der)}</b></div></div>`:''}
     <div class="tr-bloque"><b>Carrera ideal</b><strong>${n(ideal)}</strong>
     <p>${misma?'El '+enlace(mejor,dfmt(mejor.d))+' ya hizo todos sus mejores tramos en la misma carrera.':'Sumando el mejor tiempo de cada tramo, habría hecho '+segundos(mejor.t-ideal)+' menos que su mejor carrera de este grupo ('+enlace(mejor,n(mejor.t))+').'}</p>
-    ${ganadores.map((r,k)=>`<div class="tr-ideal"><span>${k*paso}–${(k+1)*paso} m</span>${misma?'':enlace(r,dfmt(r.d))}${enlace(r,n(r.sp[k]))}</div>`).join('')}
-    <small>Suma teórica de tiempos reales. No es una predicción.</small></div></section>`;
+    ${ganadores.length>4?'<details><summary>Ver los '+ganadores.length+' tramos</summary>':''}${ganadores.map((r,k)=>`<div class="tr-ideal"><span>${k*paso}–${(k+1)*paso} m</span>${misma?'':enlace(r,dfmt(r.d))}${enlace(r,n(r.sp[k]))}</div>`).join('')}
+    ${ganadores.length>4?'</details>':''}<small>Suma teórica de tiempos reales. No es una predicción.</small></div></section>`;
   }
   host.innerHTML=series.map(historia).join('');
  });

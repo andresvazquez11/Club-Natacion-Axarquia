@@ -1941,6 +1941,23 @@ html.clara select{color-scheme:light}
 html select :is(option,optgroup){background-color:Canvas;color:CanvasText}
 html select option:checked{background-color:Highlight;color:HighlightText}
 html select option:disabled{color:GrayText}
+.puesto-prueba{padding:10px 12px;border-bottom:1px solid var(--ln);font-size:12px}
+.puesto-prueba small{color:var(--ink2);font-size:11px}
+.puesto-prueba>div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+.puesto-prueba button{font-size:11px;padding:7px 0;background:var(--inset);color:var(--ink2);border-radius:10px}
+.puesto-prueba span{display:block;color:var(--ink);font-weight:750;font-size:12px}
+.puesto-prueba b{color:var(--link);font-size:16px}
+.lect-otros>b{display:block;margin:6px 0;font-size:15px}
+.lect-otros>p{margin:0;font-size:13px}
+.relatos .relato{display:block;color:var(--ink);width:100%;text-align:left;padding:13px 0;border-top:1px solid var(--ln);font-size:14px;line-height:1.45}
+.relatos .relato b{display:block;color:var(--link);font-size:16px;margin-bottom:4px}
+.relatos .relato:hover b{text-decoration:underline}
+.relatos small{color:var(--ink2);display:block;font-size:11px}
+.puesto-prueba span.pool-tag{display:inline-block;width:auto}
+.relatos a.relato{text-decoration:none!important}
+.relatos .mas-hist{color:var(--link);font-size:13px;font-weight:700;min-height:42px}
+.cna-pan.parc-largo{scroll-snap-type:x proximity;position:relative}
+.cna-pan.parc-largo i{position:absolute;top:0;width:1px;height:1px;scroll-snap-align:start}
 
 </style>
 </head>
@@ -2589,12 +2606,12 @@ const gSwitch = (attrs, on, txt) => `<label class="ent-sw"><input type="checkbox
    o = {sp: [cs de cada tramo], paso: m de cada tramo, nom, quien, prev: {nom, sp}|null, ref: [cs]|null, refNom, aria} */
 function gBarrasParc(o) {
   const sp = o.sp, n = sp.length, paso = o.paso || 50, prev = o.prev, ref = o.ref;
-  const movil = gMovil(), W = movil ? 400 : 760, H = movil ? 250 : 280, P = {l: 50, r: 14, t: 24, b: prev ? 46 : 30};
+  const movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280, P = {l: 50, r: 14, t: 24, b: prev ? 46 : 30};
   const vals = [...sp, ...(ref || []), ...(prev ? prev.sp : []), ...(o.rango || [])], mn = Math.min(...vals), mx = Math.max(...vals);
   const lo = Math.max(0, mn - Math.max((mx - mn) * 1.5, 200)), hi = mx + Math.max((mx - mn) * .2, 30);
   const Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b), base = H - P.b;
   const bw = (W - P.l - P.r) / n, cx = i => P.l + bw * (i + .5), ancho = Math.min(bw * (prev ? .32 : .5), 48);
-  const conTexto = n <= (movil ? 4 : 8);
+  const conTexto = true;
   let g = gEjeY(lo, hi, Y, P, W);
   sp.forEach((v, i) => {
     const xc = cx(i), bx = prev ? xc + 1 : xc - ancho / 2;
@@ -2611,13 +2628,13 @@ function gBarrasParc(o) {
   });
   if (ref) g += `<polyline points="${ref.map((v, i) => `${cx(i)},${Y(v)}`).join(' ')}" pathLength="1" class="ent-pl"/>`
     + ref.map((v, i) => `<circle cx="${cx(i)}" cy="${Y(v)}" r="3.5" class="ent-pl-dot"/>`).join('');
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
+  return `<div class="ent-graf"><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
     <div class="ent-leyenda"><span><i class="ent-l-bar" style="background:var(--s1)"></i>${esc(o.nom || '')}</span>${prev ? `<span><i class="ent-l-bar" style="background:var(--s2)"></i>${esc(prev.nom)}</span>` : ''}${ref ? `<span><i class="ent-l-med"></i>${esc(o.refNom)}</span>` : ''}</div></div>`;
 }
 /* Líneas superpuestas (x = cada tramo, y = su tiempo); la elegida, gruesa y encima.
    L = [{k, nombre, sp, col, on}] (todas con el mismo número de tramos) */
 function gConstancia(L, pie, paso = 50) {
-  const n = L[0].sp.length, movil = gMovil(), W = movil ? 400 : 760, H = movil ? 250 : 280, P = {l: 50, r: 22, t: 16, b: 30};
+  const n = L[0].sp.length, movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280, P = {l: 50, r: 22, t: 16, b: 30};
   const vals = L.flatMap(l => l.sp), mn = Math.min(...vals), mx = Math.max(...vals), pad = Math.max((mx - mn) * .12, 30), lo = mn - pad, hi = mx + pad;
   const X = i => P.l + 12 + i * (W - P.l - P.r - 24) / Math.max(1, n - 1), Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b);
   let g = gEjeY(lo, hi, Y, P, W), pts = '';
@@ -2628,10 +2645,10 @@ function gConstancia(L, pie, paso = 50) {
   });
   // los dos que se comparan (etq) llevan su tiempo escrito, pequeño: el más alto arriba del punto y el otro debajo; el resto, al pulsar el punto
   const marcadas = L.filter(l => l.etq);
-  if (marcadas.length && n <= (movil ? 6 : 10)) for (let i = 0; i < n; i++) [...marcadas].sort((a, b) => b.sp[i] - a.sp[i]).forEach((l, k) => {
+  if (marcadas.length) for (let i = 0; i < n; i++) [...marcadas].sort((a, b) => b.sp[i] - a.sp[i]).forEach((l, k) => {
     const arriba = k === 0 && marcadas.length > 1 || marcadas.length === 1;
     pts += `<text x="${X(i)}" y="${Y(l.sp[i]) + (arriba ? -8 : 15)}" text-anchor="middle" class="ent-etq-s" style="fill:${l.col}">${fmt(l.sp[i])}</text>`; });
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia: tiempo de cada tramo en varias carreras">${g}${pts}</svg></div>`;
+  return `<div class="ent-graf"><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia: tiempo de cada tramo en varias carreras">${g}${pts}</svg></div>`;
 }
 /* Parciales de una carrera de competición: acumulados (el último = tiempo final) → {sp: cs de cada tramo, paso: m} o null */
 function gParcCarrera(acu, dist) {
@@ -2959,6 +2976,12 @@ function destelloCNA(linea,scroll){
 function historialDeslizable(svg){
  if(!svg.isConnected||svg.hasAttribute('data-navegable'))return;
  const lineas=[...svg.querySelectorAll('polyline:not(.g-evo-pb)')].filter(l=>l.points.length>1);
+ const parc=Number(svg.dataset.tramosLargos);
+ if(!lineas.length&&parc){
+  const pts=Array.from(svg.querySelectorAll('.ent-col-g .ent-pb'),b=>[+b.getAttribute('x')+b.width.baseVal.value/2,+b.getAttribute('y')]);
+  const mini=document.createElementNS(svg.namespaceURI,'polyline');mini.setAttribute('points',pts.join(' '));
+  lineas.push(mini);
+ }
  if(!lineas.length)return;
  svg.dataset.navegable='';
  let caja=svg.parentElement;
@@ -2991,6 +3014,11 @@ function historialDeslizable(svg){
   prev.disabled=caja.scrollLeft<=1;
   next.disabled=fin.disabled=caja.scrollLeft>=max-1;
   fin.textContent=fin.disabled?'Final del historial':'Últimas ›';
+  if(parc){
+   const visibles=Array.from(svg.querySelectorAll('.ent-tx')).filter(e=>e.textContent.endsWith(' m')&&e.getBoundingClientRect().left>=caja.getBoundingClientRect().left&&e.getBoundingClientRect().right<=caja.getBoundingClientRect().right);
+   if(visibles.length)barra.querySelector('.tramo-pie span').textContent=visibles[0].textContent+' – '+visibles.at(-1).textContent+' de '+total*parc+' m';
+   fin.textContent='Ver final ›';
+  }
  };
  prev.onclick=()=>caja.scrollLeft-=caja.clientWidth*.75;
  next.onclick=()=>caja.scrollLeft+=caja.clientWidth*.75;
@@ -3003,14 +3031,25 @@ function historialDeslizable(svg){
   if(!ancho||ancho===anterior)return;
   anterior=ancho;
   const zoom=ranking?parseFloat(svg.style.width)/100:1;
-  svg.style.minWidth=Math.max(ancho*zoom,Math.min(w,total*74*zoom))+'px';
-  if(!ranking||zoom===1)caja.scrollLeft=caja.scrollWidth;
+  let min=Math.max(ancho*zoom,parc?w:Math.min(w,total*74*zoom));
+  if(parc&&total>=8){
+   const paso=(w-80)/total;
+   const bloque=Math.max(2,Math.floor((ancho-55)/91));
+   min=ancho*w/(55+bloque*paso);
+   caja.classList.add('parc-largo');
+   caja.querySelectorAll('i').forEach(el=>el.remove());
+   for(let j=0;j<total-bloque;j++){
+    const anchor=document.createElement('i');anchor.style.left=(j*paso*min/w)+'px';caja.append(anchor);
+   }
+  }
+  svg.style.minWidth=min+'px';
+  if(!parc&&(!ranking||zoom===1))caja.scrollLeft=caja.scrollWidth;
   refrescar();
  };
  medir();
  const ro=new ResizeObserver(()=>{if(!svg.isConnected)ro.disconnect();else medir()});
  ro.observe(caja);
- destelloCNA(linea,caja);
+ if(linea.ownerSVGElement)destelloCNA(linea,caja);
 }
 if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
  const selector='svg[data-recorrido]';
@@ -3362,7 +3401,7 @@ function recPrueba(ev, L, g) {
   });
   const mas = L.length > REC_VISTA
     ? `<button type="button" class="rec-mas" aria-expanded="false">Ver los ${L.length} mejores</button>` : '';
-  return `<div class="card rec"><div class="h">${franja(ev)}${esc(ev)}</div>${rkLista(filas)}${mas}</div>`;
+  return `<div class="card rec" data-ev="${esc(ev)}"><div class="h">${franja(ev)}${esc(ev)}</div>${rkLista(filas)}${mas}</div>`;
 }
 /* «Ver los 10 mejores» / «Ver solo los 3 mejores» */
 function recBind(root) {
@@ -3402,6 +3441,7 @@ function clubRecords(app, p, c, head) {
        </div>`, 'rec', true, 'Ver ranking')}</div>
     <div class="flt"><span class="flt-l">Piscina</span><div class="seg" data-rpl><button data-v="mix" class="${pl === 'mix' ? 'on' : ''}">25 y 50 m juntas</button><button data-v="50m" class="${pl === '50m' ? 'on' : ''}">Solo 50 m</button><button data-v="25m" class="${pl === '25m' ? 'on' : ''}">Solo 25 m</button></div></div>
     ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Ordenadas por su equivalencia entre piscinas (puntos World Aquatics). Cada marca con su piscina real y, entre paréntesis, su equivalente en la otra.</p>' : ''}
+    <div data-historias-cna></div>
     ${filas.length ? `<p class="tiny muted" style="margin:0 0 8px">Las 3 mejores de cada prueba; pulsa «Ver los 10 mejores» para desplegar el resto y cada línea para ver fecha, equivalencia y competición.</p>
       ${filas.map(([ev, L]) => recPrueba(ev, L, g)).join('')}`
       : '<p class="empty">No hay marcas del club en esta categoría y piscina.</p>'}
@@ -3410,7 +3450,7 @@ function clubRecords(app, p, c, head) {
   onChips(app, 'rg', v => go({g: v}));
   app.querySelectorAll('[data-rpl] button').forEach(b => b.onclick = () => go({pl: b.dataset.v}));
   onChips(app, 'ed', v => go({e: v}));
-  rkBind(app); recBind(app);
+  rkBind(app); recBind(app); historiasCNA(app,{g,grupo,pl});
 }
 const _CATS_REC = [['PRE', 'Prebenjamín', '8-9 años'], ['BEN', 'Benjamín', '10-11'], ['ALE', 'Alevín', '12-13'], ['INF', 'Infantil', '14-15'], ['JUN', 'Junior', '16-18'], ['ABS', 'Absoluto', '19 o más']];
 
@@ -3481,7 +3521,7 @@ function clubHistoria(app, p, head) {
     pod: 'Podios en los campeonatos de Andalucía y de España.', an: 'Puesto del club entre los clubes de Andalucía (1º arriba).', ma1: 'Pruebas en las que el mejor de Málaga de su año es del club.',
     niv: 'Puntos World Aquatics de la mejor marca de cada nadador, de media.'};
   app.innerHTML = `${head}
-    <div class="note">Datos de la RFEN desde la temporada <b>13-14</b> (antes su sistema da error), con todos los nadadores que pasaron por el club. En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números (sobre todo de campeonatos) pueden salir más bajos por falta de datos. La 19-20 tuvo muchas menos competiciones (pandemia).
+    <div data-historias-cna></div><div class="note">Datos de la RFEN desde la temporada <b>13-14</b> (antes su sistema da error), con todos los nadadores que pasaron por el club. En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números (sobre todo de campeonatos) pueden salir más bajos por falta de datos. La 19-20 tuvo muchas menos competiciones (pandemia).
       <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Cómo se calcula</summary>Rankings: puesto de la mejor marca de cada nadador en cada prueba entre los nacidos en su año (España, Andalucía y Málaga). Campeonatos: Campeonatos de Andalucía y de España (sin jornadas de liga); desde la temporada 26-27, Infantil, Junior y Absoluto puntúan por su categoría, y Alevín y menores (y lo anterior) por año de nacimiento; cada puesto lo indica. Puesto del club: veces que mete a un nadador entre los 8 mejores de su año en cada prueba, frente a los clubes de Málaga y de Andalucía. Mejor temporada: la de más top-10 de España + top-3 de Andalucía + nº1 de Málaga + 3 × podios en campeonatos. Lo bueno y lo malo se calculan comparando con la temporada anterior.</details></div>
     <div class="kpis" style="margin-bottom:12px">
       <div class="kpi hl"><b>${H.length}</b><span>temporadas (${tl(H[0].t)} a ${tl(H[H.length - 1].t)})</span></div>
@@ -3499,7 +3539,7 @@ function clubHistoria(app, p, head) {
   graf.onclick = e => { const t = e.target.closest('[data-hm]'), pt = e.target.closest('[data-ht]');
     if (t) pinta(t.dataset.hm);
     else if (pt) { const c = document.getElementById('ht-' + pt.dataset.ht); if (c) { c.open = true; irAElemento(c); c.classList.add('foco'); setTimeout(() => c.classList.remove('foco'), 1800); } } };
-  pinta('n');
+  pinta('n'); historiasCNA(app);
 }
 
 /* ── Club (inicio): portada, el club en números, esta semana, accesos y el resto de bloques de la antigua pantalla de inicio ── */
@@ -3658,6 +3698,78 @@ function abrirSemana() {
     box.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { closeEvo(); location.hash = el.dataset.go; });
     abrirModal();
   });
+}
+
+function historiasCNA(app,filtro){
+ const panel=app.querySelector('[data-historias-cna]');
+ if(!panel)return;
+ if(!lecturaDatos)lecturaDatos=fetch('lecturas.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>null);
+ lecturaDatos.then(datos=>{
+  if(!panel.isConnected||!datos?.club||datos.fecha!==DATA.fecha)return;
+  const club=datos.club,temporada=k=>k.slice(0,2)+'/'+k.slice(2);
+  const nombre=r=>esc(SW[r[0]]?.n||r[3]);
+  const categoria=c=>_CATS_REC.find(x=>x[0]===c)?.[1]||c;
+  const veces=new Set(club.activos);
+  const tarjetas=[];
+  const ficha=(titulo,texto,href)=>`<a class="relato" href="${href}"><b>${titulo} ›</b><span>${texto}</span></a>`;
+  let ia=false;
+  if(filtro){
+   const {g,grupo,pl}=filtro;
+   for(const piscina of pl==='mix'?['25m','50m']:[pl]){
+    const id=[g,grupo,piscina].join('|'),z=club.grupos[id];
+    if(!z)continue;
+    const L=DATA.recs[[g,grupo,z.ev,piscina].join('|')];
+    if(!L?.length||String(L[0][0])!==z.pid||L[0][1]!==z.t)continue;
+    const gap=L[1][1]-z.t;
+    const title=z.tipo==='duelo'?(gap===0?'Empate en cabeza':secs(gap).replace('.',',')+' s separan los dos primeros puestos'):
+      z.tipo==='actual'?'Sigue compitiendo en '+temporada(club.curso):'Una marca de '+z.fecha.slice(0,4)+' sigue en cabeza';
+    const txt=`${nombre(L[0])} · ${esc(z.ev)} ${etiquetaPiscina(piscina)} · ${fmt(z.t)}${z.tipo==='duelo'?' frente a '+fmt(L[1][1]):' el '+dfmt(z.fecha)}.`;
+    ia=ia||!!club.ia[id];
+    tarjetas.push(`<button class="relato" data-rec-ev="${esc(z.ev)}" data-rec-pool="${piscina}"><b>${title} ›</b><span>${txt}</span></button>`);
+   }
+   panel.onclick=e=>{
+    const b=e.target.closest('[data-rec-ev]');if(!b)return;
+    const ev=b.dataset.recEv,piscina=b.dataset.recPool;
+    if(pl!==piscina){const q=new URLSearchParams(location.hash.split('?')[1]||'');q.set('pl',piscina);q.set('dest',ev);location.hash=location.hash.split('?')[0]+'?'+q;return}
+    const destino=Array.from(app.querySelectorAll('.rec')).find(el=>el.dataset.ev===ev);
+    if(destino)irAElemento(destino);
+   };
+   const dest=new URLSearchParams(location.hash.split('?')[1]||'').get('dest');
+   if(dest){const el=Array.from(app.querySelectorAll('.rec')).find(el=>el.dataset.ev===dest);if(el)requestAnimationFrame(()=>irAElemento(el))}
+  }else{
+   const progresiones=club.progreso.filter(z=>SW[z.pid]).map(z=>{
+    const s=SW[z.pid],[a,p,n]=z.antes,[b,q,m]=z.fin;
+    return ficha(`Del puesto ${p}º al ${q}º de España`,`${esc(s.n)} · ${esc(z.ev)}. Pasó del ${p}º de ${n.toLocaleString('es-ES')} en ${temporada(a)} al ${q}º de ${m.toLocaleString('es-ES')} en ${temporada(b)}, entre ${s.g==='F'?'nadadoras':'nadadores'} de su año.`,fichaHref(s,'evolucion')+'?hev='+encodeURIComponent(z.ev));
+   });
+   if(progresiones.length){
+    ia=!!club.ia.progreso;
+    tarjetas.push(`<div data-ascenso>${progresiones[0]}</div>`+(progresiones.length>1?`<button class="mas-hist">Otra progresión · 1 de ${progresiones.length} ›</button>`:''));
+    let index=0;
+    panel.onclick=e=>{if(e.target.closest('.mas-hist')){
+     index=(index+1)%progresiones.length;
+     panel.querySelector('[data-ascenso]').innerHTML=progresiones[index];
+     panel.querySelector('.mas-hist').textContent='Otra progresión · '+(index+1)+' de '+progresiones.length+' ›';
+    }};
+   }
+   const lideres=[],cuenta=new Map();
+   for(const [key,lista] of Object.entries(DATA.recs)){
+    const [g,c,ev,pl]=key.split('|'),r=lista[0];
+    if(!r||c.startsWith('E')||r[2].length!==10||lista.length<3)continue;
+    const id=String(r[0]),url=`#club/${c}/records?g=${g}&pl=${pl}&dest=${encodeURIComponent(ev)}`;
+    const item={id,r,ev,pl,c,url};
+    lideres.push(item);
+    if(veces.has(id)){if(!cuenta.has(id))cuenta.set(id,[]);cuenta.get(id).push(item)}
+   }
+   const larga=lideres.sort((a,b)=>a.r[2].localeCompare(b.r[2]))[0];
+   if(larga)tarjetas.push(ficha('Una marca de '+larga.r[2].slice(0,4)+' sigue sin superarse',`${nombre(larga.r)} · ${categoria(larga.c)} · ${esc(larga.ev)} ${etiquetaPiscina(larga.pl)}. Hizo ${fmt(larga.r[1])} el ${dfmt(larga.r[2])}.`,larga.url));
+   const actuales=[...cuenta.values()].sort((a,b)=>b.length-a.length)[0];
+   if(actuales){
+    const a=actuales[0];
+    tarjetas.push(ficha('Sigue en competición y lidera '+actuales.length+' listas históricas',`${nombre(a.r)} tiene resultados en ${temporada(club.curso)}. Una de sus marcas líderes es ${fmt(a.r[1])} en ${esc(a.ev)} ${etiquetaPiscina(a.pl)} · ${categoria(a.c)}.`,a.url));
+   }
+  }
+  if(tarjetas.length)panel.innerHTML=`<article class="card relatos"><div class="h">${ico('historia')}${filtro?'Destacados por piscina':'Historias del CNA'}<span class="h-n">${ia?' · Selección con IA':''}</span></div>${tarjetas.join('')}<small>${filtro?'Marcas reales por piscina, con los filtros elegidos.':'Desde 13/14. Contamos listas de categoría, prueba, sexo y piscina con al menos tres nadadores. La progresión compara temporadas cerradas.'}</small></article>`;
+ });
 }
 
 /* ── vistas/campeonatos.js ── */
@@ -11337,11 +11449,11 @@ function marcasAnalizadas(s,host,a,params){
   const dias=[...new Map([...L].reverse().map(r=>[r[0],r])).values()].reverse();
   const mediana=rows=>[...rows].sort((a,b)=>a[1]-b[1])[1];
   const otros=[];
-  const hallazgo=(title,text,refs)=>otros.push(`<details class="lect-hallazgo" ${otros.length===0?'open':''}><summary>${title}</summary><p>${text}</p>${refs.map(r=>link(r,`<span>${dfmt(r[0])}</span><b>${valor(r)} ›</b>`,'lect-registro')).join('')}</details>`);
+  const hallazgo=(title,text)=>otros.push(`<b>${title}</b><p>${text}</p>`);
   if(dias.length>=6){
    const rec=dias.slice(-3),ant=dias.slice(-6,-3),m=mediana(ant),u=mediana(rec),dif=m[1]-u[1];
    const rango=rows=>Math.max(...rows.map(x=>x[1]))-Math.min(...rows.map(x=>x[1]));
-   if(dif>0)hallazgo('Su tiempo habitual bajó '+secsTxt(dif),`El tiempo central de tres jornadas pasó de ${tiempo(m)} a ${tiempo(u)} en las tres siguientes. Usamos el mejor tiempo de cada día para que las finales no cuenten dos veces.`,[...ant,...rec]);
+   if(dif>0)hallazgo('Su tiempo habitual bajó '+secsTxt(dif),`La mediana pasó de ${tiempo(m)} a ${tiempo(u)} al comparar dos grupos de tres jornadas.`,[...ant,...rec]);
    if(rango(rec)<rango(ant))hallazgo('Ahora sus tiempos se parecen más',`Entre la mejor y la peor de las últimas tres jornadas hay ${secsTxt(rango(rec))} de diferencia. En las tres anteriores había ${secsTxt(rango(ant))}.`,[...ant,...rec]);
   }
   if(dias.length>=4){
@@ -11369,12 +11481,16 @@ function marcasAnalizadas(s,host,a,params){
   }
   const listaMarcas=L.slice().reverse().map(r=>link(r,`<span><small>${dfmt(r[0])} ${real(r)}</small>${esc(r[2])}</span><b>${valor(r)} ›</b>`,'lect-registro')).join('');
   host.querySelector('[data-tipo]').textContent=z.ia?'Análisis con IA':prev?'Datos del club':'Una marca';
-  zona.innerHTML=`<div class="lect-layout"><section>
+  const prueba=s.ev.find(e=>e.e===ev),sk=params.sk==='c'?'c':'y',rk=prueba?.rk?.[sk];
+  const puestos=rk&&Object.keys(rk).length?`<div class="puesto-prueba">
+    <small>Ranking · ${esc(scopeLbl(s,sk))} · ${fmt(prueba.cs)} ${etiquetaPiscina(prueba.pool)}</small>
+    <div>${LV.map(([nivel,label])=>{const r=rk[nivel];return r?`<button ${rkfAttr(s,ev,nivel,sk)}><span>${label}</span><b>${r[0]}º</b> de ${r[1]} ›</button>`:''}).join('')}</div></div>`:'';
+  zona.innerHTML=`${puestos}<div class="lect-layout"><section>
     <div class="lect-event">${nombre(z)} · ${L.length} ${L.length===1?'marca':'marcas'}</div>
     ${inactiva?`<p class="lect-caption">Última temporada con marca · ${curso(fin[0])}</p>`:''}
     <h2>${tit}</h2><p>${cuerpo}</p>${detalle}
     <div class="lect-graph"></div><div data-tramos-cna></div>
-    ${otros.length?'<div class="lect-otros"><small>Lo que revela el histórico</small>'+otros.join('')+'</div>':''}
+    ${otros.length?'<div class="lect-otros"><small>Lo que revela el histórico</small>'+otros[0]+'</div>':''}
     <details class="lect-datos"><summary>Cómo se ha analizado</summary><p>${z.ia?'La IA eligió qué comparación destacar a partir de los tiempos de esta prueba. ':''}El club calcula las diferencias con las marcas registradas ${mix?'convertidas a 25 m':'en piscina de '+piscinaTxt(z.pool)}. Las temporadas sin tiempo se omiten. Datos del ${DATA.fecha}.</p>${mix?convNota():''}</details>
     </section><aside><div class="lect-total"><small>Mejor marca por temporada</small>
     <div class="lect-lista">${A.slice().reverse().map(([k,t])=>link(ref([k,t]),`<span>${curso(k)} ${real(ref([k,t]))} ${t===mejor[1]?' · ★ Mejor':''}</span><strong>${valor(ref([k,t]))} ›</strong>`)).join('')}</div>
@@ -11574,8 +11690,8 @@ function tramosDePrueba(host,s,ev,solo=piscSolo()){
     <div class="tr-mitad"><span>Últimos ${dist/2} m</span><b class="${der<0?'good':''}">${cambio(der)}</b></div></div>`:''}
     <div class="tr-bloque"><b>Carrera ideal</b><strong>${n(ideal)}</strong>
     <p>${misma?'El '+enlace(mejor,dfmt(mejor.d))+' ya hizo todos sus mejores tramos en la misma carrera.':'Sumando el mejor tiempo de cada tramo, habría hecho '+segundos(mejor.t-ideal)+' menos que su mejor carrera de este grupo ('+enlace(mejor,n(mejor.t))+').'}</p>
-    ${ganadores.map((r,k)=>`<div class="tr-ideal"><span>${k*paso}–${(k+1)*paso} m</span>${misma?'':enlace(r,dfmt(r.d))}${enlace(r,n(r.sp[k]))}</div>`).join('')}
-    <small>Suma teórica de tiempos reales. No es una predicción.</small></div></section>`;
+    ${ganadores.length>4?'<details><summary>Ver los '+ganadores.length+' tramos</summary>':''}${ganadores.map((r,k)=>`<div class="tr-ideal"><span>${k*paso}–${(k+1)*paso} m</span>${misma?'':enlace(r,dfmt(r.d))}${enlace(r,n(r.sp[k]))}</div>`).join('')}
+    ${ganadores.length>4?'</details>':''}<small>Suma teórica de tiempos reales. No es una predicción.</small></div></section>`;
   }
   host.innerHTML=series.map(historia).join('');
  });

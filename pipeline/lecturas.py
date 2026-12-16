@@ -49,7 +49,9 @@ def infer(facts):
  with urllib.request.urlopen(req,timeout=90) as r: ans=json.loads(json.load(r)['response'])
  return int(ans['prueba']),ans['enfoque']
 cache=base/'lecturas.json'
-old=leer('lecturas.json').get('fichas',{}) if cache.exists() else {}
+from relatos import relatos
+anterior=leer('lecturas.json') if cache.exists() else {}
+old=anterior.get('fichas',{})
 obj={'fecha':d['fecha'],'fichas':{}}
 for s in d['swimmers']:
  g=series(s);pid=str(s['id'])
@@ -63,6 +65,7 @@ for s in d['swimmers']:
  row['juntas']=juntas(todas,d['wr'][s['g']],old.get(pid,{}))
  obj['fichas'][pid]=row
 contexto(obj,d["swimmers"])
+obj['club']=relatos(d,H,anterior.get('club',{}),'--ia' in sys.argv)
 def write():
  tmp=cache.with_suffix('.tmp');tmp.write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':')));tmp.replace(cache)
 write()

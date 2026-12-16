@@ -189,7 +189,7 @@ function recPrueba(ev, L, g) {
   });
   const mas = L.length > REC_VISTA
     ? `<button type="button" class="rec-mas" aria-expanded="false">Ver los ${L.length} mejores</button>` : '';
-  return `<div class="card rec"><div class="h">${franja(ev)}${esc(ev)}</div>${rkLista(filas)}${mas}</div>`;
+  return `<div class="card rec" data-ev="${esc(ev)}"><div class="h">${franja(ev)}${esc(ev)}</div>${rkLista(filas)}${mas}</div>`;
 }
 /* «Ver los 10 mejores» / «Ver solo los 3 mejores» */
 function recBind(root) {
@@ -229,6 +229,7 @@ function clubRecords(app, p, c, head) {
        </div>`, 'rec', true, 'Ver ranking')}</div>
     <div class="flt"><span class="flt-l">Piscina</span><div class="seg" data-rpl><button data-v="mix" class="${pl === 'mix' ? 'on' : ''}">25 y 50 m juntas</button><button data-v="50m" class="${pl === '50m' ? 'on' : ''}">Solo 50 m</button><button data-v="25m" class="${pl === '25m' ? 'on' : ''}">Solo 25 m</button></div></div>
     ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Ordenadas por su equivalencia entre piscinas (puntos World Aquatics). Cada marca con su piscina real y, entre paréntesis, su equivalente en la otra.</p>' : ''}
+    <div data-historias-cna></div>
     ${filas.length ? `<p class="tiny muted" style="margin:0 0 8px">Las 3 mejores de cada prueba; pulsa «Ver los 10 mejores» para desplegar el resto y cada línea para ver fecha, equivalencia y competición.</p>
       ${filas.map(([ev, L]) => recPrueba(ev, L, g)).join('')}`
       : '<p class="empty">No hay marcas del club en esta categoría y piscina.</p>'}
@@ -237,7 +238,7 @@ function clubRecords(app, p, c, head) {
   onChips(app, 'rg', v => go({g: v}));
   app.querySelectorAll('[data-rpl] button').forEach(b => b.onclick = () => go({pl: b.dataset.v}));
   onChips(app, 'ed', v => go({e: v}));
-  rkBind(app); recBind(app);
+  rkBind(app); recBind(app); historiasCNA(app,{g,grupo,pl});
 }
 const _CATS_REC = [['PRE', 'Prebenjamín', '8-9 años'], ['BEN', 'Benjamín', '10-11'], ['ALE', 'Alevín', '12-13'], ['INF', 'Infantil', '14-15'], ['JUN', 'Junior', '16-18'], ['ABS', 'Absoluto', '19 o más']];
 
@@ -308,7 +309,7 @@ function clubHistoria(app, p, head) {
     pod: 'Podios en los campeonatos de Andalucía y de España.', an: 'Puesto del club entre los clubes de Andalucía (1º arriba).', ma1: 'Pruebas en las que el mejor de Málaga de su año es del club.',
     niv: 'Puntos World Aquatics de la mejor marca de cada nadador, de media.'};
   app.innerHTML = `${head}
-    <div class="note">Datos de la RFEN desde la temporada <b>13-14</b> (antes su sistema da error), con todos los nadadores que pasaron por el club. En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números (sobre todo de campeonatos) pueden salir más bajos por falta de datos. La 19-20 tuvo muchas menos competiciones (pandemia).
+    <div data-historias-cna></div><div class="note">Datos de la RFEN desde la temporada <b>13-14</b> (antes su sistema da error), con todos los nadadores que pasaron por el club. En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números (sobre todo de campeonatos) pueden salir más bajos por falta de datos. La 19-20 tuvo muchas menos competiciones (pandemia).
       <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Cómo se calcula</summary>Rankings: puesto de la mejor marca de cada nadador en cada prueba entre los nacidos en su año (España, Andalucía y Málaga). Campeonatos: Campeonatos de Andalucía y de España (sin jornadas de liga); desde la temporada 26-27, Infantil, Junior y Absoluto puntúan por su categoría, y Alevín y menores (y lo anterior) por año de nacimiento; cada puesto lo indica. Puesto del club: veces que mete a un nadador entre los 8 mejores de su año en cada prueba, frente a los clubes de Málaga y de Andalucía. Mejor temporada: la de más top-10 de España + top-3 de Andalucía + nº1 de Málaga + 3 × podios en campeonatos. Lo bueno y lo malo se calculan comparando con la temporada anterior.</details></div>
     <div class="kpis" style="margin-bottom:12px">
       <div class="kpi hl"><b>${H.length}</b><span>temporadas (${tl(H[0].t)} a ${tl(H[H.length - 1].t)})</span></div>
@@ -326,7 +327,7 @@ function clubHistoria(app, p, head) {
   graf.onclick = e => { const t = e.target.closest('[data-hm]'), pt = e.target.closest('[data-ht]');
     if (t) pinta(t.dataset.hm);
     else if (pt) { const c = document.getElementById('ht-' + pt.dataset.ht); if (c) { c.open = true; irAElemento(c); c.classList.add('foco'); setTimeout(() => c.classList.remove('foco'), 1800); } } };
-  pinta('n');
+  pinta('n'); historiasCNA(app);
 }
 
 /* ── Club (inicio): portada, el club en números, esta semana, accesos y el resto de bloques de la antigua pantalla de inicio ── */
@@ -485,4 +486,76 @@ function abrirSemana() {
     box.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { closeEvo(); location.hash = el.dataset.go; });
     abrirModal();
   });
+}
+
+function historiasCNA(app,filtro){
+ const panel=app.querySelector('[data-historias-cna]');
+ if(!panel)return;
+ if(!lecturaDatos)lecturaDatos=fetch('lecturas.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>null);
+ lecturaDatos.then(datos=>{
+  if(!panel.isConnected||!datos?.club||datos.fecha!==DATA.fecha)return;
+  const club=datos.club,temporada=k=>k.slice(0,2)+'/'+k.slice(2);
+  const nombre=r=>esc(SW[r[0]]?.n||r[3]);
+  const categoria=c=>_CATS_REC.find(x=>x[0]===c)?.[1]||c;
+  const veces=new Set(club.activos);
+  const tarjetas=[];
+  const ficha=(titulo,texto,href)=>`<a class="relato" href="${href}"><b>${titulo} ›</b><span>${texto}</span></a>`;
+  let ia=false;
+  if(filtro){
+   const {g,grupo,pl}=filtro;
+   for(const piscina of pl==='mix'?['25m','50m']:[pl]){
+    const id=[g,grupo,piscina].join('|'),z=club.grupos[id];
+    if(!z)continue;
+    const L=DATA.recs[[g,grupo,z.ev,piscina].join('|')];
+    if(!L?.length||String(L[0][0])!==z.pid||L[0][1]!==z.t)continue;
+    const gap=L[1][1]-z.t;
+    const title=z.tipo==='duelo'?(gap===0?'Empate en cabeza':secs(gap).replace('.',',')+' s separan los dos primeros puestos'):
+      z.tipo==='actual'?'Sigue compitiendo en '+temporada(club.curso):'Una marca de '+z.fecha.slice(0,4)+' sigue en cabeza';
+    const txt=`${nombre(L[0])} · ${esc(z.ev)} ${etiquetaPiscina(piscina)} · ${fmt(z.t)}${z.tipo==='duelo'?' frente a '+fmt(L[1][1]):' el '+dfmt(z.fecha)}.`;
+    ia=ia||!!club.ia[id];
+    tarjetas.push(`<button class="relato" data-rec-ev="${esc(z.ev)}" data-rec-pool="${piscina}"><b>${title} ›</b><span>${txt}</span></button>`);
+   }
+   panel.onclick=e=>{
+    const b=e.target.closest('[data-rec-ev]');if(!b)return;
+    const ev=b.dataset.recEv,piscina=b.dataset.recPool;
+    if(pl!==piscina){const q=new URLSearchParams(location.hash.split('?')[1]||'');q.set('pl',piscina);q.set('dest',ev);location.hash=location.hash.split('?')[0]+'?'+q;return}
+    const destino=Array.from(app.querySelectorAll('.rec')).find(el=>el.dataset.ev===ev);
+    if(destino)irAElemento(destino);
+   };
+   const dest=new URLSearchParams(location.hash.split('?')[1]||'').get('dest');
+   if(dest){const el=Array.from(app.querySelectorAll('.rec')).find(el=>el.dataset.ev===dest);if(el)requestAnimationFrame(()=>irAElemento(el))}
+  }else{
+   const progresiones=club.progreso.filter(z=>SW[z.pid]).map(z=>{
+    const s=SW[z.pid],[a,p,n]=z.antes,[b,q,m]=z.fin;
+    return ficha(`Del puesto ${p}º al ${q}º de España`,`${esc(s.n)} · ${esc(z.ev)}. Pasó del ${p}º de ${n.toLocaleString('es-ES')} en ${temporada(a)} al ${q}º de ${m.toLocaleString('es-ES')} en ${temporada(b)}, entre ${s.g==='F'?'nadadoras':'nadadores'} de su año.`,fichaHref(s,'evolucion')+'?hev='+encodeURIComponent(z.ev));
+   });
+   if(progresiones.length){
+    ia=!!club.ia.progreso;
+    tarjetas.push(`<div data-ascenso>${progresiones[0]}</div>`+(progresiones.length>1?`<button class="mas-hist">Otra progresión · 1 de ${progresiones.length} ›</button>`:''));
+    let index=0;
+    panel.onclick=e=>{if(e.target.closest('.mas-hist')){
+     index=(index+1)%progresiones.length;
+     panel.querySelector('[data-ascenso]').innerHTML=progresiones[index];
+     panel.querySelector('.mas-hist').textContent='Otra progresión · '+(index+1)+' de '+progresiones.length+' ›';
+    }};
+   }
+   const lideres=[],cuenta=new Map();
+   for(const [key,lista] of Object.entries(DATA.recs)){
+    const [g,c,ev,pl]=key.split('|'),r=lista[0];
+    if(!r||c.startsWith('E')||r[2].length!==10||lista.length<3)continue;
+    const id=String(r[0]),url=`#club/${c}/records?g=${g}&pl=${pl}&dest=${encodeURIComponent(ev)}`;
+    const item={id,r,ev,pl,c,url};
+    lideres.push(item);
+    if(veces.has(id)){if(!cuenta.has(id))cuenta.set(id,[]);cuenta.get(id).push(item)}
+   }
+   const larga=lideres.sort((a,b)=>a.r[2].localeCompare(b.r[2]))[0];
+   if(larga)tarjetas.push(ficha('Una marca de '+larga.r[2].slice(0,4)+' sigue sin superarse',`${nombre(larga.r)} · ${categoria(larga.c)} · ${esc(larga.ev)} ${etiquetaPiscina(larga.pl)}. Hizo ${fmt(larga.r[1])} el ${dfmt(larga.r[2])}.`,larga.url));
+   const actuales=[...cuenta.values()].sort((a,b)=>b.length-a.length)[0];
+   if(actuales){
+    const a=actuales[0];
+    tarjetas.push(ficha('Sigue en competición y lidera '+actuales.length+' listas históricas',`${nombre(a.r)} tiene resultados en ${temporada(club.curso)}. Una de sus marcas líderes es ${fmt(a.r[1])} en ${esc(a.ev)} ${etiquetaPiscina(a.pl)} · ${categoria(a.c)}.`,a.url));
+   }
+  }
+  if(tarjetas.length)panel.innerHTML=`<article class="card relatos"><div class="h">${ico('historia')}${filtro?'Destacados por piscina':'Historias del CNA'}<span class="h-n">${ia?' · Selección con IA':''}</span></div>${tarjetas.join('')}<small>${filtro?'Marcas reales por piscina, con los filtros elegidos.':'Desde 13/14. Contamos listas de categoría, prueba, sexo y piscina con al menos tres nadadores. La progresión compara temporadas cerradas.'}</small></article>`;
+ });
 }

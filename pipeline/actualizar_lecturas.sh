@@ -5,8 +5,9 @@ cd "$(dirname "$0")/.."
 python3 pipeline/lecturas.py
 if ! python3 - <<'PY'
 import json
-a=json.load(open('lecturas.json'))['fichas'].values()
-pendiente=any(any(x['datos'] and 'ia' not in x for x in f['todas']+f['juntas']) or
+datos=json.load(open('lecturas.json'))
+a=datos['fichas'].values()
+pendiente=datos.get('club',{}).get('pendiente') or any(any(x['datos'] and 'ia' not in x for x in f['todas']+f['juntas']) or
               (not f.get('ia') and any(z['prev'] or z['history'] for z in f['g'])) for f in a)
 raise SystemExit(0 if pendiente else 1)
 PY

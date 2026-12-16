@@ -1929,3 +1929,20 @@ html.clara select{color-scheme:light}
 html select :is(option,optgroup){background-color:Canvas;color:CanvasText}
 html select option:checked{background-color:Highlight;color:HighlightText}
 html select option:disabled{color:GrayText}
+.puesto-prueba{padding:10px 12px;border-bottom:1px solid var(--ln);font-size:12px}
+.puesto-prueba small{color:var(--ink2);font-size:11px}
+.puesto-prueba>div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+.puesto-prueba button{font-size:11px;padding:7px 0;background:var(--inset);color:var(--ink2);border-radius:10px}
+.puesto-prueba span{display:block;color:var(--ink);font-weight:750;font-size:12px}
+.puesto-prueba b{color:var(--link);font-size:16px}
+.lect-otros>b{display:block;margin:6px 0;font-size:15px}
+.lect-otros>p{margin:0;font-size:13px}
+.relatos .relato{display:block;color:var(--ink);width:100%;text-align:left;padding:13px 0;border-top:1px solid var(--ln);font-size:14px;line-height:1.45}
+.relatos .relato b{display:block;color:var(--link);font-size:16px;margin-bottom:4px}
+.relatos .relato:hover b{text-decoration:underline}
+.relatos small{color:var(--ink2);display:block;font-size:11px}
+.puesto-prueba span.pool-tag{display:inline-block;width:auto}
+.relatos a.relato{text-decoration:none!important}
+.relatos .mas-hist{color:var(--link);font-size:13px;font-weight:700;min-height:42px}
+.cna-pan.parc-largo{scroll-snap-type:x proximity;position:relative}
+.cna-pan.parc-largo i{position:absolute;top:0;width:1px;height:1px;scroll-snap-align:start}
