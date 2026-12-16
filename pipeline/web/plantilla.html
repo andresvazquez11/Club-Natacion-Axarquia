@@ -37,10 +37,32 @@
 <div id="modal" role="dialog" aria-modal="true"><div class="box"></div></div>
 <script>
 const DATA = /*__DATA__*/null;
+if(DATA._filas){
+  const unpack=x=>{
+    if(Number.isInteger(x)&&x<0){
+      const [mask,...row]=DATA._filas[-x-1];
+      return row.map((v,j)=>mask & (1<<j)?DATA._texto[v]:v);
+    }
+    if(Array.isArray(x))return x.map(unpack);
+    if(x&&typeof x==='object')return Object.fromEntries(Object.entries(x).map(([k,v])=>[k,unpack(v)]));
+    return x;
+  };
+  function lazy(obj,k){
+    const val=obj[k];
+    Object.defineProperty(obj,k,{enumerable:true,configurable:true,get(){
+      const parsed=unpack(val);
+      Object.defineProperty(obj,k,{value:parsed,enumerable:true,configurable:true,writable:true});
+      return parsed;
+    }});
+  }
+  for(const k of Object.keys(DATA.lists))lazy(DATA.lists,k);
+  for(const s of DATA.swimmers)for(const e of s.ev)if(e.nb)lazy(e,'nb');
+}
 /*__JS__*/
 </script>
 <!-- Contador de visitas (privado: solo se ve en el panel de GoatCounter de Andrés, la misma cuenta que la web de coches).
      No cuenta solo al cargar: app.js apunta cada sección que se abre (contarVisita). -->
-<script data-goatcounter="https://andresvazquez11.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="//gc.zgo.at/count.js" onload="contarPendiente()"></script>
+<script data-goatcounter="https://andresvazquez11.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async id="cna-visitas" onload="contarPendiente()"></script>
+<script>if(location.hostname==='andresvazquez11.github.io')document.getElementById('cna-visitas').src='https://gc.zgo.at/count.js'</script>
 </body>
 </html>

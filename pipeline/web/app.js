@@ -221,7 +221,7 @@ function arrancar() {
     try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
   }
   sinConexionIniciar();
-  bienvenidaIniciar();
+  if (BEN && !ESTRELLA_ELEGIBLE) bienvenidaIniciar();
   if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
     const app = document.getElementById('app'); let pend = false, rondas = 0, t0 = 0;
     new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false;

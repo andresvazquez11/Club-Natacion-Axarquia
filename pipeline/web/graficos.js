@@ -84,7 +84,7 @@ function gBarrasParc(o) {
       ...(prev ? [`${prev.nom}: ${fmt(prev.sp[i])} (${gDif(v - prev.sp[i])})`] : []), `Paso a los ${(i + 1) * paso} m: ${fmt(gSuma(sp.slice(0, i + 1)))}`].join('\n');
     g += `<g class="ent-col-g"${tipAttr(tip)}><rect x="${xc - bw / 2}" y="${P.t}" width="${bw}" height="${base - P.t}" class="ent-col-hit"/>`
       + (prev ? `<rect x="${xc - ancho - 1}" y="${Y(prev.sp[i])}" width="${ancho}" height="${base - Y(prev.sp[i])}" rx="3" class="ent-pb ent-pb-ant" style="animation-delay:${i * 45}ms"/>` : '')
-      + `<rect x="${bx}" y="${Y(v)}" width="${ancho}" height="${base - Y(v)}" rx="3" class="ent-pb" style="animation-delay:${i * 45 + 20}ms"/>`
+      + `<rect x="${bx}" y="${Y(v)}" width="${ancho}" height="${base - Y(v)}" rx="6" class="ent-pb" style="animation-delay:${i * 45 + 20}ms"/>`
       + (conTexto ? `<text x="${bx + ancho / 2}" y="${Y(v) - 6}" text-anchor="middle" class="ent-etq">${fmt(v)}</text>` : '')
       + (prev && conTexto ? `<text x="${xc - ancho / 2 - 1}" y="${Y(prev.sp[i]) - 6}" text-anchor="middle" class="ent-etq ent-etq-o">${fmt(prev.sp[i])}</text>` : '')
       + `<text x="${xc}" y="${prev ? H - 24 : H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`
@@ -176,17 +176,21 @@ const cargarParciales = () => PARC ? Promise.resolve(PARC)
    Tiempo más alto arriba, mejor marca abajo. Puntos amarillos = mejor marca personal en ese momento; la línea
    discontinua, su mejor marca en cada momento. Solo se escriben la primera, la última y la mejor; el resto, al pasar el dedo.
    ent = tiempos de entreno [[día, cs, texto]] (capa que se enseña u oculta con su interruptor). */
+let numCurvaCNA=0;
 function evoChart(rows, s, ent, obj) {
   const movil = gMovil();   // en el móvil se dibuja más estrecho para que el texto se lea
-  const W = movil ? 400 : 860, H = movil ? 260 : 280, P = {l: movil ? 50 : 58, r: movil ? 30 : 40, t: 22, b: 40};
+  const W = Math.max(movil ? 400 : 860, rows.length * 82), H = movil ? 260 : 280, P = {l: movil ? 50 : 58, r: movil ? 30 : 40, t: 22, b: 40};
   ent = (ent || []).filter(x => x[1] > 0);
   const ts = [...rows, ...ent].map(x => Date.parse(x[0])), v = [...rows, ...ent].map(x => x[1]);
   if (obj) v.push(obj);
   const t0 = Math.min(...ts), t1 = Math.max(...ts), tr = (t1 - t0) || 1;
   const mn = Math.min(...v), mx = Math.max(...v), hi = mx + Math.max((mx - mn) * 0.12, 20), lo = mn - Math.max((mx - mn) * 0.3, 45);
   const X = t => ts.length === 1 ? W / 2 : P.l + (t - t0) / tr * (W - P.l - P.r);
-  const Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b);
-  let g = gEjeY(lo, hi, Y, {l: P.l + 2, r: P.r}, W);
+  const Y = c => alturaTiempo(c,lo,hi,P.t,H-P.b);
+  const fillId='ola-cna-'+(++numCurvaCNA);
+  const pts=rows.map(r=>X(Date.parse(r[0]))+','+Y(r[1])).join(' ');
+  let g = `<defs><linearGradient id="${fillId}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--link)" stop-opacity=".38"/><stop offset="1" stop-color="var(--link)" stop-opacity=".01"/></linearGradient></defs>
+    <polygon points="${X(Date.parse(rows[0][0]))},${H-P.b} ${pts} ${X(Date.parse(rows.at(-1)[0]))},${H-P.b}" fill="url(#${fillId})"/>` + gEjeY(lo, hi, Y, {l: P.l + 2, r: P.r}, W);
   const months = []; const d = new Date(t0); d.setDate(1);
   while (d.getTime() <= t1) { if (d.getTime() >= t0) months.push(d.getTime()); d.setMonth(d.getMonth() + 1); }
   const step = Math.ceil(months.length / (movil ? 4 : 7)) || 1;
@@ -206,13 +210,14 @@ function evoChart(rows, s, ent, obj) {
       x[6] ? `${x[6]}º de ${x[7]}${s ? ' ' + puestoGrupo(s.g, s.y, s.cat, x[0]) : ''}${x[5] ? ` · ${x[5]} pts` : ''}` : x[5] ? `${x[5]} pts` : '',
       ant ? `Frente a la anterior: ${gDif(x[1] - ant)}${isPb && antes < Infinity ? ` · mejora su marca ${gDif(x[1] - antes)}` : ''}` : 'Primera marca',
       s ? 'Pulsa para ver la competición' : ''].filter(Boolean).join('\n');
-    g += `<g class="ent-pt-g g-evo-pt"${tipAttr(tip)} ${s ? cmpAttr(s, x[0], x[3], '') : ''}><line x1="${cx}" x2="${cx}" y1="${P.t}" y2="${H - P.b}" class="g-guia"/><circle cx="${cx}" cy="${cy}" r="16" class="ent-hit"/><circle cx="${cx}" cy="${cy}" r="${isPb ? 6 : 4.5}" class="${isPb ? 'g-evo-dpb' : 'g-evo-d'}"/></g>`;
+    g += `<g class="ent-pt-g g-evo-pt"${tipAttr(tip)} ${s ? cmpAttr(s, x[0], x[3], x[10]?.ev||'')+' tabindex="0" role="button"'+(x[10]?.ev?` data-marca-exacta="${x[10].t}" data-piscina-exacta="${x[10].pool}"`:'') : ''}><line x1="${cx}" x2="${cx}" y1="${P.t}" y2="${H - P.b}" class="g-guia"/><circle cx="${cx}" cy="${cy}" r="16" class="ent-hit"/><circle cx="${cx}" cy="${cy}" r="${isPb ? 6 : 4.5}" class="${isPb ? 'g-evo-dpb' : 'g-evo-d'}"/></g>`;
     if (i === 0 || i === rows.length - 1 || i === iMejor) {   // solo se escriben la primera, la última y la mejor
       const anc = cx > W - 60 ? 'end' : cx < P.l + 30 ? 'start' : 'middle', ty = i === iMejor ? cy + 21 : cy - 11;
       g += `<text x="${cx}" y="${ty}" text-anchor="${anc}" class="ent-etq${i === iMejor ? ' g-evo-tpb' : ''}">${fmt(x[1])}</text>`;
     } });
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de las marcas">${g}</svg>
-    <div class="ent-leyenda"><span><i class="ent-l-linea" style="background:var(--ink)"></i>Cada marca</span><span><i class="ent-l-med"></i>Su mejor marca en cada momento</span>
+  const cambio=rows[0][1]-rows.at(-1)[1];
+  return `<div class="ent-graf nueva-evo"><div class="lect-caption">${rows.length>1?(cambio===0?'La primera y la última marca coinciden':secs(cambio).replace('.',',')+' s '+(cambio>0?'menos':'más')+' entre la primera y la última marca')+' · ':''}Abajo = más rápido</div><svg data-recorrido="${rows.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de las marcas">${g}</svg>
+    <div class="ent-leyenda"><span><i class="ent-l-linea" style="background:var(--link)"></i>Cada marca</span><span><i class="ent-l-med"></i>Su mejor marca en cada momento</span>
       ${obj ? '<span><i class="ent-l-linea" style="background:var(--good)"></i>Su objetivo</span>' : ''}${ent.length ? gSwitch('data-g-capa="ent"', true, `Entrenos (${ent.length})`) : ''}</div></div>`;
 }
 
@@ -288,7 +293,7 @@ function openEvo(id, evName, back) {
   const m = document.getElementById('modal'); m.classList.add('open'); m.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 }
-function closeEvo() { statBack = null; pilaVentana = []; ventanaActual = null; document.getElementById('modal').classList.remove('open'); document.body.style.overflow = ''; }
+function closeEvo() { const m=document.getElementById('modal'); if(m?.finExtra){m.finExtra();delete m.finExtra} statBack = null; pilaVentana = []; ventanaActual = null; document.getElementById('modal').classList.remove('open'); document.body.style.overflow = ''; }
 /* Ventanita centrada con la explicación de una insignia (qué es y cómo se consigue). Se cierra tocando fuera, con ✕ o con Escape.
    Sale en mitad de la pantalla, no al final de la ficha: en el móvil no hace falta bajar a leerla. */
 function abrirInsignia(b) {
@@ -333,7 +338,7 @@ function marcasActuales(s) {     // [fecha, prueba, marca, piscina, competición
     (x[9] || []).forEach(o => L.push([x[0], e.e, o[0], x[2], x[3], x[4], 0, null, null])); }));
   return L;
 }
-function abrirCompeticion(s, fecha, comp, foco) {
+function abrirCompeticion(s, fecha, comp, foco, marcaExacta, piscinaExacta) {
   const pinta = todas => {
     const dias = d => Math.abs(Date.parse(d) - Date.parse(fecha)) / 864e5;
     // la misma competición (por nombre) en los días cercanos; si no se sabe el nombre, ese mismo día
@@ -346,7 +351,7 @@ function abrirCompeticion(s, fecha, comp, foco) {
     const esPb = x => !todas.some(y => y[1] === x[1] && y[3] === x[3] && (y[0] < x[0]) && y[2] <= x[2]);
     const porDia = {}; sel.forEach(x => (porDia[x[0]] = porDia[x[0]] || []).push(x));
     const filas = Object.keys(porDia).sort().map(d => `<tr class="sep"><td colspan="4" style="text-align:left">${dtag(d)} ${edadTag(d, s.y)}</td></tr>` +
-      porDia[d].sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2]).map(x => `<tr class="${x[1] === foco ? 'me' : ''} ${s.ev.find(e => e.e === x[1]) ? 'click' : ''}" data-ir="${x[1]}">
+      porDia[d].sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2]).map(x => `<tr class="${x[1] === foco && (!marcaExacta || (x[0]===fecha && x[2]===+marcaExacta && x[3]===piscinaExacta)) ? 'me' : ''} click" data-ir="${esc(x[1])}" data-pool="${esc(x[3])}">
         <td><b>${x[1]}</b> <span class="of">${x[3] || ''}</span></td>
         <td class="num"><b>${esPb(x) ? '<span class="sun">★ </span>' : ''}${fmt(x[2])}</b></td>
         <td>${x[7] ? posB(x[7]) + `<span class="of">de ${x[8]}</span><div class="tiny muted">${puestoGrupo(s.g, s.y, s.cat, x[0])}</div>` : '<span class="muted">—</span>'}</td>
@@ -363,12 +368,12 @@ function abrirCompeticion(s, fecha, comp, foco) {
       <p class="tiny muted" style="margin-top:8px">Puesto entre los nacidos en ${s.y} en esa competición · ★ = mejor marca personal en ese momento (misma prueba y piscina) · si nadó eliminatoria y final aparecen las dos marcas. Pulsa una prueba para ver todas sus marcas.</p>`;
     const m = document.getElementById('modal'); m.classList.add('open'); m.scrollTop = 0; document.body.style.overflow = 'hidden';
     if (typeof lugaresRellenar === 'function') lugaresRellenar(m);
-    m.querySelectorAll('tr.click[data-ir]').forEach(tr => tr.onclick = () => { closeEvo(); location.hash = `${fichaHref(s, 'pruebas')}?ev=${encodeURIComponent(tr.dataset.ir)}`; });
+    m.querySelectorAll('tr.click[data-ir]').forEach(tr => tr.onclick = () => { closeEvo(); location.hash = enlaceLectura(s,{ev:tr.dataset.ir,pool:tr.dataset.pool}); });
   };
   (typeof cargarHistorial === 'function' ? cargarHistorial() : Promise.reject())
     .then(H => { const T = H.temps[String(s.id)] || {}; const L = Object.values(T).flatMap(t => t.m || []);
       // el historial no trae las competiciones más recientes: se le suman sus marcas actuales (sin repetir)
-      const k = x => `${x[0]}|${x[1]}|${x[2]}`, vistos = new Set(L.map(k)); return L.concat(marcasActuales(s).filter(x => !vistos.has(k(x)))); })
+      const k = x => `${x[0]}|${x[1]}|${x[2]}|${x[3]}`, vistos = new Set(L.map(k)); return L.concat(marcasActuales(s).filter(x => !vistos.has(k(x)))); })
     .catch(() => marcasActuales(s))
     .then(L => abrirVentana(() => pinta(L)));
 }
@@ -384,5 +389,118 @@ const cmpAttr = (s, fecha, comp, ev) => fecha ? `data-cmp="${esc(fecha)}|${esc(c
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-cmp]'); if (!b || ev.target.closest('a') || ev.target.closest('[data-rkf]')) return;
   const [f, c, e] = b.dataset.cmp.split('|'), s = SW[b.dataset.sid]; if (!s) return;
-  ev.stopPropagation(); abrirCompeticion(s, f, c, e);
+  ev.stopPropagation(); abrirCompeticion(s, f, c, e,b.dataset.marcaExacta,b.dataset.piscinaExacta);
 }, true);
+
+document.addEventListener('keydown',ev=>{
+ const g=ev.target.closest?.('g[data-cmp][tabindex]');
+ if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+});
+
+function destelloCNA(linea,scroll){
+ if(!linea||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const svg=linea.ownerSVGElement;
+ const iniciar=()=>{
+  if(!svg.isConnected||!svg.clientWidth)return;
+  const longitud=linea.getTotalLength(),x=scroll.scrollLeft,escala=svg.viewBox.baseVal.width/svg.clientWidth;
+  let desde=0,hasta=longitud;
+  // Los gráficos avanzan cronológicamente de izquierda a derecha.
+  for(let i=0;i<16;i++){
+   const medio=(desde+hasta)/2;
+   if(linea.getPointAtLength(medio).x<x*escala)desde=medio;else hasta=medio;
+  }
+  if(desde>=longitud-.1)return;
+  linea.insertAdjacentHTML('afterend',`    <g class="chispa-cna" visibility="hidden"><circle r="8" fill="white" opacity=".26"/><circle r="4" fill="white"/><path d="M-16 0H16M0 -10V10" stroke="white" stroke-width="1"/></g>`);
+  const luz=linea.nextElementSibling,inicio=performance.now();
+  const anterior=linea.style.strokeDasharray;
+  linea.style.animation='none';
+  const largo=linea.pathLength.baseVal.value||longitud;
+  function dibujar(t){
+   const f=Math.max(0,(t-inicio)/1250);
+   if(f>=1||!svg.isConnected||Math.abs(scroll.scrollLeft-x)>2){
+    linea.style.strokeDasharray=anterior;
+    luz.remove();
+    return;
+   }
+   const distancia=desde+(longitud-desde)*f,punto=linea.getPointAtLength(distancia);
+   linea.style.strokeDasharray=(distancia*largo/longitud)+' '+(largo+1);
+   luz.setAttribute('visibility','visible');
+   luz.setAttribute('transform','translate('+punto.x+' '+punto.y+')');
+   requestAnimationFrame(dibujar);
+  }
+  dibujar(inicio);
+ };
+ const ver=new IntersectionObserver(entries=>{
+  if(entries.some(e=>e.isIntersecting)){ver.disconnect();iniciar()}
+ });
+ ver.observe(svg);
+}
+
+// Se conserva el SVG de cada vista con sus capas, enlaces, escalas y leyenda.
+function historialDeslizable(svg){
+ if(!svg.isConnected||svg.hasAttribute('data-navegable'))return;
+ const lineas=[...svg.querySelectorAll('polyline:not(.g-evo-pb)')].filter(l=>l.points.length>1);
+ if(!lineas.length)return;
+ svg.dataset.navegable='';
+ let caja=svg.parentElement;
+ const ranking=caja.classList.contains('rk-zoom');
+ if(!ranking){
+  caja=document.createElement('div');
+  svg.before(caja);caja.append(svg);
+ }
+ caja.classList.add('cna-pan');
+ caja.tabIndex=0;
+ const {width:w,height:h}=svg.viewBox.baseVal;
+ const total=Number(svg.dataset.recorrido);
+ const linea=lineas.reduce((a,b)=>a.points.length>=b.points.length?a:b);
+ const barra=document.createElement('div');
+ barra.className='cna-hist-nav';
+ barra.innerHTML=`<div class="recorre-cna"><button aria-label="Ver anteriores">‹</button><div>
+ <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${linea.getAttribute('points')}" fill="none" stroke="currentColor" stroke-width="1.7" vector-effect="non-scaling-stroke"/></svg>
+ <i></i><input aria-label="Recorrer historial" type="range" min="0"></div><button aria-label="Ver siguientes">›</button></div>
+ <div class="tramo-pie"><span>Desliza para ver más</span><button>Últimas ›</button></div>`;
+ if(ranking&&caja.nextElementSibling?.classList.contains('cna-hist-nav'))caja.nextElementSibling.remove();
+ caja.after(barra);
+ const [prev,next,fin]=barra.querySelectorAll('button'),r=barra.querySelector('input'),cursor=r.previousElementSibling;
+ const refrescar=()=>{
+  const ancho=caja.clientWidth,max=caja.scrollWidth-ancho;
+  barra.hidden=max<=2;
+  if(barra.hidden)return;
+  r.max=max;r.value=caja.scrollLeft;
+  cursor.style.width=ancho/caja.scrollWidth*100+'%';
+  cursor.style.left=caja.scrollLeft/caja.scrollWidth*100+'%';
+  prev.disabled=caja.scrollLeft<=1;
+  next.disabled=fin.disabled=caja.scrollLeft>=max-1;
+  fin.textContent=fin.disabled?'Final del historial':'Últimas ›';
+ };
+ prev.onclick=()=>caja.scrollLeft-=caja.clientWidth*.75;
+ next.onclick=()=>caja.scrollLeft+=caja.clientWidth*.75;
+ fin.onclick=()=>caja.scrollLeft=caja.scrollWidth;
+ r.oninput=()=>caja.scrollLeft=+r.value;
+ caja.onscroll=refrescar;
+ let anterior=0;
+ const medir=()=>{
+  const ancho=caja.clientWidth;
+  if(!ancho||ancho===anterior)return;
+  anterior=ancho;
+  const zoom=ranking?parseFloat(svg.style.width)/100:1;
+  svg.style.minWidth=Math.max(ancho*zoom,Math.min(w,total*74*zoom))+'px';
+  if(!ranking||zoom===1)caja.scrollLeft=caja.scrollWidth;
+  refrescar();
+ };
+ medir();
+ const ro=new ResizeObserver(()=>{if(!svg.isConnected)ro.disconnect();else medir()});
+ ro.observe(caja);
+ destelloCNA(linea,caja);
+}
+if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
+ const selector='svg[data-recorrido]';
+ const cambios=new MutationObserver(registros=>{
+  for(const reg of registros)for(const nodo of reg.addedNodes){
+   if(nodo.nodeType!==1)continue;
+   if(nodo.matches(selector))historialDeslizable(nodo);
+   else nodo.querySelectorAll(selector).forEach(historialDeslizable);
+  }
+ });
+ cambios.observe(document.documentElement,{childList:true,subtree:true});
+}

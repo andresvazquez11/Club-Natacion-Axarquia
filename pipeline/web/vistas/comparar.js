@@ -27,7 +27,7 @@ function cmpMarca(x, y, i, r = 5) {   // forma distinta para cada nadador
    interruptor para quitar o poner su línea. Solo se escribe el último tiempo de cada uno, con su nombre. */
 function cmpChart(xs, series) {
   const movil = window.innerWidth < 600;
-  const W = movil ? 400 : 860, H = movil ? 280 : 300, P = {l: 52, r: movil ? 122 : 180, t: 18, b: 36};
+  const W = Math.max(movil ? 400 : 860, xs.length * 82), H = movil ? 280 : 300, P = {l: 52, r: movil ? 122 : 180, t: 18, b: 36};
   const vals = series.flatMap(s => s.v.filter(v => v));
   if (!vals.length) return '';
   const mn = Math.min(...vals), mx = Math.max(...vals), pad = Math.max((mx - mn) * 0.12, 30), lo = mn - pad, hi = mx + pad;
@@ -61,7 +61,7 @@ function cmpChart(xs, series) {
     g += `<g class="g-capa-c${e.i}">${Math.abs(e.ly - e.y) > 2 ? `<line x1="${e.x + 6}" y1="${e.y}" x2="${e.x + 12}" y2="${e.ly}" stroke="${CMP_COL[e.i]}" stroke-width="1"/>` : ''}`
       + `<g fill="${CMP_COL[e.i]}">${cmpMarca(e.x + 18, e.ly, e.i, 4)}</g><text x="${e.x + 26}" y="${e.ly + 4}" fill="#fff" font-size="11.5" font-weight="700">${e.txt}</text></g>`;
   });
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Comparación de marcas">${g}</svg>
+  return `<div class="ent-graf"><svg data-recorrido="${xs.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Comparación de marcas">${g}</svg>
     ${series.length > 1 ? `<div class="ent-leyenda g-cmp-ley">${series.map(s => `<label class="ent-sw"><input type="checkbox" data-g-capa="c${s.i}" checked><i class="ent-pt" style="background:${CMP_COL[s.i]}"></i>${esc(corto(s.nm))}</label>`).join('')}</div>` : ''}</div>`;
 }
 

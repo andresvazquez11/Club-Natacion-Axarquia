@@ -565,7 +565,7 @@ def main():
     for ruta, fija in ((HTML_OUT, ben['id'] if ben else None), (CLUB_OUT, None)):
         data['estrella_fija'] = fija
         with open(ruta, 'w', encoding='utf-8') as f:
-            f.write(plantilla.replace('/*__DATA__*/null', json.dumps(data, ensure_ascii=False, separators=(',', ':'))))
+            f.write(plantilla.replace('/*__DATA__*/null', datos_web(data)))
     print(f'{len(swimmers)} nadadores del club · {len(lists)} listas · {os.path.getsize(HTML_OUT)/1e6:.1f} MB')
     escribir_nadadores_cronometro(swimmers, records)
     if os.environ.get('CNA_SUMMARY'):
@@ -654,7 +654,35 @@ def escribir_rankings_cronometro(marcas, info, swimmers):
 
 
 JS_ORDEN = ['comunes.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/club.js', 'vistas/campeonatos.js',
-            'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'app.js']
+            'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'vistas/espacio.js', 'vistas/lecturas.js', 'app.js']
+
+
+def datos_web(data):
+    """Deduplicar filas de ranking y cadenas sin modificar los datos del generador."""
+    dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    if '_filas' in data:
+        return dump(data)
+    import copy
+    out = copy.deepcopy(data)
+    cadenas, filas = {}, {}
+    def pack(x):
+        if isinstance(x, dict):
+            return {k: pack(v) for k,v in x.items()}
+        if isinstance(x, list):
+            if len(x)>=8 and isinstance(x[0],str) and isinstance(x[1],str):
+                r = tuple(cadenas.setdefault(v,len(cadenas)) if isinstance(v,str) else v for v in x)
+                mask = sum(1<<j for j,v in enumerate(x) if isinstance(v,str))
+                return -(1+filas.setdefault((mask,)+r,len(filas)))
+            return [pack(v) for v in x]
+        return x
+    out['lists'] = pack(out['lists'])
+    for s in out['swimmers']:
+        for e in s['ev']:
+            if 'nb' in e:
+                e['nb'] = pack(e['nb'])
+    out['_filas'] = list(filas)
+    out['_texto'] = list(cadenas)
+    return dump(out)
 
 
 def montar_html():

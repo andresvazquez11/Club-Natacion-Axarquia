@@ -77,7 +77,7 @@ function objetivos(s) {
       const d = e.cs - a[3]; if (!riv || d < riv.d) riv = {e, a, d, lv, pos: r[0]}; });
     return riv;
   });
-  if (riv) O.push(['barras', `Superar a <b>${esc(riv.a[0])}</b> (${club(riv.a[1])}) en <b>${riv.e.e}</b> y ser ${riv.pos - 1}º de ${riv.lv === 'ma' ? 'Málaga' : 'Andalucía'}: <b>${secs(riv.d)} s</b>`, Math.max(4, 100 - riv.d / 10), 'ranking?rev=' + encodeURIComponent(riv.e.e)]);
+  if (riv) O.push(['barras', `Mejorar en <b>${riv.e.e}</b> y ser ${riv.pos - 1}º de ${riv.lv === 'ma' ? 'Málaga' : 'Andalucía'}: <b>${secs(riv.d)} s</b>`, Math.max(4, 100 - riv.d / 10), 'ranking?rev=' + encodeURIComponent(riv.e.e)]);
   objetivosCtos(s).forEach(o => O.push(o));
   // top-10 de España más cercano
   let t10 = null;
@@ -187,36 +187,17 @@ function pintarAnalisis(s) {
 /* Vista Completa: una fila por prueba con la marca, dónde y cuándo se hizo y sus tres puestos */
 function marcasTablaCompleta(s, sk) {
   const fila = e => { const r = e.rk[sk] || {}, p = lv => r[lv] ? `${posB(r[lv][0])}<span class="of"> /${r[lv][1]}</span>` : '—';
-    return `<tr class="click" data-goto="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(e.e)}"><td>${franja(e.e)}<b>${esc(e.e)}</b></td><td class="num"><b>${fmt(e.cs)}</b></td><td>${esc(piscinaTxt(e.pool))}</td><td>${dfmt(e.date)}</td>
+    return `<tr class="click" data-fila="${esc(e.e)}" tabindex="0" role="button"><td>${franja(e.e)}<b>${esc(e.e)}</b></td><td class="num"><b>${fmt(e.cs)}</b></td><td>${esc(piscinaTxt(e.pool))}</td><td>${dfmt(e.date)}</td>
       <td class="num">${p('ma')}</td><td class="num">${p('an')}</td><td class="num">${p('es')}</td><td class="num">${e.pts}</td></tr>`; };
   return `<div class="card" style="margin-top:10px"><div class="tw"><table class="rt marcas-t"><tr><th>Prueba</th><th class="num">Marca</th><th>Piscina</th><th>Fecha</th><th class="num">Málaga</th><th class="num">Andalucía</th><th class="num">España</th><th class="num">Puntos${glos('pts')}</th></tr>
     ${[...s.ev].sort((a, b) => b.pts - a.pts).map(fila).join('')}</table></div>
     <p class="tiny muted" style="margin-top:6px">Su mejor marca real en cada prueba. Toca una fila para ver todas sus marcas, su evolución y sus tiempos por tramo.</p></div>`;
 }
 function tabPruebas(s, sk, p) {
-  const open = p.ev;
   return `<div class="card"><p class="small muted">De su mejor a su peor prueba (puesto en España entre ${esc(scopeLbl(s, sk))}). <b>Pulsa una prueba</b> para ver su evolución, sus marcas y sus parciales.</p>
     <details class="ent-ajustes"><summary>Ajustes de comparación${glos('puesto')}</summary>
       <div class="bar-row">${segScope(s, sk)}</div><div class="bar-row" style="margin-bottom:0">${piscSeg()}</div></details></div>
-    ${open ? '' : marcasTablaCompleta(s, sk)}
-    <div class="prs" style="margin-top:10px"${open ? '' : ' hidden'}>${s.ev.map(e => { const r = e.rk[sk] || {}, m = mejorConv(s, e), mej = e.first - e.cs, ab = open === e.e;
-      return `<div class="pr ${ab ? 'open' : ''}" id="pr-${e.e.replace(/ /g, '-')}">
-        <button class="pr-h" data-pr="${esc(e.e)}" aria-expanded="${ab}">
-          <span class="pr-n"><b>${e.e}</b> <span class="of">${m ? m[2] : e.pool}</span>${e.ss === '26-27' ? '<span class="ss">26-27</span>' : ''}</span>
-          <span class="pr-t"><b class="sun">${m ? fmt(m[1]) : fmt(e.cs)}</b><small>${e.pts} pts${m && m[2] !== '25m' ? ` · equivale a ${fmt(m[0])} en 25 m` : ''}</small></span>
-          <span class="pr-lv">${LV.map(([lv, l]) => r[lv] ? `<span><small class="lv-${lv}">${l.slice(0, 3)}.</small>${posB(r[lv][0])}</span>` : '').join('')}</span>
-          <span class="pr-x">${ab ? '▲' : '▼'}</span></button>
-        ${ab ? `<div class="pr-b">
-          <div class="kv"><span>Fecha</span><b class="cmp-l" ${cmpAttr(s, e.date, e.comp, e.e)}>${dtag(e.date)} ${esc(e.comp)} <span class="sun">›</span></b></div>
-          ${e.cpos ? `<div class="kv"><span>Puesto en esa competición</span><b>${posB(e.cpos[0])} de ${e.cpos[1]} ${puestoGrupo(s.g, s.y, s.cat, e.date)}</b></div>` : ''}
-          ${mej > 0 ? `<div class="kv"><span>Mejora en la temporada</span><b class="good">−${secs(mej)} s</b></div>` : ''}
-          <div class="kv"><span>Ranking (${scopeLbl(s, sk)})</span><b>${LV.map(([lv, l]) => r[lv] ? `<button type="button" class="cmp-l" ${rkfAttr(s, e.e, lv, sk)}>${l} ${r[lv][0]}º/${r[lv][1]} <span class="sun">›</span></button>` : '').filter(Boolean).join(' · ')}</b></div>
-          ${m ? `<div class="kv"><span>Marca real</span><b>${fmt(e.cs)} en ${e.pool}${m[2] !== e.pool ? ` · equivalente de ${fmt(m[1])} en ${m[2]}` : ''}</b></div>` : ''}
-          <div class="pr-acc"><a class="chip" href="#comparar?ids=${s.id}&ev=${encodeURIComponent(e.e)}">${ico('balanza')}Comparar esta prueba</a>
-            <a class="chip" href="${fichaHref(s, 'ranking')}?rev=${encodeURIComponent(e.e)}">${ico('barras')}Rivales y ranking</a>
-            <a class="chip" href="${fichaHref(s, 'evolucion')}?hev=${encodeURIComponent(e.e)}">${ico('tendencia')}Por temporadas</a></div>
-          <div data-parc-host></div>
-          <div class="bar-row" style="margin-top:10px">${piscSeg()}</div>${evolucionHTML(s, e)}</div>` : ''}</div>`; }).join('')}</div>${p.ev && piscDestino() ? '' : notaConv()}${perfilActividadHTML(s)}`;
+    ${marcasTablaCompleta(s, sk)}<div data-otras></div>${notaConv()}${perfilActividadHTML(s)}`;
 }
 
 /* Sus carreras de competición con parciales en una prueba (parciales.json, desde la 26-27), en la piscina de la última:
@@ -626,7 +607,7 @@ function mejorMomentoHTML(s) {
   const niv = ['es', 'an', 'ma'].filter(lv => rk[lv]).map(lv =>
     `<span class="${rk[lv][0] <= TOP[lv] ? 'top' : ''}" ${rkfAttr(s, m.e, lv)}>${nivelHTML(lv)}${rk[lv][0]}º ${NIVEL_NOM[lv]} ›</span>`).join('');
   return `<button class="card mm" data-kd="pts">
-    <span class="h">${ico('crono')}Su mejor momento<span class="mm-ver">Sus pruebas ›</span></span>
+    <span class="h">${ico('crono')}Mejor puesto nacional por año (o puntos si no hay puesto)<span class="mm-ver">Sus pruebas ›</span></span>
     <span class="mm-t"><span class="num-xl">${fmt(m.cs)}</span>${m.mejora > 0 ? `<span class="mejora" title="mejor que su marca anterior">${ico('tendencia')}${secs(m.mejora)} s</span>` : ''}</span>
     <span class="mm-sub">${franja(m.e)}<b>${esc(m.e)}</b> · piscina ${piscinaTxt(m.pool)}${m.fecha ? ' · ' + dfmt(m.fecha) : ''}</span>
     ${niv ? `<span class="niveles">${niv}</span>` : ''}</button>`;
@@ -637,7 +618,7 @@ const filasFrase = L => L.map(([i, t]) => `<div class="fila">${icoDe(i)}<span>${
 /* ── Vista Familias: lo esencial, con frases y sin siglas. Cada bloque enlaza a la vista Completa para ver todo el detalle. ── */
 const famRango = c => c.desde === c.fecha ? dfmt(c.fecha) : `${dfmt(c.desde)} – ${dfmt(c.fecha)}`;
 function famFilaResultado(f, s) {
-  const v = f.primera ? '<span class="chip-f">primera vez</span>' : f.pb ? `<span class="chip-f g">★ mejor marca · −${famEs(secs(f.dif))} s</span>`
+  const v = f.primera ? '<span class="chip-f">primera registrada</span>' : f.pb ? `<span class="chip-f g">★ mejor marca · −${famEs(secs(f.dif))} s</span>`
     : f.dif === 0 ? '<span class="chip-f g">igual que su mejor</span>' : `<span class="chip-f w">a ${famEs(secs(f.dif))} s de su mejor</span>`;
   const anio = f.puesto ? `${f.puesto}º${f.de ? ' de ' + f.de : ''}` : '';
   const nom = s ? `<a class="fam-ver" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(f.e)}&pl=${f.pool}">${esc(f.e)} ›</a>` : esc(f.e);
@@ -646,7 +627,7 @@ function famFilaResultado(f, s) {
 }
 /* Detalle de cada carrera que llega de las carreras guardadas (carreras/<id>.json): serie, calle, puesto oficial… Lo rellena pintarOficial. */
 const FAM_DET = new Map();   // «prueba|fecha|tiempo» → {puesto, de, cat, serie, series, calle, enSerie, sexo, lugar}
-const famVsMejor = f => f.primera ? 'primera vez en esta prueba' : f.pb ? `★ mejor marca personal (−${famEs(secs(f.dif))} s)` : f.dif === 0 ? 'igual que su mejor marca' : `a ${famEs(secs(f.dif))} s de su mejor marca`;
+const famVsMejor = f => f.primera ? 'primera marca registrada en esta piscina' : f.pb ? `★ mejor marca personal (−${famEs(secs(f.dif))} s)` : f.dif === 0 ? 'igual que su mejor marca' : `a ${famEs(secs(f.dif))} s de su mejor marca`;
 /* Mensaje para compartir una competición por WhatsApp: se arma al pulsar, con lo que ya se haya cargado */
 const famCompartir = (s, c) => ({preparar: () => Promise.all([famCargarDetalles(s), famCargarRelevos(s)]), armar: () => {
   const filas = c.filas.map(f => { const d = FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`) || {};
@@ -717,7 +698,7 @@ const resultadosHTML = s => { const C = competicionesDe(s);
 /* Una línea por prueba: marca real, piscina y su puesto en Málaga entre los de su año */
 function famFilaMarca(s, e) {
   const m = ((e.rk || {}).y || {}).ma;
-  return `<a class="fam-fila" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(e.e)}"><div class="fam-l"><b>${esc(e.e)}</b><small>piscina de ${esc(piscinaTxt(e.pool))}${e.date ? ' · ' + dfmt(e.date) : ''}</small></div>
+  return `<a class="fam-fila" data-fila="${esc(e.e)}" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(e.e)}"><div class="fam-l"><b>${esc(e.e)}</b><small>piscina de ${esc(piscinaTxt(e.pool))}${e.date ? ' · ' + dfmt(e.date) : ''}</small></div>
     <div class="fam-r"><b class="sun">${fmt(e.cs)}</b><small>${m ? `${m[0]}º de ${m[1]} en Málaga` : ''}</small></div></a>`;
 }
 const marcasFamiliasHTML = s => `<div class="card"><p class="small muted" style="margin:0 0 6px">Su mejor marca real en cada prueba. <b>Toca una prueba</b> para ver todas sus marcas, su evolución y sus parciales.</p>
@@ -743,7 +724,8 @@ function famUltimaResumen(s) {
   return `<div class="card" id="res-ultima" data-ult-fecha="${esc(u.fecha || u.desde || '')}"><div class="h">${ico('carriles')}Su última competición</div>
       <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div><p class="small" style="margin:8px 2px" data-ult-frase>${esc(famFraseJornada(u))}</p>
       <div class="fam-minis" data-ult-minis>${u.filas.map(f => `<span class="fam-mini"><b>${esc(f.e)}</b> ${fmt(f.t)}${f.pb ? ' <i class="good">★</i>' : ''}</span>`).join('')}</div>
-      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver cada prueba: puesto, foto finish y compartir ›</a></div></div>`;
+      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver resultados y foto finish ›</a></div>
+      ${extrasFicha("ultima")}</div>`;
 }
 /* Pestañas de la ficha, siempre arriba: Resumen + los accesos de este nadador (antes eran botones pequeños a mitad de página) */
 /* Pestañas de la ficha: 6 principales; las que son «variantes» de una van como pastillas debajo:
@@ -797,8 +779,9 @@ function resumenHTML(s, cat) {
   const evsRes = [...s.ev].sort((a, b) => b.pts - a.pts).slice(0, 6).map(e => e.e), mm = mejorMomento(s), evIni = mm && evsRes.includes(mm.e) ? mm.e : evsRes[0];
   return `${portada}
     ${fichaTabsHTML(s, 'resumen')}
-    ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
+    <div data-lectura="resumen"></div>
+    ${avisosCardHTML(s)}
     ${familiaHTML(s)}
     <div id="res-prox-top"></div>
     ${famUltimaResumen(s)}
@@ -810,16 +793,16 @@ function resumenHTML(s, cat) {
       ${evsRes.length > 1 ? chipsHTML('evr', evsRes.map(x => [x, esc(x)]), evIni) : ''}
       <div class="bar-row">${piscSeg()}</div>
       <div id="res-evo-c">${resEvoHTML(s, evIni)}</div>
-      <a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
+      ${extrasFicha("avance")}<a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
     ${comoVaHTML(s)}
     <div id="res-ult"></div>
-    <div class="card"><div class="lista"><button class="fila" data-kd="top3">${ico('tendencia')}<span>Suma de sus 3 mejores pruebas: <b>${s.top3} pts</b>${glos('pts')}</span><span class="dcha">›</span></button></div></div>
+    <div class="card"><div class="lista"><button class="fila" data-kd="top3">${ico('tendencia')}<span>Media de puntos · ${Math.min(3,s.ev.length)} mejores pruebas: <b>${Math.round(s.top3/Math.min(3,s.ev.length))} pts</b>${glos('pts')}</span><span class="dcha">›</span></button></div></div>
     ${destaca.length ? `<div class="card"><div class="h">${ico('medalla')}Dónde destaca</div><div class="lista">${filasFrase(destaca)}</div></div>` : ''}
     ${mejorar.length || O.length ? `<div class="card"><div class="h">${ico('diana')}Para seguir mejorando</div>
       <div class="lista" id="res-malo">${filasFrase(mejorar)}</div>
       ${O.length ? `<div class="h h-sub">Próximos objetivos</div><div class="lista">${objetivosL}</div>` : ''}</div>` : ''}
     <div class="card"><div class="h">${ico('carriles')}Últimas competiciones</div><div class="lista">${comps}${filaPod}</div>
-      <a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
+      ${extrasFicha("avance")}<a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
     ${insigniasCard(s)}
     ${avisosPieHTML(s)}
     ${s.benicio && ESTRELLA_ELEGIBLE ? `<p class="tiny muted" style="text-align:center;margin-top:10px"><button type="button" class="ent-x-link" data-quitar>Dejar de seguir a ${esc(String(s.n).split(' ')[0])} en este dispositivo</button></p>` : ''}
@@ -836,12 +819,14 @@ function paramsSub(sub, p) {
 }
 
 function vistaFicha(app, s, sub, params) {
+  if(sub==='marcas'&&(params.analisis||params.ev))PISC=({'25m':'25','50m':'50'})[params.pl]||'jun';
   const cat = s.cat ? catOf(s.cat) : null;
   if (sub !== 'resumen' && !['resultados', 'progreso'].includes(sub) && !accesosDe(s).some(a => a[0] === sub)) {   // no aplica a este nadador: a su pantalla principal
     history.replaceState(null, '', fichaHref(s)); sub = 'resumen'; params = {};
   }
   if (sub === 'resumen') {
     app.innerHTML = resumenHTML(s, cat);
+
     app.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => abrirKpiFicha(s, b.dataset.kd));
     const camb = app.querySelector('[data-cambiar]');
     if (camb) camb.onclick = () => { location.hash = '#elegir?cambiar=1'; };      // abre el buscador SIN borrar nada: si no se elige a nadie, se vuelve y todo sigue igual
@@ -857,6 +842,8 @@ function vistaFicha(app, s, sub, params) {
     pintarAnalisisResumen(app, s);
   } else vistaSub(app, s, sub, paramsSub(sub, params));
   app.querySelectorAll('.badge').forEach(b => b.onclick = () => abrirInsignia(b));   // ventanita centrada: explica qué es y cómo se consigue
+  if(s.ev.length && typeof lecturaFicha==='function') lecturaFicha(s,app,params);
+  if(s.ev.length && app.querySelector("[data-extra]")) espacioCNA(s,app,params);
   const est = app.querySelector('[data-mi-estrella]');
   if (est) est.onclick = () => elegirEstrella(s.id);
 }
@@ -882,7 +869,7 @@ function vistaSub(app, s, sub, p) {
     : !s.ev.length && sub !== 'espana' && sub !== 'andalucia' ? '<div class="vacio">Todavía no tiene marcas esta temporada</div>'
     : sub === 'resultados' ? resultadosHTML(s)
     : sub === 'progreso' ? progresoHTML(s)
-    : sub === 'marcas' ? (!p.ev && window.innerWidth < 700 ? marcasFamiliasHTML(s) : tabPruebas(s, sk, p))   // en el móvil, la lista sencilla; la tabla ancha, en pantallas grandes
+    : sub === 'marcas' ? (window.innerWidth < 700 ? marcasFamiliasHTML(s)+'<div data-otras></div>' : tabPruebas(s, sk, p))   // en el móvil, la lista sencilla; la tabla ancha, en pantallas grandes
     : sub === 'ranking' ? tabRankingFicha(s, sk, rev)
     : sub === 'espana' ? (s.cat === 'ALE' ? tabMinimas(s) : tabCtos(s, 'es'))
     : sub === 'andalucia' && s.cat !== 'ALE' ? tabCtos(s, 'an')
@@ -895,6 +882,8 @@ function vistaSub(app, s, sub, p) {
     ${volverSubHTML(s, sub, p)}
     <div class="card sub-cab"><span class="ante">${esc(s.n)}</span><h1>${tit}</h1></div>
     ${fichaTabsHTML(s, sub)}
+
+    ${s.ev.length ? extrasFicha(sub) : ""}
     <section style="margin-top:12px">${body}</section>`;
 
   const keep = o => { const q = new URLSearchParams(Object.assign({}, p, o)); location.hash = href(q.toString()); };
@@ -902,7 +891,7 @@ function vistaSub(app, s, sub, p) {
   onChips(app, 'rev', v => keep({rev: v}));
   app.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => keep({ev: p.ev === b.dataset.pr ? '' : b.dataset.pr}));
   if (sub === 'entrenos') pintarEntrenosNadador(app, s, p);
-  if (sub === 'marcas' && p.ev) pintarParcFicha(app, s, p.ev, p.c);
+  if (sub === 'marcas') prepararFilas(app,s,p);
   if (sub === 'resultados') { pintarOficial(app, s); famAsociarCompeticiones(app, s); }
   if (sub === 'resultados' && typeof carRelevosFicha === 'function') carRelevosFicha(app, s);
   if (s.ev.length) {
@@ -915,9 +904,7 @@ function vistaSub(app, s, sub, p) {
     c.querySelector('[data-rk-corto]').remove(); c.querySelector('[data-rk-todo]').hidden = false; b.remove(); });
   rkBind(app);
   bindPisc(app);
-  // al abrir una prueba, que se vea su cabecera
-  if (sub === 'marcas' && p.ev) setTimeout(() => { const el = document.getElementById('pr-' + p.ev.replace(/ /g, '-'));
-    if (el) { const t = el.getBoundingClientRect().top; if (t < 50 || t > innerHeight * 0.55) window.scrollTo(0, scrollY + t - 60); } }, 0);
+
 }
 
 /* Ventana con el detalle de cada dato del Resumen: qué pruebas, cuándo, dónde y con qué marca */
@@ -956,7 +943,7 @@ function abrirKpiFicha(s, k) {
       <p style="margin-top:10px"><a class="btn ghost" href="${fichaHref(s, 'espana')}">Ver en Cto. España →</a></p>`;
   } else {
     const L = [...s.ev].sort((a, b) => b.pts - a.pts).slice(0, 3);
-    tit = 'Sus 3 mejores pruebas (puntos)'; cuerpo = `<table class="rt">${L.map(e => filaEv(e)).join('')}</table>`;
+    tit = 'Mejores pruebas por puntos'; cuerpo = `<table class="rt">${L.map(e => filaEv(e)).join('')}</table>`;
   }
   const conRanking = /data-rkf/.test(cuerpo);
   abrirVentana(() => {

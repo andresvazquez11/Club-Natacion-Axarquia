@@ -118,12 +118,13 @@ function histTotal(s, T, ts, p) {
   if (to) {
     const rows = filas.map(([t, e]) => { const cands = Object.entries(e.pl).map(([pl, cs]) => [conv(cs, pl, to, s.g, ev), pl, cs]).filter(c => c[0] !== null);
       if (!cands.length) return null; const b = cands.reduce((a, c) => c[0] < a[0] ? c : a);
-      return [e.date, b[0], to, 'Temporada ' + tLbl(t) + (b[1] !== to ? ` (original ${fmt(b[2])} en ${b[1]})` : ''), '', 0, 0, 0, 0, []]; }).filter(Boolean);
-    if (rows.length > 1) graf = `<div class="card" style="margin-bottom:12px"><h3>${ev} · todo convertido a ${to} <span class="muted small">· mejor marca de cada temporada</span></h3>${evoChart(rows.sort((a, b) => a[0] < b[0] ? -1 : 1))}</div>`;
+      const real=(T[t].m||[]).find(x=>x[1]===ev&&x[3]===b[1]&&x[2]===b[2]);
+      return [real?.[0]||e.date, b[0], to, real?.[4]||'Temporada ' + tLbl(t) + (b[1] !== to ? ` (original ${fmt(b[2])} en ${b[1]})` : ''), '', 0, 0, 0, 0, [], {ev,t:b[2],pool:b[1]}]; }).filter(Boolean);
+    if (rows.length > 1) graf = `<div class="card" style="margin-bottom:12px"><h3>${ev} · todo convertido a ${to} <span class="muted small">· mejor marca de cada temporada</span></h3>${evoChart(rows.sort((a, b) => a[0] < b[0] ? -1 : 1),s)}</div>`;
   } else ['25m', '50m'].filter(pl => !piscSolo() || pl === piscSolo()).forEach(pl => {
     // cada punto: la marca real (fecha y competición) para poder abrir esa competición
     const rows = filas.filter(([, e]) => e.pl[pl]).map(([t, e]) => { const m = (T[t].m || []).find(x => x[1] === ev && x[3] === pl && x[2] === e.pl[pl]);
-      return [m ? m[0] : (e.pool === pl ? e.date : `${2000 + +t.slice(2)}-06-30`), e.pl[pl], pl, m ? m[4] : 'Temporada ' + tLbl(t), '', 0, 0, 0, 0, []]; });
+      return [m ? m[0] : (e.pool === pl ? e.date : `${2000 + +t.slice(2)}-06-30`), e.pl[pl], pl, m ? m[4] : 'Temporada ' + tLbl(t), '', 0, 0, 0, 0, [], {ev,t:e.pl[pl],pool:pl}]; });
     if (rows.length > 1) graf += `<div class="card" style="margin-bottom:12px"><h3>${ev} · piscina de ${pl} <span class="muted small">· mejor marca de cada temporada · pulsa un punto para ver la competición</span></h3>${evoChart(rows.sort((a, b) => a[0] < b[0] ? -1 : 1), s)}</div>`;
   });
   if (!graf) graf = `<p class="small muted" style="margin-bottom:12px">Solo tiene ${filas.length} temporada con ${ev}; el gráfico aparece cuando hay al menos dos en la misma piscina.</p>`;
@@ -165,7 +166,7 @@ let RK_ZOOM = 1, RK_PTS = null, RK_MODO = 'T';
 function rankChart(pts, modo, zoom = 1) {
   RK_PTS = pts; RK_MODO = modo;
   const movil = window.innerWidth < 600;
-  const W = (movil ? 400 : 860) * zoom, Hh = movil ? 250 : 270, P = {l: 44, r: 20, t: 16, b: 36};
+  const W = Math.max((movil ? 400 : 860) * zoom, pts.length * 82 * zoom), Hh = movil ? 250 : 270, P = {l: 44, r: 20, t: 16, b: 36};
   const n = pts.length, maxPos = Math.max(...pts.map(x => x[1]), 10);
   const top = 1, bot = Math.ceil(maxPos * 1.15);
   const X = i => P.l + (n === 1 ? 0.5 : i / (n - 1)) * (W - P.l - P.r);
@@ -201,7 +202,7 @@ function rankChart(pts, modo, zoom = 1) {
     g += `<g class="rk-pt" data-rk="${i}" style="cursor:pointer"${tipAttr(`${x[1]}º de ${x[2]}${b ? ' · su mejor puesto' : ''}\nSemana del ${dfmt(x[0])}${antP}\nPulsa para ver el detalle`)}>
       <circle cx="${cx}" cy="${cy}" r="14" class="tip-hit"/><circle cx="${cx}" cy="${cy}" r="${b ? 5.5 : 3.5}" fill="${b ? '#ffd60a' : '#fff'}" stroke="#023e8a" stroke-width="1.5"/>
       ${etiq ? `<text x="${cx}" y="${cy - 9}" fill="${b ? '#ffd60a' : '#fff'}" font-size="${movil ? 11 : 11}" font-weight="800" text-anchor="middle">${x[1]}º</text>` : ''}</g>`; });
-  return `<svg class="chart" viewBox="0 0 ${W} ${Hh}" style="width:${zoom * 100}%;max-width:none" role="img" aria-label="Puesto en el ranking cada semana">${g}</svg>`;
+  return `<svg data-recorrido="${pts.length}" class="chart" viewBox="0 0 ${W} ${Hh}" style="width:${zoom * 100}%;max-width:none" role="img" aria-label="Puesto en el ranking cada semana">${g}</svg>`;
 }
 
 /* Detalle de la semana i: su marca y por qué cambió de puesto */

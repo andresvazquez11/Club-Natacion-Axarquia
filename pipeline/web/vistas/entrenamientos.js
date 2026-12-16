@@ -212,7 +212,7 @@ function entListaGrupoDia(D, ev) {
 function entGraficoDispersion(D, ev) {
   if (!D.puntos.length) return '<p class="empty">Sin tiempos en esta prueba.</p>';
   const movil = typeof window !== 'undefined' && window.innerWidth < 600;
-  const W = movil ? 400 : 760, H = movil ? 250 : 270, P = {l: 50, r: 14, t: 14, b: 30};
+  const W = Math.max(movil ? 400 : 760, D.dias.length * 82), H = movil ? 250 : 270, P = {l: 50, r: 14, t: 14, b: 30};
   const ts = D.dias.map(d => d.fecha), cs = D.puntos.map(t => t.cs);
   const t0 = Math.min(...ts), t1 = Math.max(...ts), tr = (t1 - t0) || 1;
   const mn = Math.min(...cs), mx = Math.max(...cs), pad = Math.max((mx - mn) * .1, 20), lo = Math.max(0, mn - pad), hi = mx + pad;
@@ -228,7 +228,7 @@ function entGraficoDispersion(D, ev) {
   D.puntos.forEach(t => { const c = `<circle cx="${xDia(t.dia)}" cy="${Y(t.cs)}" r="4" class="ent-punto"><title>${esc(t.n)} · ${dfmt(t.dia)} · ${fmt(t.cs)}</title></circle>`;
     g += t.rfen ? `<a href="#nadador/${t.rfen}">${c}</a>` : c; });
   if (D.dias.length > 1) g += `<polyline fill="none" class="ent-mediana" points="${D.dias.map(d => X(d.fecha) + ',' + Y(d.mediana)).join(' ')}"/>`;
-  return `<svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dispersión de tiempos del grupo">${g}</svg>
+  return `<svg data-recorrido="${D.dias.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dispersión de tiempos del grupo">${g}</svg>
     <div class="ent-leyenda"><span><i class="ent-l-punto"></i>cada tiempo (pulsa para ver al nadador)</span><span><i class="ent-l-med"></i>mediana del grupo</span><span><i class="ent-l-banda"></i>del más rápido al más lento</span></div>`;
 }
 
@@ -250,7 +250,7 @@ function entGraficoSeries(tabla, rondas, elegidos) {
   const comp = new Set((tabla.series || []).filter(s => s.comp).map(s => s.ronda));
   const pocos = filas.length <= 4;   // con pocos nadadores, su último tiempo escrito al final de la línea
   const movil = typeof window !== 'undefined' && window.innerWidth < 600;
-  const W = movil ? 400 : 760, H = movil ? 250 : 280, P = {l: 50, r: pocos ? 58 : 14, t: 16, b: 30};
+  const W = Math.max(movil ? 400 : 760, rondas.length * 82), H = movil ? 250 : 280, P = {l: 50, r: pocos ? 58 : 14, t: 16, b: 30};
   const cs = filas.flatMap(f => rondas.map(r => f.t[r] && f.t[r].cs).filter(Boolean));
   const mn = Math.min(...cs), mx = Math.max(...cs), pad = Math.max((mx - mn) * .1, 30), lo = mn - pad, hi = mx + pad;
   const X = i => rondas.length === 1 ? (P.l + W - P.r) / 2 : P.l + i * (W - P.l - P.r) / (rondas.length - 1);
@@ -272,7 +272,7 @@ function entGraficoSeries(tabla, rondas, elegidos) {
     const u = [...rondas].reverse().find(r => f.t[r]);
     if (pocos && u != null) puntos += `<text x="${X(rondas.indexOf(u)) + 8}" y="${Y(f.t[u].cs) + 4}" class="ent-etq">${fmt(f.t[u].cs)}</text>`;
   });
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Progreso de cada nadador en las series elegidas">${g}${puntos}</svg>
+  return `<div class="ent-graf"><svg data-recorrido="${rondas.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Progreso de cada nadador en las series elegidas">${g}${puntos}</svg>
     ${entLeyenda(filas.map(f => [entColorNad(tabla, f.nId), f.n]))}</div>`;
 }
 
@@ -297,7 +297,7 @@ function entGraficoRango(CR, colorDe, rl) {
   if (!CR || !CR.lineas.length || !CR.slots.length) return '<p class="empty">Sin tiempos de estos nadadores entre esas fechas.</p>';
   const movil = typeof window !== 'undefined' && window.innerWidth < 600;
   const pocos = CR.lineas.length <= 4;
-  const W = movil ? 400 : 760, H = movil ? 260 : 290, P = {l: 50, r: pocos ? 58 : 14, t: 16, b: 40}, n = CR.slots.length;
+  const W = Math.max(movil ? 400 : 760, CR.slots.length * 82), H = movil ? 260 : 290, P = {l: 50, r: pocos ? 58 : 14, t: 16, b: 40}, n = CR.slots.length;
   const cs = [...CR.lineas.flatMap(l => Object.values(l.t).map(t => t.cs)), ...(rl && rl.cs ? [rl.cs] : [])];
   const mn = Math.min(...cs), mx = Math.max(...cs), pad = Math.max((mx - mn) * .1, 20), lo = mn - pad, hi = mx + pad;
   const X = i => n === 1 ? (P.l + W - P.r) / 2 : P.l + i * (W - P.l - P.r) / (n - 1);
@@ -324,7 +324,7 @@ function entGraficoRango(CR, colorDe, rl) {
   const linea = rl && rl.cs ? `<g class="ent-rl${rl.fijo ? ' fijo' : ''}" data-rl><line x1="${P.l}" x2="${W - P.r}" y1="${Y(rl.cs)}" y2="${Y(rl.cs)}" class="ent-rl-l"/>
     <text x="${P.l + 6}" y="${Y(rl.cs) - 6}" class="ent-rl-tx">${rl.fijo ? 'Ritmo fijado' : 'Ritmo'} ${fmt(rl.cs)}${rl.fijo ? '' : ' · arrástrala'}</text>
     <rect x="${P.l}" y="${Y(rl.cs) - 14}" width="${W - P.l - P.r}" height="28" class="ent-rl-hit"${rl.fijo ? '' : ' role="slider" tabindex="0" aria-label="Línea de ritmo: flechas arriba y abajo para moverla" aria-valuetext="' + fmt(rl.cs) + '"'}/></g>` : '';
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" data-lo="${lo}" data-hi="${hi}" data-t="${P.t}" data-b="${H - P.b}" role="img" aria-label="Todas las series de los nadadores elegidos">${g}${puntos}${linea}</svg></div>`;
+  return `<div class="ent-graf"><svg data-recorrido="${CR.slots.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" data-lo="${lo}" data-hi="${hi}" data-t="${P.t}" data-b="${H - P.b}" role="img" aria-label="Todas las series de los nadadores elegidos">${g}${puntos}${linea}</svg></div>`;
 }
 /* Cuántos tiempos van por debajo de la línea de ritmo (más rápidos): en total, por serie y por nadador */
 function entBajoRitmo(CR, cs) {

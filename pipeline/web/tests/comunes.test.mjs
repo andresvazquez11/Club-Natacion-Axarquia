@@ -86,3 +86,15 @@ test('SW no tiene prototipo y idEstrella ignora ids que no son nadadores', () =>
   c3.location.search = '?nadador=__proto__';
   assert.equal(evalIn(c3, 'idEstrella()'), null);
 });
+
+test('la marca más rápida queda abajo en las gráficas de tiempos', () => {
+  const c=nuevo();
+  assert.equal(evalIn(c,'alturaTiempo(2900,2900,3600,25,90)'),90);
+  assert.equal(evalIn(c,'alturaTiempo(3600,2900,3600,25,90)'),25);
+  assert.equal(evalIn(c,'alturaTiempo(2900,2900,2900,25,90)'),57.5);
+});
+test('las dos longitudes de piscina usan la etiqueta común',()=>{
+  const c=nuevo();
+  for(const n of [25,50]) assert.match(evalIn(c,`etiquetaPiscina('${n}m')`),new RegExp('class="pool-tag".*>'+n+' m</span>'));
+  assert.equal(evalIn(c,"etiquetaPiscina('')"),'');
+});

@@ -462,3 +462,12 @@ function rankingsNavHTML(actual) {
   return `<nav class="tabs seccion-nav" aria-label="Rankings, campeonatos y comparar">${[['rankings', 'Rankings', '#rankings', 'barras'], ['campeonatos', 'Campeonatos', '#campeonatos', 'copa'], ['comparar', 'Comparar nadadores', '#comparar', 'balanza']]
     .map(([k, l, h, i]) => `<a href="${h}" class="${k === actual ? 'on' : ''}"${k === actual ? ' aria-current="page"' : ''}>${ico(i)}<span>${l}</span></a>`).join('')}</nav>`;
 }
+
+/* Convención del club en SVG. El eje Y crece hacia abajo. */
+function alturaTiempo(t,menor,mayor,arriba,abajo){
+ return mayor===menor?(arriba+abajo)/2:arriba+(mayor-t)/(mayor-menor)*(abajo-arriba);
+}
+function etiquetaPiscina(pl){
+ const m=String(pl).replace(/ /g,'');
+ return ['25m','50m'].includes(m)?`<span class="pool-tag" aria-label="Piscina de ${m.slice(0,2)} metros">${m.slice(0,2)} m</span>`:'';
+}

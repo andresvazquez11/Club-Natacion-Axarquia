@@ -367,7 +367,7 @@ function famFraseJornada(c) {
   const F = c.filas, n = F.length, pb = F.filter(f => f.pb), otras = F.filter(f => !f.pb && !f.primera && f.dif > 0).map(f => f.dif);
   const pr = `${n} prueba${n === 1 ? '' : 's'}`;
   const prim = F.filter(f => f.primera).length;
-  const mejores = pb.length ? `${pb.length} mejor${pb.length === 1 ? '' : 'es'} marca${pb.length === 1 ? '' : 's'}` : prim === n ? (n === 1 ? 'primera vez en esa prueba' : 'todas por primera vez') : prim ? `${prim} por primera vez, ninguna mejor marca` : 'ninguna mejor marca esta vez';
+  const mejores = pb.length ? `${pb.length} mejor${pb.length === 1 ? '' : 'es'} marca${pb.length === 1 ? '' : 's'}` : prim === n ? (n === 1 ? 'primera marca disponible en esa prueba y piscina' : 'sin marca previa disponible en la misma longitud de piscina') : prim ? `${prim} sin referencia previa en esa piscina, ninguna mejor marca` : 'ninguna mejor marca esta vez';
   let resto = '';
   if (otras.length) { const a = Math.min(...otras), b = Math.max(...otras); resto = otras.length === 1 ? `, a ${famEs(famSeg(a))} s de su mejor` : `${pb.length ? ' y las demás' : ','} a entre ${famEs(famSeg(a))} y ${famEs(famSeg(b))} s de sus mejores`; }
   return `${pr}, ${mejores}${resto}.`;
@@ -404,7 +404,7 @@ function famResumenCalido(s, c, sinComparacion) {
   if (pb.length === n) L.push(n === 1 ? `¡Gran jornada de ${nombre}! Mejoró su mejor marca en ${pb[0].e}.` : `¡Jornada redonda de ${nombre}! Mejoró su mejor marca en las ${n} pruebas.`);
   else if (pb.length) L.push(`¡Buena jornada de ${nombre}! Mejoró su mejor marca en ${pb.length} de ${n} pruebas.`);
   else if (prim.length === n && !otraPisc.length) L.push(`${nombre} estrenó ${famListado(prim.map(f => f.e))} en competición: ya hay una primera marca de referencia para ir mejorando.`);
-  else if (prim.length) L.push(`${nombre} nadó ${n} prueba${n === 1 ? '' : 's'}, con ${famListado(prim.map(f => f.e))} por primera vez.`);
+  else if (prim.length) L.push(`${nombre} nadó ${n} prueba${n === 1 ? '' : 's'}, con ${famListado(prim.map(f => f.e))} sin referencia previa en esa piscina.`);
   else if (otraPisc.length === n) L.push(`${nombre} nadó ${famListado(otraPisc.map(f => f.e))} en piscina de ${otraPisc[0].pool.replace('m', ' m')}: primera marca ahí para ir mejorando.`);
   else {
     const cerca = resto.filter(f => f.dif > 0).sort((a, b) => a.dif - b.dif)[0];
@@ -413,7 +413,7 @@ function famResumenCalido(s, c, sinComparacion) {
   // 2) lo mejor: la mayor mejora, los estrenos (si hubo mejoras además) y un buen puesto
   const mayor = [...pb].sort((a, b) => (a.dif / a.ant) - (b.dif / b.ant))[0];
   if (mayor) L.push(`Lo mejor: ${mayor.e}, ${fmt(mayor.t)}, ${famEs(famSeg(-mayor.dif))} s menos que su mejor marca anterior.`);
-  if (prim.length && pb.length) L.push(`Además, primera vez en ${famListado(prim.map(f => f.e))}.`);
+  if (prim.length && pb.length) L.push(`Además, primera referencia disponible en ${famListado(prim.map(f => f.e))}.`);
   const podio = F.filter(f => f.puesto && f.de >= 4 && f.puesto <= 3).sort((a, b) => a.puesto - b.puesto)[0];
   if (podio) L.push(podio.puesto === 1 ? `¡Primer puesto ${famQuien(s, c.fecha)} en ${podio.e}: ${ord(podio)}!` : `Muy buen puesto ${famQuien(s, c.fecha)} en ${podio.e}: ${ord(podio)}.`);
   // 3) cómo va la temporada y frente a la anterior (solo si la competición es de esta temporada)

@@ -245,7 +245,7 @@ const _CATS_REC = [['PRE', 'Prebenjamín', '8-9 años'], ['BEN', 'Benjamín', '1
 const CAT_TXT = {PRE: 'Prebenjamín', BEN: 'Benjamín', ALE: 'Alevín', INF: 'Infantil', JUN: 'Junior', ABS: 'Absoluto'};
 /* gráfico de una serie por temporada: valores, etiqueta de cada punto, mejor temporada resaltada; invertir = 1º arriba */
 function serieHist(H, val, {invertir = false, sufijo = ''} = {}) {
-  const movil = window.innerWidth < 600, W = movil ? 400 : 560, Hh = 190, P = {l: 10, r: 10, t: 24, b: 30};
+  const movil = window.innerWidth < 600, W = Math.max(movil ? 400 : 560, H.length * 82), Hh = 190, P = {l: 10, r: 10, t: 24, b: 30};
   const v = H.map(val), ok = v.filter(x => x !== null && x !== undefined);
   if (!ok.length) return '';
   const mn = Math.min(...ok), mx = Math.max(...ok), rg = (mx - mn) || 1;
@@ -260,7 +260,7 @@ function serieHist(H, val, {invertir = false, sufijo = ''} = {}) {
     g += `<g data-ht="${h.t}" style="cursor:pointer"><title>${h.t.slice(0, 2)}-${h.t.slice(2)}: ${x}${sufijo}</title><circle cx="${X(i)}" cy="${Y(x)}" r="12" class="tip-hit"/>
       <circle cx="${X(i)}" cy="${Y(x)}" r="${top ? 5.5 : 3.8}" fill="${top ? '#ffd60a' : h.curso ? 'rgba(255,255,255,.5)' : '#fff'}" stroke="#023e8a" stroke-width="1.5"/>
       <text x="${X(i)}" y="${Y(x) - 9}" fill="${top ? '#ffd60a' : '#fff'}" font-size="${movil ? 10 : 11}" font-weight="800" text-anchor="middle">${x}${sufijo}</text></g>`; });
-  return `<svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img">${g}</svg>`;
+  return `<svg data-recorrido="${H.length}" class="chart" viewBox="0 0 ${W} ${Hh}" role="img">${g}</svg>`;
 }
 function clubHistoria(app, p, head) {
   const H = DATA.historia || [];
