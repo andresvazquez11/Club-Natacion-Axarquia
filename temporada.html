@@ -1978,6 +1978,10 @@ tr[hidden]{display:none}
 .mov-chips{margin:4px 0 6px!important;padding-left:0!important;padding-right:0!important}
 .mov-chips .chip{min-height:32px;padding:0 10px;font-size:.78rem}
 a.mov-f{color:inherit}
+.det-ventana{padding-top:4px}
+.det-ventana .card{background:none;border:0;box-shadow:none;padding:0;margin:0!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+.det-ventana .mov-chips{position:sticky;top:0;z-index:2;background:var(--solid);padding:6px 0!important;margin:0 0 4px!important}
+.det-ventana td.num{white-space:nowrap}
 
 </style>
 </head>
@@ -3508,11 +3512,13 @@ function clubHistoria(app, p, head) {
   const ORD = ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'];
   /* Altas y bajas frente a la temporada anterior: por categoría, por edad y con las listas de nombres plegadas */
   /* Altas y bajas de cada temporada: la 26-27 trae el club al que van (h.mov); las demás se deducen de las listas de nadadores */
+  const clavePersona = x => String(x[1]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean).sort().join(' ') + '|' + x[2];
   const getMov = h => {
     if (h.mov) return h.mov;
     const prev = H[H.indexOf(h) - 1]; if (!prev || !prev.det || !h.det) return null;
     if (!h._mov) { const ant = new Set(prev.det.nad.map(x => x[0])), act = new Set(h.det.nad.map(x => x[0])), f = x => [x[0], x[1], x[2], x[3], x[4], ''];
-      h._mov = {bajas: prev.det.nad.filter(x => !act.has(x[0])).map(f), altas: h.det.nad.filter(x => !ant.has(x[0])).map(f), fin: 2000 + +prev.t.slice(2), dest: false}; }
+      const kAnt = new Set(prev.det.nad.map(clavePersona)), kAct = new Set(h.det.nad.map(clavePersona));      // la RFEN a veces cambia el código de un nadador: mismo nombre y año = misma persona
+      h._mov = {bajas: prev.det.nad.filter(x => !act.has(x[0]) && !kAct.has(clavePersona(x))).map(f), altas: h.det.nad.filter(x => !ant.has(x[0]) && !kAnt.has(clavePersona(x))).map(f), fin: 2000 + +prev.t.slice(2), dest: false}; }
     return h._mov;
   };
   const NOMS_CAT = n => CAT_TXT[n] || n;
@@ -3573,20 +3579,19 @@ function clubHistoria(app, p, head) {
   };
   const tarjeta = h => {
     const cats = Object.entries(h.cats).sort((a, b) => ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'].indexOf(a[0]) - ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'].indexOf(b[0]));
-    const mv = getMov(h), dt = (k, t) => h.det ? `click" data-det="${k}" data-t="${h.t}" role="button" tabindex="0" aria-expanded="false" aria-label="${t}" title="${t}` : '';
+    const mv = getMov(h), dt = (k, t) => h.det ? `click" data-det="${k}" data-t="${h.t}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${t}" title="${t}` : '';
     return `<details class="card hist-t ${h.mejor ? 'mejor' : ''}" id="ht-${h.t}"${h.curso ? ' open' : ''}><summary class="hist-sum">
       <div class="bar-row" style="margin:0"><h3 style="margin:0;font-size:1.2rem">${tl(h.t)} ${h.curso ? '<span class="tag">en curso</span>' : ''}${h.mejor ? '<span class="tag gold">★ Mejor temporada</span>' : ''}</h3>
         <span class="small muted">${h.n} nadadores · ${h.t10} top-10 · ${pod(h)} podios</span></div><span class="dir-chev" aria-hidden="true">›</span></summary>
       <p class="small muted" style="margin:8px 0"><a class="mov-f" ${h.det ? `data-det="comps" data-t="${h.t}"` : ''}>${h.comps} competiciones</a> · ${h.marcas.toLocaleString('es')} marcas</p>
       <div class="kpis hist-k">
-        <div class="kpi hl${mv ? ' click' : ''}" ${mv ? `data-mov="${h.t}" role="button" tabindex="0" aria-expanded="false" aria-label="Ver quién entra y quién se va" title="Ver quién entra y quién se va"` : ''}><b>${h.n}</b><span>nadadores · ${h.M} chicos · ${h.F} chicas${h.altas !== null ? `<br><span class="good">+${h.altas} nuevos</span> · <span class="bad">−${h.bajas} se van</span>` : ''}</span></div>
+        <div class="kpi hl${mv ? ' click' : ''}" ${mv ? `data-mov="${h.t}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Ver quién entra y quién se va" title="Ver quién entra y quién se va"` : ''}><b>${h.n}</b><span>nadadores · ${h.M} chicos · ${h.F} chicas${h.altas !== null ? `<br><span class="good">+${h.altas} nuevos</span> · <span class="bad">−${h.bajas} se van</span>` : ''}</span></div>
         <div class="kpi ${dt('t10', 'Ver quién y en qué pruebas')}"><b>${h.t10}</b><span>pruebas top-10 España</span></div>
         <div class="kpi ${dt('an3', 'Ver quién y en qué pruebas')}"><b>${h.an3}</b><span>pruebas top-3 Andalucía</span></div>
         <div class="kpi ${dt('ma1', 'Ver quién y en qué pruebas')}"><b>${h.ma1}</b><span>pruebas nº1 Málaga</span></div>
         <div class="kpi ${pod(h) ? dt('pod', 'Ver los podios') : ''}"><b>${pod(h)}</b><span>podios en campeonatos (${FLAG_ES} ${h.cto.es.pod} · ${FLAG_AN} ${h.cto.an.pod})</span></div>
         <div class="kpi"><b>${h.pos.ma ? h.pos.ma[0] + 'º' : '—'}<small style="font-size:.7rem"> / ${h.pos.an ? h.pos.an[0] + 'º' : '—'}</small></b><span>club en Málaga${h.pos.ma ? ` (de ${h.pos.ma[1]})` : ''} / Andalucía${h.pos.an ? ` (de ${h.pos.an[1]})` : ''}</span></div>
       </div>
-      ${mv ? `<div class="mov-panel" id="mov-${h.t}" hidden></div>` : ''}${h.det ? `<div class="mov-panel" id="det-${h.t}" hidden></div>` : ''}
       <div class="grid g2" style="margin-top:10px">
         <div><h4 class="good" style="margin:0 0 4px">${ico('medalla')}Lo bueno</h4><ul class="ins">${li(h.bueno, '✓') || '<li>—</li>'}</ul></div>
         <div><h4 class="sun" style="margin:0 0 4px">${ico('diana')}A mejorar</h4><ul class="ins">${li(h.malo, '•') || `<li>${h.curso ? 'Temporada en curso: se valorará al terminar.' : '—'}</li>`}</ul></div>
@@ -3634,25 +3639,22 @@ function clubHistoria(app, p, head) {
     const bar = det.querySelector('.mov-filtro'), txt = f ? (FILTRO_TXT[f] || (k === 'c' ? CAT_NOM_PL[v] : v + ' años')) : '';
     bar.hidden = !f; bar.innerHTML = f ? `${n} de ${det.dataset.n}: ${esc(txt)} · <a class="mov-f" data-l="${lado}" data-f="">ver todos</a>` : '';
     det.querySelector('summary').textContent = f ? `${lado === 'b' ? 'Quién se va' : 'Quién llega'} · ${txt} (${n})` : `Ver ${lado === 'b' ? 'quién se va' : 'quién llega'} (${det.dataset.n})`;
-    if (f) { det.open = true; irAElemento(det); }
+    if (f) { det.open = true; det.scrollIntoView({behavior: 'smooth', block: 'start'}); }
   };
+  /* Los filtros viven dentro de la ventana emergente */
+  const filtrosVentana = e => {
+    const mf = e.target.closest('.mov-f'); if (mf && mf.dataset.f !== undefined) { e.preventDefault(); filtraMov(mf.closest('.mov-panel'), mf.dataset.l, mf.dataset.f); return; }
+    const ch = e.target.closest('[data-dc]'); if (!ch) return;
+    const pn = ch.closest('.mov-panel'); pn.querySelectorAll('[data-dc]').forEach(b => b.classList.toggle('on', b === ch));
+    pn.querySelectorAll('tr[data-c]').forEach(r => r.hidden = !!ch.dataset.dc && r.dataset.c !== ch.dataset.dc); };
+  /* Pulsar una tarjeta abre su detalle en una ventana (como las competiciones): se cierra con ✕ o tocando fuera y la tarjeta sigue donde estaba */
   const abreMov = e => {
-    const mf = e.target.closest('.mov-f');
-    if (mf && e.type === 'click' && mf.dataset.f !== undefined) { e.preventDefault(); filtraMov(mf.closest('.mov-panel'), mf.dataset.l, mf.dataset.f); return; }
-    const ch = e.target.closest('[data-dc]');
-    if (ch && e.type === 'click') { const pn = ch.closest('.card'); pn.querySelectorAll('[data-dc]').forEach(b => b.classList.toggle('on', b === ch));
-      pn.querySelectorAll('tr[data-c]').forEach(r => r.hidden = !!ch.dataset.dc && r.dataset.c !== ch.dataset.dc); return; }
     const k = e.target.closest('[data-mov], [data-det]'); if (!k || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
-    if (e.target.closest('a:not(.mov-f)')) return; e.preventDefault();
-    const t = k.dataset.mov || k.dataset.t, h = H.find(x => x.t === t), esMov = !!k.dataset.mov, key = k.dataset.det;
-    const pn = document.getElementById((esMov ? 'mov-' : 'det-') + t), otro = document.getElementById((esMov ? 'det-' : 'mov-') + t); if (!pn || !h) return;
-    const abierto = !pn.hidden && (esMov || pn.dataset.key === key);          // pulsar lo mismo otra vez lo cierra
-    if (otro) otro.hidden = true;
-    const card = pn.closest('.hist-t'); card.querySelectorAll('[data-mov], [data-det]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-    if (abierto) { pn.hidden = true; return; }
-    if (esMov) { if (!pn.dataset.ok) { pn.innerHTML = movPanel(h, H[H.indexOf(h) - 1], getMov(h)); pn.dataset.ok = 1; } }
-    else { pn.innerHTML = detPanel(h, key); pn.dataset.key = key; }
-    pn.hidden = false; k.setAttribute('aria-expanded', 'true'); irAElemento(pn); };
+    const t = k.dataset.mov || k.dataset.t, h = H.find(x => x.t === t); if (!h) return; e.preventDefault();
+    abrirVentana(() => {
+      const box = document.querySelector('#modal .box');
+      box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button><div class="mov-panel det-ventana">${k.dataset.mov ? movPanel(h, H[H.indexOf(h) - 1], getMov(h)) : detPanel(h, k.dataset.det)}</div>`;
+      box.onclick = filtrosVentana; abrirModal(); }); };
   app.addEventListener('click', abreMov); app.addEventListener('keydown', abreMov);
   graf.onclick = e => { const t = e.target.closest('[data-hm]'), pt = e.target.closest('[data-ht]');
     if (t) pinta(t.dataset.hm);

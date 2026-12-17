@@ -703,6 +703,13 @@ CAT_NOM = {'PRE': 'prebenjamines', 'BEN': 'benjamines', 'ALE': 'alevines', 'INF'
 BASE_2526_GZ = os.path.join(BASE_DIR, 'base_2526.json.gz')
 
 
+def clave_persona(nombre, y):
+    """La RFEN a veces cambia el código (profile_id) de un nadador: mismo nombre (sin tildes ni orden) y año de nacimiento = misma persona."""
+    import unicodedata
+    n = unicodedata.normalize('NFD', str(nombre)).encode('ascii', 'ignore').decode().lower().split()
+    return ' '.join(sorted(n)) + '|' + str(y)
+
+
 def movimientos_club(rows_new, pids_prev, pids_now, fin_prev, fin_now):
     """Quién se va y quién llega respecto a la temporada anterior: [pid, nombre, año nac., sexo, categoría, otro club].
     Bajas: nadadores de la temporada anterior que aún no tienen marcas con el club; si ya compiten con otro club, se dice cuál
@@ -722,8 +729,10 @@ def movimientos_club(rows_new, pids_prev, pids_now, fin_prev, fin_now):
         if pid not in nuevo or nuevo[pid][0] <= d:
             nuevo[pid] = (d, limpio(r.get('club')), limpio(r.get('nombre')).title(), int(r['fecha_nacimiento']), r['genero'])
     bajas, altas = [], []
+    k_prev = {clave_persona(previo[p][0], previo[p][1]) for p in pids_prev if p in previo}
+    k_now = {clave_persona(*(nuevo[p][2:4] if p in nuevo else previo[p][:2])) for p in pids_now if p in nuevo or p in previo}
     for pid in sorted(pids_prev - pids_now):
-        if pid not in previo: continue
+        if pid not in previo or clave_persona(previo[pid][0], previo[pid][1]) in k_now: continue
         n, y, g, _ = previo[pid]
         dest = nuevo[pid][1] if pid in nuevo and 'AXARQ' not in nuevo[pid][1].upper() else ''
         bajas.append([pid, n, y, g, cat(y, fin_prev), dest])
@@ -731,6 +740,7 @@ def movimientos_club(rows_new, pids_prev, pids_now, fin_prev, fin_now):
         if pid in nuevo: _, _, n, y, g = nuevo[pid]
         elif pid in previo: n, y, g, _ = previo[pid]
         else: continue
+        if clave_persona(n, y) in k_prev: continue
         orig = previo[pid][3] if pid in previo and 'AXARQ' not in previo[pid][3].upper() else ''
         altas.append([pid, n, y, g, cat(y, fin_now), orig])
     return {'bajas': bajas, 'altas': altas, 'fin': fin_prev, 'dest': True}
@@ -753,8 +763,13 @@ def historia_club(rows_new):
     for k, t in enumerate(ts):
         h = dict(hist[t]); prev = hist[ts[k - 1]] if k else None
         pids = set(h.pop('pids', []))
-        h['altas'] = len(pids - set(prev['pids'])) if prev else None
-        h['bajas'] = len(set(prev['pids']) - pids) if prev else None
+        if prev and h.get('det') and prev.get('det'):      # mismo nombre y año con otro código RFEN = misma persona, no cuenta como alta ni baja
+            kp = {clave_persona(x[1], x[2]) for x in prev['det']['nad']}; kh = {clave_persona(x[1], x[2]) for x in h['det']['nad']}
+            h['altas'] = sum(1 for x in h['det']['nad'] if x[0] not in set(prev['pids']) and clave_persona(x[1], x[2]) not in kp)
+            h['bajas'] = sum(1 for x in prev['det']['nad'] if x[0] not in pids and clave_persona(x[1], x[2]) not in kh)
+        else:
+            h['altas'] = len(pids - set(prev['pids'])) if prev else None
+            h['bajas'] = len(set(prev['pids']) - pids) if prev else None
         h['nota'] = nota(h); h['mejor'] = t == mejor; h['curso'] = t == '2627'
         if prev and h['curso'] and rows_new:
             h['mov'] = movimientos_club(rows_new, set(prev['pids']), pids, 2000 + int(prev['t'][2:]), 2000 + int(t[2:]))
