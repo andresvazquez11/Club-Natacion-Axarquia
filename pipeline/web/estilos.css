@@ -1955,3 +1955,10 @@ html select option:disabled{color:GrayText}
 .mov-col i{display:block;width:100%;background:var(--bad,#ff6b6b);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
 .mov-col b{font-size:.7rem;order:-1}
 .mov-col span{color:var(--muted,#8aa)}
+.kpi.click{position:relative}
+.kpi.click::after{content:'›';position:absolute;right:12px;top:8px;font-size:1.3rem;line-height:1;color:var(--hl);opacity:.85}
+.mov-f{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+td.mov-f{text-decoration:none;font-weight:700}
+td.mov-f:hover,.mov-col.mov-f:hover{background:rgba(255,255,255,.08)}
+.mov-filtro{margin:6px 0}
+tr[hidden]{display:none}
