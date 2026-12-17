@@ -243,6 +243,7 @@ function clubRecords(app, p, c, head) {
 const _CATS_REC = [['PRE', 'Prebenjamín', '8-9 años'], ['BEN', 'Benjamín', '10-11'], ['ALE', 'Alevín', '12-13'], ['INF', 'Infantil', '14-15'], ['JUN', 'Junior', '16-18'], ['ABS', 'Absoluto', '19 o más']];
 
 /* ── Historia del club: evolución temporada a temporada y línea de tiempo ── */
+const CAT_NOM_PL = {PRE: 'prebenjamines', BEN: 'benjamines', ALE: 'alevines', INF: 'infantiles', JUN: 'júniors', ABS: 'absolutos'};
 const CAT_TXT = {PRE: 'Prebenjamín', BEN: 'Benjamín', ALE: 'Alevín', INF: 'Infantil', JUN: 'Junior', ABS: 'Absoluto'};
 /* gráfico de una serie por temporada: valores, etiqueta de cada punto, mejor temporada resaltada; invertir = 1º arriba */
 function serieHist(H, val, {invertir = false, sufijo = ''} = {}) {
@@ -272,6 +273,40 @@ function clubHistoria(app, p, head) {
   const tl = x => `${x.slice(0, 2)}-${x.slice(2)}`;
   const nadLink = (pid, n) => SW[String(pid)] ? `<a class="sw-l ${SW[String(pid)].benicio ? 'sun' : ''}" href="${fichaHref(SW[String(pid)])}">${SW[String(pid)].benicio ? '★ ' : ''}${esc(n)}</a>` : `<b>${esc(n)}</b>`;
   const li = (arr, i) => arr.map(t => `<li><i class="ins-i">${i}</i>${esc(t)}</li>`).join('');
+  const ORD = ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'];
+  /* Altas y bajas frente a la temporada anterior: por categoría, por edad y con las listas de nombres plegadas */
+  const movPanel = (h, prev) => {
+    const B = h.mov.bajas, A = h.mov.altas, fin = h.mov.fin, pc = n => Math.round(n * 100 / Math.max(1, B.length));
+    const edad = (x, f) => f - x[2];
+    const grandes = B.filter(x => x[4] === 'JUN' || x[4] === 'ABS').length;
+    const otroClub = B.filter(x => x[5]).length, sinComp = B.length - otroClub;
+    const tasa = ORD.map(c => { const n = prev.cats[c] ? prev.cats[c].n : 0, b = B.filter(x => x[4] === c).length; return {c, n, b, p: n ? b * 100 / n : 0}; }).filter(x => x.n >= 5);
+    const peor = tasa.length ? tasa.reduce((a, x) => x.p > a.p ? x : a) : null;
+    const edades = {}; B.forEach(x => { const e = edad(x, fin); edades[e] = (edades[e] || 0) + 1; });
+    const eMin = Math.min(...Object.keys(edades).map(Number), 99), eMax = Math.max(...Object.keys(edades).map(Number), 0), eMx = Math.max(1, ...Object.values(edades));
+    const barras = []; for (let e = eMin; e <= eMax; e++) barras.push(`<div class="mov-col" title="${edades[e] || 0} nadadores de ${e} años"><i style="height:${Math.round((edades[e] || 0) / eMx * 100)}%"></i><b>${edades[e] || ''}</b><span>${e}</span></div>`);
+    const filaN = (x, f, extra) => `<tr><td>${SW[String(x[0])] ? nadLink(x[0], x[1]) : esc(x[1])}<div class="tiny muted">${x[2]} ${SEXO[x[3]] || ''} · ${CAT_TXT[x[4]] || x[4]} · ${f - x[2]} años</div></td><td class="tiny">${extra}</td></tr>`;
+    const altasCat = ORD.map(c => [c, A.filter(x => x[4] === c).length]).filter(x => x[1]);
+    return `<div class="card" style="margin:10px 0">
+      <h4 style="margin:0 0 6px">${ico('tendencia')}Quién se va y quién llega <span class="muted small">· frente a la ${tl(prev.t)}</span></h4>
+      <ul class="ins">
+        <li><i class="ins-i">•</i><b>${B.length} se van</b>: ${grandes} (${pc(grandes)} %) son júniors o absolutos (16 años o más) y ${B.length - grandes} (${pc(B.length - grandes)} %) son de categorías más pequeñas.</li>
+        ${peor ? `<li><i class="ins-i">•</i>La categoría que más pierde, en proporción, es ${CAT_NOM_PL[peor.c] || peor.c}: se van ${peor.b} de ${peor.n} (${Math.round(peor.p)} %).</li>` : ''}
+        <li><i class="ins-i">•</i>${otroClub} ya compiten con otro club esta temporada; ${sinComp} todavía no han competido (puede que vuelvan).</li>
+        <li><i class="ins-i">•</i><b>${A.length} llegan</b>${altasCat.length ? ': ' + altasCat.map(([c, n]) => `${n} ${CAT_NOM_PL[c] || c}`).join(', ') : ''}; ${A.filter(x => x[5]).length} vienen de otro club.</li>
+      </ul>
+      <h4 style="margin:12px 0 4px">Se van, por categoría <span class="muted small">(la de la temporada pasada)</span></h4>
+      <div class="tw"><table class="rt"><tr><th>Categoría</th><th class="num">Estaban</th><th class="num">Se van</th><th class="num">%</th><th class="num">Llegan</th></tr>
+        ${ORD.map(c => { const n = prev.cats[c] ? prev.cats[c].n : 0, b = B.filter(x => x[4] === c).length, a = A.filter(x => x[4] === c).length;
+          return n || a ? `<tr><td><b>${CAT_TXT[c]}</b></td><td class="num">${n}</td><td class="num ${b ? 'bad' : ''}">${b}</td><td class="num">${n ? Math.round(b * 100 / n) + ' %' : '—'}</td><td class="num ${a ? 'good' : ''}">${a}</td></tr>` : ''; }).join('')}</table></div>
+      <p class="tiny muted" style="margin:4px 0 0">La categoría de «Llegan» es la de esta temporada; la de «Se van», la de la anterior.</p>
+      <h4 style="margin:12px 0 4px">Se van, por edad</h4><div class="mov-edades">${barras.join('')}</div>
+      <details class="rel-det" style="margin-top:10px"><summary>Ver quién se va (${B.length})</summary>
+        <table class="rt">${[...B].sort((a, b) => a[2] - b[2]).map(x => filaN(x, fin, x[5] ? 'Ahora en ' + esc(x[5]) : 'Aún sin competir')).join('')}</table></details>
+      <details class="rel-det" style="margin-top:6px"><summary>Ver quién llega (${A.length})</summary>
+        <table class="rt">${[...A].sort((a, b) => a[2] - b[2]).map(x => filaN(x, fin + 1, x[5] ? 'Viene de ' + esc(x[5]) : 'Sin club anterior en la RFEN')).join('')}</table></details>
+      <p class="tiny muted" style="margin:8px 0 0">${h.curso ? 'Temporada en curso: quien aún no ha competido figura como «se va» hasta que lo haga. ' : ''}Se cuentan los nadadores con alguna marca en la temporada.</p></div>`;
+  };
   const tarjeta = h => {
     const cats = Object.entries(h.cats).sort((a, b) => ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'].indexOf(a[0]) - ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'].indexOf(b[0]));
     return `<details class="card hist-t ${h.mejor ? 'mejor' : ''}" id="ht-${h.t}"${h.curso ? ' open' : ''}><summary class="hist-sum">
@@ -279,13 +314,14 @@ function clubHistoria(app, p, head) {
         <span class="small muted">${h.n} nadadores · ${h.t10} top-10 · ${pod(h)} podios</span></div><span class="dir-chev" aria-hidden="true">›</span></summary>
       <p class="small muted" style="margin:8px 0">${h.comps} competiciones · ${h.marcas.toLocaleString('es')} marcas</p>
       <div class="kpis hist-k">
-        <div class="kpi hl"><b>${h.n}</b><span>nadadores · ${h.M} chicos · ${h.F} chicas${h.altas !== null ? `<br><span class="good">+${h.altas} nuevos</span> · <span class="bad">−${h.bajas} se van</span>` : ''}</span></div>
+        <div class="kpi hl${h.mov ? ' click' : ''}" ${h.mov ? `data-mov="${h.t}" role="button" tabindex="0" aria-expanded="false"` : ''}><b>${h.n}</b><span>nadadores · ${h.M} chicos · ${h.F} chicas${h.altas !== null ? `<br><span class="good">+${h.altas} nuevos</span> · <span class="bad">−${h.bajas} se van</span>` : ''}${h.mov ? '<br><span class="tiny sun">Ver quién entra y quién se va ›</span>' : ''}</span></div>
         <div class="kpi"><b>${h.t10}</b><span>pruebas top-10 España</span></div>
         <div class="kpi"><b>${h.an3}</b><span>pruebas top-3 Andalucía</span></div>
         <div class="kpi"><b>${h.ma1}</b><span>pruebas nº1 Málaga</span></div>
         <div class="kpi"><b>${pod(h)}</b><span>podios en campeonatos (${FLAG_ES} ${h.cto.es.pod} · ${FLAG_AN} ${h.cto.an.pod})</span></div>
         <div class="kpi"><b>${h.pos.ma ? h.pos.ma[0] + 'º' : '—'}<small style="font-size:.7rem"> / ${h.pos.an ? h.pos.an[0] + 'º' : '—'}</small></b><span>club en Málaga${h.pos.ma ? ` (de ${h.pos.ma[1]})` : ''} / Andalucía${h.pos.an ? ` (de ${h.pos.an[1]})` : ''}</span></div>
       </div>
+      ${h.mov ? `<div class="mov-panel" id="mov-${h.t}" hidden>${movPanel(h, H[H.indexOf(h) - 1])}</div>` : ''}
       <div class="grid g2" style="margin-top:10px">
         <div><h4 class="good" style="margin:0 0 4px">${ico('medalla')}Lo bueno</h4><ul class="ins">${li(h.bueno, '✓') || '<li>—</li>'}</ul></div>
         <div><h4 class="sun" style="margin:0 0 4px">${ico('diana')}A mejorar</h4><ul class="ins">${li(h.malo, '•') || `<li>${h.curso ? 'Temporada en curso: se valorará al terminar.' : '—'}</li>`}</ul></div>
@@ -324,6 +360,9 @@ function clubHistoria(app, p, head) {
   const graf = app.querySelector('#hist-graf');
   const pinta = k => { const m = MET.find(x => x[0] === k); graf.querySelector('#hist-svg').innerHTML = serieHist(H, m[2], m[3]); graf.querySelector('#hist-ayuda').textContent = METAYUDA[k];
     graf.querySelectorAll('[data-hm]').forEach(b => { b.classList.toggle('on', b.dataset.hm === k); b.setAttribute('aria-selected', b.dataset.hm === k); }); };
+  const abreMov = e => { const k = e.target.closest('[data-mov]'); if (!k || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    if (e.target.closest('a')) return; e.preventDefault(); const pn = document.getElementById('mov-' + k.dataset.mov); if (!pn) return; pn.hidden = !pn.hidden; k.setAttribute('aria-expanded', String(!pn.hidden)); if (!pn.hidden) irAElemento(pn); };
+  app.addEventListener('click', abreMov); app.addEventListener('keydown', abreMov);
   graf.onclick = e => { const t = e.target.closest('[data-hm]'), pt = e.target.closest('[data-ht]');
     if (t) pinta(t.dataset.hm);
     else if (pt) { const c = document.getElementById('ht-' + pt.dataset.ht); if (c) { c.open = true; irAElemento(c); c.classList.add('foco'); setTimeout(() => c.classList.remove('foco'), 1800); } } };

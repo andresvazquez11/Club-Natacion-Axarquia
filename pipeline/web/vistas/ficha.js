@@ -714,8 +714,7 @@ function progresoHTML(s) {
     <p class="tiny muted" style="margin-top:6px">Compara su primera marca de los últimos 12 meses con su mejor marca de ese periodo, en la misma piscina.</p></div>` : '<div class="card"><p class="small muted" style="margin:0">Aún no hay suficientes marcas en el último año para calcular su mejora.</p></div>';
   return `${barras}
     <div class="card"><div class="h">${ico('tendencia')}Su evolución por prueba</div>${filas}
-    <p class="tiny muted" style="margin-top:6px">Toca una prueba para ver sus marcas temporada a temporada.</p></div>
-    <div class="card fam-mas"><p class="small" style="margin:0 0 8px">Para ver rankings, puntos o comparar con compañeros, usa la vista Completa.</p><button type="button" class="btn ghost" data-vista="completa">Ver la vista Completa</button></div>`;
+    <p class="tiny muted" style="margin-top:6px">Toca una prueba para ver sus marcas temporada a temporada.</p></div>`;
 }
 /* «Su última competición»: fecha, frase de la jornada, cada carrera y compartir (Resumen de Familias y de Completa) */
 /* Resumen (Familias): la última competición en pequeño; cada carrera con su detalle está en la pestaña Resultados */

@@ -700,6 +700,42 @@ HISTORIA_BASE = os.path.join(BASE_DIR, 'historia_base.json.gz')
 CAT_NOM = {'PRE': 'prebenjamines', 'BEN': 'benjamines', 'ALE': 'alevines', 'INF': 'infantiles', 'JUN': 'júniors', 'ABS': 'absolutos'}
 
 
+BASE_2526_GZ = os.path.join(BASE_DIR, 'base_2526.json.gz')
+
+
+def movimientos_club(rows_new, pids_prev, pids_now, fin_prev, fin_now):
+    """Quién se va y quién llega respecto a la temporada anterior: [pid, nombre, año nac., sexo, categoría, otro club].
+    Bajas: nadadores de la temporada anterior que aún no tienen marcas con el club; si ya compiten con otro club, se dice cuál
+    (si no, «aún sin competir»: puede ser un abandono o que todavía no haya competido). Altas: club del que vienen, si se sabe."""
+    import historial as H
+    def limpio(x): return ' '.join(str(x or '').split())
+    def cat(y, fin): e = fin - y; return H.EDAD_CAT.get(e, 'ABS' if e > 18 else 'PRE')
+    previo = {}
+    if os.path.exists(BASE_2526_GZ):
+        for r in H.cargar(BASE_2526_GZ):
+            pid = r.get('profile_id')
+            if pid in pids_prev or pid in pids_now:
+                previo[pid] = (limpio(r.get('nombre')).title(), int(r['fecha_nacimiento']), r['genero'], limpio(r.get('club')))
+    nuevo = {}
+    for r, d in H.limpiar(rows_new):
+        pid = r['profile_id']
+        if pid not in nuevo or nuevo[pid][0] <= d:
+            nuevo[pid] = (d, limpio(r.get('club')), limpio(r.get('nombre')).title(), int(r['fecha_nacimiento']), r['genero'])
+    bajas, altas = [], []
+    for pid in sorted(pids_prev - pids_now):
+        if pid not in previo: continue
+        n, y, g, _ = previo[pid]
+        dest = nuevo[pid][1] if pid in nuevo and 'AXARQ' not in nuevo[pid][1].upper() else ''
+        bajas.append([pid, n, y, g, cat(y, fin_prev), dest])
+    for pid in sorted(pids_now - pids_prev):
+        if pid in nuevo: _, _, n, y, g = nuevo[pid]
+        elif pid in previo: n, y, g, _ = previo[pid]
+        else: continue
+        orig = previo[pid][3] if pid in previo and 'AXARQ' not in previo[pid][3].upper() else ''
+        altas.append([pid, n, y, g, cat(y, fin_now), orig])
+    return {'bajas': bajas, 'altas': altas, 'fin': fin_prev}
+
+
 def historia_club(rows_new):
     """Línea de tiempo del club: temporadas cerradas (historia_base.json.gz) + la 26-27 en curso, con altas y bajas,
     categoría destacada, mejor temporada y un resumen de lo bueno y lo malo frente a la temporada anterior."""
@@ -720,6 +756,8 @@ def historia_club(rows_new):
         h['altas'] = len(pids - set(prev['pids'])) if prev else None
         h['bajas'] = len(set(prev['pids']) - pids) if prev else None
         h['nota'] = nota(h); h['mejor'] = t == mejor; h['curso'] = t == '2627'
+        if prev and h['curso'] and rows_new:
+            h['mov'] = movimientos_club(rows_new, set(prev['pids']), pids, 2000 + int(prev['t'][2:]), 2000 + int(t[2:]))
         sc = {c: v['t10'] * 3 + v['an3'] * 2 + v['ma1'] + v['pod'] * 2 for c, v in h['cats'].items()}
         h['catDest'] = max(sc, key=sc.get) if sc and max(sc.values()) > 0 else None
         B, M = [], []
