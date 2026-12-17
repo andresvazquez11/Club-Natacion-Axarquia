@@ -1690,6 +1690,7 @@ html.clara .dir-pi-50{color:#14518f}html.clara .dir-pi-25{color:#9a5008}
 .dir-th-ref{font-weight:600;opacity:.8;text-transform:none;letter-spacing:0}
 .dir-ref{display:block;font-size:.62rem;font-weight:500;color:var(--ink2);opacity:.85;margin-top:1px;white-space:nowrap}
 .dir-ref .dir-pi{display:inline;margin:0;font-size:.62rem;font-weight:800}
+.dir-pts{font-size:.58rem;font-weight:500;opacity:.8;letter-spacing:.02em}
 .dir-pi-50{color:#fff;opacity:.9}.dir-pi-25{color:#ffb866}
 html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a5008}
 /* la calle: cajita con «calle» pequeño arriba y el número debajo */
@@ -9895,7 +9896,7 @@ const dirTablaFilas = (filas, marcar, dist = 0, rfen, prueba) => { const ins = f
   return `<div class="tw"><table class="rt dir-t dir-t2"><tr><th class="dir-pos-h" title="${colPos ? 'Posición en su serie · en la cajita, la calle' : 'Calle'}">${colPos ? 'Pos.' : 'Calle'}</th><th>Nadador</th><th class="num c-t">Tiempo${ins ? '<small class="dir-th-ref"> · inscrito</small>' : ''}</th><th class="num c-p">Puesto</th></tr>
   ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, 3, rfen);
     return `<tr${cls}${dirNadAttr(f)}><td class="dir-pos"${dirRowspan(d)}>${colPos ? (pos.has(f) ? `<b>${pos.get(f)}º</b>` : '<b class="muted">—</b>') + `<span class="dir-calle" title="Calle ${f.calle}"><small>calle</small>${f.calle}</span>` : `<span class="dir-calle dir-calle-g" title="Calle ${f.calle}"><small>calle</small>${f.calle}</span>`}</td><td><b>${dirNombre(f, prueba)}</b><div class="tiny muted dir-club">${esc(f.club)}${f.nac ? ` · ${f.nac}` : ''}</div></td>
-    <td class="num dir-tt"><b>${dirTiempo(f)}</b>${dirDelta(f)}${f.ins ? `<small class="dir-ref" title="Marca de inscripción">${fmt(f.ins)}${f.pi ? ` <span class="dir-pi dir-pi-${Number(f.pi)}" title="Marca de inscripción en piscina de ${Number(f.pi)} m">· ${Number(f.pi)} m</span>` : ''}</small>` : ''}</td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
+    <td class="num dir-tt"><b>${dirTiempo(f)}</b>${dirDelta(f)}${f.ins ? `<small class="dir-ref" title="Marca de inscripción">${fmt(f.ins)}${f.pi ? ` <span class="dir-pi dir-pi-${Number(f.pi)}" title="Marca de inscripción en piscina de ${Number(f.pi)} m">· ${Number(f.pi)} m</span>` : ''}${f.pts ? ` <span class="dir-pts" title="Puntos AQUA de la marca de inscripción">· ${Number(f.pts)} pts</span>` : ''}</small>` : ''}</td><td class="num">${f.puesto ? `${f.puesto}º` : '—'}${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
 /* Prueba terminada: clasificación por año de nacimiento (del más pequeño al mayor) y, dentro, por puesto/tiempo;
    las bajas y descalificados al final de su año */
 /* Puesto OFICIAL de la federación: «14º de 19 · 16-90 años». La federación clasifica por tramos de edad («14-90 años» = todos los de 14 años o más
@@ -9955,7 +9956,7 @@ const dirTablaClasif = (filas, marcar, dist = 0, rfen, prueba) => { const ins = 
   ${filas.map(f => { const cls = marcar(f) ? ' class="dir-yo"' : f.rfen ? ' class="dir-nuestro"' : '', d = dirDebajo(f, dist, cls, 2, rfen);
     return `<tr${cls}${dirNadAttr(f)}><td class="dir-pos"${dirRowspan(d)}><b>${f.puesto ? `${f.puesto}º` : '—'}</b>${f.pc ? `<small class="dir-pc">${esc(f.pc)}</small>` : ''}${f.conj ? `<div class="tiny dir-conj" title="Puesto entre todos los grupos">${f.conj}º total</div>` : ''}</td>
     <td><b>${dirNombre(f, prueba)}</b><div class="tiny muted dir-club">${esc(f.club)}${f.nac ? ` · ${f.nac}` : ''}</div></td>
-    <td class="num dir-tt"><b>${dirTiempo(f)}</b>${dirDelta(f)}${f.ins ? `<small class="dir-ref" title="Marca de inscripción">${fmt(f.ins)}${f.pi ? ` <span class="dir-pi dir-pi-${Number(f.pi)}" title="Marca de inscripción en piscina de ${Number(f.pi)} m">· ${Number(f.pi)} m</span>` : ''}</small>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
+    <td class="num dir-tt"><b>${dirTiempo(f)}</b>${dirDelta(f)}${f.ins ? `<small class="dir-ref" title="Marca de inscripción">${fmt(f.ins)}${f.pi ? ` <span class="dir-pi dir-pi-${Number(f.pi)}" title="Marca de inscripción en piscina de ${Number(f.pi)} m">· ${Number(f.pi)} m</span>` : ''}${f.pts ? ` <span class="dir-pts" title="Puntos AQUA de la marca de inscripción">· ${Number(f.pts)} pts</span>` : ''}</small>` : ''}</td></tr>${d.html}`; }).join('')}</table></div>`; };
 /* Orden de los tramos oficiales: de menor a mayor edad de inicio («14-15 años», «14-90 años», «16-90 años») */
 const dirOrdenTramo = t => { const m = /(\d+)\D+(\d+)/.exec(t || ''); return m ? +m[1] * 1000 + +m[2] : 1e9; };
 function dirClasificacion(p, marcar, ano, rfen) {

@@ -716,3 +716,8 @@ Serie 1 de 1
         self.assertEqual({k: ses[0][k] for k in ('apertura', 'calentamiento', 'finCalentamiento')}, {'apertura': '08:55', 'calentamiento': '09:05', 'finCalentamiento': '09:55'})
         self.assertEqual([(p['num'], p['sesion'], p['hora']) for p in pr], [(1, 'Sabado · 1ª sesión', '10:00'), (19, 'Sabado · 2ª sesión', '16:00')])
         self.assertEqual(pr[0]['filas'][1]['rfen'], '6200218')
+        # el PDF añade tras la marca los puntos AQUA y la piscina: se guardan (la web los pinta discretos junto a la marca de inscripción)
+        f = pr[0]['filas']
+        self.assertEqual((f[0]['ins'], f[0].get('pts'), f[0].get('pi')), (None, None, None))
+        self.assertEqual((f[1]['ins'], f[1]['pts'], f[1]['pi']), (8181, 220, 50))
+        self.assertEqual((pr[1]['filas'][0]['pts'], pr[1]['filas'][0]['pi']), (190, 25))
