@@ -659,6 +659,17 @@ class TestSeriesPendientes(unittest.TestCase):
         self.assertEqual(p['n'], 'Ainhoa Davila Delcan')
 
 
+class TestExtrasInscripcion(unittest.TestCase):
+    def test_los_puntos_y_la_piscina_sobreviven_a_la_lectura_de_la_api(self):
+        from pipeline import fan_directo as f
+        previas = [{'n': 'Ana Lopez', 'nac': 2014, 'ins': 8181, 'pts': 220, 'pi': 50}, {'n': 'Eva Gil', 'nac': 2015, 'ins': 5000, 'pts': 150, 'pi': 25}]
+        filas = [{'n': 'Ana Lopez', 'nac': 2014, 'ins': 8181, 't': 8000},          # misma marca: los conserva
+                 {'n': 'Eva Gil', 'nac': 2015, 'ins': 4900, 't': 4800},            # otra marca de inscripción: no
+                 {'n': 'Luz Paz', 'nac': 2014, 'ins': 6000, 'pi': 25, 't': 6100}]  # sin anterior: queda como está
+        f.conservar_extras_inscripcion(filas, previas)
+        self.assertEqual([(x.get('pts'), x.get('pi')) for x in filas], [(220, 50), (None, None), (None, 25)])
+
+
 class TestRelevistasDeSalida(unittest.TestCase):
     def test_relevistas_antes_de_nadar(self):
         from pipeline import fan_directo as f

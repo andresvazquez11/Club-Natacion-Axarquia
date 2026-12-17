@@ -453,6 +453,18 @@ def extras_inscripcion(pts, piscina):
     return {**({'pts': int(pts)} if pts and int(pts) > 0 else {}), **({'pi': int(piscina[:2])} if piscina else {})}
 
 
+def conservar_extras_inscripcion(filas, previas):
+    """Los puntos AQUA (pts) y la piscina (pi) de la marca de inscripción solo vienen en el PDF de series; las filas que reconstruye la API de la FAN
+    al llegar los tiempos no los traen: se copian de la versión anterior del mismo nadador (misma marca de inscripción)."""
+    ant = {(norm(g['n']), g.get('nac')): g for g in previas or [] if g.get('n')}
+    for f in filas:
+        g = ant.get((norm(f['n']), f.get('nac')))
+        if g and f.get('ins') == g.get('ins'):
+            for k in ('pts', 'pi'):
+                if g.get(k) and not f.get(k):
+                    f[k] = g[k]
+
+
 def leer_series_texto(texto, grupo, nuestros, sesiones=None):
     """Texto de un PDF de series → [pruebas] con la misma forma que leer_lenex (sin tiempos todavía).
     Si el PDF trae sesiones («1 - JUEVES -1ª SESION»), cada prueba lleva su nombre y, en «sesiones» (lista opcional), sus horas de
@@ -1165,12 +1177,7 @@ def completar_con_api(L, enlace, nuestros):
                 añadir_series_pendientes(filas, ev.get('start'), cand[0], nuestros)
             else:
                 conservar_series_sin_publicar(filas, cand[0].get('filas'))
-            for f in filas:      # puntos AQUA (y piscina, si la API no la da) de la marca de inscripción: solo vienen en el PDF de series; no se pierden al llegar los tiempos
-                ant = next((g for g in cand[0].get('filas', []) if g.get('n') and norm(g['n']) == norm(f['n']) and g.get('nac') == f.get('nac')), None)
-                if ant:
-                    for k in ('pts', 'pi'):
-                        if ant.get(k) and not f.get(k) and f.get('ins') == ant.get('ins'):
-                            f[k] = ant[k]
+            conservar_extras_inscripcion(filas, cand[0].get('filas'))
             filas.sort(key=lambda f: (f['serie'], f['calle']))
             p['filas'], p['nadadas'] = filas, sum(1 for f in filas if f['t'] or f['estado'])
             if p.get('src') == 'horario':
