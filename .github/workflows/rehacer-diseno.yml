@@ -1,0 +1,48 @@
+name: Rehacer la web (solo diseño, sin RFEN)
+
+# ACTUALIZACIÓN CORTA (≈1 minuto) para cambios de diseño o de código de la página (pipeline/web/*: JS, CSS, plantilla).
+# NO descarga nada de la RFEN y NO recalcula: vuelve a montar club.html y temporada.html con la plantilla actual
+# y los MISMOS datos que ya llevan (pipeline/rehacer_html.py). No toca directo.json ni ningún otro dato.
+# Si el cambio es de cálculo (pipeline/generar.py, historial.py…) hace falta la actualización completa («Actualizar informe temporada 26-27»).
+on:
+  workflow_dispatch:          # botón "Run workflow"
+
+# comparte cola con la actualización completa: nunca a la vez (así no se pisan al publicar)
+concurrency:
+  group: actualizar-temporada
+  cancel-in-progress: false
+
+jobs:
+  rehacer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TZ: Europe/Madrid
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Rehacer club.html y temporada.html con la plantilla actual
+        run: python pipeline/rehacer_html.py
+
+      - name: Publicar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add club.html temporada.html
+          git commit -m "Rehacer la web con el diseño actual (sin datos nuevos) — $(date '+%d/%m/%Y %H:%M')" || { echo "Sin cambios"; exit 0; }
+          for i in 1 2 3; do
+            git push origin main && exit 0
+            # llegó otro cambio antes (directo, código…): rehacer sobre lo más reciente, que aquí cuesta segundos
+            git fetch origin main
+            git reset --hard origin/main
+            python pipeline/rehacer_html.py
+            git add club.html temporada.html
+            git commit -m "Rehacer la web con el diseño actual (sin datos nuevos) — $(date '+%d/%m/%Y %H:%M')" || exit 0
+          done
+          exit 1
