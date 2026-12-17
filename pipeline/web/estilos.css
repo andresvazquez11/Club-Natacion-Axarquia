@@ -1962,3 +1962,7 @@ td.mov-f{text-decoration:none;font-weight:700}
 td.mov-f:hover,.mov-col.mov-f:hover{background:rgba(255,255,255,.08)}
 .mov-filtro{margin:6px 0}
 tr[hidden]{display:none}
+.kpi.click{position:relative}
+.mov-chips{margin:4px 0 6px!important;padding-left:0!important;padding-right:0!important}
+.mov-chips .chip{min-height:32px;padding:0 10px;font-size:.78rem}
+a.mov-f{color:inherit}

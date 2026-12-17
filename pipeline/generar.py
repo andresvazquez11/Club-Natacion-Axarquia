@@ -733,7 +733,7 @@ def movimientos_club(rows_new, pids_prev, pids_now, fin_prev, fin_now):
         else: continue
         orig = previo[pid][3] if pid in previo and 'AXARQ' not in previo[pid][3].upper() else ''
         altas.append([pid, n, y, g, cat(y, fin_now), orig])
-    return {'bajas': bajas, 'altas': altas, 'fin': fin_prev}
+    return {'bajas': bajas, 'altas': altas, 'fin': fin_prev, 'dest': True}
 
 
 def historia_club(rows_new):

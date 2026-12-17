@@ -805,34 +805,44 @@ def historia_temporada(filas, t, club_match='AXARQ'):
             if p <= 3: cto[lv]['pod'] += 1; cto_pid[pid] += 1
             if p == 1: cto[lv]['oro'] += 1
             cto_top.append([d.isoformat(), info[pid][6], r['estilo'], p, len(cb), lv, ' '.join(str(r.get('competition_name') or '').split()).title(), pid])
-    cto_top = sorted({tuple(x) for x in cto_top}, key=lambda x: (x[5] != 'es', x[3], x[0]))
+    cto_top = sorted({tuple(x) for x in cto_top}, key=lambda x: (x[5] != 'es', x[3], x[0], x[2], x[7]))
     # nadadores, categorías y nadadores destacados
     cats = defaultdict(lambda: {'n': 0, 'M': 0, 'F': 0, 't10': 0, 'an3': 0, 'ma1': 0, 'pod': 0})
     t10 = an3 = ma1 = 0
     dest, pts = [], []
+    det = {'nad': [], 't10': [], 'an3': [], 'ma1': [], 'cto': [], 'comps': []}
     for pid in club_pids:
         _, _, an, ma, g, y, nombre = info[pid]
         cat = EDAD_CAT.get(fin - y, 'ABS' if fin - y > 18 else 'PRE')
         c = cats[cat]; c['n'] += 1; c[g] += 1; c['pod'] += cto_pid.get(pid, 0)
         mejor = None
         p_max = 0
+        n10 = n3 = n1 = 0
         for ev in PRUEBAS:
             p = pos.get((pid, ev))
             if not p:
                 continue
             p_max = max(p_max, best[(pid, ev)][1])
-            if p['es'] <= 10: t10 += 1; c['t10'] += 1
-            if p.get('an', 99) <= 3: an3 += 1; c['an3'] += 1
-            if p.get('ma') == 1: ma1 += 1; c['ma1'] += 1
+            if p['es'] <= 10: t10 += 1; c['t10'] += 1; n10 += 1; det['t10'].append([pid, ev, p['es'], p['tes'], best[(pid, ev)][0]])
+            if p.get('an', 99) <= 3: an3 += 1; c['an3'] += 1; n3 += 1; det['an3'].append([pid, ev, p['an'], best[(pid, ev)][0]])
+            if p.get('ma') == 1: ma1 += 1; c['ma1'] += 1; n1 += 1; det['ma1'].append([pid, ev, best[(pid, ev)][0]])
             sc = p['es'] / p['tes']
             if mejor is None or sc < mejor[0]:
                 mejor = (sc, ev, p['es'], p['tes'], best[(pid, ev)][0])
         pts.append(p_max)
+        det['nad'].append([pid, nombre, y, g, cat, n10, n3, n1, cto_pid.get(pid, 0), p_max])
         if mejor:
             dest.append([pid, nombre, y, g, cat, mejor[1], mejor[2], mejor[3], mejor[4], p_max, cto_pid.get(pid, 0)])
     dest.sort(key=lambda x: (-x[10], x[6] / x[7]))
+    det['cto'] = [[x[0], x[7], x[2], x[3], x[4], x[5], x[6]] for x in cto_top]      # fecha, nadador, prueba, puesto, de cuántos, nivel, competición
+    cg = defaultdict(lambda: [None, 0, set()])
+    for r, d in marcas_club:
+        nm = ' '.join(str(r.get('competition_name') or '').split()).title()
+        g = cg[nm]; g[0] = d.isoformat() if g[0] is None or d.isoformat() < g[0] else g[0]; g[1] += 1; g[2].add(r['profile_id'])
+    det['comps'] = sorted([[k, v[0], v[1], len(v[2])] for k, v in cg.items()], key=lambda x: x[1])
+    det['nad'].sort(key=lambda x: x[1])
     return {'t': t, 'n': len(club_pids), 'M': sum(1 for p in club_pids if info[p][4] == 'M'),
             'F': sum(1 for p in club_pids if info[p][4] == 'F'),
             'cats': dict(cats), 't10': t10, 'an3': an3, 'ma1': ma1, 'cto': cto, 'ctoTop': [list(x) for x in cto_top[:12]],
             'pos': puesto_club, 'niv': round(sum(pts) / len(pts)) if pts else 0, 'marcas': n_marcas, 'comps': len(comps),
-            'dest': dest[:8], 'pids': sorted(club_pids)}
+            'dest': dest[:8], 'pids': sorted(club_pids), 'det': det}

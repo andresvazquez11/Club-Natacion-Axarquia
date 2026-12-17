@@ -275,8 +275,40 @@ function clubHistoria(app, p, head) {
   const li = (arr, i) => arr.map(t => `<li><i class="ins-i">${i}</i>${esc(t)}</li>`).join('');
   const ORD = ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'];
   /* Altas y bajas frente a la temporada anterior: por categoría, por edad y con las listas de nombres plegadas */
-  const movPanel = (h, prev) => {
-    const B = h.mov.bajas, A = h.mov.altas, fin = h.mov.fin, pc = n => Math.round(n * 100 / Math.max(1, B.length));
+  /* Altas y bajas de cada temporada: la 26-27 trae el club al que van (h.mov); las demás se deducen de las listas de nadadores */
+  const getMov = h => {
+    if (h.mov) return h.mov;
+    const prev = H[H.indexOf(h) - 1]; if (!prev || !prev.det || !h.det) return null;
+    if (!h._mov) { const ant = new Set(prev.det.nad.map(x => x[0])), act = new Set(h.det.nad.map(x => x[0])), f = x => [x[0], x[1], x[2], x[3], x[4], ''];
+      h._mov = {bajas: prev.det.nad.filter(x => !act.has(x[0])).map(f), altas: h.det.nad.filter(x => !ant.has(x[0])).map(f), fin: 2000 + +prev.t.slice(2), dest: false}; }
+    return h._mov;
+  };
+  const NOMS_CAT = n => CAT_TXT[n] || n;
+  /* Detalle de cada tarjeta: quién hay detrás del número, con filtro por categoría */
+  const detPanel = (h, key) => {
+    const D = h.det, fin = 2000 + +h.t.slice(2), N = new Map(D.nad.map(x => [x[0], x]));
+    const quien = (pid, extra) => { const x = N.get(pid); if (!x) return `<td>${pid}</td>`; return `<td>${nadLink(pid, x[1])}<div class="tiny muted">${x[2]} ${SEXO[x[3]]} · ${NOMS_CAT(x[4])} · ${fin - x[2]} años${extra || ''}</div></td>`; };
+    const cat = pid => (N.get(pid) || [])[4] || '';
+    let titulo, nota, filas = [], conCats = true;
+    if (key === 't10') { titulo = 'Pruebas en el top-10 de España'; nota = 'Mejor marca de cada nadador en cada prueba, comparada con todos los nacidos en su año.';
+      filas = [...D.t10].sort((a, b) => a[2] - b[2] || a[3] - b[3]).map(x => [cat(x[0]), `<tr data-c="${cat(x[0])}">${quien(x[0])}<td>${esc(x[1])} <b>${fmt(x[4])}</b></td><td class="num">${posB(x[2], x[3])}<div class="tiny muted">España</div></td></tr>`]); }
+    else if (key === 'an3') { titulo = 'Pruebas en el top-3 de Andalucía'; nota = 'Puesto entre los andaluces nacidos en su año.';
+      filas = [...D.an3].sort((a, b) => a[2] - b[2]).map(x => [cat(x[0]), `<tr data-c="${cat(x[0])}">${quien(x[0])}<td>${esc(x[1])} <b>${fmt(x[3])}</b></td><td class="num">${posB(x[2])}<div class="tiny muted">Andalucía</div></td></tr>`]); }
+    else if (key === 'ma1') { titulo = 'Pruebas con el nº 1 de Málaga'; nota = 'El mejor de la provincia de su año en esa prueba.';
+      filas = [...D.ma1].sort((a, b) => a[1].localeCompare(b[1])).map(x => [cat(x[0]), `<tr data-c="${cat(x[0])}">${quien(x[0])}<td>${esc(x[1])} <b>${fmt(x[2])}</b></td><td class="num">${posB(1)}<div class="tiny muted">Málaga</div></td></tr>`]); }
+    else if (key === 'pod') { titulo = 'Podios en campeonatos de Andalucía y España'; nota = 'Puesto real en la competición entre los nacidos en su año.';
+      filas = D.cto.filter(x => x[3] <= 3).sort((a, b) => (a[5] === 'es' ? 0 : 1) - (b[5] === 'es' ? 0 : 1) || a[3] - b[3] || a[0].localeCompare(b[0])).map(x => [cat(x[1]), `<tr data-c="${cat(x[1])}">${quien(x[1])}<td>${esc(x[2])}<div class="tiny muted">${x[5] === 'es' ? FLAG_ES : FLAG_AN} ${esc(x[6])} · ${dfmt(x[0])}</div></td><td class="num">${posB(x[3], x[4])}</td></tr>`]); }
+    else if (key === 'comps') { titulo = 'Competiciones del club'; nota = 'Competiciones con marcas de nadadores del club esta temporada.'; conCats = false;
+      filas = D.comps.map(x => ['', `<tr><td>${esc(x[0])}<div class="tiny muted">${dfmt(x[1])}</div></td><td class="num">${x[3]} nadadores<div class="tiny muted">${x[2]} marcas</div></td></tr>`]); }
+    else { titulo = 'Nadadores de la temporada'; nota = 'Todos los que compitieron con el club.';
+      filas = D.nad.map(x => [x[4], `<tr data-c="${x[4]}">${quien(x[0])}<td class="tiny">${x[5] ? x[5] + ' top-10' : ''}${x[6] ? ' · ' + x[6] + ' top-3 AND' : ''}${x[7] ? ' · ' + x[7] + ' nº1 MÁL' : ''}</td><td class="num">${x[8] ? x[8] + ' podios' : ''}</td></tr>`]); }
+    const cuenta = {}; filas.forEach(f => cuenta[f[0]] = (cuenta[f[0]] || 0) + 1);
+    const chips = conCats ? `<div class="chips mov-chips"><button type="button" class="chip on" data-dc="">Todos <span class="n">${filas.length}</span></button>${ORD.filter(c => cuenta[c]).map(c => `<button type="button" class="chip" data-dc="${c}">${NOMS_CAT(c)} <span class="n">${cuenta[c]}</span></button>`).join('')}</div>` : '';
+    return `<div class="card" style="margin:10px 0"><h4 style="margin:0 0 2px">${titulo} <span class="muted small">· ${tl(h.t)} · ${filas.length}</span></h4><p class="tiny muted" style="margin:0 0 6px">${nota}</p>
+      ${filas.length ? chips + `<div class="tw"><table class="rt">${filas.map(f => f[1]).join('')}</table></div>` : '<p class="empty">Sin datos.</p>'}</div>`;
+  };
+  const movPanel = (h, prev, m) => {
+    const B = m.bajas, A = m.altas, fin = m.fin, pc = n => Math.round(n * 100 / Math.max(1, B.length));
     const edad = (x, f) => f - x[2];
     const grandes = B.filter(x => x[4] === 'JUN' || x[4] === 'ABS').length;
     const otroClub = B.filter(x => x[5]).length, sinComp = B.length - otroClub;
@@ -292,8 +324,8 @@ function clubHistoria(app, p, head) {
       <ul class="ins">
         <li><i class="ins-i">•</i><b>${B.length} se van</b>: <a class="mov-f" data-l="b" data-f="g">${grandes} (${pc(grandes)} %) son júniors o absolutos</a> (16 años o más) y <a class="mov-f" data-l="b" data-f="p">${B.length - grandes} (${pc(B.length - grandes)} %) son de categorías más pequeñas</a>.</li>
         ${peor ? `<li><i class="ins-i">•</i>La categoría que más pierde, en proporción, es ${CAT_NOM_PL[peor.c] || peor.c}: se van ${peor.b} de ${peor.n} (${Math.round(peor.p)} %).</li>` : ''}
-        <li><i class="ins-i">•</i><a class="mov-f" data-l="b" data-f="o">${otroClub} ya compiten con otro club</a> esta temporada; <a class="mov-f" data-l="b" data-f="s">${sinComp} todavía no han competido</a> (puede que vuelvan).</li>
-        <li><i class="ins-i">•</i><b>${A.length} llegan</b>${altasCat.length ? ': ' + altasCat.map(([c, n]) => `${n} ${CAT_NOM_PL[c] || c}`).join(', ') : ''}; ${A.filter(x => x[5]).length} vienen de otro club.</li>
+        ${m.dest ? `<li><i class="ins-i">•</i><a class="mov-f" data-l="b" data-f="o">${otroClub} ya compiten con otro club</a> esta temporada; <a class="mov-f" data-l="b" data-f="s">${sinComp} todavía no han competido</a> (puede que vuelvan).</li>` : ''}
+        <li><i class="ins-i">•</i><b>${A.length} llegan</b>${altasCat.length ? ': ' + altasCat.map(([c, n]) => `${n} ${CAT_NOM_PL[c] || c}`).join(', ') : ''}${m.dest ? `; ${A.filter(x => x[5]).length} vienen de otro club` : ''}.</li>
       </ul>
       <h4 style="margin:12px 0 4px">Se van, por categoría <span class="muted small">(la de la temporada pasada)</span></h4>
       <div class="tw"><table class="rt"><tr><th>Categoría</th><th class="num">Estaban</th><th class="num">Se van</th><th class="num">%</th><th class="num">Llegan</th></tr>
@@ -302,26 +334,27 @@ function clubHistoria(app, p, head) {
       <p class="tiny muted" style="margin:4px 0 0">Pulsa un número, una barra o una frase para ver esos nombres. La categoría de «Llegan» es la de esta temporada; la de «Se van», la de la anterior.</p>
       <h4 style="margin:12px 0 4px">Se van, por edad</h4><div class="mov-edades">${barras.join('')}</div>
       <details class="rel-det" style="margin-top:10px" data-lista="b" data-n="${B.length}"><summary>Ver quién se va (${B.length})</summary><div class="mov-filtro tiny" hidden></div>
-        <table class="rt">${[...B].sort((a, b) => a[2] - b[2]).map(x => filaN(x, fin, x[5] ? 'Ahora en ' + esc(x[5]) : 'Aún sin competir')).join('')}</table></details>
+        <table class="rt">${[...B].sort((a, b) => a[2] - b[2]).map(x => filaN(x, fin, m.dest ? (x[5] ? 'Ahora en ' + esc(x[5]) : 'Aún sin competir') : '')).join('')}</table></details>
       <details class="rel-det" style="margin-top:6px" data-lista="a" data-n="${A.length}"><summary>Ver quién llega (${A.length})</summary><div class="mov-filtro tiny" hidden></div>
-        <table class="rt">${[...A].sort((a, b) => a[2] - b[2]).map(x => filaN(x, fin + 1, x[5] ? 'Viene de ' + esc(x[5]) : 'Sin club anterior en la RFEN')).join('')}</table></details>
-      <p class="tiny muted" style="margin:8px 0 0">${h.curso ? 'Temporada en curso: quien aún no ha competido figura como «se va» hasta que lo haga. ' : ''}Se cuentan los nadadores con alguna marca en la temporada.</p></div>`;
+        <table class="rt">${[...A].sort((a, b) => a[2] - b[2]).map(x => filaN(x, fin + 1, m.dest ? (x[5] ? 'Viene de ' + esc(x[5]) : 'Sin club anterior en la RFEN') : '')).join('')}</table></details>
+      <p class="tiny muted" style="margin:8px 0 0">${h.curso ? 'Temporada en curso: quien aún no ha competido figura como «se va» hasta que lo haga. ' : ''}Se cuentan los nadadores con alguna marca en la temporada; «se va» = no tiene marcas con el club en esta.</p></div>`;
   };
   const tarjeta = h => {
     const cats = Object.entries(h.cats).sort((a, b) => ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'].indexOf(a[0]) - ['PRE', 'BEN', 'ALE', 'INF', 'JUN', 'ABS'].indexOf(b[0]));
+    const mv = getMov(h), dt = (k, t) => h.det ? `click" data-det="${k}" data-t="${h.t}" role="button" tabindex="0" aria-expanded="false" aria-label="${t}" title="${t}` : '';
     return `<details class="card hist-t ${h.mejor ? 'mejor' : ''}" id="ht-${h.t}"${h.curso ? ' open' : ''}><summary class="hist-sum">
       <div class="bar-row" style="margin:0"><h3 style="margin:0;font-size:1.2rem">${tl(h.t)} ${h.curso ? '<span class="tag">en curso</span>' : ''}${h.mejor ? '<span class="tag gold">★ Mejor temporada</span>' : ''}</h3>
         <span class="small muted">${h.n} nadadores · ${h.t10} top-10 · ${pod(h)} podios</span></div><span class="dir-chev" aria-hidden="true">›</span></summary>
-      <p class="small muted" style="margin:8px 0">${h.comps} competiciones · ${h.marcas.toLocaleString('es')} marcas</p>
+      <p class="small muted" style="margin:8px 0"><a class="mov-f" ${h.det ? `data-det="comps" data-t="${h.t}"` : ''}>${h.comps} competiciones</a> · ${h.marcas.toLocaleString('es')} marcas</p>
       <div class="kpis hist-k">
-        <div class="kpi hl${h.mov ? ' click' : ''}" ${h.mov ? `data-mov="${h.t}" role="button" tabindex="0" aria-expanded="false" aria-label="Ver quién entra y quién se va" title="Ver quién entra y quién se va"` : ''}><b>${h.n}</b><span>nadadores · ${h.M} chicos · ${h.F} chicas${h.altas !== null ? `<br><span class="good">+${h.altas} nuevos</span> · <span class="bad">−${h.bajas} se van</span>` : ''}</span></div>
-        <div class="kpi"><b>${h.t10}</b><span>pruebas top-10 España</span></div>
-        <div class="kpi"><b>${h.an3}</b><span>pruebas top-3 Andalucía</span></div>
-        <div class="kpi"><b>${h.ma1}</b><span>pruebas nº1 Málaga</span></div>
-        <div class="kpi"><b>${pod(h)}</b><span>podios en campeonatos (${FLAG_ES} ${h.cto.es.pod} · ${FLAG_AN} ${h.cto.an.pod})</span></div>
+        <div class="kpi hl${mv ? ' click' : ''}" ${mv ? `data-mov="${h.t}" role="button" tabindex="0" aria-expanded="false" aria-label="Ver quién entra y quién se va" title="Ver quién entra y quién se va"` : ''}><b>${h.n}</b><span>nadadores · ${h.M} chicos · ${h.F} chicas${h.altas !== null ? `<br><span class="good">+${h.altas} nuevos</span> · <span class="bad">−${h.bajas} se van</span>` : ''}</span></div>
+        <div class="kpi ${dt('t10', 'Ver quién y en qué pruebas')}"><b>${h.t10}</b><span>pruebas top-10 España</span></div>
+        <div class="kpi ${dt('an3', 'Ver quién y en qué pruebas')}"><b>${h.an3}</b><span>pruebas top-3 Andalucía</span></div>
+        <div class="kpi ${dt('ma1', 'Ver quién y en qué pruebas')}"><b>${h.ma1}</b><span>pruebas nº1 Málaga</span></div>
+        <div class="kpi ${pod(h) ? dt('pod', 'Ver los podios') : ''}"><b>${pod(h)}</b><span>podios en campeonatos (${FLAG_ES} ${h.cto.es.pod} · ${FLAG_AN} ${h.cto.an.pod})</span></div>
         <div class="kpi"><b>${h.pos.ma ? h.pos.ma[0] + 'º' : '—'}<small style="font-size:.7rem"> / ${h.pos.an ? h.pos.an[0] + 'º' : '—'}</small></b><span>club en Málaga${h.pos.ma ? ` (de ${h.pos.ma[1]})` : ''} / Andalucía${h.pos.an ? ` (de ${h.pos.an[1]})` : ''}</span></div>
       </div>
-      ${h.mov ? `<div class="mov-panel" id="mov-${h.t}" hidden>${movPanel(h, H[H.indexOf(h) - 1])}</div>` : ''}
+      ${mv ? `<div class="mov-panel" id="mov-${h.t}" hidden></div>` : ''}${h.det ? `<div class="mov-panel" id="det-${h.t}" hidden></div>` : ''}
       <div class="grid g2" style="margin-top:10px">
         <div><h4 class="good" style="margin:0 0 4px">${ico('medalla')}Lo bueno</h4><ul class="ins">${li(h.bueno, '✓') || '<li>—</li>'}</ul></div>
         <div><h4 class="sun" style="margin:0 0 4px">${ico('diana')}A mejorar</h4><ul class="ins">${li(h.malo, '•') || `<li>${h.curso ? 'Temporada en curso: se valorará al terminar.' : '—'}</li>`}</ul></div>
@@ -372,8 +405,22 @@ function clubHistoria(app, p, head) {
     if (f) { det.open = true; irAElemento(det); }
   };
   const abreMov = e => {
-    const mf = e.target.closest('.mov-f'); if (mf && e.type === 'click') { e.preventDefault(); filtraMov(mf.closest('.mov-panel'), mf.dataset.l, mf.dataset.f); return; } const k = e.target.closest('[data-mov]'); if (!k || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
-    if (e.target.closest('a')) return; e.preventDefault(); const pn = document.getElementById('mov-' + k.dataset.mov); if (!pn) return; pn.hidden = !pn.hidden; k.setAttribute('aria-expanded', String(!pn.hidden)); if (!pn.hidden) irAElemento(pn); };
+    const mf = e.target.closest('.mov-f');
+    if (mf && e.type === 'click' && mf.dataset.f !== undefined) { e.preventDefault(); filtraMov(mf.closest('.mov-panel'), mf.dataset.l, mf.dataset.f); return; }
+    const ch = e.target.closest('[data-dc]');
+    if (ch && e.type === 'click') { const pn = ch.closest('.card'); pn.querySelectorAll('[data-dc]').forEach(b => b.classList.toggle('on', b === ch));
+      pn.querySelectorAll('tr[data-c]').forEach(r => r.hidden = !!ch.dataset.dc && r.dataset.c !== ch.dataset.dc); return; }
+    const k = e.target.closest('[data-mov], [data-det]'); if (!k || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    if (e.target.closest('a:not(.mov-f)')) return; e.preventDefault();
+    const t = k.dataset.mov || k.dataset.t, h = H.find(x => x.t === t), esMov = !!k.dataset.mov, key = k.dataset.det;
+    const pn = document.getElementById((esMov ? 'mov-' : 'det-') + t), otro = document.getElementById((esMov ? 'det-' : 'mov-') + t); if (!pn || !h) return;
+    const abierto = !pn.hidden && (esMov || pn.dataset.key === key);          // pulsar lo mismo otra vez lo cierra
+    if (otro) otro.hidden = true;
+    const card = pn.closest('.hist-t'); card.querySelectorAll('[data-mov], [data-det]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    if (abierto) { pn.hidden = true; return; }
+    if (esMov) { if (!pn.dataset.ok) { pn.innerHTML = movPanel(h, H[H.indexOf(h) - 1], getMov(h)); pn.dataset.ok = 1; } }
+    else { pn.innerHTML = detPanel(h, key); pn.dataset.key = key; }
+    pn.hidden = false; k.setAttribute('aria-expanded', 'true'); irAElemento(pn); };
   app.addEventListener('click', abreMov); app.addEventListener('keydown', abreMov);
   graf.onclick = e => { const t = e.target.closest('[data-hm]'), pt = e.target.closest('[data-ht]');
     if (t) pinta(t.dataset.hm);
