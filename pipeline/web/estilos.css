@@ -1678,6 +1678,9 @@ html.clara .dir-pi-50{color:#14518f}html.clara .dir-pi-25{color:#9a5008}
 .dir-th-ref{font-weight:600;opacity:.8;text-transform:none;letter-spacing:0}
 .dir-ref{display:block;font-size:.62rem;font-weight:500;color:var(--ink2);opacity:.85;margin-top:1px;white-space:nowrap}
 .dir-ref .dir-pi{display:inline;margin:0;font-size:.62rem;font-weight:800}
+.dir-pts{font-size:.56rem;font-weight:500;opacity:.7;letter-spacing:.02em}
+.dir-t2 .dir-tt>b.dir-ins-b{font-weight:700;opacity:.62}
+.dir-ref-2{margin-top:0;opacity:.9}.dir-ref-2 .dir-pi{font-size:.56rem}
 .dir-pi-50{color:#fff;opacity:.9}.dir-pi-25{color:#ffb866}
 html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a5008}
 /* la calle: cajita con «calle» pequeño arriba y el número debajo */

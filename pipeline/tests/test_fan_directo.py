@@ -4,7 +4,7 @@ import os
 import sys
 import unittest
 import zipfile
-from datetime import date
+from datetime import date, datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import fan_directo as F
@@ -659,6 +659,17 @@ class TestSeriesPendientes(unittest.TestCase):
         self.assertEqual(p['n'], 'Ainhoa Davila Delcan')
 
 
+class TestExtrasInscripcion(unittest.TestCase):
+    def test_los_puntos_y_la_piscina_sobreviven_a_la_lectura_de_la_api(self):
+        from pipeline import fan_directo as f
+        previas = [{'n': 'Ana Lopez', 'nac': 2014, 'ins': 8181, 'pts': 220, 'pi': 50}, {'n': 'Eva Gil', 'nac': 2015, 'ins': 5000, 'pts': 150, 'pi': 25}]
+        filas = [{'n': 'Ana Lopez', 'nac': 2014, 'ins': 8181, 't': 8000},          # misma marca: los conserva
+                 {'n': 'Eva Gil', 'nac': 2015, 'ins': 4900, 't': 4800},            # otra marca de inscripción: no
+                 {'n': 'Luz Paz', 'nac': 2014, 'ins': 6000, 'pi': 25, 't': 6100}]  # sin anterior: queda como está
+        f.conservar_extras_inscripcion(filas, previas)
+        self.assertEqual([(x.get('pts'), x.get('pi')) for x in filas], [(220, 50), (None, None), (None, 25)])
+
+
 class TestRelevistasDeSalida(unittest.TestCase):
     def test_relevistas_antes_de_nadar(self):
         from pipeline import fan_directo as f
@@ -673,6 +684,22 @@ class TestRelevistasDeSalida(unittest.TestCase):
         self.assertEqual(r, 1)
         rel = L['pruebas'][0]['filas'][0]['rel']
         self.assertEqual([(x['n'], x['nac'], x['rfen']) for x in rel], [('Sara Escobar', 2012, '4476042'), ('Irene Galvez', 2012, '?')])
+
+
+class TestCacheSeriesPorVersion(unittest.TestCase):
+    """La lectura anterior de las series solo se reutiliza si es de la versión actual del lector (así los datos nuevos, como los puntos AQUA, se releen una vez)."""
+    def test_una_lectura_de_otra_version_no_se_reutiliza(self):
+        docs = [{'t': 'Series', 'url': 'u'}]
+        ahora = datetime.now(timezone.utc)
+        previo = {'origen': 'pdf', 'urls': ['u'], 'leido': ahora.isoformat(), 'pruebas': [{'num': 1}], 'v': F.VERSION_SERIES}
+        self.assertIs(F.leer_series_pdf(docs, {}, previo, ahora), previo)
+        viejo = dict(previo); viejo.pop('v')
+        self.assertIsNot(F.leer_series_pdf(docs, {}, viejo, ahora), viejo)
+
+
+class TestPiscinaConfirmada(unittest.TestCase):
+    def test_la_liga_alevin_de_las_gabias_es_de_25_m(self):
+        self.assertEqual(F.PISCINAS[3144], '25 m')
 
 
 class TestConservarSeries(unittest.TestCase):
@@ -716,3 +743,8 @@ Serie 1 de 1
         self.assertEqual({k: ses[0][k] for k in ('apertura', 'calentamiento', 'finCalentamiento')}, {'apertura': '08:55', 'calentamiento': '09:05', 'finCalentamiento': '09:55'})
         self.assertEqual([(p['num'], p['sesion'], p['hora']) for p in pr], [(1, 'Sabado · 1ª sesión', '10:00'), (19, 'Sabado · 2ª sesión', '16:00')])
         self.assertEqual(pr[0]['filas'][1]['rfen'], '6200218')
+        # el PDF añade tras la marca los puntos AQUA y la piscina: se guardan (la web los pinta discretos junto a la marca de inscripción)
+        f = pr[0]['filas']
+        self.assertEqual((f[0]['ins'], f[0].get('pts'), f[0].get('pi')), (None, None, None))
+        self.assertEqual((f[1]['ins'], f[1]['pts'], f[1]['pi']), (8181, 220, 50))
+        self.assertEqual((pr[1]['filas'][0]['pts'], pr[1]['filas'][0]['pi']), (190, 25))
