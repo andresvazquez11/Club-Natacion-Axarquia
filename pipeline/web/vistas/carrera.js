@@ -547,7 +547,7 @@ function relHTML(R, s, ei, rival, rn) {
   const filas = mio[4].map((r, i) => { const d = r[3] - T[4][i][3], w = Math.abs(d) / mx * 50, yo = i === k;
     return `<div class="cc-f${yo ? ' cc-yo' : ''}"><span class="cc-m">${relEtqPosta(R, i)}</span><span>${esc(nom(r))}<br><b>${fmt(r[3])}</b></span><span>${esc(nom(T[4][i]))}<br><b>${fmt(T[4][i][3])}</b></span>
       <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : ''}">${carSg(d)}</b></span></div>`; }).join('');
-  const lineas = typeof gConstancia === 'function' ? [mio, T, ...otros.filter(e => e !== T).slice(0, 7)].map((e, j) => ({k: j, nombre: carClubCorto(e[0]), sp: e[4].map(r => r[3]), col: e === mio ? 'var(--hl)' : e === T ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: e === mio || e === T, etq: e === mio || e === T})) : [];
+  const lineas = typeof gConstancia === 'function' ? [mio, T, ...otros.filter(e => e !== T).slice(0, 7)].map((e, j) => ({k: j, nombre: carClubCorto(e[0]), sp: e[4].map(r => r[3]), nads: e[4].map(r => carNombre(r[0])), col: e === mio ? 'var(--hl)' : e === T ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: e === mio || e === T, etq: e === mio || e === T})) : [];
   const dest = relDestacados(eqs);
   return cab + `<label class="tiny muted" for="cc-rel-eq" style="display:block;margin-top:8px">Comparar con</label>
     <select id="cc-rel-eq" data-rel-eq>${otros.map((e, i) => `<option value="${i}"${e === T ? ' selected' : ''}>${e[2] ? e[2] + 'º · ' : ''}${esc(carClubCorto(e[0]))} · ${fmt(e[1])}</option>`).join('')}</select>

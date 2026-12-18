@@ -117,7 +117,7 @@ function gConstancia(L, pie, paso = 50, B = null) {
   for (let i = 0; i < n; i++) g += `<text x="${X(i)}" y="${H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`;
   [...L].sort((a, b) => a.on - b.on).forEach(l => {
     g += `<polyline points="${l.sp.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" pathLength="1" stroke="${l.col}" class="ent-cl${l.on ? ' on' : ''}"/>`;
-    l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso)}\n${l.nads && l.nads[i] ? `${B ? Math.floor(i / B.n) + 1 + 'ª posta · ' : ''}${l.nads[i]}\n` : ''}${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
+    l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso)}\n${l.nads && l.nads[i] ? `${B ? Math.floor(i / B.n) + 1 + 'ª posta · ' : l.nads.length === n ? i + 1 + 'ª posta · ' : ''}${l.nads[i]}\n` : ''}${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
   });
   // los dos que se comparan (etq) llevan su tiempo escrito, pequeño: el más alto arriba del punto y el otro debajo; el resto, al pulsar el punto
   const marcadas = L.filter(l => l.etq);
@@ -514,9 +514,10 @@ function historialDeslizable(svg){
    min=ancho*w/(55+bloque*paso);
    caja.classList.add('parc-largo');
    caja.querySelectorAll('i').forEach(el=>el.remove());
-   for(let j=0;j<total-bloque;j++){
+   for(let j=0;j<total-bloque-1;j++){      // el último punto de anclaje normal se quita: lo sustituye el del final, para que no quede un tramo sin ver
     const anchor=document.createElement('i');anchor.style.left=(j*paso*min/w)+'px';caja.append(anchor);
    }
+   const ultima=document.createElement('i');ultima.style.left=(min-1)+'px';ultima.style.scrollSnapAlign='end';caja.append(ultima);   // el final también es un punto de anclaje: sin él, al soltar volvía al último tramo anterior y faltaba el trozo de la derecha
   }
   svg.style.minWidth=min+'px';
   if(!parc&&(!ranking||zoom===1))caja.scrollLeft=caja.scrollWidth;
