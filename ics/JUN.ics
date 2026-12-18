@@ -8,18 +8,18 @@ X-WR-TIMEZONE:Europe/Madrid
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:cna-900007@cna-axarquia
+UID:cna-3237@cna-axarquia
 DTSTAMP:20260101T000000Z
-DTSTART;VALUE=DATE:20270123
+DTSTART;VALUE=DATE:20270124
 DTEND;VALUE=DATE:20270125
 SUMMARY:3ª Jornada Campeonato Andalucía clubes - Málaga
-LOCATION:Sede a confirmar
+LOCATION:P.M. La Cala\, Mijas
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
- l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
- .html#directo?c=900007\nMálaga
+ ery=P.M.%20La%20Cala%2C%20Mijas\nSeries\, horarios y resultados en la
+  web del club: https://andresvazquez11.github.io/Club-Natacion-Axarqu
+ ia/club.html#directo?c=3237\nMálaga
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=900007
+ #directo?c=3237
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-3188@cna-axarquia
@@ -37,18 +37,18 @@ URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3188
 END:VEVENT
 BEGIN:VEVENT
-UID:cna-900008@cna-axarquia
+UID:cna-3238@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270220
-DTEND;VALUE=DATE:20270222
+DTEND;VALUE=DATE:20270221
 SUMMARY:4ª Jornada Campeonato Andalucía clubes - Málaga
-LOCATION:Sede a confirmar
+LOCATION:P.M. Antonio Serrano Lima\, Marbella
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
- l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
- .html#directo?c=900008\nMálaga
+ ery=P.M.%20Antonio%20Serrano%20Lima%2C%20Marbella\nSeries\, horarios 
+ y resultados en la web del club: https://andresvazquez11.github.io/Cl
+ ub-Natacion-Axarquia/club.html#directo?c=3238\nMálaga
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=900008
+ #directo?c=3238
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-900010@cna-axarquia
@@ -79,18 +79,18 @@ URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3189
 END:VEVENT
 BEGIN:VEVENT
-UID:cna-900009@cna-axarquia
+UID:cna-3239@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270417
-DTEND;VALUE=DATE:20270419
+DTEND;VALUE=DATE:20270418
 SUMMARY:5ª Jornada Campeonato Andalucía clubes - Málaga
-LOCATION:Sede a confirmar
+LOCATION:P.M. Antonio Serrano Lima\, Marbella
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
- l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
- .html#directo?c=900009\nMálaga
+ ery=P.M.%20Antonio%20Serrano%20Lima%2C%20Marbella\nSeries\, horarios 
+ y resultados en la web del club: https://andresvazquez11.github.io/Cl
+ ub-Natacion-Axarquia/club.html#directo?c=3239\nMálaga
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=900009
+ #directo?c=3239
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-3190@cna-axarquia
