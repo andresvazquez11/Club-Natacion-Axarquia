@@ -710,10 +710,10 @@ def completar_series(p, previa, pedir):
     salida leída antes, o el ResultList anterior ya completado) o, si no la hay, de su StartList (pedir() → {(nombre, año): (serie, calle)})."""
     if re.search(r'\dx|x\d', p.get('nombre') or '', re.I):
         return p   # relevos: sus equipos no se emparejan por nombre
-    mapa = {(norm(f['n']), f.get('nac')): (f['serie'], f.get('calle') or 0, f.get('ins')) for f in (previa or {}).get('filas', []) if f.get('serie')}
+    mapa = {(norm(f['n']), f.get('nac')): (f['serie'], f.get('calle') or 0, f.get('ins'), f.get('pi'), f.get('pts')) for f in (previa or {}).get('filas', []) if f.get('serie')}
     if not mapa and any(f.get('t') for f in p['filas']):
         try:
-            mapa = {k: (v[0], v[1], v[2] if len(v) > 2 else None) for k, v in pedir().items()}
+            mapa = {k: tuple(v) + (None,) * (5 - len(v)) for k, v in pedir().items()}
         except Exception as e:
             print('Aviso: sin lista de salida de', p.get('id'), e, file=sys.stderr)
     def poner(mapa):
@@ -723,6 +723,10 @@ def completar_series(p, previa, pedir):
                 f['serie'], f['calle'] = sc[0], sc[1]
                 if sc[2] and not f.get('ins'):
                     f['ins'] = sc[2]
+                if sc[2] and f.get('ins') == sc[2]:      # la piscina y los puntos de esa marca de inscripción (solo vienen en la lista de salida) pasan con ella
+                    for k, v in (('pi', sc[3]), ('pts', sc[4])):
+                        if v and not f.get(k):
+                            f[k] = v
     poner(mapa)
     if any(f.get('t') and not f.get('ins') for f in p['filas']) and not (previa or {}).get('insc'):      # el inscrito sale de la lista de salida; se intenta una sola vez por prueba
         p['insc'] = True
@@ -732,6 +736,10 @@ def completar_series(p, previa, pedir):
                 sc = lista.get((norm(f['n']), f.get('nac')))
                 if sc and len(sc) > 2 and sc[2] and not f.get('ins'):
                     f['ins'] = sc[2]
+                if sc and len(sc) > 2 and sc[2] and f.get('ins') == sc[2]:
+                    for k, v in zip(('pi', 'pts'), sc[3:5]):
+                        if v and not f.get(k):
+                            f[k] = v
         except Exception as e:
             print('Aviso: sin inscritos de', p.get('id'), e, file=sys.stderr)
     elif (previa or {}).get('insc'):
@@ -739,7 +747,7 @@ def completar_series(p, previa, pedir):
     # alguien que no estaba en la versión anterior (inscrito más tarde): se busca en la lista de salida actual
     if any(f.get('t') and not f.get('serie') for f in p['filas']):
         try:
-            poner({k: (v[0], v[1], v[2] if len(v) > 2 else None) for k, v in pedir().items()})
+            poner({k: tuple(v) + (None,) * (5 - len(v)) for k, v in pedir().items()})
         except Exception as e:
             print('Aviso: sin lista de salida de', p.get('id'), e, file=sys.stderr)
     return p
@@ -1542,7 +1550,7 @@ def series_de_web(w, num, grupo, nuestros=None):
     from pypdf import PdfReader
     pdf = PdfReader(io.BytesIO(obtener(f'{w}StartList_{num}.pdf', binario=True)))
     texto = '\n'.join(pag.extract_text() or '' for pag in pdf.pages)
-    return {(norm(f['n']), f.get('nac')): (f['serie'], f['calle'], f.get('ins')) for p in leer_series_texto(texto, grupo, nuestros or {}) for f in p['filas']}
+    return {(norm(f['n']), f.get('nac')): (f['serie'], f['calle'], f.get('ins'), f.get('pi'), f.get('pts')) for p in leer_series_texto(texto, grupo, nuestros or {}) for f in p['filas']}
 
 
 def web_de_grupo(webs, grupo):

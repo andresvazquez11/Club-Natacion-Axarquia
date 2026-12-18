@@ -286,6 +286,18 @@ class TestCompletarSeries(unittest.TestCase):
         p = F.completar_series(self.prueba(), previa, lambda: self.fail('no debía pedir la lista de salida'))
         self.assertEqual([(f['serie'], f['calle'], f['ins']) for f in p['filas']], [(4, 2, 7200), (4, 3, None)])
 
+    def test_la_piscina_y_los_puntos_de_la_marca_pasan_al_resultado(self):
+        """18-dic-2026: al llegar el ResultList de una prueba, se perdía la piscina (pi) de la marca de inscripción y con ella la etiqueta y el gris de la diferencia."""
+        previa = {'filas': [{'n': 'Eva Sol', 'nac': 2014, 'serie': 4, 'calle': 2, 'ins': 7200, 'pi': 50, 'pts': 220},
+                            {'n': 'Ana Mar', 'nac': 2015, 'serie': 4, 'calle': 3, 'ins': 7300, 'pi': 25, 'pts': 190}]}
+        p = F.completar_series(self.prueba(), previa, lambda: self.fail('no debía pedir la lista de salida'))
+        self.assertEqual([(f['ins'], f.get('pi'), f.get('pts')) for f in p['filas']], [(7200, 50, 220), (7300, 25, 190)])
+
+    def test_la_piscina_tambien_viene_de_la_lista_de_salida(self):
+        previa = {'filas': []}
+        p = F.completar_series(self.prueba(), previa, lambda: {(F.norm('Eva Sol'), 2014): (1, 2, 7200, 50, 220), (F.norm('Ana Mar'), 2015): (1, 3, 7300, 25, 190)})
+        self.assertEqual([(f['serie'], f['ins'], f.get('pi'), f.get('pts')) for f in p['filas']], [(1, 7200, 50, 220), (1, 7300, 25, 190)])
+
     def test_quien_no_estaba_en_la_version_anterior_se_busca_en_la_lista_de_salida(self):
         previa = {'filas': [{'n': 'Eva Sol', 'nac': 2014, 'serie': 4, 'calle': 2, 'ins': 7200}]}      # Ana Mar se inscribió después
         p = F.completar_series(self.prueba(), previa, lambda: {(F.norm('Ana Mar'), 2015): (1, 1), (F.norm('Eva Sol'), 2014): (9, 9)})
