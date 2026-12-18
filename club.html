@@ -11697,6 +11697,8 @@ function marcasAnalizadas(s,host,a,params){
  pintar(i);
 }
 
+/* Dónde estaba en pantalla la fila de prueba que se acaba de tocar: al abrirse, queda en ese mismo sitio y el análisis se despliega hacia abajo (sin saltar) */
+let FILA_TOCADA=null;
 function prepararFilas(app,s,p){
  const ev=p.analisis||p.ev,base=fichaHref(s,'marcas'),otras=app.querySelector('[data-otras]');
  if(!otras)return;
@@ -11707,6 +11709,7 @@ function prepararFilas(app,s,p){
   const nombre=f.dataset.fila,abierta=nombre===ev;
   const destino=abierta?base:base+'?ev='+encodeURIComponent(nombre);
   f.setAttribute('aria-expanded',String(abierta));
+  f.addEventListener('click',()=>{FILA_TOCADA={n:nombre,top:f.getBoundingClientRect().top,t:Date.now()}},{capture:true});
   if(f.tagName==='A')f.href=destino;
   else{
    f.onclick=()=>location.hash=destino;
@@ -11728,7 +11731,11 @@ function prepararFilas(app,s,p){
    if(!f.isConnected)return;
    const tabs=app.querySelector('.ficha-tabs');
    const top=(parseFloat(getComputedStyle(tabs).top)||58)+tabs.offsetHeight+12;
-   window.scrollBy(0,f.getBoundingClientRect().top-top);
+   let quiero=top;      // sin toque previo (llega por un enlace): la fila justo bajo las pestañas
+   if(FILA_TOCADA&&FILA_TOCADA.n===nombre&&Date.now()-FILA_TOCADA.t<4000)      // tocada en la lista: se queda donde estaba, sin pasar de las pestañas ni del 40 % de la pantalla
+    quiero=Math.min(Math.max(FILA_TOCADA.top,top),Math.max(top,innerHeight*0.4));
+   FILA_TOCADA=null;
+   window.scrollBy(0,f.getBoundingClientRect().top-quiero);
    if(!ev)f.focus({preventScroll:true});
   });
  }
