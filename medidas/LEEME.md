@@ -23,6 +23,15 @@ entreno en seco (clave `cna_nadadores`, mismo origen).
 7. En **4 Resultado**: mira los avisos amarillos (izquierda/derecha muy distintas, altura de fotos distinta de la de la cinta). Corrige a mano lo que haga falta y pulsa **Guardar medidas**.
 8. Repetir cada 3-4 meses: se guarda una medida por fecha y no se pisa la anterior.
 
+## Opción: vídeo de giro de 360° (en vez de 2 fotos)
+En los pasos 2 y 3 hay un botón **«🎬 Desde un vídeo (giro)»**. El nadador gira **despacio sobre sí mismo (una vuelta en ~15 s, brazos en cruz o en A)**
+frente al móvil fijo en el trípode y con las pegatinas de escala visibles. La página busca sola el fotograma más de frente (hombros más anchos)
+y el más de perfil (hombros más estrechos), te los propone y los puedes cambiar con la barra y los botones de fotograma.
+Después se marca la escala y se revisan los puntos igual que con una foto. Un solo vídeo sirve para el paso 2 y el 3 (se elige dos veces).
+Requisitos: que el nadador gire en el mismo sitio (misma distancia a la pared y a la cámara) y que se vea la cara en los fotogramas de frente.
+Cámara 360 (Insta360 X4): hay que exportar el vídeo como **plano normal** (reencuadrado) desde su app; el vídeo 360 en bruto no vale para esta página.
+Probado solo con un vídeo de prueba (la búsqueda automática encontró un fotograma; no hay prueba con un niño girando).
+
 ## Cómo usar las medidas en el análisis de vídeo
 Desde cualquier página del mismo origen: `CNAMedidas.ultima(idNadador, "2027-01-15")` devuelve la medida más cercana a esa fecha
 (`altura, envergadura, brazo, antebrazo, mano, muslo, pierna, pie, anchoHombros, anchoCaderas, alturaCabeza, tronco, alturaSentado, peso`, en cm y kg).

@@ -34,6 +34,8 @@
   .fila { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #1d2a48; } .fila small { color:var(--mut); display:block; }
   .toast { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); background:#1e3a5f; border-radius:12px; padding:11px 14px; z-index:9; display:none; max-width:736px; margin:0 auto; }
   [hidden] { display:none !important; }
+  #vm { position:fixed; inset:0; background:rgba(5,10,20,.96); z-index:20; overflow:auto; padding:12px; }
+  #vm .vb { max-width:760px; margin:0 auto; } #vm video { width:100%; max-height:60vh; background:#000; border-radius:10px; display:block; } #vm input[type=range] { width:100%; }
 </style>
 </head>
 <body>
@@ -89,6 +91,14 @@
     </div>
   </section>
 </div>
+<div id="vm" hidden><div class="vb">
+  <h2>🎬 Elige el fotograma del vídeo</h2>
+  <div class="help" id="vmsg"></div>
+  <video id="vv" playsinline muted preload="auto"></video>
+  <input type="range" id="vs" min="0" max="1" step="0.01" value="0">
+  <div class="btns"><button class="btn" data-s="-0.5">−0,5 s</button><button class="btn" data-s="-0.0333">◀ foto</button><button class="btn" data-s="0.0333">foto ▶</button><button class="btn" data-s="0.5">+0,5 s</button><span id="vt" class="help"></span></div>
+  <div class="btns"><button class="btn pri" id="vUsa">✔ Usar este fotograma</button><button class="btn" id="vBusca">🔎 Buscar otra vez el mejor</button><button class="btn warn" id="vCierra">Cerrar</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -132,6 +142,50 @@ async function getLmk() {
   }
   throw new Error("sin modelo");
 }
+
+// ---------- elegir un fotograma de un vídeo de giro (el nadador gira despacio sobre sí mismo, con el móvil fijo) ----------
+const vm = $("vm"), vv = $("vv"), vs = $("vs"), vmsg = $("vmsg");
+let vCtx = null, vTok = 0;
+function irA(t) { return new Promise(res => { let ok = false; const fin = () => { if (ok) return; ok = true; vv.removeEventListener("seeked", fin); res(); };
+  vv.addEventListener("seeked", fin); vv.pause(); vv.currentTime = Math.max(0, Math.min((vv.duration || 1) - 0.03, t)); setTimeout(fin, 2500); }); }
+const vPinta = () => { vs.value = vv.currentTime; $("vt").textContent = vv.currentTime.toFixed(2) + " s de " + (vv.duration || 0).toFixed(1) + " s"; };
+async function sugiere(tipo, tok) {   // de frente = hombros lo más anchos posible; de perfil = lo más estrechos
+  let lm; try { lm = await getLmk(); } catch (e) { return null; }
+  const N = Math.min(60, Math.max(8, Math.floor(vv.duration / 0.3))), k = Math.min(1, 640 / Math.max(vv.videoWidth, vv.videoHeight)), c = document.createElement("canvas");
+  c.width = Math.round(vv.videoWidth * k); c.height = Math.round(vv.videoHeight * k); let best = null;
+  for (let i = 0; i < N; i++) {
+    if (tok !== vTok) return null;
+    const t = vv.duration * (i + 0.5) / N; await irA(t); c.getContext("2d").drawImage(vv, 0, 0, c.width, c.height); vPinta();
+    vmsg.textContent = "Buscando el mejor fotograma de " + (tipo === "F" ? "frente" : "perfil") + "… " + (i + 1) + "/" + N;
+    let r; try { r = lm.detect(c); } catch (e) { continue; }
+    const p = r.landmarks && r.landmarks[0]; if (!p || (p[0].visibility ?? 1) < 0.5) continue;   // de espaldas no vale
+    const X = i => p[i].x * c.width, Y = i => p[i].y * c.height, sw = Math.hypot(X(11) - X(12), Y(11) - Y(12)), tr = Math.hypot((X(11) + X(12)) / 2 - (X(23) + X(24)) / 2, (Y(11) + Y(12)) / 2 - (Y(23) + Y(24)) / 2);
+    if (!(tr > 5)) continue; const ratio = sw / tr;
+    if (!best || (tipo === "F" ? ratio > best.ratio : ratio < best.ratio)) best = { t, ratio };
+  }
+  return best;
+}
+async function busca() {
+  const tok = ++vTok, b = await sugiere(vCtx.tipo, tok); if (tok !== vTok) return;
+  if (b) { await irA(b.t); vPinta(); vmsg.textContent = "Te propongo este fotograma. Mueve la barra si quieres otro y pulsa «Usar este fotograma»."; }
+  else { await irA(0.01); vPinta(); vmsg.textContent = "No encontré el cuerpo automáticamente: elige tú el fotograma con la barra y los botones."; }
+}
+async function abreVideo(file, tipo, carga) {
+  vCtx = { tipo, carga, url: URL.createObjectURL(file) }; vm.hidden = false; vmsg.textContent = "Cargando el vídeo…";
+  vv.src = vCtx.url + "#t=0.001"; vv.load();
+  await new Promise(r => { vv.onloadedmetadata = r; vv.onerror = r; });
+  if (!vv.duration || !isFinite(vv.duration)) { vmsg.textContent = "No se pudo leer ese vídeo. Si viene de una cámara 360, expórtalo antes como vídeo normal (plano)."; return; }
+  vs.max = vv.duration; await irA(0.01); vPinta(); busca();
+}
+function cierraVideo() { vTok++; vv.pause(); if (vCtx) URL.revokeObjectURL(vCtx.url); vv.removeAttribute("src"); vv.load(); vm.hidden = true; }
+vs.addEventListener("input", () => { vTok++; irA(+vs.value).then(vPinta); });
+vm.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { vTok++; irA(vv.currentTime + +b.dataset.s).then(vPinta); });
+$("vBusca").onclick = busca; $("vCierra").onclick = cierraVideo;
+$("vUsa").onclick = () => {
+  vTok++; const k = Math.min(1, 1600 / Math.max(vv.videoWidth, vv.videoHeight)), c = document.createElement("canvas"); c.width = Math.round(vv.videoWidth * k); c.height = Math.round(vv.videoHeight * k);
+  c.getContext("2d").drawImage(vv, 0, 0, c.width, c.height); const f = vCtx.carga;
+  c.toBlob(b => { cierraVideo(); if (b) f(new File([b], "fotograma.jpg", { type: "image/jpeg" })); }, "image/jpeg", 0.92);
+};
 
 // ---------- editor de puntos sobre la foto ----------
 const DEF_F = [
@@ -178,7 +232,7 @@ function desdeDeteccion(tipo, lm, iw, ih) {
 
 function mountEditor(box, tipo, onChange) {
   const DEF = tipo === "F" ? DEF_F : DEF_P, LINKS = tipo === "F" ? LINK_F : LINK_P;
-  box.innerHTML = `<div class="btns"><label class="btn pri">📷 Hacer foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Elegir foto<input type="file" accept="image/*" hidden></label></div>
+  box.innerHTML = `<div class="btns"><label class="btn pri">📷 Hacer foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Elegir foto<input type="file" accept="image/*" hidden></label><label class="btn">🎬 Desde un vídeo (giro)<input type="file" accept="video/*" class="vid" hidden></label></div>
    <div class="ed" hidden><div class="msg inf"></div><div class="chips"></div><div class="cvw"><canvas></canvas></div>
    <div class="btns"><button class="btn zm">＋ Acercar</button><button class="btn zo">－ Alejar</button><button class="btn rs">Ver entera</button>
    <label class="f">Distancia entre las 2 marcas: <input type="number" class="len" value="100" min="10" max="400" step="0.5"> cm</label></div>
@@ -230,7 +284,7 @@ function mountEditor(box, tipo, onChange) {
     catch (e) { inf.textContent = "La detección automática no está disponible (¿sin internet?): coloca los puntos a mano."; }
     dibuja(); onChange();
   }
-  box.querySelectorAll("input[type=file]").forEach(i => i.addEventListener("change", () => { if (i.files[0]) carga(i.files[0]); i.value = ""; }));
+  box.querySelectorAll("input[type=file]").forEach(i => i.addEventListener("change", () => { if (i.files[0]) { if (i.classList.contains("vid")) abreVideo(i.files[0], tipo, carga); else carga(i.files[0]); } i.value = ""; }));
   chips.addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.sel = b.dataset.k; chipsRender(); dibuja(); });
   box.querySelector(".zm").onclick = () => { S.zoom = Math.min(8, S.zoom * 1.6); dibuja(); };
   box.querySelector(".zo").onclick = () => { S.zoom = Math.max(1, S.zoom / 1.6); if (S.zoom === 1) S.ox = S.oy = 0; dibuja(); };
