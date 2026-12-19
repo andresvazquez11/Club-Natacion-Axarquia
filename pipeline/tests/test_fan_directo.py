@@ -682,6 +682,16 @@ class TestExtrasInscripcion(unittest.TestCase):
         self.assertEqual([(x.get('pts'), x.get('pi')) for x in filas], [(220, 50), (None, None), (None, 25)])
 
 
+class TestSinCalendarioAhora(unittest.TestCase):
+    def test_en_vivo_solo_lee_el_calendario_en_la_pasada_horaria(self):
+        from pipeline import fan_directo as f
+        d = {'competiciones': [{'id': 1, 'estado': 'en_curso', 'lenex': {'pruebas': []}}]}
+        self.assertTrue(f.sin_calendario_ahora(d, datetime(2026, 12, 19, 11, 52)))
+        self.assertFalse(f.sin_calendario_ahora(d, datetime(2026, 12, 19, 11, 41)))
+        self.assertFalse(f.sin_calendario_ahora({'competiciones': [{'id': 1, 'estado': 'proxima'}]}, datetime(2026, 12, 19, 11, 52)))
+        self.assertFalse(f.sin_calendario_ahora(None, datetime(2026, 12, 19, 11, 52)))
+
+
 class TestRelevistasDeSalida(unittest.TestCase):
     def test_relevistas_antes_de_nadar(self):
         from pipeline import fan_directo as f
