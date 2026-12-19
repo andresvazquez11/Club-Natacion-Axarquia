@@ -229,6 +229,18 @@ function arrancar() {
       compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
   }
   window.addEventListener('hashchange', route);
+  /* Safari del iPhone: tras cerrar el teclado (o al cambiar sus barras) la barra inferior fija a veces se queda a media pantalla, con la altura del teclado.
+     Al cambiar la zona visible se le obliga a recalcular su sitio (se oculta un instante y se vuelve a pintar) y se empuja el scroll un píxel. */
+  const barraInferior = document.getElementById('nav');
+  if (barraInferior) {
+    let t = 0;
+    const reponer = () => { clearTimeout(t); t = setTimeout(() => {
+      barraInferior.style.display = 'none'; void barraInferior.offsetHeight; barraInferior.style.display = '';
+      window.scrollTo(window.scrollX, window.scrollY);
+    }, 120); };
+    if (window.visualViewport) { visualViewport.addEventListener('resize', reponer); visualViewport.addEventListener('scroll', reponer); }
+    document.addEventListener('focusout', e => { if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) setTimeout(reponer, 250); });
+  }
   /* Efectos: la pantalla nueva sale del botón tocado; deslizar a la derecha (no desde el borde, que es del navegador) vuelve a la anterior */
   const appEl = document.getElementById('app'), baseRuta = h => String(h || '').split('?')[0].split('/').slice(0, 2).join('/');
   let baseAntes = baseRuta(location.hash);

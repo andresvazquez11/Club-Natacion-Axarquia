@@ -682,6 +682,15 @@ class TestExtrasInscripcion(unittest.TestCase):
         self.assertEqual([(x.get('pts'), x.get('pi')) for x in filas], [(220, 50), (None, None), (None, 25)])
 
 
+class TestExtrasSeReemplazan(unittest.TestCase):
+    def test_la_final_manual_se_retira_con_el_titulo_real_de_la_fan(self):
+        # dic-2026: la FAN publicó «Final Jornada Liga Prebenjamín…» y la manual «Final Liga Prebenjamín…» no se retiraba (dos el mismo día)
+        final = next(e for e in F.EXTRAS if e['id'] == 900003)
+        import re
+        self.assertTrue(re.search(final['reemplaza'], 'Final Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga', re.I))
+        self.assertTrue(re.search(final['reemplaza'], 'Final Liga Prebenjamín – Benjamín – Alevín - Málaga', re.I))
+
+
 class TestSinCalendarioAhora(unittest.TestCase):
     def test_en_vivo_solo_lee_el_calendario_en_la_pasada_horaria(self):
         from pipeline import fan_directo as f

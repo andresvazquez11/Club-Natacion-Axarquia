@@ -96,6 +96,7 @@ html.ligero .agua .agua-luz,html.ligero .agua .agua-luz.agitada{animation:none!i
   .nav a .ico{width:21px;height:21px}
   .nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nav a span.largo{display:none}.nav a span.corto{display:inline}
+  .nav{transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0)}   /* capa propia: Safari no la desplaza al cambiar la zona visible */
 }
 @media (min-width:900px){
   :root{--gut:32px;--gut-t:24px}

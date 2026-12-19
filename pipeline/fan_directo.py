@@ -1325,7 +1325,7 @@ EXTRAS = [
     {'id': 900002, 'titulo': '5ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-04-10', 'hasta': '2027-04-10',
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True, 'reemplaza': r'5ª Jornada Liga Prebenjam'},
     {'id': 900003, 'titulo': 'Final Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-05-29', 'hasta': '2027-05-29',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True, 'reemplaza': r'Final Liga Prebenjam'},
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True, 'reemplaza': r'Final (?:Jornada )?Liga Prebenjam'},
     {'id': 900004, 'titulo': 'XIV Campeonato de España Alevín', 'ambito': 'España', 'desde': '2027-07-08', 'hasta': '2027-07-11',
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
     {'id': 900005, 'titulo': '3ª Jornada Liga Prebenjamín – Benjamín - Málaga', 'ambito': 'Málaga', 'desde': '2027-01-16', 'hasta': '2027-01-16',
