@@ -617,7 +617,7 @@ ESTADO_TXT = {'dsq': 'DSQ', 'dns': 'DNS', 'dnf': 'DNF', 'baja': 'SICK', 'np': 'D
 
 def leer_resultados_texto(texto, grupo, nuestros):
     """Texto de un ResultList de SPLASH → [pruebas] como leer_lenex (con tiempo, puesto y parciales; sin serie ni calle)"""
-    pruebas, actual, ultima = {}, None, None
+    pruebas, actual, ultima, parc_de = {}, None, None, {}
     for linea in (l.strip() for l in texto.splitlines()):
         m = RE_PRUEBA.match(linea)
         if m:
@@ -639,7 +639,10 @@ def leer_resultados_texto(texto, grupo, nuestros):
                 actual['id'] += '-F'
             continue
         if RE_PARC.match(linea) and ultima is not None:          # parciales del último nadador (acumulados)
-            ultima['parc'] = [cs_texto(t) for _, t in re.findall(r'(\d+)m: ' + RE_TIEMPO, linea)] or None
+            # SPLASH los reparte en varias líneas por columnas (800 m: «50m 250m 450m 650m», luego «100m 300m…»): se juntan todos y se ordenan por distancia
+            d = parc_de.setdefault(id(ultima), {})
+            d.update({int(m_): cs_texto(t) for m_, t in re.findall(r'(\d+)m: ' + RE_TIEMPO, linea)})
+            ultima['parc'] = [v for _, v in sorted(d.items())] or None
             continue
         relevo = 'x' in actual['nombre']
         m = None if relevo else RE_RES.match(linea)

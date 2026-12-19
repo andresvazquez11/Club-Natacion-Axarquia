@@ -9475,7 +9475,7 @@ const dirNuestro = (nombre, nac, club) => {
   return DIR_NUESTROS.get(dirNorm(nombre) + '|' + nac) || '?';
 };
 function dirLeerResultadosTexto(texto, grupo) {
-  const pruebas = new Map(); let actual = null, ultima = null;
+  const pruebas = new Map(); let actual = null, ultima = null; const parcDe = new Map();
   const fila = o => Object.assign({serie: 0, calle: 0, nac: null, t: null, ins: null, puesto: null, cat: '', estado: '', rfen: null, parc: null, rt: null}, o);
   for (const linea of String(texto).split('\n').map(l => l.trim().replace(/\s+/g, ' '))) {
     let m = DIR_RE.prueba.exec(linea);
@@ -9487,7 +9487,10 @@ function dirLeerResultadosTexto(texto, grupo) {
     }
     if (!actual) continue;
     if ((m = DIR_RE.hora.exec(linea))) { actual.fecha = `${m[3]}-${m[2]}-${m[1]}`; actual.hora = `${m[4].padStart(2, '0')}:${m[5]}`; continue; }
-    if (/^\d+m: /.test(linea) && ultima) { ultima.parc = [...linea.matchAll(DIR_RE.parc)].map(x => dirCsTexto(x[2])); continue; }
+    if (/^\d+m: /.test(linea) && ultima) {      // SPLASH reparte los parciales en varias líneas por columnas (800 m: 50/250/450/650, luego 100/300/…): se juntan todos y se ordenan por distancia
+      const d = parcDe.get(ultima) || new Map(); parcDe.set(ultima, d);
+      for (const x of linea.matchAll(DIR_RE.parc)) d.set(+x[1], dirCsTexto(x[2]));
+      ultima.parc = [...d.entries()].sort((a, b) => a[0] - b[0]).map(e => e[1]); continue; }
     const relevo = actual.nombre.includes('x');
     if (!relevo && (m = DIR_RE.res.exec(linea))) {
       const nombre = `${m[3].trim()} ${dirTitulo(m[2].trim())}`, nac = dirAnio(m[4]), club = m[5].trim();
