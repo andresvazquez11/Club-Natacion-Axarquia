@@ -779,3 +779,22 @@ Serie 1 de 1
         self.assertEqual((f[0]['ins'], f[0].get('pts'), f[0].get('pi')), (None, None, None))
         self.assertEqual((f[1]['ins'], f[1]['pts'], f[1]['pi']), (8181, 220, 50))
         self.assertEqual((pr[1]['filas'][0]['pts'], pr[1]['filas'][0]['pi']), (190, 25))
+
+
+class TestParcialesEnVariasLineas(unittest.TestCase):
+    """El 800 libre trae los parciales de 50 m repartidos en 4 líneas (columnas): antes solo se guardaba la última (200/400/600/800)."""
+    TEXTO = """Prueba 26 Masc., 800m Libre Alevín Masc.
+19/12/2026 - 17:46 Resultados
+ATIENZA CUENCA, Arturo 15 Universidad De Granada 10:26.46 -
+50m: 37.41 37.41 250m: 3:17.99 40.53 450m: 5:57.42 39.56 650m: 8:33.91 38.84
+100m: 1:16.63 39.22 300m: 3:58.67 40.68 500m: 6:36.36 38.94 700m: 9:11.86 37.95
+150m: 1:56.61 39.98 350m: 4:38.51 39.84 550m: 7:16.05 39.69 750m: 9:50.14 38.28
+200m: 2:37.46 40.85 400m: 5:17.86 39.35 600m: 7:55.07 39.02 800m: 10:26.46 36.32
+"""
+
+    def test_juntan_todas_las_lineas_en_orden(self):
+        p = F.leer_resultados_texto(self.TEXTO, 'G', {})[0]
+        parc = p['filas'][0]['parc']
+        self.assertEqual(len(parc), 16)
+        self.assertEqual(parc, sorted(parc))
+        self.assertEqual((parc[0], parc[3], parc[-1]), (3741, 15746, 62646))
