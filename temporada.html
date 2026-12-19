@@ -9226,8 +9226,11 @@ const AV_PROXY = () => (typeof DIR_PROXY === 'string' && DIR_PROXY) || 'https://
 const avLlamar = (a, o) => fetch(AV_PROXY() + '/?push=' + a, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(o)}).then(r => r.json());
 const avBtn = (clave, texto) => `<button type="button" class="av-b" data-av="${esc(clave)}" aria-pressed="false" aria-label="${esc(texto)}" title="${esc(texto)}">${ico('campana')}</button>`;
 let AV_ESTADO = null;
+let AV_COLGADO = false;      // Safari del iPhone a veces no contesta nunca a getRegistration/getSubscription: con tiempo máximo la campanita avisa en vez de quedarse muda
+const avTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), ms))]);
 async function avSub() {
-  try { if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null; const r = await navigator.serviceWorker.getRegistration(); return r ? await r.pushManager.getSubscription() : null; } catch (e) { return null; }
+  try { if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null; const r = await avTiempo(navigator.serviceWorker.getRegistration(), 5000); AV_COLGADO = false; return r ? await avTiempo(r.pushManager.getSubscription(), 5000) : null; }
+  catch (e) { AV_COLGADO = /tiempo/.test(String(e && e.message)); return null; }
 }
 async function avEstado(forzar) {
   if (AV_ESTADO && !forzar && Date.now() - AV_ESTADO.t < 20e3) return AV_ESTADO;
@@ -9263,6 +9266,7 @@ async function avActivar() {
 async function avAlternar(b) {
   let e, nuevo = false;
   if (await avSub()) e = await avEstado(true);
+  else if (AV_COLGADO) { avAviso('El móvil no responde a los avisos.', 'avisos.html', 'Reparar'); return; }
   else { b.disabled = true; const sub = await avActivar(); b.disabled = false; if (!sub) return; e = AV_ESTADO = {t: Date.now(), sub, est: null}; nuevo = true; }
   const [t, v] = [b.dataset.av.slice(0, 2), b.dataset.av.slice(3)], cid = new URLSearchParams(location.hash.split('?')[1] || '').get('c') || '';
   const est = e.est || {ids: [], cats: [], sr: [], tipos: {}}, ids = [...(est.ids || [])], sr = [...(est.sr || [])], cats = [...(est.cats || [])];
