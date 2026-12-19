@@ -556,12 +556,15 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
     return [p for p in pruebas.values() if p['filas']]
 
 
+VERSION_SERIES = 2      # sube cuando el lector de series guarda datos nuevos (2: puntos AQUA y piscina de la inscripción): fuerza una relectura aunque el PDF no cambie
+
+
 def leer_series_pdf(docs, nuestros, previo=None, ahora=None):
     """Documentos «Series…» de una competición (PDF) → lenex de series, o None si no hay o no se pueden leer.
     «previo»: lo leído la vez anterior; si es del mismo documento y reciente (< 3 h) se reutiliza, para no bajar un PDF de varios MB en cada vuelta."""
     urls = [d['url'] for d in docs if re.match(r'series', d.get('t', ''), re.I)]
     ahora = ahora or datetime.now(timezone.utc)
-    if previo and previo.get('origen') == 'pdf' and previo.get('urls') == urls and previo.get('leido'):
+    if previo and previo.get('origen') == 'pdf' and previo.get('urls') == urls and previo.get('leido') and previo.get('v') == VERSION_SERIES:
         try:
             if ahora - datetime.fromisoformat(previo['leido']) < timedelta(hours=3):
                 return previo
@@ -590,7 +593,7 @@ def leer_series_pdf(docs, nuestros, previo=None, ahora=None):
     if not pruebas:
         return None
     pruebas.sort(key=lambda p: (p['fecha'], p['hora'], p['num']))
-    return {'nombre': '', 'lugar': lugar_pdf, 'piscina': '', 'sesiones': sesiones, 'pruebas': pruebas, 'origen': 'pdf', 'urls': urls, 'leido': ahora.isoformat(timespec='seconds')}
+    return {'nombre': '', 'lugar': lugar_pdf, 'piscina': '', 'sesiones': sesiones, 'pruebas': pruebas, 'origen': 'pdf', 'urls': urls, 'v': VERSION_SERIES, 'leido': ahora.isoformat(timespec='seconds')}
 
 
 # ── Web de la competición sin results.lxf: SPLASH publica un PDF por prueba ──
@@ -707,10 +710,10 @@ def completar_series(p, previa, pedir):
     salida leída antes, o el ResultList anterior ya completado) o, si no la hay, de su StartList (pedir() → {(nombre, año): (serie, calle)})."""
     if re.search(r'\dx|x\d', p.get('nombre') or '', re.I):
         return p   # relevos: sus equipos no se emparejan por nombre
-    mapa = {(norm(f['n']), f.get('nac')): (f['serie'], f.get('calle') or 0, f.get('ins')) for f in (previa or {}).get('filas', []) if f.get('serie')}
+    mapa = {(norm(f['n']), f.get('nac')): (f['serie'], f.get('calle') or 0, f.get('ins'), f.get('pi'), f.get('pts')) for f in (previa or {}).get('filas', []) if f.get('serie')}
     if not mapa and any(f.get('t') for f in p['filas']):
         try:
-            mapa = {k: (v[0], v[1], v[2] if len(v) > 2 else None) for k, v in pedir().items()}
+            mapa = {k: tuple(v) + (None,) * (5 - len(v)) for k, v in pedir().items()}
         except Exception as e:
             print('Aviso: sin lista de salida de', p.get('id'), e, file=sys.stderr)
     def poner(mapa):
@@ -720,6 +723,10 @@ def completar_series(p, previa, pedir):
                 f['serie'], f['calle'] = sc[0], sc[1]
                 if sc[2] and not f.get('ins'):
                     f['ins'] = sc[2]
+                if sc[2] and f.get('ins') == sc[2]:      # la piscina y los puntos de esa marca de inscripción (solo vienen en la lista de salida) pasan con ella
+                    for k, v in (('pi', sc[3]), ('pts', sc[4])):
+                        if v and not f.get(k):
+                            f[k] = v
     poner(mapa)
     if any(f.get('t') and not f.get('ins') for f in p['filas']) and not (previa or {}).get('insc'):      # el inscrito sale de la lista de salida; se intenta una sola vez por prueba
         p['insc'] = True
@@ -729,6 +736,10 @@ def completar_series(p, previa, pedir):
                 sc = lista.get((norm(f['n']), f.get('nac')))
                 if sc and len(sc) > 2 and sc[2] and not f.get('ins'):
                     f['ins'] = sc[2]
+                if sc and len(sc) > 2 and sc[2] and f.get('ins') == sc[2]:
+                    for k, v in zip(('pi', 'pts'), sc[3:5]):
+                        if v and not f.get(k):
+                            f[k] = v
         except Exception as e:
             print('Aviso: sin inscritos de', p.get('id'), e, file=sys.stderr)
     elif (previa or {}).get('insc'):
@@ -736,7 +747,7 @@ def completar_series(p, previa, pedir):
     # alguien que no estaba en la versión anterior (inscrito más tarde): se busca en la lista de salida actual
     if any(f.get('t') and not f.get('serie') for f in p['filas']):
         try:
-            poner({k: (v[0], v[1], v[2] if len(v) > 2 else None) for k, v in pedir().items()})
+            poner({k: tuple(v) + (None,) * (5 - len(v)) for k, v in pedir().items()})
         except Exception as e:
             print('Aviso: sin lista de salida de', p.get('id'), e, file=sys.stderr)
     return p
@@ -1344,6 +1355,9 @@ EXTRAS = [
 LUGARES = {3144: 'Granada', 3145: 'Granada', 3187: 'Cádiz', 3191: 'Sevilla'}
 
 
+PISCINAS = {3144: '25 m'}      # id de la FAN → piscina, dato confirmado a mano (3ª Jornada Liga Alevín zona oriental, Las Gabias, 19-dic-2026)
+
+
 def conservar_series(ant):
     """Lo leído la vez anterior de unas series en PDF (con sus pruebas), para no perderlo si esta vez no se pudieron leer; si no, None."""
     return ant if ant and ant.get('origen') == 'pdf' and ant.get('pruebas') else None
@@ -1480,6 +1494,9 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
         cl = clasificacion_clubes(c.get('docs'), (previas.get(c['id']) or {}).get('clubes'))
         if cl:
             c['clubes'] = cl
+    for c in comps:      # competiciones cuyos PDF no dicen la longitud de la piscina (la web la necesita para comparar marcas: solo es comparable la misma piscina)
+        if c.get('lenex') and not c['lenex'].get('piscina') and c['id'] in PISCINAS:
+            c['lenex']['piscina'] = PISCINAS[c['id']]
     comps.sort(key=lambda c: (c['desde'], c['titulo']))
     return {'competiciones': comps}
 
@@ -1541,7 +1558,7 @@ def series_de_web(w, num, grupo, nuestros=None):
     from pypdf import PdfReader
     pdf = PdfReader(io.BytesIO(obtener(f'{w}StartList_{num}.pdf', binario=True)))
     texto = '\n'.join(pag.extract_text() or '' for pag in pdf.pages)
-    return {(norm(f['n']), f.get('nac')): (f['serie'], f['calle'], f.get('ins')) for p in leer_series_texto(texto, grupo, nuestros or {}) for f in p['filas']}
+    return {(norm(f['n']), f.get('nac')): (f['serie'], f['calle'], f.get('ins'), f.get('pi'), f.get('pts')) for p in leer_series_texto(texto, grupo, nuestros or {}) for f in p['filas']}
 
 
 def web_de_grupo(webs, grupo):

@@ -97,15 +97,27 @@ function gBarrasParc(o) {
 }
 /* Líneas superpuestas (x = cada tramo, y = su tiempo); la elegida, gruesa y encima.
    L = [{k, nombre, sp, col, on}] (todas con el mismo número de tramos) */
-function gConstancia(L, pie, paso = 50) {
-  const n = L[0].sp.length, movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280, P = {l: 50, r: 22, t: 16, b: 30};
+function gConstancia(L, pie, paso = 50, B = null) {
+  /* B (relevos) = {n: tramos por posta, tit: [{col, nom: [nadador de cada posta]}]}: bandas alternas por posta con el nombre del nadador arriba;
+     y cada l.nads[i] = nadador de ese tramo, para el aviso de cada punto */
+  const n = L[0].sp.length, movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280 + (B ? 8 : 0), P = {l: 50, r: 22, t: B ? 18 + 14 * B.tit.length : 16, b: 30};
   const vals = L.flatMap(l => l.sp), mn = Math.min(...vals), mx = Math.max(...vals), pad = Math.max((mx - mn) * .12, 30), lo = mn - pad, hi = mx + pad;
   const X = i => P.l + 12 + i * (W - P.l - P.r - 24) / Math.max(1, n - 1), Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b);
-  let g = gEjeY(lo, hi, Y, P, W), pts = '';
+  let g = '', pts = '';
+  if (B) {   // una banda por posta (alternas), una raya discontinua entre postas y, arriba, quién nada cada una
+    const paso_x = (W - P.l - P.r - 24) / Math.max(1, n - 1), np = Math.round(n / B.n);
+    for (let k = 0; k < np; k++) {
+      const x0 = Math.max(P.l, X(k * B.n) - paso_x / 2), x1 = X((k + 1) * B.n - 1) + paso_x / 2;
+      g += `<rect x="${x0}" y="${P.t - 4}" width="${x1 - x0}" height="${H - P.b - P.t + 4}" class="ent-banda${k % 2 ? ' b' : ''}"/>`
+        + (k ? `<line x1="${x0}" x2="${x0}" y1="${P.t - 4}" y2="${H - P.b}" class="ent-sep"/>` : '')
+        + B.tit.map((t, j) => [...Array(Math.ceil(B.n / 2)).keys()].map(m => `<text x="${X(k * B.n + 2 * m)}" y="${14 + 14 * j}" text-anchor="middle" class="ent-pnom" style="fill:${t.col}">${k + 1}ª · ${esc(t.nom[k] || '')}</text>`).join('')).join('');   // el nombre se repite cada 2 tramos: al deslizar siempre hay uno a la vista
+    }
+  }
+  g += gEjeY(lo, hi, Y, P, W);
   for (let i = 0; i < n; i++) g += `<text x="${X(i)}" y="${H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`;
   [...L].sort((a, b) => a.on - b.on).forEach(l => {
     g += `<polyline points="${l.sp.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" pathLength="1" stroke="${l.col}" class="ent-cl${l.on ? ' on' : ''}"/>`;
-    l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso)}\n${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
+    l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso)}\n${l.nads && l.nads[i] ? `${B ? Math.floor(i / B.n) + 1 + 'ª posta · ' : l.nads.length === n ? i + 1 + 'ª posta · ' : ''}${l.nads[i]}\n` : ''}${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
   });
   // los dos que se comparan (etq) llevan su tiempo escrito, pequeño: el más alto arriba del punto y el otro debajo; el resto, al pulsar el punto
   const marcadas = L.filter(l => l.etq);
@@ -502,9 +514,10 @@ function historialDeslizable(svg){
    min=ancho*w/(55+bloque*paso);
    caja.classList.add('parc-largo');
    caja.querySelectorAll('i').forEach(el=>el.remove());
-   for(let j=0;j<total-bloque;j++){
+   for(let j=0;j<total-bloque-1;j++){      // el último punto de anclaje normal se quita: lo sustituye el del final, para que no quede un tramo sin ver
     const anchor=document.createElement('i');anchor.style.left=(j*paso*min/w)+'px';caja.append(anchor);
    }
+   const ultima=document.createElement('i');ultima.style.left=(min-1)+'px';ultima.style.scrollSnapAlign='end';caja.append(ultima);   // el final también es un punto de anclaje: sin él, al soltar volvía al último tramo anterior y faltaba el trozo de la derecha
   }
   svg.style.minWidth=min+'px';
   if(!parc&&(!ranking||zoom===1))caja.scrollLeft=caja.scrollWidth;

@@ -4,7 +4,7 @@ import os
 import sys
 import unittest
 import zipfile
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import fan_directo as F
@@ -285,6 +285,18 @@ class TestCompletarSeries(unittest.TestCase):
         previa = {'filas': [{'n': 'Eva Sol', 'nac': 2014, 'serie': 4, 'calle': 2, 'ins': 7200}, {'n': 'Ana Mar', 'nac': 2015, 'serie': 4, 'calle': 3, 'ins': None}]}
         p = F.completar_series(self.prueba(), previa, lambda: self.fail('no debía pedir la lista de salida'))
         self.assertEqual([(f['serie'], f['calle'], f['ins']) for f in p['filas']], [(4, 2, 7200), (4, 3, None)])
+
+    def test_la_piscina_y_los_puntos_de_la_marca_pasan_al_resultado(self):
+        """18-dic-2026: al llegar el ResultList de una prueba, se perdía la piscina (pi) de la marca de inscripción y con ella la etiqueta y el gris de la diferencia."""
+        previa = {'filas': [{'n': 'Eva Sol', 'nac': 2014, 'serie': 4, 'calle': 2, 'ins': 7200, 'pi': 50, 'pts': 220},
+                            {'n': 'Ana Mar', 'nac': 2015, 'serie': 4, 'calle': 3, 'ins': 7300, 'pi': 25, 'pts': 190}]}
+        p = F.completar_series(self.prueba(), previa, lambda: self.fail('no debía pedir la lista de salida'))
+        self.assertEqual([(f['ins'], f.get('pi'), f.get('pts')) for f in p['filas']], [(7200, 50, 220), (7300, 25, 190)])
+
+    def test_la_piscina_tambien_viene_de_la_lista_de_salida(self):
+        previa = {'filas': []}
+        p = F.completar_series(self.prueba(), previa, lambda: {(F.norm('Eva Sol'), 2014): (1, 2, 7200, 50, 220), (F.norm('Ana Mar'), 2015): (1, 3, 7300, 25, 190)})
+        self.assertEqual([(f['serie'], f['ins'], f.get('pi'), f.get('pts')) for f in p['filas']], [(1, 7200, 50, 220), (1, 7300, 25, 190)])
 
     def test_quien_no_estaba_en_la_version_anterior_se_busca_en_la_lista_de_salida(self):
         previa = {'filas': [{'n': 'Eva Sol', 'nac': 2014, 'serie': 4, 'calle': 2, 'ins': 7200}]}      # Ana Mar se inscribió después
@@ -694,6 +706,22 @@ class TestRelevistasDeSalida(unittest.TestCase):
         self.assertEqual(r, 1)
         rel = L['pruebas'][0]['filas'][0]['rel']
         self.assertEqual([(x['n'], x['nac'], x['rfen']) for x in rel], [('Sara Escobar', 2012, '4476042'), ('Irene Galvez', 2012, '?')])
+
+
+class TestCacheSeriesPorVersion(unittest.TestCase):
+    """La lectura anterior de las series solo se reutiliza si es de la versión actual del lector (así los datos nuevos, como los puntos AQUA, se releen una vez)."""
+    def test_una_lectura_de_otra_version_no_se_reutiliza(self):
+        docs = [{'t': 'Series', 'url': 'u'}]
+        ahora = datetime.now(timezone.utc)
+        previo = {'origen': 'pdf', 'urls': ['u'], 'leido': ahora.isoformat(), 'pruebas': [{'num': 1}], 'v': F.VERSION_SERIES}
+        self.assertIs(F.leer_series_pdf(docs, {}, previo, ahora), previo)
+        viejo = dict(previo); viejo.pop('v')
+        self.assertIsNot(F.leer_series_pdf(docs, {}, viejo, ahora), viejo)
+
+
+class TestPiscinaConfirmada(unittest.TestCase):
+    def test_la_liga_alevin_de_las_gabias_es_de_25_m(self):
+        self.assertEqual(F.PISCINAS[3144], '25 m')
 
 
 class TestConservarSeries(unittest.TestCase):

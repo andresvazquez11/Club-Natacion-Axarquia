@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Medidas del nadador · CNA (prototipo)</title>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2e; --txt:#eef2ff; --mut:#8fa0c4; --ok:#35d07f; --warn:#ffcc33; --bad:#ff5d6c; --acc:#4cc2ff; --y:#ffd400; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif; padding:env(safe-area-inset-top) 0 40px; }
+  .wrap { max-width:760px; margin:0 auto; padding:12px; }
+  h1 { font-size:22px; margin:6px 0 2px; } h1 small { font-size:12px; color:var(--warn); font-weight:600; border:1px solid var(--warn); border-radius:8px; padding:1px 6px; vertical-align:middle; }
+  h2 { font-size:17px; margin:0 0 6px; } .n { display:inline-block; width:24px; height:24px; line-height:24px; text-align:center; border-radius:50%; background:var(--y); color:#04121f; font-weight:800; margin-right:6px; font-size:14px; }
+  .priv { background:#0f2a22; border:1px solid #1f5a45; border-radius:10px; padding:8px 10px; font-size:14px; color:#bfeedd; margin:8px 0 12px; }
+  .card { background:var(--panel); border-radius:14px; padding:12px; margin:0 0 12px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; } .tabs button { flex:1; }
+  .btn { background:#1b2744; border:0; color:var(--txt); padding:10px 13px; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; display:inline-block; text-align:center; }
+  .btn.pri, .tabs button.on { background:var(--acc); color:#04121f; } .btn.warn { background:#4a2a2f; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; align-items:center; }
+  select, input[type=number], input[type=text] { background:#0b1220; color:var(--txt); border:1px solid #27365a; border-radius:8px; padding:9px; font-size:16px; max-width:100%; }
+  input[type=number] { width:84px; }
+  label.f { display:inline-flex; align-items:center; gap:6px; margin:4px 12px 4px 0; color:var(--mut); font-size:14px; }
+  .help { color:var(--mut); font-size:14px; margin:4px 0 8px; } .help b { color:var(--txt); }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; }
+  .chip { background:#1b2744; border:2px solid transparent; color:var(--txt); border-radius:14px; padding:4px 9px; font-size:13px; cursor:pointer; }
+  .chip.sel { border-color:var(--y); } .chip.esc { color:#7fe8ff; }
+  .cvw { position:relative; background:#000; border-radius:10px; overflow:hidden; }
+  canvas { display:block; width:100%; touch-action:none; }
+  .msg { font-size:14px; color:var(--warn); min-height:18px; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } td, th { padding:5px 6px; border-bottom:1px solid #1d2a48; text-align:left; } th { color:var(--mut); font-weight:600; }
+  td input[type=number] { width:78px; padding:6px; } td.d { color:var(--mut); font-size:12px; } td.d.w { color:var(--warn); }
+  .aviso { background:#3a3014; border:1px solid #6e5a14; border-radius:10px; padding:8px 10px; font-size:14px; margin:8px 0; color:#ffe9a6; }
+  .fila { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #1d2a48; } .fila small { color:var(--mut); display:block; }
+  .toast { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); background:#1e3a5f; border-radius:12px; padding:11px 14px; z-index:9; display:none; max-width:736px; margin:0 auto; }
+  [hidden] { display:none !important; }
+  #vm { position:fixed; inset:0; background:rgba(5,10,20,.96); z-index:20; overflow:auto; padding:12px; }
+  #vm .vb { max-width:760px; margin:0 auto; } #vm video { width:100%; max-height:60vh; background:#000; border-radius:10px; display:block; } #vm input[type=range] { width:100%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📏 Medidas del nadador <small>prototipo</small></h1>
+  <div class="priv">🔒 La foto se analiza <b>en este móvil</b>: no se guarda ni se envía. Solo se guardan los números (en este navegador).</div>
+  <div class="tabs"><button class="btn on" data-t="medir">Medir</button><button class="btn" data-t="fichas">Fichas guardadas</button></div>
+
+  <section id="t-medir">
+    <div class="card">
+      <h2><span class="n">1</span>¿A quién mides?</h2>
+      <div class="btns"><select id="nad"></select><button class="btn" id="nuevo">＋ Nuevo nadador</button></div>
+      <div>
+        <label class="f">Altura con cinta <input type="number" id="altCinta" step="0.1" placeholder="cm"> cm</label>
+        <label class="f">Peso <input type="number" id="peso" step="0.1" placeholder="kg"> kg</label>
+        <label class="f">Altura sentado <input type="number" id="sentado" step="0.1" placeholder="cm"> cm</label>
+      </div>
+      <div class="help">La altura con cinta es la medida «de verdad» (de pie, descalzo, contra la pared). Peso y altura sentado son opcionales y se escriben a mano.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>Foto de frente, brazos en cruz</h2>
+      <div class="help">De pie, <b>de espaldas a la pared</b>, descalzo, con bañador o ropa ajustada, brazos estirados en horizontal, mirando al frente. El móvil en el trípode, a ~3 m, a la altura del pecho y recto. Que se vean <b>las dos marcas de la escala</b> en la pared.</div>
+      <div id="edF"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span>Foto de perfil</h2>
+      <div class="help">Mismo sitio, de lado a la cámara, de pie y relajado, brazos caídos. Que se vea <b>la escala</b> (las mismas marcas de la pared). Sirve para el pie, la cabeza y el tronco.</div>
+      <div id="edP"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">4</span>Resultado y guardar</h2>
+      <div id="avisos"></div>
+      <table id="tabla"></table>
+      <div class="btns"><button class="btn pri" id="guardar">💾 Guardar medidas</button><button class="btn" id="limpiar">Empezar otro nadador</button></div>
+      <div class="help">Puedes corregir a mano cualquier número antes de guardar (por ejemplo, con la cinta métrica).</div>
+    </div>
+  </section>
+
+  <section id="t-fichas" hidden>
+    <div class="card"><h2>Nadadores medidos</h2><div id="lista"></div>
+      <div class="btns"><button class="btn" id="expJson">⬇ Exportar (copia de seguridad)</button><button class="btn" id="expCsv">⬇ Exportar CSV</button><label class="btn">⬆ Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+      <div class="help">Las medidas viven <b>en este navegador</b>. Si mides con un móvil y analizas en otro, exporta aquí e importa allí.</div>
+    </div>
+    <div class="card" id="detalle" hidden>
+      <h2 id="detTit"></h2>
+      <div style="overflow-x:auto"><table id="detTabla"></table></div>
+      <h2 style="margin-top:14px">Modelo de esqueleto a escala (3D)</h2>
+      <div class="help">Se construye con las medidas guardadas (postura en cruz). Arrastra para girarlo. El cuello y el tobillo son estimaciones.</div>
+      <div class="cvw"><canvas id="cv3d" height="340"></canvas></div>
+    </div>
+  </section>
+</div>
+<div id="vm" hidden><div class="vb">
+  <h2>🎬 Elige el fotograma del vídeo</h2>
+  <div class="help" id="vmsg"></div>
+  <video id="vv" playsinline muted preload="auto"></video>
+  <input type="range" id="vs" min="0" max="1" step="0.01" value="0">
+  <div class="btns"><button class="btn" data-s="-0.5">−0,5 s</button><button class="btn" data-s="-0.0333">◀ foto</button><button class="btn" data-s="0.0333">foto ▶</button><button class="btn" data-s="0.5">+0,5 s</button><span id="vt" class="help"></span></div>
+  <div class="btns"><button class="btn pri" id="vUsa">✔ Usar este fotograma</button><button class="btn" id="vBusca">🔎 Buscar otra vez el mejor</button><button class="btn warn" id="vCierra">Cerrar</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const hyp = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const f1 = v => (v == null || isNaN(v)) ? "" : (Math.round(v * 10) / 10).toString().replace(".", ",");
+let toastT; const toast = m => { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = "none", 3200); };
+const hoy = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+// ---------- datos: nadadores (los mismos que el entreno en seco) y medidas ----------
+let nadadores = []; try { nadadores = JSON.parse(localStorage.getItem("cna_nadadores") || "[]"); } catch (e) {}
+const guardaNad = () => { try { localStorage.setItem("cna_nadadores", JSON.stringify(nadadores)); } catch (e) {} };
+let M = { version: 1, porNadador: {} }; try { const g = JSON.parse(localStorage.getItem("cna_medidas") || "null"); if (g && g.porNadador) M = g; } catch (e) {}
+const guardaM = () => { try { localStorage.setItem("cna_medidas", JSON.stringify(M)); } catch (e) { toast("No se pudo guardar en este navegador."); } };
+// para otras páginas (análisis de vídeo): CNAMedidas.ultima(id, "2027-01-15") = medida más cercana a esa fecha
+window.CNAMedidas = {
+  todas: () => M, de: id => M.porNadador[id] || [],
+  ultima(id, fecha) { const l = (M.porNadador[id] || []).slice(); if (!l.length) return null; if (!fecha) return l[l.length - 1];
+    const t = Date.parse(fecha); return l.sort((a, b) => Math.abs(Date.parse(a.fecha) - t) - Math.abs(Date.parse(b.fecha) - t))[0]; }
+};
+
+const CAMPOS = [
+  ["altura", "Altura", "cm"], ["alturaSentado", "Altura sentado", "cm"], ["envergadura", "Envergadura", "cm"],
+  ["brazo", "Brazo (hombro–codo)", "cm"], ["antebrazo", "Antebrazo (codo–muñeca)", "cm"], ["mano", "Mano (muñeca–punta del dedo)", "cm"],
+  ["muslo", "Muslo (cadera–rodilla)", "cm"], ["pierna", "Pierna (rodilla–tobillo)", "cm"], ["pie", "Pie (talón–punta)", "cm"],
+  ["anchoHombros", "Ancho de hombros", "cm"], ["anchoCaderas", "Ancho de caderas", "cm"], ["alturaCabeza", "Cabeza (barbilla–coronilla)", "cm"],
+  ["tronco", "Tronco (hombro–cadera)", "cm"], ["peso", "Peso", "kg"]
+];
+const PARES = ["brazo", "antebrazo", "mano", "muslo", "pierna"];
+
+// ---------- detección de postura (solo para colocar los puntos; se corrigen a mano) ----------
+const TASKS = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const MODELO = t => "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_" + t + "/float16/1/pose_landmarker_" + t + ".task";
+let lmk = null;
+async function getLmk() {
+  if (lmk) return lmk;
+  const { PoseLandmarker, FilesetResolver } = await import(TASKS + "/vision_bundle.mjs");
+  const fs = await FilesetResolver.forVisionTasks(TASKS + "/wasm");
+  for (const t of ["full", "lite"]) for (const d of ["GPU", "CPU"]) {
+    try { lmk = await PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: MODELO(t), delegate: d }, runningMode: "IMAGE", numPoses: 1 }); return lmk; } catch (e) {}
+  }
+  throw new Error("sin modelo");
+}
+
+// ---------- elegir un fotograma de un vídeo de giro (el nadador gira despacio sobre sí mismo, con el móvil fijo) ----------
+const vm = $("vm"), vv = $("vv"), vs = $("vs"), vmsg = $("vmsg");
+let vCtx = null, vTok = 0;
+function irA(t) { return new Promise(res => { let ok = false; const fin = () => { if (ok) return; ok = true; vv.removeEventListener("seeked", fin); res(); };
+  vv.addEventListener("seeked", fin); vv.pause(); vv.currentTime = Math.max(0, Math.min((vv.duration || 1) - 0.03, t)); setTimeout(fin, 2500); }); }
+const vPinta = () => { vs.value = vv.currentTime; $("vt").textContent = vv.currentTime.toFixed(2) + " s de " + (vv.duration || 0).toFixed(1) + " s"; };
+async function sugiere(tipo, tok) {   // de frente = hombros lo más anchos posible; de perfil = lo más estrechos
+  let lm; try { lm = await getLmk(); } catch (e) { return null; }
+  const N = Math.min(60, Math.max(8, Math.floor(vv.duration / 0.3))), k = Math.min(1, 640 / Math.max(vv.videoWidth, vv.videoHeight)), c = document.createElement("canvas");
+  c.width = Math.round(vv.videoWidth * k); c.height = Math.round(vv.videoHeight * k); let best = null;
+  for (let i = 0; i < N; i++) {
+    if (tok !== vTok) return null;
+    const t = vv.duration * (i + 0.5) / N; await irA(t); c.getContext("2d").drawImage(vv, 0, 0, c.width, c.height); vPinta();
+    vmsg.textContent = "Buscando el mejor fotograma de " + (tipo === "F" ? "frente" : "perfil") + "… " + (i + 1) + "/" + N;
+    let r; try { r = lm.detect(c); } catch (e) { continue; }
+    const p = r.landmarks && r.landmarks[0]; if (!p || (p[0].visibility ?? 1) < 0.5) continue;   // de espaldas no vale
+    const X = i => p[i].x * c.width, Y = i => p[i].y * c.height, sw = Math.hypot(X(11) - X(12), Y(11) - Y(12)), tr = Math.hypot((X(11) + X(12)) / 2 - (X(23) + X(24)) / 2, (Y(11) + Y(12)) / 2 - (Y(23) + Y(24)) / 2);
+    if (!(tr > 5)) continue; const ratio = sw / tr;
+    if (!best || (tipo === "F" ? ratio > best.ratio : ratio < best.ratio)) best = { t, ratio };
+  }
+  return best;
+}
+async function busca() {
+  const tok = ++vTok, b = await sugiere(vCtx.tipo, tok); if (tok !== vTok) return;
+  if (b) { await irA(b.t); vPinta(); vmsg.textContent = "Te propongo este fotograma. Mueve la barra si quieres otro y pulsa «Usar este fotograma»."; }
+  else { await irA(0.01); vPinta(); vmsg.textContent = "No encontré el cuerpo automáticamente: elige tú el fotograma con la barra y los botones."; }
+}
+async function abreVideo(file, tipo, carga) {
+  vCtx = { tipo, carga, url: URL.createObjectURL(file) }; vm.hidden = false; vmsg.textContent = "Cargando el vídeo…";
+  vv.src = vCtx.url + "#t=0.001"; vv.load();
+  await new Promise(r => { vv.onloadedmetadata = r; vv.onerror = r; });
+  if (!vv.duration || !isFinite(vv.duration)) { vmsg.textContent = "No se pudo leer ese vídeo. Si viene de una cámara 360, expórtalo antes como vídeo normal (plano)."; return; }
+  vs.max = vv.duration; await irA(0.01); vPinta(); busca();
+}
+function cierraVideo() { vTok++; vv.pause(); if (vCtx) URL.revokeObjectURL(vCtx.url); vv.removeAttribute("src"); vv.load(); vm.hidden = true; }
+vs.addEventListener("input", () => { vTok++; irA(+vs.value).then(vPinta); });
+vm.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { vTok++; irA(vv.currentTime + +b.dataset.s).then(vPinta); });
+$("vBusca").onclick = busca; $("vCierra").onclick = cierraVideo;
+$("vUsa").onclick = () => {
+  vTok++; const k = Math.min(1, 1600 / Math.max(vv.videoWidth, vv.videoHeight)), c = document.createElement("canvas"); c.width = Math.round(vv.videoWidth * k); c.height = Math.round(vv.videoHeight * k);
+  c.getContext("2d").drawImage(vv, 0, 0, c.width, c.height); const f = vCtx.carga;
+  c.toBlob(b => { cierraVideo(); if (b) f(new File([b], "fotograma.jpg", { type: "image/jpeg" })); }, "image/jpeg", 0.92);
+};
+
+// ---------- editor de puntos sobre la foto ----------
+const DEF_F = [
+  ["r1", "Escala: marca 1", "#7fe8ff"], ["r2", "Escala: marca 2", "#7fe8ff"],
+  ["crown", "Coronilla", "#ffd400"], ["chin", "Barbilla", "#ffd400"], ["suelo", "Suelo", "#ffd400"],
+  ["shL", "Hombro izq.", "#4cc2ff"], ["shR", "Hombro dcho.", "#4cc2ff"], ["elL", "Codo izq.", "#4cc2ff"], ["elR", "Codo dcho.", "#4cc2ff"],
+  ["wrL", "Muñeca izq.", "#4cc2ff"], ["wrR", "Muñeca dcha.", "#4cc2ff"], ["fiL", "Punta dedo izq.", "#4cc2ff"], ["fiR", "Punta dedo dcho.", "#4cc2ff"],
+  ["hipL", "Cadera izq.", "#35d07f"], ["hipR", "Cadera dcha.", "#35d07f"], ["knL", "Rodilla izq.", "#35d07f"], ["knR", "Rodilla dcha.", "#35d07f"],
+  ["anL", "Tobillo izq.", "#35d07f"], ["anR", "Tobillo dcho.", "#35d07f"]
+];
+const LINK_F = [["shL","shR"],["shL","elL"],["elL","wrL"],["wrL","fiL"],["shR","elR"],["elR","wrR"],["wrR","fiR"],["shL","hipL"],["shR","hipR"],["hipL","hipR"],["hipL","knL"],["knL","anL"],["hipR","knR"],["knR","anR"],["crown","chin"]];
+const DEF_P = [
+  ["r1", "Escala: marca 1", "#7fe8ff"], ["r2", "Escala: marca 2", "#7fe8ff"],
+  ["crown", "Coronilla", "#ffd400"], ["chin", "Barbilla", "#ffd400"], ["suelo", "Suelo", "#ffd400"],
+  ["sh", "Hombro", "#4cc2ff"], ["hip", "Cadera", "#35d07f"], ["heel", "Talón", "#35d07f"], ["toe", "Punta del pie", "#35d07f"]
+];
+const LINK_P = [["sh", "hip"], ["crown", "chin"], ["heel", "toe"]];
+
+// posición de partida si no hay detección: figura en cruz / de perfil
+function plantilla(tipo, iw, ih) {
+  const H = ih * 0.8, y0 = ih * 0.1, cx = iw / 2, P = (dx, dy) => ({ x: cx + dx * H, y: y0 + dy * H });
+  const a = { r1: { x: iw * 0.12, y: ih * 0.5 }, r2: { x: iw * 0.88, y: ih * 0.5 } };
+  if (tipo === "F") Object.assign(a, { crown: P(0, 0), chin: P(0, 0.13), suelo: P(0, 1), shL: P(0.12, 0.19), shR: P(-0.12, 0.19), elL: P(0.3, 0.19), elR: P(-0.3, 0.19),
+    wrL: P(0.43, 0.19), wrR: P(-0.43, 0.19), fiL: P(0.5, 0.19), fiR: P(-0.5, 0.19), hipL: P(0.06, 0.52), hipR: P(-0.06, 0.52), knL: P(0.06, 0.73), knR: P(-0.06, 0.73), anL: P(0.06, 0.94), anR: P(-0.06, 0.94) });
+  else Object.assign(a, { crown: P(0, 0), chin: P(0.02, 0.13), suelo: P(0, 1), sh: P(0, 0.19), hip: P(0, 0.52), heel: P(-0.03, 0.97), toe: P(0.1, 0.98) });
+  return a;
+}
+// puntos a partir de la detección (en píxeles de la imagen)
+function desdeDeteccion(tipo, lm, iw, ih) {
+  const g = i => ({ x: lm[i].x * iw, y: lm[i].y * ih }), vis = i => lm[i].visibility ?? 1, a = {};
+  const nose = g(0);
+  if (tipo === "F") {
+    const e = hyp(g(7), g(8)) || ih * 0.05;
+    Object.assign(a, { crown: { x: nose.x, y: nose.y - 0.85 * e }, chin: { x: nose.x, y: nose.y + 0.55 * e },
+      shL: g(11), shR: g(12), elL: g(13), elR: g(14), wrL: g(15), wrR: g(16), fiL: g(19), fiR: g(20), hipL: g(23), hipR: g(24), knL: g(25), knR: g(26), anL: g(27), anR: g(28) });
+    a.suelo = { x: (g(29).x + g(30).x) / 2, y: Math.max(g(29).y, g(30).y, g(31).y, g(32).y) + 0.008 * ih };
+  } else {
+    const L = (vis(11) + vis(23) + vis(29) + vis(31)) >= (vis(12) + vis(24) + vis(30) + vis(32)), o = L ? 0 : 1, ear = g(7 + o), e = hyp(nose, ear) || ih * 0.04;
+    Object.assign(a, { sh: g(11 + o), hip: g(23 + o), heel: g(29 + o), toe: g(31 + o), crown: { x: (nose.x + ear.x) / 2, y: nose.y - 1.05 * e }, chin: { x: (nose.x + ear.x) / 2 + (nose.x - ear.x) * 0.2, y: nose.y + 0.65 * e } });
+    a.suelo = { x: a.heel.x, y: Math.max(a.heel.y, a.toe.y) + 0.008 * ih };
+  }
+  return a;
+}
+
+function mountEditor(box, tipo, onChange) {
+  const DEF = tipo === "F" ? DEF_F : DEF_P, LINKS = tipo === "F" ? LINK_F : LINK_P;
+  box.innerHTML = `<div class="btns"><label class="btn pri">📷 Hacer foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Elegir foto<input type="file" accept="image/*" hidden></label><label class="btn">🎬 Desde un vídeo (giro)<input type="file" accept="video/*" class="vid" hidden></label></div>
+   <div class="ed" hidden><div class="msg inf"></div><div class="chips"></div><div class="cvw"><canvas></canvas></div>
+   <div class="btns"><button class="btn zm">＋ Acercar</button><button class="btn zo">－ Alejar</button><button class="btn rs">Ver entera</button>
+   <label class="f">Distancia entre las 2 marcas: <input type="number" class="len" value="100" min="10" max="400" step="0.5"> cm</label></div>
+   <div class="help">Toca un punto de la lista y luego toca la foto para ponerlo ahí. Arrastra un punto para afinarlo (sale una lupa). Arrastra el fondo para mover la foto.</div></div>`;
+  const ed = box.querySelector(".ed"), cv = box.querySelector("canvas"), ctx = cv.getContext("2d"), chips = box.querySelector(".chips"), inf = box.querySelector(".inf"), len = box.querySelector(".len");
+  const S = { img: null, iw: 0, ih: 0, pts: {}, tocado: {}, sel: "r1", zoom: 1, ox: 0, oy: 0, W: 0, H: 0, drag: null };
+  const sc = () => Math.min(S.W / S.iw, S.H / S.ih) * S.zoom;
+  const tx = () => (S.W - S.iw * sc()) / 2 + S.ox, ty = () => (S.H - S.ih * sc()) / 2 + S.oy;
+  const aPant = p => ({ x: tx() + p.x * sc(), y: ty() + p.y * sc() });
+  const aImg = (x, y) => ({ x: (x - tx()) / sc(), y: (y - ty()) / sc() });
+
+  function tam() {
+    const W = box.querySelector(".cvw").clientWidth || 600, dpr = window.devicePixelRatio || 1;
+    S.W = W; S.H = Math.round(Math.min(W * 1.25, window.innerHeight * 0.72)); cv.width = W * dpr; cv.height = S.H * dpr; cv.style.height = S.H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function chipsRender() {
+    chips.innerHTML = DEF.map(d => `<button class="chip${d[0] === S.sel ? " sel" : ""}${d[0][0] === "r" && d[0].length === 2 ? " esc" : ""}" data-k="${d[0]}">${d[1]}${(d[0] === "r1" || d[0] === "r2") && !S.tocado[d[0]] ? " ❗" : ""}</button>`).join("");
+  }
+  function dibuja() {
+    if (!S.img) return;
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, S.W, S.H);
+    ctx.drawImage(S.img, tx(), ty(), S.iw * sc(), S.ih * sc());
+    ctx.lineWidth = 2;
+    for (const [a, b] of LINKS) { if (!S.pts[a] || !S.pts[b]) continue; const A = aPant(S.pts[a]), B = aPant(S.pts[b]); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }
+    if (S.pts.r1 && S.pts.r2) { const A = aPant(S.pts.r1), B = aPant(S.pts.r2); ctx.strokeStyle = "#7fe8ff"; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.setLineDash([]); }
+    for (const d of DEF) { const p = S.pts[d[0]]; if (!p) continue; const q = aPant(p);
+      ctx.fillStyle = d[2]; ctx.strokeStyle = "#000"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, 7); ctx.fill(); ctx.stroke();
+      if (d[0] === S.sel) { ctx.strokeStyle = "#ffd400"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(q.x, q.y, 12, 0, 7); ctx.stroke(); } }
+    if (S.drag && S.drag.pt) {   // lupa
+      const p = S.pts[S.drag.pt], q = aPant(p), D = 120, m = 3, sw = D / (sc() * m), lx = (q.x < D + 30 && q.y < D + 30) ? S.W - D - 8 : 8;
+      ctx.save(); ctx.beginPath(); ctx.arc(lx + D / 2, 8 + D / 2, D / 2, 0, 7); ctx.clip(); ctx.fillStyle = "#000"; ctx.fillRect(lx, 8, D, D);
+      ctx.drawImage(S.img, p.x - sw / 2, p.y - sw / 2, sw, sw, lx, 8, D, D);
+      ctx.strokeStyle = "#ffd400"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx + D / 2 - 10, 8 + D / 2); ctx.lineTo(lx + D / 2 + 10, 8 + D / 2); ctx.moveTo(lx + D / 2, 8 + D / 2 - 10); ctx.lineTo(lx + D / 2, 8 + D / 2 + 10); ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx + D / 2, 8 + D / 2, D / 2, 0, 7); ctx.stroke();
+    }
+  }
+  const avanza = () => { const i = DEF.findIndex(d => d[0] === S.sel); S.sel = DEF[(i + 1) % DEF.length][0]; chipsRender(); };
+  const ver = () => { S.zoom = 1; S.ox = S.oy = 0; dibuja(); };
+  async function carga(file) {
+    inf.textContent = "Cargando la foto…";
+    ed.hidden = false; tam();
+    let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { inf.textContent = "No se pudo abrir esa foto."; return; }
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    S.img = c; S.iw = c.width; S.ih = c.height; S.zoom = 1; S.ox = S.oy = 0; S.tocado = {}; S.sel = "r1";
+    S.pts = plantilla(tipo, S.iw, S.ih); dibuja(); chipsRender();
+    inf.textContent = "Buscando el cuerpo en la foto…";
+    try { const r = (await getLmk()).detect(c); if (r.landmarks && r.landmarks[0]) { Object.assign(S.pts, desdeDeteccion(tipo, r.landmarks[0], S.iw, S.ih)); inf.textContent = "Puntos colocados. ① Pon las 2 marcas de la escala sobre las pegatinas de la pared. ② Revisa y afina los demás puntos."; }
+      else inf.textContent = "No encontré el cuerpo: coloca los puntos a mano (toca el punto de la lista y luego la foto)."; }
+    catch (e) { inf.textContent = "La detección automática no está disponible (¿sin internet?): coloca los puntos a mano."; }
+    dibuja(); onChange();
+  }
+  box.querySelectorAll("input[type=file]").forEach(i => i.addEventListener("change", () => { if (i.files[0]) { if (i.classList.contains("vid")) abreVideo(i.files[0], tipo, carga); else carga(i.files[0]); } i.value = ""; }));
+  chips.addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.sel = b.dataset.k; chipsRender(); dibuja(); });
+  box.querySelector(".zm").onclick = () => { S.zoom = Math.min(8, S.zoom * 1.6); dibuja(); };
+  box.querySelector(".zo").onclick = () => { S.zoom = Math.max(1, S.zoom / 1.6); if (S.zoom === 1) S.ox = S.oy = 0; dibuja(); };
+  box.querySelector(".rs").onclick = ver;
+  len.addEventListener("input", onChange);
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (S.W / r.width), y: (e.clientY - r.top) * (S.H / r.height) }; };
+  cv.addEventListener("pointerdown", e => {
+    if (!S.img) return; cv.setPointerCapture(e.pointerId); const p = pos(e); let best = null, bd = 28;
+    for (const d of DEF) { const q = S.pts[d[0]] && aPant(S.pts[d[0]]); if (!q) continue; const dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < bd) { bd = dd; best = d[0]; } }
+    if (best) { S.sel = best; S.drag = { pt: best }; chipsRender(); } else S.drag = { pan: true, x: p.x, y: p.y, moved: false };
+    dibuja();
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!S.drag) return; const p = pos(e);
+    if (S.drag.pt) { S.pts[S.drag.pt] = aImg(p.x, p.y); S.tocado[S.drag.pt] = true; }
+    else { const dx = p.x - S.drag.x, dy = p.y - S.drag.y; if (Math.hypot(dx, dy) > 4) S.drag.moved = true; if (S.drag.moved) { S.ox += dx; S.oy += dy; S.drag.x = p.x; S.drag.y = p.y; } }
+    dibuja();
+  });
+  const fin = e => {
+    if (!S.drag) return; const d = S.drag; S.drag = null;
+    if (d.pt) { chipsRender(); onChange(); }
+    else if (!d.moved) { const p = pos(e); S.pts[S.sel] = aImg(p.x, p.y); S.tocado[S.sel] = true; avanza(); onChange(); }
+    dibuja();
+  };
+  cv.addEventListener("pointerup", fin); cv.addEventListener("pointercancel", () => { S.drag = null; dibuja(); });
+  window.addEventListener("resize", () => { if (S.img) { tam(); dibuja(); } });
+  return {
+    hay: () => !!S.img, pts: () => S.pts,
+    escala() { if (!S.img || !S.tocado.r1 || !S.tocado.r2) return null; const L = +len.value, px = hyp(S.pts.r1, S.pts.r2); return L > 0 && px > 5 ? px / L : null; },   // píxeles por cm
+    reset() { S.img = null; ed.hidden = true; S.pts = {}; S.tocado = {}; }
+  };
+}
+
+// ---------- cálculo de medidas ----------
+const edF = mountEditor($("edF"), "F", recalcula), edP = mountEditor($("edP"), "P", recalcula);
+let cur = { vals: {}, dif: {}, manual: {} };
+function calcula() {
+  const v = {}, dif = {}, av = [];
+  const sF = edF.escala(), sP = edP.escala();
+  if (edF.hay() && !sF) av.push("Foto de frente: falta marcar las 2 marcas de la escala (los puntos celestes ❗).");
+  if (edP.hay() && !sP) av.push("Foto de perfil: falta marcar las 2 marcas de la escala (los puntos celestes ❗).");
+  const alts = [];
+  if (sF) {
+    const p = edF.pts(), d = (a, b) => hyp(p[a], p[b]) / sF, par = (n, a, b) => { const l = d(a + "L", b + "L"), r = d(a + "R", b + "R"); v[n] = (l + r) / 2; dif[n] = Math.abs(l - r); };
+    v.envergadura = d("fiL", "fiR"); par("brazo", "sh", "el"); par("antebrazo", "el", "wr"); par("mano", "wr", "fi"); par("muslo", "hip", "kn"); par("pierna", "kn", "an");
+    v.anchoHombros = d("shL", "shR"); v.anchoCaderas = d("hipL", "hipR"); v.alturaCabeza = d("crown", "chin"); alts.push(Math.abs(p.suelo.y - p.crown.y) / sF);
+  }
+  if (sP) {
+    const p = edP.pts(), d = (a, b) => hyp(p[a], p[b]) / sP;
+    v.pie = d("heel", "toe"); v.tronco = d("sh", "hip"); alts.push(Math.abs(p.suelo.y - p.crown.y) / sP);
+    if (v.alturaCabeza == null) v.alturaCabeza = d("crown", "chin"); else v.alturaCabeza = (v.alturaCabeza + d("crown", "chin")) / 2;
+  }
+  if (alts.length) { v.altura = alts.reduce((a, b) => a + b) / alts.length; if (alts.length === 2 && Math.abs(alts[0] - alts[1]) > 2) av.push("La altura sale distinta en las dos fotos (" + f1(alts[0]) + " y " + f1(alts[1]) + " cm): revisa la escala o la coronilla y el suelo."); }
+  const cinta = +$("altCinta").value; if (cinta > 0 && v.altura != null && Math.abs(cinta - v.altura) > 2) av.push("La altura con cinta (" + f1(cinta) + ") y la de las fotos (" + f1(v.altura) + ") difieren más de 2 cm: revisa la escala o los puntos.");
+  for (const k of PARES) if (dif[k] > 2) av.push("Izquierda y derecha difieren " + f1(dif[k]) + " cm en «" + CAMPOS.find(c => c[0] === k)[1] + "»: revisa esos puntos (o puede ser real).");
+  return { v, dif, av };
+}
+function recalcula() {
+  const r = calcula(); cur.dif = r.dif;
+  for (const k in r.v) if (!cur.manual[k]) cur.vals[k] = r.v[k];
+  if (!cur.manual.altura && +$("altCinta").value > 0) cur.vals.altura = +$("altCinta").value;
+  if (!cur.manual.peso && +$("peso").value > 0) cur.vals.peso = +$("peso").value;
+  if (!cur.manual.alturaSentado && +$("sentado").value > 0) cur.vals.alturaSentado = +$("sentado").value;
+  $("avisos").innerHTML = r.av.map(a => `<div class="aviso">⚠ ${a}</div>`).join("");
+  pintaTabla();
+}
+function pintaTabla() {
+  $("tabla").innerHTML = "<tr><th>Medida</th><th>Valor</th><th></th></tr>" + CAMPOS.map(([k, n, u]) => {
+    const dd = cur.dif[k] != null ? `<td class="d${cur.dif[k] > 2 ? " w" : ""}">Dif. izq./dcha.: ${f1(cur.dif[k])} cm</td>` : "<td></td>";
+    return `<tr><td>${n}</td><td><input type="number" step="0.1" data-k="${k}" value="${cur.vals[k] != null ? Math.round(cur.vals[k] * 10) / 10 : ""}"> ${u}</td>${dd}</tr>`;
+  }).join("");
+}
+$("tabla").addEventListener("input", e => { const i = e.target.closest("input"); if (!i) return; const k = i.dataset.k; cur.manual[k] = true; if (i.value === "") delete cur.vals[k]; else cur.vals[k] = +i.value; });
+["altCinta", "peso", "sentado"].forEach(id => $(id).addEventListener("input", () => { const m = { altCinta: "altura", peso: "peso", sentado: "alturaSentado" }[id]; delete cur.manual[m]; if (!($(id).value > 0)) delete cur.vals[m]; recalcula(); }));
+
+// ---------- nadadores ----------
+function pintaNad() {
+  const sel = localStorage.getItem("cna_medidas_sel");
+  $("nad").innerHTML = nadadores.length ? nadadores.map(n => `<option value="${n.id}"${n.id === sel ? " selected" : ""}>${n.nombre.replace(/</g, "&lt;")}</option>`).join("") : "<option value=''>(añade un nadador)</option>";
+}
+$("nad").onchange = () => { try { localStorage.setItem("cna_medidas_sel", $("nad").value); } catch (e) {} };
+$("nuevo").onclick = () => { const n = (prompt("Nombre del nadador:") || "").trim(); if (!n) return; const o = { id: "n" + Date.now(), nombre: n, estatura: 170 }; nadadores.push(o); guardaNad(); try { localStorage.setItem("cna_medidas_sel", o.id); } catch (e) {} pintaNad(); toast("Añadido: " + n); };
+function limpia() { cur = { vals: {}, dif: {}, manual: {} }; edF.reset(); edP.reset(); ["altCinta", "peso", "sentado"].forEach(id => $(id).value = ""); document.querySelectorAll(".ed").forEach(e => e.hidden = true); recalcula(); }
+$("limpiar").onclick = () => { if (confirm("¿Borrar lo que hay en pantalla y empezar con otro nadador? (Lo ya guardado no se toca)")) limpia(); };
+$("guardar").onclick = () => {
+  const id = $("nad").value; if (!id) { toast("Primero elige o añade un nadador."); return; }
+  const vals = {}; for (const [k] of CAMPOS) if (cur.vals[k] != null && !isNaN(cur.vals[k])) vals[k] = Math.round(cur.vals[k] * 10) / 10;
+  if (!Object.keys(vals).length) { toast("No hay ninguna medida que guardar."); return; }
+  const rec = Object.assign({ fecha: hoy(), metodo: "foto-ia", manuales: Object.keys(cur.manual).filter(k => cur.manual[k]) }, vals);
+  const l = M.porNadador[id] = (M.porNadador[id] || []).filter(x => x.fecha !== rec.fecha); l.push(rec); l.sort((a, b) => a.fecha < b.fecha ? -1 : 1); guardaM();
+  toast("Guardado ✔ (" + Object.keys(vals).length + " medidas)"); pintaLista();
+};
+
+// ---------- fichas ----------
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); $("t-medir").hidden = b.dataset.t !== "medir"; $("t-fichas").hidden = b.dataset.t !== "fichas"; if (b.dataset.t === "fichas") pintaLista(); });
+let verId = null;
+function pintaLista() {
+  const ids = Object.keys(M.porNadador).filter(i => M.porNadador[i].length);
+  $("lista").innerHTML = ids.length ? ids.map(i => { const n = nadadores.find(x => x.id === i), u = M.porNadador[i].slice(-1)[0];
+    return `<div class="fila"><div><b>${(n ? n.nombre : "(nadador borrado)").replace(/</g, "&lt;")}</b><small>${u.fecha} · altura ${f1(u.altura)} · envergadura ${f1(u.envergadura)} cm · ${M.porNadador[i].length} medida(s)</small></div><button class="btn" data-id="${i}">Ver</button></div>`; }).join("")
+    : "<div class='help'>Todavía no hay medidas guardadas.</div>";
+  if (verId && M.porNadador[verId]) muestra(verId); else $("detalle").hidden = true;
+}
+$("lista").onclick = e => { const b = e.target.closest("button[data-id]"); if (b) muestra(b.dataset.id); };
+function muestra(id) {
+  verId = id; const n = nadadores.find(x => x.id === id), l = M.porNadador[id]; $("detalle").hidden = false; $("detTit").textContent = n ? n.nombre : "Nadador";
+  const cols = l.slice(-4);
+  $("detTabla").innerHTML = "<tr><th></th>" + cols.map(c => `<th>${c.fecha}</th>`).join("") + "</tr>" + CAMPOS.map(([k, nm, u]) => `<tr><td>${nm}</td>${cols.map(c => `<td>${c[k] != null ? f1(c[k]) + " " + u : "–"}</td>`).join("")}</tr>`).join("")
+    + `<tr><td></td>${cols.map(c => `<td><button class="btn warn" data-del="${c.fecha}" style="padding:4px 8px;font-size:12px">Borrar</button></td>`).join("")}</tr>`;
+  figura(l[l.length - 1]);
+}
+$("detTabla").onclick = e => { const b = e.target.closest("[data-del]"); if (!b || !confirm("¿Borrar la medida del " + b.dataset.del + "?")) return; M.porNadador[verId] = M.porNadador[verId].filter(x => x.fecha !== b.dataset.del); guardaM(); pintaLista(); };
+const bajar = (nombre, txt, tipo) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: tipo })); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+$("expJson").onclick = () => bajar("medidas-cna-" + hoy() + ".json", JSON.stringify({ medidas: M, nadadores: nadadores.filter(n => M.porNadador[n.id]) }, null, 1), "application/json");
+$("expCsv").onclick = () => { const r = [["nadador", "fecha", ...CAMPOS.map(c => c[0])].join(";")]; for (const id in M.porNadador) { const n = nadadores.find(x => x.id === id); for (const m of M.porNadador[id]) r.push([n ? n.nombre : id, m.fecha, ...CAMPOS.map(c => m[c[0]] != null ? String(m[c[0]]).replace(".", ",") : "")].join(";")); } bajar("medidas-cna-" + hoy() + ".csv", r.join("\n"), "text/csv"); };
+$("imp").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); let n = 0;
+  for (const nd of j.nadadores || []) if (!nadadores.find(x => x.id === nd.id)) nadadores.push(nd); guardaNad();
+  for (const id in (j.medidas && j.medidas.porNadador) || {}) { const l = M.porNadador[id] = M.porNadador[id] || []; for (const m of j.medidas.porNadador[id]) { const i = l.findIndex(x => x.fecha === m.fecha); if (i >= 0) l[i] = m; else l.push(m); n++; } l.sort((a, b) => a.fecha < b.fecha ? -1 : 1); }
+  guardaM(); pintaNad(); pintaLista(); toast("Importadas " + n + " medidas."); } catch (er) { toast("Ese archivo no es válido."); } e.target.value = ""; };
+
+// ---------- esqueleto 3D a escala (postura en cruz) ----------
+let fig = null, ang = { a: 0.6, b: 0.15, auto: true }, animando = false;
+function esqueleto(m) {
+  const g = (k, d) => m[k] != null ? m[k] : d, alt = g("altura", 150), tr = g("tronco", alt * 0.3), mu = g("muslo", alt * 0.245), pi = g("pierna", alt * 0.245), cab = g("alturaCabeza", alt * 0.14),
+    br = g("brazo", alt * 0.19), an = g("antebrazo", alt * 0.15), ma = g("mano", alt * 0.11), aH = g("anchoCaderas", alt * 0.17), aS = g("anchoHombros", alt * 0.24), pie = g("pie", alt * 0.15),
+    tob = 7, cue = Math.max(3, alt - (tob + pi + mu + tr + cab));
+  const J = {}, hy = 0;
+  for (const s of [-1, 1]) { const k = s < 0 ? "R" : "L";
+    J["hip" + k] = [s * aH / 2, hy, 0]; J["kn" + k] = [s * aH / 2, hy - mu, 0]; J["an" + k] = [s * aH / 2, hy - mu - pi, 0];
+    J["heel" + k] = [s * aH / 2, hy - mu - pi - tob, -pie * 0.25]; J["toe" + k] = [s * aH / 2, hy - mu - pi - tob, pie * 0.75];
+    J["sh" + k] = [s * aS / 2, tr, 0]; J["el" + k] = [s * (aS / 2 + br), tr, 0]; J["wr" + k] = [s * (aS / 2 + br + an), tr, 0]; J["fi" + k] = [s * (aS / 2 + br + an + ma), tr, 0]; }
+  J.pel = [0, hy, 0]; J.cue = [0, tr, 0]; J.neck = [0, tr + cue, 0]; J.top = [0, tr + cue + cab, 0];
+  const B = [["hipL", "hipR"], ["hipL", "knL"], ["knL", "anL"], ["anL", "heelL"], ["anL", "toeL"], ["hipR", "knR"], ["knR", "anR"], ["anR", "heelR"], ["anR", "toeR"],
+    ["pel", "cue"], ["shL", "shR"], ["shL", "elL"], ["elL", "wrL"], ["wrL", "fiL"], ["shR", "elR"], ["elR", "wrR"], ["wrR", "fiR"], ["cue", "neck"], ["neck", "top"]];
+  return { J, B, alt, mid: (tr + cue + cab - (mu + pi + tob)) / 2 };
+}
+function figura(m) { fig = esqueleto(m); if (!animando) { animando = true; requestAnimationFrame(pinta3d); } }
+function pinta3d() {
+  const cv = $("cv3d"); if ($("t-fichas").hidden || $("detalle").hidden || !fig) { animando = false; return; }
+  const W = cv.clientWidth, H = 340, dpr = window.devicePixelRatio || 1; if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; } const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = "#0a1428"; c.fillRect(0, 0, W, H); if (ang.auto) ang.a += 0.008;
+  const ca = Math.cos(ang.a), sa = Math.sin(ang.a), cb = Math.cos(ang.b), sb = Math.sin(ang.b), k = (H - 40) / Math.max(fig.alt, 100);
+  const P = ([x, y, z]) => { const x1 = x * ca + z * sa, z1 = -x * sa + z * ca, y1 = y - fig.mid, y2 = y1 * cb - z1 * sb; return [W / 2 + x1 * k, H / 2 - y2 * k]; };
+  const gy = -(fig.J.heelL[1]); c.strokeStyle = "#1f3a66"; c.lineWidth = 1;
+  for (let i = -3; i <= 3; i++) { for (const [a, b] of [[[i * 30, fig.J.heelL[1], -90], [i * 30, fig.J.heelL[1], 90]], [[-90, fig.J.heelL[1], i * 30], [90, fig.J.heelL[1], i * 30]]]) { const A = P(a), B = P(b); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); } }
+  c.lineCap = "round"; c.lineWidth = 5; c.strokeStyle = "#4cc2ff";
+  for (const [a, b] of fig.B) { const A = P(fig.J[a]), B = P(fig.J[b]); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); }
+  c.fillStyle = "#ffd400"; for (const n in fig.J) { if (n === "pel" || n === "cue" || n === "neck") continue; const q = P(fig.J[n]); c.beginPath(); c.arc(q[0], q[1], 3.5, 0, 7); c.fill(); }
+  const h = P(fig.J.top), nk = P(fig.J.neck); c.strokeStyle = "#ffd400"; c.lineWidth = 2; c.beginPath(); c.arc((h[0] + nk[0]) / 2, (h[1] + nk[1]) / 2, Math.hypot(h[0] - nk[0], h[1] - nk[1]) / 2, 0, 7); c.stroke();
+  c.fillStyle = "#8fa0c4"; c.font = "12px system-ui"; c.fillText("Altura " + f1(fig.alt) + " cm", 10, 18);
+  requestAnimationFrame(pinta3d);
+}
+(() => { const cv = $("cv3d"); let d = null; cv.addEventListener("pointerdown", e => { d = { x: e.clientX, y: e.clientY }; ang.auto = false; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!d) return; ang.a += (e.clientX - d.x) * 0.01; ang.b = Math.max(-1.2, Math.min(1.2, ang.b + (e.clientY - d.y) * 0.01)); d = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener("pointerup", () => { d = null; }); })();
+
+pintaNad(); recalcula();
+</script>
+</body>
+</html>

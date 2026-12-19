@@ -37,18 +37,18 @@ URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=900005
 END:VEVENT
 BEGIN:VEVENT
-UID:cna-900007@cna-axarquia
+UID:cna-3237@cna-axarquia
 DTSTAMP:20260101T000000Z
-DTSTART;VALUE=DATE:20270123
+DTSTART;VALUE=DATE:20270124
 DTEND;VALUE=DATE:20270125
 SUMMARY:3ª Jornada Campeonato Andalucía clubes - Málaga
-LOCATION:Sede a confirmar
+LOCATION:P.M. La Cala\, Mijas
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
- l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
- .html#directo?c=900007\nMálaga
+ ery=P.M.%20La%20Cala%2C%20Mijas\nSeries\, horarios y resultados en la
+  web del club: https://andresvazquez11.github.io/Club-Natacion-Axarqu
+ ia/club.html#directo?c=3237\nMálaga
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=900007
+ #directo?c=3237
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-3187@cna-axarquia
@@ -81,33 +81,34 @@ URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3188
 END:VEVENT
 BEGIN:VEVENT
-UID:cna-900008@cna-axarquia
+UID:cna-3238@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270220
-DTEND;VALUE=DATE:20270222
+DTEND;VALUE=DATE:20270221
 SUMMARY:4ª Jornada Campeonato Andalucía clubes - Málaga
-LOCATION:Sede a confirmar
+LOCATION:P.M. Antonio Serrano Lima\, Marbella
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
- l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
- .html#directo?c=900008\nMálaga
+ ery=P.M.%20Antonio%20Serrano%20Lima%2C%20Marbella\nSeries\, horarios 
+ y resultados en la web del club: https://andresvazquez11.github.io/Cl
+ ub-Natacion-Axarquia/club.html#directo?c=3238\nMálaga
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=900008
+ #directo?c=3238
 END:VEVENT
 BEGIN:VEVENT
-UID:cna-900001@cna-axarquia
+UID:cna-3240@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270227
 DTEND;VALUE=DATE:20270228
 SUMMARY:4ª Jornada Liga Prebenjamín – Benjamín – Alevín - Mál
  aga
-LOCATION:Torre del Mar (Vélez - Málaga)
+LOCATION:P.M. J. Eduardo Hernández\, Torre del Mar (Vélez - Málaga)
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Torre%20del%20Mar%20%28V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, 
- horarios y resultados en la web del club: https://andresvazquez11.git
- hub.io/Club-Natacion-Axarquia/club.html#directo?c=900001\nMálaga
+ ery=P.M.%20J.%20Eduardo%20Hern%C3%A1ndez%2C%20Torre%20del%20Mar%20%28
+ V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, horarios y resultados en la
+  web del club: https://andresvazquez11.github.io/Club-Natacion-Axarqu
+ ia/club.html#directo?c=3240\nMálaga
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=900001
+ #directo?c=3240
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-900010@cna-axarquia
@@ -152,33 +153,34 @@ URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3189
 END:VEVENT
 BEGIN:VEVENT
-UID:cna-900002@cna-axarquia
+UID:cna-3241@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270410
 DTEND;VALUE=DATE:20270411
 SUMMARY:5ª Jornada Liga Prebenjamín – Benjamín – Alevín - Mál
  aga
-LOCATION:Torre del Mar (Vélez - Málaga)
+LOCATION:P.M. J. Eduardo Hernández\, Torre del Mar (Vélez - Málaga)
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Torre%20del%20Mar%20%28V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, 
- horarios y resultados en la web del club: https://andresvazquez11.git
- hub.io/Club-Natacion-Axarquia/club.html#directo?c=900002\nMálaga
+ ery=P.M.%20J.%20Eduardo%20Hern%C3%A1ndez%2C%20Torre%20del%20Mar%20%28
+ V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, horarios y resultados en la
+  web del club: https://andresvazquez11.github.io/Club-Natacion-Axarqu
+ ia/club.html#directo?c=3241\nMálaga
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=900002
+ #directo?c=3241
 END:VEVENT
 BEGIN:VEVENT
-UID:cna-900009@cna-axarquia
+UID:cna-3239@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270417
-DTEND;VALUE=DATE:20270419
+DTEND;VALUE=DATE:20270418
 SUMMARY:5ª Jornada Campeonato Andalucía clubes - Málaga
-LOCATION:Sede a confirmar
+LOCATION:P.M. Antonio Serrano Lima\, Marbella
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
- l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
- .html#directo?c=900009\nMálaga
+ ery=P.M.%20Antonio%20Serrano%20Lima%2C%20Marbella\nSeries\, horarios 
+ y resultados en la web del club: https://andresvazquez11.github.io/Cl
+ ub-Natacion-Axarquia/club.html#directo?c=3239\nMálaga
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=900009
+ #directo?c=3239
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-3190@cna-axarquia
@@ -196,18 +198,18 @@ URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3190
 END:VEVENT
 BEGIN:VEVENT
-UID:cna-900006@cna-axarquia
+UID:cna-3242@cna-axarquia
 DTSTAMP:20260101T000000Z
 DTSTART;VALUE=DATE:20270508
 DTEND;VALUE=DATE:20270509
 SUMMARY:6ª Jornada Liga Prebenjamín – Benjamín - Málaga
-LOCATION:Sede a confirmar
+LOCATION:P.M. Antonio Serrano Lima\, Marbella
 DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
- ery=Sede%20a%20confirmar\nSeries\, horarios y resultados en la web de
- l club: https://andresvazquez11.github.io/Club-Natacion-Axarquia/club
- .html#directo?c=900006\nMálaga
+ ery=P.M.%20Antonio%20Serrano%20Lima%2C%20Marbella\nSeries\, horarios 
+ y resultados en la web del club: https://andresvazquez11.github.io/Cl
+ ub-Natacion-Axarquia/club.html#directo?c=3242\nMálaga
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
- #directo?c=900006
+ #directo?c=3242
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-3145@cna-axarquia
@@ -223,6 +225,22 @@ DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
  \nZonal
 URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
  #directo?c=3145
+END:VEVENT
+BEGIN:VEVENT
+UID:cna-3243@cna-axarquia
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20270529
+DTEND;VALUE=DATE:20270530
+SUMMARY:Final Jornada Liga Prebenjamín – Benjamín – Alevín - M
+ álaga
+LOCATION:P.M. J. Eduardo Hernández\, Torre del Mar (Vélez - Málaga)
+DESCRIPTION:Cómo llegar: https://www.google.com/maps/search/?api=1&qu
+ ery=P.M.%20J.%20Eduardo%20Hern%C3%A1ndez%2C%20Torre%20del%20Mar%20%28
+ V%C3%A9lez%20-%20M%C3%A1laga%29\nSeries\, horarios y resultados en la
+  web del club: https://andresvazquez11.github.io/Club-Natacion-Axarqu
+ ia/club.html#directo?c=3243\nMálaga
+URL:https://andresvazquez11.github.io/Club-Natacion-Axarquia/club.html
+ #directo?c=3243
 END:VEVENT
 BEGIN:VEVENT
 UID:cna-900003@cna-axarquia

@@ -786,6 +786,9 @@ html.ligero .dir-b.vivo{animation:none}
 .ent-chart .ent-cl{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;opacity:.35;stroke-dasharray:1;animation:ent-traza .7s ease-out both}
 .ent-chart .ent-cl.on{stroke-width:3.5;opacity:1}
 .ent-chart .ent-pt-tenue{opacity:.45}
+.ent-chart .ent-banda{fill:var(--ink);opacity:.09}.ent-chart .ent-banda.b{opacity:.0}
+.ent-chart .ent-sep{stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:4 4;opacity:.6}
+.ent-chart .ent-pnom{font-size:11.5px;font-weight:800}
 .ent-chart .ent-mb{transform-box:view-box;animation:ent-crece-x .5s cubic-bezier(.2,.8,.2,1) both}
 .ent-chart .ent-mit-neg{fill:var(--s1)}
 .ent-chart .ent-mit-pos{fill:var(--s2)}
@@ -1678,7 +1681,9 @@ html.clara .dir-pi-50{color:#14518f}html.clara .dir-pi-25{color:#9a5008}
 .dir-th-ref{font-weight:600;opacity:.8;text-transform:none;letter-spacing:0}
 .dir-ref{display:block;font-size:.62rem;font-weight:500;color:var(--ink2);opacity:.85;margin-top:1px;white-space:nowrap}
 .dir-ref .dir-pi{display:inline;margin:0;font-size:.62rem;font-weight:800}
-.dir-pts{font-size:.58rem;font-weight:500;opacity:.8;letter-spacing:.02em}
+.dir-pts{font-size:.56rem;font-weight:500;opacity:.7;letter-spacing:.02em}
+.dir-t2 .dir-tt>b.dir-ins-b{font-weight:700;opacity:.62}
+.dir-ref-2{margin-top:0;opacity:.9}.dir-ref-2 .dir-pi{font-size:.56rem}
 .dir-pi-50{color:#fff;opacity:.9}.dir-pi-25{color:#ffb866}
 html.clara .dir-pi-50{color:#14518f;opacity:1}html.clara .dir-pi-25{color:#9a5008}
 /* la calle: cajita con «calle» pequeño arriba y el número debajo */
