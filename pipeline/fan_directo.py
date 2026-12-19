@@ -1349,6 +1349,14 @@ def conservar_series(ant):
     return ant if ant and ant.get('origen') == 'pdf' and ant.get('pruebas') else None
 
 
+def sin_calendario_ahora(previo, ahora):
+    """Con una competición en curso (y ya leída) no se vuelve a leer el calendario de la FAN a cada disparo, solo en la pasada de cada hora (minutos 38 a 45):
+    fan.es se cuelga a ratos y esas lecturas se comían los 4 minutos del paso (se agotaba el tiempo y no se publicaba ningún resultado). Los resultados
+    salen de otra web (fanatacion.es), que no depende del calendario."""
+    en_curso = any(c.get('estado') == 'en_curso' and c.get('lenex') for c in (previo or {}).get('competiciones', []))
+    return en_curso and ahora.minute not in range(38, 46)
+
+
 def construir(hoy, nuestros, solo_resultados=False, previo=None):
     """Arma el contenido de directo.json. solo_resultados: no vuelve a leer el calendario (usa el de previo)."""
     if solo_resultados and previo:
@@ -1822,7 +1830,7 @@ def main():
             print(f"Clasificaciones de clubes: {sum(1 for v in cl1.values() if v.get('url'))} competiciones → {ruta_cl}")
     except Exception as e:      # esto es un extra: si falla, el directo sigue igual
         print('Aviso clasificaciones de clubes', e, file=sys.stderr)
-    nuevo = construir(hoy, nuestros_de(a.nadadores), a.solo_resultados and previo is not None, previo)
+    nuevo = construir(hoy, nuestros_de(a.nadadores), (a.solo_resultados or sin_calendario_ahora(previo, datetime.now())) and previo is not None, previo)
     ruta_arch = os.path.join(os.path.dirname(a.salida), 'parciales.json')
     arch0 = json.load(open(ruta_arch, encoding='utf-8')) if os.path.exists(ruta_arch) else None
     arch = archivar_parciales(nuevo, arch0)

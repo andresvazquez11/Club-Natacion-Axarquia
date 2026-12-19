@@ -4,7 +4,7 @@ import os
 import sys
 import unittest
 import zipfile
-from datetime import date
+from datetime import date, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import fan_directo as F
@@ -668,6 +668,16 @@ class TestExtrasInscripcion(unittest.TestCase):
                  {'n': 'Luz Paz', 'nac': 2014, 'ins': 6000, 'pi': 25, 't': 6100}]  # sin anterior: queda como está
         f.conservar_extras_inscripcion(filas, previas)
         self.assertEqual([(x.get('pts'), x.get('pi')) for x in filas], [(220, 50), (None, None), (None, 25)])
+
+
+class TestSinCalendarioAhora(unittest.TestCase):
+    def test_en_vivo_solo_lee_el_calendario_en_la_pasada_horaria(self):
+        from pipeline import fan_directo as f
+        d = {'competiciones': [{'id': 1, 'estado': 'en_curso', 'lenex': {'pruebas': []}}]}
+        self.assertTrue(f.sin_calendario_ahora(d, datetime(2026, 12, 19, 11, 52)))
+        self.assertFalse(f.sin_calendario_ahora(d, datetime(2026, 12, 19, 11, 41)))
+        self.assertFalse(f.sin_calendario_ahora({'competiciones': [{'id': 1, 'estado': 'proxima'}]}, datetime(2026, 12, 19, 11, 52)))
+        self.assertFalse(f.sin_calendario_ahora(None, datetime(2026, 12, 19, 11, 52)))
 
 
 class TestRelevistasDeSalida(unittest.TestCase):
