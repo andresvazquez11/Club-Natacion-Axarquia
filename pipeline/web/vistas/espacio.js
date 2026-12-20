@@ -1,6 +1,6 @@
 /* Acciones de la ficha. Cada herramienta vive junto al dato que explica. */
 const extrasCNA = [
- ['tendencia','Progreso por prueba'], ['carriles','Ver dos carreras'], null,
+ ['tendencia','Progreso por prueba'], ['carriles','Comparar dos carreras'], null,
  ['crono','Comparar tramos'], ['barras','¿Dónde destaca?'], ['medalla','Logros y crónicas'],
  ['historia','Vídeo de temporada'], ['crono','Calcular ritmos']
 ];
@@ -54,7 +54,7 @@ function espacioCNA(s,app,params={}){
  <div class="pzgrid">${pools.map(pl=>{const L=grupos.filter(x=>x.pool===pl),ds=[...new Set(L.map(x=>parseInt(x.e)))].sort((a,b)=>a-b);
  return `<table><caption>Piscina ${etiquetaPiscina(pl)}</caption><tr><th>Estilo</th>${ds.map(d=>'<th>'+d+'</th>').join('')}</tr>${STROKES.map(st=>'<tr><th>'+st+'</th>'+ds.map(d=>{const x=L.find(x=>x.e===d+' '+st),f=x?serie(x):[],delta=f.length>1?100*(1-best(f)/f[0].t):null;return '<td>'+(f.length?`<button data-g="${grupos.indexOf(x)}" class="${delta>0?'plus':''}">${delta===null?'Única':delta.toFixed(1)+'%'}</button>`:'—')+'</td>'}).join('')+'</tr>').join('')}</table>`}).join('')}</div>
  <h3>${g.e} ${etiquetaPiscina(g.pool)}</h3>${h.length>1?`<svg data-recorrido="${h.length}" viewBox="0 0 ${ancho} 125" role="img" aria-label="Evolución, más rápido abajo">${line(h,'var(--link)')+line(h.map((_,j)=>Math.min(...h.slice(0,j+1))),'var(--hl)','6 3')+line(med,'var(--good)','2 4')}${h.map((t,j)=>`<g ${destino(lista[j])} tabindex="0" role="button" aria-label="${dfmt(lista[j].fecha)} · ${fmt(t)}"><circle cx="${X(j)}" cy="${Y(t)}" r="10" fill="transparent"/><circle cx="${X(j)}" cy="${Y(t)}" r="4" fill="var(--link)"/></g>`).join('')}</svg><p>Abajo = más rápido · Azul, tiempo real. Dorado, mejor acumulada. Verde, mediana móvil de hasta cinco carreras.</p>`:h.length?'Una marca disponible.':'Sin marcas para el intervalo seleccionado.'}
- ${lista.map(f=>`<button style="width:100%;text-align:left" ${destino(f)}>${row(dfmt(f.fecha)+' · '+esc(f.comp),fmt(f.t))}</button>`).join('')}${boton(1,'Ver dos carreras ›')}`
+ ${lista.map(f=>`<button style="width:100%;text-align:left" ${destino(f)}>${row(dfmt(f.fecha)+' · '+esc(f.comp),fmt(f.t))}</button>`).join('')}${boton(1,'Comparar dos carreras ›')}`
  }
  function splits(g){
  return (parc?.n?.[s.id]||[]).filter(x=>x[2]===g.e&&parc.c[x[0]]?.[3]===g.pool&&gParcCarrera(x[5],parseInt(g.e))&&x[5].at(-1)===x[4]).sort((a,b)=>a[1].localeCompare(b[1]))

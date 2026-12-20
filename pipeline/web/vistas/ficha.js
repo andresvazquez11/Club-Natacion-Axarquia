@@ -822,7 +822,8 @@ function pintarAnalisisJornada(app, s) {
   if (typeof analisisCargar !== 'function') return;
   analisisCargar().then(A => {
     const L = Object.entries(A || {}).filter(([, a]) => a && a.nadadores && a.nadadores[String(s.id)]).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
-    const ref = app.querySelector('#res-ult'); if (!L.length || !ref || !ref.isConnected || app.querySelector('[data-ana-nad]')) return;
+    // justo debajo de «Su última competición» (es el relato de esa competición); si no está esa tarjeta, antes de «Su última carrera»
+    const bajo = app.querySelector('#res-ultima'), ref = bajo || app.querySelector('#res-ult'); if (!L.length || !ref || !ref.isConnected || app.querySelector('[data-ana-nad]')) return;
     const parr = t => String(t).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
     const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
     const div = document.createElement('div'); div.className = 'card'; div.dataset.anaNad = '1';
@@ -832,7 +833,7 @@ function pintarAnalisisJornada(app, s) {
     const bc = div.querySelector('[data-ana-comp]');
     if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
       if (c && typeof tarjetaAbrir === 'function') tarjetaAbrir(c, 'n:' + bc.dataset.anaFecha + ':' + s.id); };
-    ref.before(div);
+    if (bajo) bajo.after(div); else ref.before(div);
   });
 }
 function vistaFicha(app, s, sub, params) {
