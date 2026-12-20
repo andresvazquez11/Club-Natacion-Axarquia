@@ -44,6 +44,9 @@ def tiempos(obj, out):
         out.add(abs(obj))        # centésimas ya calculadas (dif_cs, ritmo, parciales…)
 
 
+DISTANCIAS = {25, 50, 100, 150, 200, 250, 300, 350, 400, 500, 800, 1500}      # «a 50 m», «el 200 libre»…: no son cifras de la carrera
+
+
 def revisar(txt, dos, general=False):
     avisos = []
     T, I = set(), set()
@@ -54,6 +57,7 @@ def revisar(txt, dos, general=False):
         for b in base[i + 1:]:
             dif.add(b - a)
     permitidos = T | dif
+    redondos = {round(x / 100, 1) for x in permitidos}      # «a 4,5 s del podio» cuando el dato es 4,46
     for m in re.finditer(r'(\d+:\d\d,\d\d|\d+,\d+)', txt):
         s = m.group(1)
         c = cs_de(s) if ',' in s and re.fullmatch(r'(\d+:)?\d+,\d\d', s) else None
@@ -62,11 +66,18 @@ def revisar(txt, dos, general=False):
                 c = round(float(s.replace(',', '.')) * 100)
             except ValueError:
                 continue
-        if c not in permitidos and not general:
+        un_decimal = re.fullmatch(r'\d+,\d', s) is not None
+        if not general and c not in permitidos and not (un_decimal and round(c / 100, 1) in redondos):
             avisos.append(f'cifra no encontrada: {s}')
-    for m in re.finditer(r'(?<![\d,:])(\d{1,5})(?![\d,:])', re.sub(r'\d+:\d\d,\d\d|\d+,\d+', ' ', txt)):
+    # «casi 45 s», «más de 20 s»: entero de segundos que redondea alguna diferencia real (±1 s)
+    segundos = set()
+    for m in re.finditer(r'(?<![\d,:])(\d{1,3}) s\b', txt):
+        n = int(m.group(1)); segundos.add(n)
+        if not general and not any(abs(abs(x) / 100 - n) <= 1.0 for x in dif | T):
+            avisos.append(f'segundos no encontrados: {n} s')
+    for m in re.finditer(r'(?<![\d,:])(\d{1,5})(?![\d,:])', re.sub(r'\d+:\d\d,\d\d|\d+,\d+|\b\d\d-\d\d\b', ' ', txt)):      # fuera: tiempos, decimales y temporadas («22-23»)
         n = int(m.group(1))
-        if n > 20 and n not in I and n not in (2022, 2023, 2024, 2025, 2026) and not general:
+        if n > 20 and n not in I and n not in DISTANCIAS and n not in segundos and n not in (2020, 2021, 2022, 2023, 2024, 2025, 2026) and not general:
             avisos.append(f'número no encontrado: {n}')
     return avisos
 

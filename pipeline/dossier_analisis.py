@@ -132,20 +132,35 @@ def contexto_competicion(c, D, H, ids_club):
                 if cs < mejor:
                     j['pb'] += 1
             mejor = cs if mejor is None else min(mejor, cs)
-    aqui = sorted(f for l, fs in visitas.items() if lug and len(lug) > 3 and lug in l for f in fs if f != fecha)
+    aqui = sorted(f for l, fs in visitas.items() if lug and len(lug) > 3 and lug in l for f in fs if f < fecha)
     todas = sorted(f for fs in visitas.values() for f in fs)
-    comps_aqui = sorted({f for l, fs in visitas.items() if lug and len(lug) > 3 and lug in l for f in fs if f != fecha})
+    comps_aqui = sorted({f for l, fs in visitas.items() if lug and len(lug) > 3 and lug in l for f in fs if f < fecha})
     temp = temporada(fecha)
     lista = [{'fecha': f, 'competicion': comp, 'nadadores': len(j['nad']), 'carreras': j['carr'],
               'pct_marcas_personales': round(100 * j['pb'] / j['con_previa']) if j['con_previa'] else None}
-             for (f, comp), j in sorted(jornadas.items()) if temporada(f) == temp and j['carr'] >= 10]
+             for (f, comp), j in sorted(jornadas.items()) if temporada(f) == temp and j['carr'] >= 10 and f <= fecha]
     return {'lugar': c.get('lugar'), 'instalacion': c.get('instalacion'),
             'visitas_anteriores_del_club': {'veces': len(set(aqui)), 'primera': aqui[0] if aqui else None, 'ultima': aqui[-1] if aqui else None},
             'datos_del_club_desde': todas[0] if todas else None,
             'jornadas_de_esta_temporada': lista,
             'debutantes_en_competicion': sorted(pid for pid, f in primera.items() if f == fecha and pid in ids_club),
             'primera_competicion_de_cada_nadador': {pid: primera[pid] for pid in ids_club if pid in primera},
-            'competiciones_de_cada_nadador': {pid: len(ncomp[pid]) for pid in ids_club}}
+            'competiciones_de_cada_nadador': {pid: len([1 for (f_, _c) in ncomp[pid] if f_ <= fecha]) for pid in ids_club}}
+
+
+def competicion_de_archivo(cid):
+    """Jornadas ya pasadas: carreras/<id>.json (filas [serie, calle, nombre, club, nac, t, parciales, puesto, estado, rfen, '', categoría, reacción]) → mismo formato que directo.json (lenex)."""
+    j = leer(f'carreras/{cid}.json')
+    if not j:
+        return None
+    pruebas = []
+    for p in j.get('pruebas', []):
+        filas = [{'serie': f[0], 'calle': f[1], 'n': f[2], 'club': f[3], 'nac': f[4], 't': f[5], 'parc': f[6], 'puesto': f[7], 'estado': f[8] or '', 'rfen': f[9], 'cat': f[11] if len(f) > 11 else ''} for f in p['filas']]
+        pruebas.append({'id': str(p.get('num')), 'num': p.get('num'), 'nombre': p['nombre'], 'sexo': p.get('sexo'), 'fecha': p.get('fecha') or j['fecha'], 'sesion': p.get('sesion'),
+                        'categoria': p.get('cat') or '', 'filas': filas})
+    fechas = sorted(p['fecha'] for p in pruebas if p['fecha'])
+    return {'id': j['id'], 'titulo': j['titulo'], 'desde': fechas[0] if fechas else j['fecha'], 'hasta': fechas[-1] if fechas else j['fecha'], 'lugar': (j.get('lugar') or '').title(),
+            'instalacion': '', 'estado': 'terminada', 'lenex': {'piscina': {'25m': '25 m', '50m': '50 m'}.get(j.get('piscina'), j.get('piscina')), 'lugar': j.get('lugar'), 'pruebas': pruebas}}
 
 
 def pendiente(directo, analisis):
@@ -155,7 +170,7 @@ def pendiente(directo, analisis):
     return cs[-1] if cs else None
 
 
-def dossier(c, D, P, HI=None):
+def dossier(c, D, P, HI=None, actual=True):
     sw = {str(s['id']): s for s in D['swimmers']}
     AL = alias_codigos(D)
     HG = historia_global(D, AL)
@@ -243,17 +258,22 @@ def dossier(c, D, P, HI=None):
             if 'perfil' not in n:
                 a_ = AN.get(rfen, {})
                 otros = cods(rfen)[1:]
-                temps = sorted({t for cod in cods(rfen) for t in S.get(cod, {}).keys()} | {temporada(x[0]) for (pid_, _e, _p), L_ in HG.items() if pid_ == rfen for x in L_})
+                tope = temporada(c['desde'])      # jornadas pasadas: solo lo que había hasta esa fecha
+                temps = sorted({t for cod in cods(rfen) for t in S.get(cod, {}).keys() if actual or t <= tope} | {temporada(x[0]) for (pid_, _e, _p), L_ in HG.items() if pid_ == rfen for x in L_ if actual or x[0] <= c['desde']})
                 # mismo nombre con otro año de nacimiento o sexo (¿errata de la RFEN?): se avisa, no se unen
                 dup = sorted({str(q['id']) for q in D['swimmers'] if str(q['id']) != rfen and clave_nombre(q['n']) == clave_nombre(s['n'])})
                 obs = {k: [limpiar(x[1]) for x in a_.get(k, [])] for k in ('evo', 'bueno', 'comp')}
-                if otros:      # la web solo ve el código actual: sus frases sobre «temporadas con marcas» y progresión quedarían cortas
+                if not actual:      # jornada pasada: las frases de la web describen el estado de HOY, no el de entonces
+                    obs = {k: [] for k in obs}
+                if otros and actual:      # la web solo ve el código actual: sus frases sobre «temporadas con marcas» y progresión quedarían cortas
                     obs = {k: [t for t in v if not re.search(r'temporadas|Nivel medio|Mayor mejora|mayor salto|mejoró \d+ de|Pruebas nuevas', t)] for k, v in obs.items()}
                 n['perfil'] = {'temporadas_con_marcas': temps, 'otros_codigos_rfen': otros, 'posible_duplicado_sin_unir': dup,
                                'observaciones_de_la_web': obs,
                                'pruebas_distintas_con_marcas': len(s.get('ev', []))}
             n['carreras'].append(r)
     out = []
+    # quien no tiene ninguna carrera con tiempo (solo baja, no presentado, descalificación…) no entra en el análisis
+    nads = {k: v for k, v in nads.items() if any('cs' in r for r in v['carreras'])}      # sin ninguna carrera con tiempo no hay nada que analizar (solo descalificaciones, bajas…)
     for n in sorted(nads.values(), key=lambda z: z['nombre']):
         R = [r for r in n['carreras'] if r['estado'] == '' and 'cs' in r]
         n['resumen'] = {'carreras': len(R), 'marcas_personales': sum(r['marca_personal'] for r in R),
@@ -278,12 +298,15 @@ def dossier(c, D, P, HI=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--comp'); ap.add_argument('--salida'); ap.add_argument('--pendiente', action='store_true'); ap.add_argument('--raiz')
+    ap.add_argument('--archivo', action='store_true', help='jornada pasada: se lee de carreras/<id>.json en vez de directo.json')
     a = ap.parse_args()
     global RAIZ
     if a.raiz:
         RAIZ = os.path.abspath(os.path.expanduser(a.raiz))
     directo, analisis = leer('directo.json', {}), leer('analisis.json', {})
-    if a.comp:
+    if a.comp and a.archivo:
+        c = competicion_de_archivo(a.comp)
+    elif a.comp:
         c = next((x for x in directo.get('competiciones', []) if str(x['id']) == a.comp and x.get('lenex')), None)
     else:
         c = pendiente(directo, analisis)
@@ -293,7 +316,7 @@ def main():
     if not c:
         print('Nada pendiente.', file=sys.stderr)
         sys.exit(0)
-    res = dossier(c, datos_web(), leer('parciales.json', {}), leer('historial.json', {}))
+    res = dossier(c, datos_web(), leer('parciales.json', {}), leer('historial.json', {}), actual=not a.archivo)
     txt = json.dumps(res, ensure_ascii=False, indent=1)
     if a.salida:
         open(a.salida, 'w', encoding='utf-8').write(txt)
