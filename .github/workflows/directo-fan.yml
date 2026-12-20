@@ -112,8 +112,18 @@ jobs:
         if: steps.gate.outputs.toca == 'si'
         continue-on-error: true
         run: |
-          [ "$(date +%H)" -ge 9 ] || { echo "Aún no son las 9:00"; exit 0; }
-          ID="$(python3 pipeline/dossier_analisis.py --pendiente)"
+          # 1) Lo normal: en cuanto sale el aviso «Jornada terminada · resumen del club» del ÚLTIMO día de la competición (todas las pruebas con resultado)
+          ID="$(python3 - <<'PY'
+          import json
+          d = json.load(open('directo.json')); ya = json.load(open('analisis.json'))
+          env = set(json.load(open('avisos_estado.json')).get('enviados', []))
+          c = [x for x in d.get('competiciones', []) if x.get('lenex') and str(x['id']) not in ya and f"j|{x['id']}|{x.get('hasta')}" in env]
+          c.sort(key=lambda x: x.get('hasta') or '')
+          print(c[-1]['id'] if c else '')
+          PY
+          )"
+          # 2) Red de seguridad: si ese aviso no salió, a partir de las 9:00 del día siguiente (cuando la competición figura como terminada)
+          if [ -z "$ID" ] && [ "$(date +%H)" -ge 9 ]; then ID="$(python3 pipeline/dossier_analisis.py --pendiente)"; fi
           [ -n "$ID" ] || { echo "Nada pendiente de analizar"; exit 0; }
           if [ -f analisis_pendiente.json ] && python3 -c "import json,sys;sys.exit(0 if str(json.load(open('analisis_pendiente.json')).get('id'))==sys.argv[1] else 1)" "$ID"; then
             echo "Ya se avisó al agente por $ID"; exit 0
