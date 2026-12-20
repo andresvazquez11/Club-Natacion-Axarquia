@@ -2041,3 +2041,9 @@ a.mov-f{color:inherit}
 .cc-actual .cc-t,.cc-fila .cc-t{font-size:13.5px;line-height:1.15}
 .cc-nom small,.cc-t small{font-size:10.5px;line-height:1.15}
 .cc-final .cc-f{grid-template-columns:58px 1fr 1fr .8fr}.cc-final .cc-f>span{white-space:nowrap}.cc-final .cc-h span:first-child{white-space:normal;line-height:1.1}
+
+/* Datos de la comparación: sin relleno, solo líneas finas; la diferencia en color como en el resto de la web (verde = por delante, naranja = por detrás) */
+.cc-datos{background:transparent;border:0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);border-radius:0;padding:0 2px}
+.cc-datos .cc-f{border-bottom-color:var(--ln)}
+.cc-d b.lento{color:#e8924a}.cc-d b.ok{color:#1baf7a}
+.cc-datos .cc-d b{font-size:18px}
