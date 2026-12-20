@@ -450,10 +450,11 @@ function destelloCNA(linea,scroll){
   }
   dibujar(inicio);
  };
+ // El efecto empieza cuando el gráfico se ve de verdad (al menos el 60 % de su caja), no con el primer píxel: si está más abajo, se vería terminado
  const ver=new IntersectionObserver(entries=>{
-  if(entries.some(e=>e.isIntersecting)){ver.disconnect();iniciar()}
- });
- ver.observe(svg);
+  if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>=.6)){ver.disconnect();iniciar()}
+ },{threshold:[0,.6,1]});
+ ver.observe(scroll);
 }
 
 // Comprime (f<1) o restaura (f=1) las coordenadas horizontales de un gráfico a partir de x0; guarda los originales en el propio elemento

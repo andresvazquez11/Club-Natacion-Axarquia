@@ -1993,3 +1993,5 @@ a.mov-f{color:inherit}
 .ent-chart .ent-media-t.o{fill:var(--s2)}
 .cna-pan.vista-todo .ent-media-t{font-size:9px}
 .ana-club{margin:8px 0 0;border-radius:10px;background:var(--inset);padding:6px 10px}.ana-club summary{font-weight:800;font-size:13px;cursor:pointer}.ana-club p{margin:6px 0 2px}
+
+.lect-espera .lect-line,.lect-espera .lect-bars em{animation-play-state:paused}

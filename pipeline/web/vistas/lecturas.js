@@ -123,6 +123,13 @@ function lecturaFicha(s,app,params={}){
    const dot=g.querySelector('circle');dot.insertAdjacentHTML('beforebegin',`<rect x="${Number(dot.getAttribute('cx'))-28}" y="0" width="56" height="125" fill="transparent"/>`);
   });
   hist.querySelector('.lect-graf svg')?.setAttribute('role','group');
+  // La animación del trazo y de las barras empieza cuando el gráfico se ve de verdad (al menos la mitad), no al cargar la página: si está más abajo, no se perdía el efecto
+  const animados=[...host.querySelectorAll('.lect-graf,.lect-bars')];
+  if(animados.length&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   animados.forEach(el=>el.classList.add('lect-espera'));
+   const ver=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove('lect-espera');ver.unobserve(e.target)}}),{threshold:.6});
+   animados.forEach(el=>ver.observe(el));
+  }
   hist.querySelectorAll('h2,p,.lect-event,.lect-bars>div,.lect-caption').forEach(el=>{
     const a=document.createElement('a');a.href=enlaceLectura(s,z);a.className='lect-directo';a.setAttribute('aria-label','Análisis de '+z.ev+' · '+piscina(z));el.before(a);a.append(el)
   });
