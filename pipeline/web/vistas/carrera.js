@@ -442,8 +442,8 @@ function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
 ${ccSelectHTML(riv, R, op.attr || 'data-cc-sel', yo)}
     <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R), ev).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
     ${carTresGraficas(yo, R, a, b, paso, nom, ev)}
-    <details class="dir-mas cc-mas"><summary>Tabla tramo a tramo</summary>
-      <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}</details>
+    <details class="dir-mas cc-mas"><summary>Tabla tramo a tramo</summary><div class="cc-datos">
+      <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}</div></details>
     ${todos ? `<details class="dir-mas cc-mas" open><summary>Todos los nadadores, tramo a tramo</summary>${todos}</details>` : ''}
     ${dest.length ? `<details class="dir-mas cc-mas"><summary>Destacados de la prueba</summary>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}</details>` : ''}</div>`;
 }
@@ -461,10 +461,10 @@ function carCompararFinalHTML(q, yoRf, rivalIdx) {
   const barras = lista.map(n => `<div class="cf-f${n === yo ? ' yo' : n === R ? ' rv' : ''}"><span class="cf-p">${pos(n)}º</span><span class="cf-n">${esc(n.n)}<small>${esc(n.club)}</small></span>
       <span class="cf-b"><i style="width:${Math.max(8, 100 - (n.t - mn) / Math.max(1, mx - mn) * 60)}%"></i></span><b>${fmt(n.t)}</b></div>`).join('');
   return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>${ccSelectHTML(riv, R, 'data-cc-sel', yo)}
-    <div class="cc-f cc-h"><span>Tiempo final</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>
+    <div class="cc-datos cc-final"><div class="cc-f cc-h"><span>Tiempo final</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>
     <div class="cc-f"><span class="cc-m">Final</span><span>${fmt(yo.t)}</span><span>${fmt(R.t)}</span><span class="cc-d"><b class="${T <= 0 ? 'ok' : ''}">${carSg(T)}</b></span></div>
-    <div class="cc-f"><span class="cc-m">Puesto</span><span>${pos(yo)}º de ${orden.length}</span><span>${pos(R)}º de ${orden.length}</span><span></span></div>
-    <p class="cc-p">${frase}</p><p class="cc-p">${donde}</p>
+    <div class="cc-f"><span class="cc-m">Puesto</span><span>${pos(yo)}º de ${orden.length}</span><span>${pos(R)}º de ${orden.length}</span><span></span></div></div>
+    <p class="cc-p cc-frase">${frase}</p><p class="cc-p">${donde}</p>
     <h4 class="cc-t">Todos los nadadores, por tiempo</h4><div class="cf">${barras}</div>
     <p class="tiny muted" style="margin:6px 0 0">En esta prueba la federación no publica tiempos por tramo, así que se compara el tiempo final. En amarillo, él o ella; en azul, con quien se compara.</p></div>`;
 }
@@ -690,7 +690,7 @@ function ccSelectHTML(riv, R, attr, yo) {
   const grupos = [['Los 5 primeros', top], ['Compañeros del CNA', cna], ['Todos los demás', resto]].filter(g => g[1].length);
   // atajos de un toque: el ganador de la prueba, el que llegó justo por delante y el que llegó justo por detrás
   const delante = riv.filter(n => n.t <= yo.t).pop(), detras = riv.find(n => n.t > yo.t);
-  const atajos = [['Ganador', riv[0] && riv[0].t < yo.t ? riv[0] : null], ['Justo por delante', delante && delante !== riv[0] ? delante : null], ['Justo por detrás', detras]].filter(a => a[1]);
+  const atajos = [['Ganador', riv[0] && riv[0].t < yo.t ? riv[0] : null], ['El de delante', delante && delante !== riv[0] ? delante : null], ['El de detrás', detras]].filter(a => a[1]);
   return `<div class="cc-pick">
     <select hidden ${attr} data-cc-n="${riv.length}" aria-hidden="true">${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}></option>`).join('')}</select>
     ${atajos.length ? `<div class="cc-atajos">${atajos.map(([t, n]) => `<button type="button" class="chip peq${n === R ? ' on' : ''}" data-cc-v="${idx(n)}">${t}</button>`).join('')}</div>` : ''}

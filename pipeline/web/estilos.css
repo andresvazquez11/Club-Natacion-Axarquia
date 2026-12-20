@@ -2024,3 +2024,20 @@ a.mov-f{color:inherit}
 .cc-t{display:flex;flex-direction:column;align-items:flex-end;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
 .cc-t small.ok{color:var(--good)}
 .cc-fila{flex:none}.cc-lista{padding-right:2px}
+
+/* La comparación: los datos se leen bien (panel con fondo, cifras en negrita) y el selector ocupa poco */
+.cc-datos{background:var(--inset);border:1px solid var(--ln);border-radius:12px;padding:2px 12px;margin:8px 0}
+.cc-datos .cc-f{font-size:15px;padding:10px 0;color:var(--ink);border-bottom:1px solid var(--ln)}
+.cc-datos .cc-f:last-child{border-bottom:0}
+.cc-datos .cc-f>span:not(.cc-m):not(.cc-d),.cc-datos .cc-f b{font-weight:800;font-variant-numeric:tabular-nums}
+.cc-datos .cc-m{color:var(--ink2);font-weight:700}
+.cc-datos .cc-h{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);padding:8px 0}
+.cc-datos .cc-h span{font-weight:800}
+.cc-datos .cc-d b{font-size:17px}
+.cc-frase{font-size:15px;font-weight:700;color:var(--ink)}
+.cc-atajos .chip{font-size:12.5px;padding:4px 11px;min-height:30px}
+.cc-actual,.cc-fila{padding:5px 10px;min-height:0;gap:6px}
+.cc-actual .cc-nom,.cc-fila .cc-nom{font-size:13.5px;line-height:1.15}
+.cc-actual .cc-t,.cc-fila .cc-t{font-size:13.5px;line-height:1.15}
+.cc-nom small,.cc-t small{font-size:10.5px;line-height:1.15}
+.cc-final .cc-f{grid-template-columns:58px 1fr 1fr .8fr}.cc-final .cc-f>span{white-space:nowrap}.cc-final .cc-h span:first-child{white-space:normal;line-height:1.1}
