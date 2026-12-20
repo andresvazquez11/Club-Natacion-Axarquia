@@ -4,8 +4,14 @@
 
 const ENT_ESTILOS = ['libre', 'espalda', 'braza', 'mariposa', 'estilos'];
 const ENT_LS = 'cna_entrenador';      // en este móvil ya entró un entrenador aprobado: se muestran sus accesos
-const esEntrenadorLocal = () => { try { return localStorage.getItem(ENT_LS) === '1'; } catch (e) { return false; } };
-const entMarcarLocal = si => { try { si ? localStorage.setItem(ENT_LS, '1') : localStorage.removeItem(ENT_LS); } catch (e) {} entNavModo(); };
+const ENT_FAM_LS = 'cna_ent_familia';   // «ver como familia»: el modo sigue activo pero se ocultan sus accesos (para probar la web como un padre) hasta volver a entrar
+const entActivoLocal = () => { try { return localStorage.getItem(ENT_LS) === '1'; } catch (e) { return false; } };
+const entVistaFamilia = () => { try { return localStorage.getItem(ENT_FAM_LS) === '1'; } catch (e) { return false; } };
+const esEntrenadorLocal = () => entActivoLocal() && !entVistaFamilia();
+const entFamiliaPon = si => { try { si ? localStorage.setItem(ENT_FAM_LS, '1') : localStorage.removeItem(ENT_FAM_LS); } catch (e) {} };
+/* Enlace del pie: entrar como entrenador, o (si ya estás en «ver como familia») volver al modo entrenador */
+const entAccesoHTML = () => `<a class="ent-acc" href="#entrenamientos">${entActivoLocal() && entVistaFamilia() ? 'Volver al modo entrenador' : 'Acceso entrenadores'}</a>`;
+const entMarcarLocal = si => { try { si ? localStorage.setItem(ENT_LS, '1') : localStorage.removeItem(ENT_LS); if (!si) localStorage.removeItem(ENT_FAM_LS); } catch (e) {} entNavModo(); };
 /* El botón «Modo entrenador» de la barra se marca cuando el modo está activo en este móvil */
 function entNavModo() {
   const on = esEntrenadorLocal();
@@ -1097,6 +1103,8 @@ async function entPreparar(host, pintar) {
 
 /* ── Sección Entrenamientos (#entrenamientos) ── */
 function vistaEntrenamientos(app, p) {
+  entFamiliaPon(false);   // entrar aquí = volver al modo entrenador (si estaba en «ver como familia»)
+  document.querySelectorAll('.ent-acc').forEach(x => { x.textContent = 'Acceso entrenadores'; });
   const ok = (v, re) => re.test(String(v || '')) ? String(v) : '';
   const f = {cat: p.cat || 'all', anio: ok(p.anio, /^\d{4}$/) || 'all', estilo: p.estilo || 'all', dias: p.dias || 'all', cev: p.cev || '', cn: p.cn || '', gev: p.gev || '',
     sem: ok(p.sem, /^\d{4}-\d{2}-\d{2}$/), dia: ok(p.dia, /^\d{4}-\d{2}-\d{2}$/), ses: ok(p.ses, /^[A-Za-z0-9_-]{1,64}$/),
@@ -1272,7 +1280,7 @@ function pintarEntrenamientos(host, f) {
     <details class="card ent-asist ent-lista"><summary><span class="h" style="margin:0">${ico('crono')}Lista de entrenamientos del periodo <span class="h-n">(${R.entrenamientos.length})</span></span><span class="dir-chev" aria-hidden="true">›</span></summary>
       <p class="tiny muted" style="margin:8px 0 4px">Todos los entrenamientos que cumplen los filtros, uno a uno. Pulsa uno para ver sus tiempos.</p>${ents}</details>
     ${asistencia}`}
-    <p class="small muted" style="margin-top:14px">Modo entrenador activo con ${esc(ENT.user && ENT.user.email)} · <a href="#" id="ent-salir">Salir del modo entrenador</a> · <a href="#" id="ent-act">Actualizar</a> · <a href="avisar.html">Enviar un aviso a las familias</a> · <a href="cronometro/">Abrir el cronómetro</a> · <a href="cronometro/manual.pdf" target="_blank" rel="noopener">Manual del cronómetro</a></p>`;
+    <p class="small muted" style="margin-top:14px">Modo entrenador activo con ${esc(ENT.user && ENT.user.email)} · <a href="#" id="ent-fam">Ver como familia</a> · <a href="#" id="ent-salir">Salir del modo entrenador</a> · <a href="#" id="ent-act">Actualizar</a> · <a href="avisar.html">Enviar un aviso a las familias</a> · <a href="cronometro/">Abrir el cronómetro</a> · <a href="cronometro/manual.pdf" target="_blank" rel="noopener">Manual del cronómetro</a></p>`;
   const fd = host.querySelector('.ent-filtros');   // si se deja abierto, sigue abierto al cambiar un filtro (se pliega al volver a entrar)
   if (fd) fd.addEventListener('toggle', () => { ENT_FILTROS_ABIERTO = fd.open; });
   onChips(host, 'cat', v => go({cat: v}));
@@ -1291,6 +1299,7 @@ function pintarEntrenamientos(host, f) {
   const irC = host.querySelector('[data-ir-comparar]'), cC = host.querySelector('#ent-comparar');
   if (irC && cC) irC.onclick = () => irAElemento(cC);
   host.querySelectorAll('[data-href]').forEach(tr => tr.onclick = () => { location.hash = tr.dataset.href; });
+  host.querySelector('#ent-fam').onclick = e => { e.preventDefault(); entFamiliaPon(true); location.hash = '#club'; location.reload(); };
   host.querySelector('#ent-salir').onclick = async e => { e.preventDefault(); await entSalir(); entPreparar(host, () => pintarEntrenamientos(host, f)); };
   host.querySelector('#ent-act').onclick = async e => { e.preventDefault(); await entCargar(true); pintarEntrenamientos(host, f); };
 }
