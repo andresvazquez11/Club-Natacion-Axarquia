@@ -21,12 +21,12 @@ def curiosidades(D_):
         L.append({'e': e, 't': t, 'x': x, 'pid': pid, 'ej': ej})
     for a in D_['antiguos'][:6]:
         quien = a['nombre'] + (', que sigue en el club,' if a['sigue'] else ', que ya no compite con el club,')
-        add('⏳', 'Un récord que resiste', f"El {_fecha(a['fecha'])}, {quien} firmó {a['tiempo']} en {a['prueba']} {CATS.get(a['cat'], a['cat'].lower()) if len(a['cat']) == 3 else a['cat'].lower()} ({a['piscina']}). Nadie del club lo ha superado desde entonces.", None, a['ej'])
+        add('⏳', 'Un récord del club que resiste', f"El {_fecha(a['fecha'])}, {quien} firmó {a['tiempo']} en {a['prueba']} {CATS.get(a['cat'], a['cat'].lower()) if len(a['cat']) == 3 else a['cat'].lower()} ({a['piscina']}). Nadie del club lo ha superado desde entonces.", None, a['ej'])
     for r in D_['reyes'][:6]:
         es = r['es']; oros = f", con {es[0]} oros de España" if es[0] else ''
-        add('👑', 'Guardianes de récords', f"{r['nombre']} (generación de {r['nacido']}) guarda {r['records']} récords vigentes del club{oros}. " + (f"Compite con el CNA desde la {r['desde']}." if r['sigue'] else f"Compitió con el CNA de la {r['desde']} a la {r['hasta']}."), r['pid'], r['ej'])
+        add('👑', 'Guardianes de los récords del club', f"{r['nombre']} (generación de {r['nacido']}) guarda {r['records']} récords vigentes del club{oros}. " + (f"Compite con el CNA desde la {r['desde']}." if r['sigue'] else f"Compitió con el CNA de la {r['desde']} a la {r['hasta']}."), r['pid'], r['ej'])
     ra = D_['records_por_ano']; mejor = max(ra, key=lambda k: ra[k])
-    add('🧱', 'El año de los récords', f"{mejor} es el año con más récords vigentes del club: {ra[mejor]} marcas que aún siguen en pie.")
+    add('🧱', 'El año de los récords del club', f"{mejor} es el año con más récords del club aún vigentes: {ra[mejor]} mejores marcas históricas internas que siguen en pie.")
     T = D_['temporadas']; pico = max(T, key=lambda x: x['n'])
     add('📈', 'El club más grande', f"La temporada con más nadadores fue la {pico['t']}: {pico['n']} ({pico['m']} chicos y {pico['f']} chicas) en {pico['comps']} competiciones.")
     pr = max(T, key=lambda x: x['es_pod'] + x['an_pod'])
@@ -38,7 +38,7 @@ def curiosidades(D_):
         if f['top']:
             p = f['top'][0]
             add('🌟', 'Promesa del club', f"{f['nombre']} (generación de {f['nacido']}) fue {p[0]}º de España entre los de su año en {p[1]} en la {p[3][:2]}-{p[3][2:]}. Puesto de una temporada pasada: las clasificaciones se mueven.", f['pid'], f['ej'])
-    add('📚', 'Los números', f"En total han nadado con el CNA {D_['nadadores_total']} deportistas desde 2013-14, y hoy el club conserva {D_['records_total']} récords vigentes.")
+    add('📚', 'Los números', f"En total han nadado con el CNA {D_['nadadores_total']} deportistas desde 2013-14, y hoy el club conserva {D_['records_total']} récords internos vigentes (sus mejores marcas históricas).")
     return L
 
 def calcular(texto_ruta=None):

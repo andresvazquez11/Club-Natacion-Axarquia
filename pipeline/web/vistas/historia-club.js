@@ -25,7 +25,7 @@ const hcMed = (v, e) => (v[0] || v[1] || v[2]) ? `<span class="hc-med" title="${
 function hcPintar(J) {
   const D = J.datos, T = D.temporadas;
   const totalNad = D.nadadores_total;
-  const cat = hcCat(), chips = [['🏊', totalNad + '', 'nadadores en 14 temporadas', `#club/${cat}/historia`], ['🧱', hcNum(D.records_total), 'récords vigentes', `#club/${cat}/records`], ['🥇', D.es_oros_total + '', 'oros en España', '#campeonatos'], ['🏅', hcNum(D.an_oros_total), 'oros en Andalucía', '#campeonatos']];
+  const cat = hcCat(), chips = [['🏊', totalNad + '', 'nadadores en 14 temporadas', `#club/${cat}/historia`], ['🧱', hcNum(D.records_total), 'récords internos del club', `#club/${cat}/records`], ['🥇', D.es_oros_total + '', 'oros en España', '#campeonatos'], ['🏅', hcNum(D.an_oros_total), 'oros en Andalucía', '#campeonatos']];
   const hero = `<header class="hc-hero"><div class="hc-olas" aria-hidden="true"></div>
     <small>${esc(J.subtitulo)}</small><h1>${esc(J.titulo)}</h1><p>${esc(J.intro)}</p>
     <div class="hc-chips">${chips.map(([e, v, l, h]) => `<a href="${h}"><span>${e}</span><b>${v}</b><small>${l} ›</small></a>`).join('')}</div></header>`;
@@ -35,7 +35,7 @@ function hcPintar(J) {
     <div class="hc-cab"><span class="hc-emo" aria-hidden="true">${c.emoji}</span><div><small>Capítulo ${i + 1}</small><h2>${esc(c.titulo)}</h2></div></div>
     ${c.parrafos.map(p => `<p>${esc(p)}</p>`).join('')}${widgets[c.id] || ''}</section>`).join('');
   return hero + `<nav class="hc-ind" aria-label="Capítulos">${J.capitulos.map(c => `<a href="#historia" data-hc="${esc(c.id)}">${c.emoji}<span>${esc(c.titulo.split(':')[0].split(',')[0])}</span></a>`).join('')}</nav>` + caps +
-    `<p class="small muted hc-pie">Texto escrito por Claude con los resultados oficiales de la RFEN desde la temporada 13-14 (generado el ${hcFecha(J.generado)}). Los récords y podios cuentan solo lo que hay en la base de datos del club; algún nadador con dos códigos RFEN puede aparecer dividido.</p>`;
+    `<p class="small muted hc-pie">Texto escrito por Claude con los resultados oficiales de la RFEN desde la temporada 13-14 (generado el ${hcFecha(J.generado)}). «Récord» = mejor marca histórica de un nadador del CNA en una prueba, piscina y categoría de edad: récords internos del club, no récords de Andalucía ni de España. Los récords y podios cuentan solo lo que hay en la base de datos del club; algún nadador con dos códigos RFEN puede aparecer dividido.</p>`;
 }
 
 /* Barras de nadadores por temporada: chicos y chicas apilados; la temporada récord, en dorado */
@@ -50,15 +50,15 @@ function hcCrecimiento(T) {
 /* Récords vigentes según el año en que se nadaron */
 function hcRecordsAnio(D) {
   const e = Object.entries(D.records_por_ano).filter(([a]) => a >= '2014'), max = Math.max(...e.map(x => x[1]));
-  return `<div class="hc-graf"><div class="hc-g-t">Récords vigentes según el año en que se nadaron <span>366 en total</span></div>
+  return `<div class="hc-graf"><div class="hc-g-t">Récords del club vigentes según el año en que se nadaron <span>${D.records_total} en total · mejores marcas internas del CNA</span></div>
     <div class="hc-barras hc-fina">${e.map(([a, n]) => `<a class="hc-b${n === max ? ' pico' : ''}" href="#club/${hcCat()}/records" style="--h:${(n / max * 100).toFixed(1)}%" aria-label="${n} récords vigentes de ${a}"><b>${n}</b><div class="hc-col"><span class="u"></span></div><small>${a.slice(2)}</small></a>`).join('')}</div>
-    <div class="hc-nota">⭐ 2025 es el año con más récords vigentes de toda la historia del club</div></div>`;
+    <div class="hc-nota">⭐ ${e.find(x => x[1] === max)[0]} es el año con más récords del club aún vigentes</div></div>`;
 }
 
 /* Ranking de poseedores de récords, con ⭐ para quien ya no está y 🟢 para quien sigue */
 function hcReyes(R, titulo) {
   const max = R[0].records, med = ['🥇', '🥈', '🥉'];
-  return `<div class="hc-graf"><div class="hc-g-t">${titulo} <span>récords vigentes · 🟢 sigue · ⭐ ya no está</span></div>
+  return `<div class="hc-graf"><div class="hc-g-t">${titulo} <span>récords del club vigentes · 🟢 sigue · ⭐ ya no está</span></div>
     <ol class="hc-rey">${R.map((r, i) => `<li><a href="${hcHref(r.pid, r.ej)}"><span class="hc-pos">${med[i] || i + 1}</span><div><b>${esc(r.nombre)} <em>${r.sigue ? '🟢' : '⭐'}</em></b>
       <small>${hcTemp(r.desde)} → ${hcTemp(r.hasta)} · nac. ${r.nacido}</small>${hcMed(r.es, 'Podios en campeonatos de España')}${r.an[0] ? `<span class="hc-med an" title="Oros en Andalucía"><i>🏅</i>${r.an[0]} Andalucía</span>` : ''}</div>
       <div class="hc-barra"><span style="--w:${(r.records / max * 100).toFixed(1)}%" class="${i < 3 ? 'top' : ''}"></span><b>${r.records}</b></div></a></li>`).join('')}</ol></div>`;
@@ -66,7 +66,7 @@ function hcReyes(R, titulo) {
 
 /* Línea del tiempo: los récords más viejos que siguen en pie */
 function hcAntiguos(D) {
-  return `<div class="hc-graf"><div class="hc-g-t">Los récords más antiguos que siguen en pie <span>🟢 el nadador sigue en el club</span></div>
+  return `<div class="hc-graf"><div class="hc-g-t">Los récords del club más antiguos que siguen en pie <span>🟢 el nadador sigue en el club</span></div>
     <ul class="hc-tl">${D.antiguos.slice(0, 8).map(a => `<li><a href="${hcHref(0, a.ej)}"><i></i><div><small>${hcFecha(a.fecha)}</small><b>${esc(a.nombre)} ${a.sigue ? '🟢' : ''}</b>
       <span>${esc(a.prueba)} · ${esc(a.piscina)} · ${esc(a.cat)} · <strong>${hcTiempo(a.tiempo)}</strong></span></div></a></li>`).join('')}</ul></div>`;
 }
@@ -82,7 +82,7 @@ function hcPodios(T) {
 
 /* Tarjetas de quienes hacen historia hoy */
 function hcHoy(R) {
-  return `<div class="hc-graf"><div class="hc-g-t">En activo con más récords <span>vigentes hoy</span></div><div class="hc-hoy">${R.map(r => `<a class="hc-ficha" href="${hcHref(r.pid, r.ej)}"><div class="hc-av">${esc(r.nombre.split(' ').map(p => p[0]).slice(0, 2).join(''))}</div>
+  return `<div class="hc-graf"><div class="hc-g-t">En activo con más récords del club <span>vigentes hoy</span></div><div class="hc-hoy">${R.map(r => `<a class="hc-ficha" href="${hcHref(r.pid, r.ej)}"><div class="hc-av">${esc(r.nombre.split(' ').map(p => p[0]).slice(0, 2).join(''))}</div>
     <b>${esc(r.nombre)}</b><small>nac. ${r.nacido} · desde ${hcTemp(r.desde)}</small><div class="hc-rec"><strong>${r.records}</strong> récords</div>${hcMed(r.es, 'Podios en campeonatos de España')}</a>`).join('')}</div></div>`;
 }
 

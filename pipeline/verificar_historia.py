@@ -105,6 +105,12 @@ def revisar(dos, t, modo, anterior=None):
             pals = [w for w in sin_acentos(m.group(0)).split() if w not in ('de', 'del', 'la', 'las', 'los', 'y')]
             if sum(1 for w in pals if w in palabras_nombre) >= 2 and not any(set(pals) <= k for k in conocidos):
                 av.append(f'{clave}: nombre que no coincide con ningún nadador: «{m.group(0)}»')
+    # 4b) «récord» = récord INTERNO del club, no territorial: el texto debe dejarlo claro
+    if not re.search(r'internos? del club|internas? del CNA|internos del CNA', t.get('intro', ''), re.I):
+        av.append('intro: debe aclarar que «récord» es un récord interno del club (mejor marca histórica del CNA), no de Andalucía ni de España')
+    rec = next((c for c in t.get('capitulos', []) if c.get('id') == 'records'), None)
+    if rec and not re.search(r'internas?|internos?|no (?:son )?r[ée]cords? (?:territorial|oficial)', ' '.join(rec.get('parrafos', [])), re.I):
+        av.append('records: debe repetir que son récords internos del club, no territoriales')
     # 5) promesas: aviso de que son puestos pasados
     fut = next((c for c in t.get('capitulos', []) if c.get('id') == 'futuro'), None)
     if fut and not re.search(r'temporadas pasadas|temporadas anteriores', ' '.join(fut.get('parrafos', [])), re.I):

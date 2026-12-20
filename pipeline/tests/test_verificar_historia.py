@@ -48,6 +48,10 @@ class T(unittest.TestCase):
         a = V.revisar(DOS, t, 'libro')
         self.assertTrue(any('probar' in x for x in a) and any('emoji' in x for x in a))
 
+    def test_record_interno(self):
+        t = copy.deepcopy(TEXTO); t['intro'] = t['intro'].replace('internos del club', 'del club')
+        self.assertTrue(any('intro' in a and 'interno' in a for a in V.revisar(DOS, t, 'libro')))
+
     def test_estructura(self):
         t = copy.deepcopy(TEXTO); t['capitulos'].pop(2)
         self.assertTrue(any('capítulos distintos' in a for a in V.revisar(DOS, t, 'libro')))
