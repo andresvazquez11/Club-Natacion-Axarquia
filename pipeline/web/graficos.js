@@ -64,7 +64,8 @@ function gGruposEstilo(ev, n, paso) {
   return G;
 }
 /* Fondo de color de cada estilo (suave) y su nombre debajo: x0/x1 = borde izquierdo y derecho de cada grupo */
-const gBandasEstilo = (GE, x0, x1, yTop, yBot, yTxt) => GE.map(q => `<rect x="${x0(q)}" y="${yTop}" width="${x1(q) - x0(q)}" height="${yBot - yTop}" rx="6" fill="${q.col}" opacity=".11" class="ent-banda-est"/>`).join('')
+const gBandasEstilo = (GE, x0, x1, yTop, yBot, yTxt) => GE.map(q => `<rect x="${x0(q)}" y="${yTop}" width="${x1(q) - x0(q)}" height="${yBot - yTop}" rx="4" fill="${q.col}" opacity=".045" class="ent-banda-est"/>`).join('')
+  + GE.map(q => `<line x1="${x0(q) + 4}" x2="${x1(q) - 4}" y1="${yTxt - 13}" y2="${yTxt - 13}" stroke="${q.col}" stroke-width="2" stroke-linecap="round" opacity=".7"/>`).join('')
   + GE.map(q => `<text x="${(x0(q) + x1(q)) / 2}" y="${yTxt}" text-anchor="middle" class="ent-est" style="fill:${q.col}">${esc(q.txt)}</text>`).join('');
 const gTramo = (i, paso = 50, ev = null) => `${i * paso}–${(i + 1) * paso} m${gEstiloTramo(ev, i, paso) ? ' · ' + gEstiloTramo(ev, i, paso) : ''}`;
 /* Rejilla y tiempos del eje vertical (centésimas) */
@@ -118,7 +119,7 @@ function gBarrasParc(o) {
   }
   if (ref) g += `<polyline points="${ref.map((v, i) => `${cx(i)},${Y(v)}`).join(' ')}" pathLength="1" class="ent-pl"/>`
     + ref.map((v, i) => `<circle cx="${cx(i)}" cy="${Y(v)}" r="3.5" class="ent-pl-dot"/>`).join('');
-  return `<div class="ent-graf"><div class="ent-ref">${esc(o.ref || `Tiempo de cada tramo de ${paso} m · más baja = más rápida`)}</div><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart${prev ? ' con-prev' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
+  return `<div class="ent-graf"><div class="ent-ref">${esc(o.textoRef || `Tiempo de cada tramo de ${paso} m · más baja = más rápida`)}</div><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart${prev ? ' con-prev' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
     <div class="ent-leyenda"><span><i class="ent-l-bar" style="background:var(--s1)"></i>${esc(o.nom || '')}</span>${prev ? `<span><i class="ent-l-bar" style="background:var(--s2)"></i>${esc(prev.nom)}</span>` : ''}${ref ? `<span><i class="ent-l-med"></i>${esc(o.refNom)}</span>` : ''}</div></div>`;
 }
 /* Líneas superpuestas (x = cada tramo, y = su tiempo); la elegida, gruesa y encima.
