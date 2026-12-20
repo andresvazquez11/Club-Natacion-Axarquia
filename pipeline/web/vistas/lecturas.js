@@ -366,7 +366,7 @@ function prepararFilas(app,s,p){
   if(abierta){
    const e=s.ev.find(x=>x.e===ev);
    const html=`<div class="informe-fila"><div data-lectura="marcas">Cargando evolución…</div>
-    ${e?`<details class="mas-prueba" ${p.c?'open':''}><summary>Parciales, comparación y ranking</summary>
+    ${e?`<details class="mas-prueba" open><summary>Parciales, comparación y ranking</summary>
      <div class="pr-acc"><a class="chip" href="#comparar?ids=${s.id}&ev=${encodeURIComponent(ev)}">Comparar esta prueba</a>
      <a class="chip" href="${fichaHref(s,'ranking')}?rev=${encodeURIComponent(ev)}">Rivales y ranking</a>
      <a class="chip" href="${fichaHref(s,'evolucion')}?hev=${encodeURIComponent(ev)}">Por temporadas</a></div>
