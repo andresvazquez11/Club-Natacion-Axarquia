@@ -71,6 +71,22 @@ def revisar(txt, dos, general=False):
     return avisos
 
 
+MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+
+def revisar_inicio(txt, dos):
+    """«empezó / lleva desde / es nuevo»: debe coincidir con su primera competición (con TODOS sus códigos RFEN unidos). Si no, es el fallo de los nadadores con dos códigos."""
+    pc = (dos.get('perfil') or {}).get('primera_competicion')
+    av = []
+    mes = '(' + '|'.join(MESES) + r') de (20\d\d)'
+    for m in list(re.finditer(r'empez\w+ (?:a competir )?(?:en|desde) ' + mes, txt)) + list(re.finditer(r'(?:lleva\w*|compitiendo)[^.,]{0,25}desde ' + mes, txt)):
+        if pc and (MESES[int(pc[5:7]) - 1], pc[:4]) != (m.group(1), m.group(2)):
+            av.append(f'inicio «{m.group(1)} de {m.group(2)}» no coincide con su primera competición ({pc}); ¿otro código RFEN?')
+    if re.search(r'\b(nuev[ao] en el club|acaba de llegar)\b', txt) and dos.get('perfil', {}).get('otros_codigos_rfen'):
+        av.append('dice que es nuevo pero tiene otros códigos RFEN')
+    return av
+
+
 def main():
     dos = json.load(open(sys.argv[1], encoding='utf-8'))
     ana = json.load(open(sys.argv[2], encoding='utf-8'))[sys.argv[3]]
@@ -82,7 +98,7 @@ def main():
     for pid, txt in ana['nadadores'].items():
         if pid not in por_id:
             continue
-        av = revisar(txt, por_id[pid])
+        av = revisar(txt, por_id[pid]) + revisar_inicio(txt, por_id[pid])
         if av:
             malo = 1
             print(f"- {por_id[pid]['nombre']}: " + '; '.join(sorted(set(av))))

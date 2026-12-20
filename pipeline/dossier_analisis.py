@@ -53,13 +53,38 @@ def norm(t):
     return re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', str(t).lower()).encode('ascii', 'ignore').decode())
 
 
+def clave_nombre(t):
+    import unicodedata
+    t = unicodedata.normalize('NFD', str(t).lower()).encode('ascii', 'ignore').decode()
+    return ' '.join(sorted(re.findall(r'[a-z]+', t)))
+
+
 def temporada(fecha):
     a, m = int(fecha[:4]), int(fecha[5:7])
     a0 = a if m >= 9 else a - 1
     return f'{a0 % 100:02d}{(a0 + 1) % 100:02d}'
 
 
-def historia_global(D):
+def alias_codigos(D):
+    """La RFEN a veces cambia el código de un nadador (mismo nombre, año y sexo): {código antiguo: código actual de la web}.
+    Así el historial de un nadador que cambió de código no se corta (la web hace lo mismo en club.js con clavePersona)."""
+    import gzip
+    actuales = {}
+    for s in D['swimmers']:
+        actuales[(clave_nombre(s['n']), s.get('y'), s.get('g'))] = str(s['id'])
+    alias = {}
+    ruta = os.path.join(RAIZ, 'pipeline', 'club_historico.json.gz')
+    if os.path.exists(ruta):
+        with gzip.open(ruta, 'rt', encoding='utf-8') as f:
+            for temp, L in json.load(f).items():
+                for x in L:
+                    k = (clave_nombre(x.get('nombre') or ''), x.get('fecha_nacimiento'), x.get('genero'))
+                    if k in actuales and str(x['profile_id']) != actuales[k]:
+                        alias[str(x['profile_id'])] = actuales[k]
+    return alias
+
+
+def historia_global(D, alias=None):
     """Todas las marcas de los nadadores del club desde 2013-14 (club_historico.json.gz, hasta la 25-26) y, de esta temporada, las de la web:
     {(id, prueba, piscina): [(fecha ISO, cs, competición, lugar, puesto, de)]} ordenadas por fecha."""
     import gzip
@@ -73,7 +98,8 @@ def historia_global(D):
                     d, m, a = fd.split('/') if fd.count('/') == 2 else (None, None, None)
                     if not d or not x.get('valor_original'):
                         continue
-                    H[(str(x['profile_id']), x['estilo'], x['id_tipo_piscina'])].append(
+                    pid = str(x['profile_id']); pid = (alias or {}).get(pid, pid)
+                    H[(pid, x['estilo'], x['id_tipo_piscina'])].append(
                         (f'{a}-{m}-{d}', int(x['valor_original']), x.get('competition_name') or '', x.get('location') or '', x.get('posicion'), None))
     for s in D['swimmers']:
         for e in s.get('ev', []):
@@ -131,7 +157,9 @@ def pendiente(directo, analisis):
 
 def dossier(c, D, P, HI=None):
     sw = {str(s['id']): s for s in D['swimmers']}
-    HG = historia_global(D)
+    AL = alias_codigos(D)
+    HG = historia_global(D, AL)
+    cods = lambda r: [r] + [a for a, c in AL.items() if c == r]      # códigos RFEN que ha tenido el nadador
     HI = HI or {}
     S = HI.get('temps', {}); AN = HI.get('an', {})
     L = c['lenex']
@@ -140,7 +168,7 @@ def dossier(c, D, P, HI=None):
     for pid, filas in P.get('n', {}).items():
         for x in filas:
             if x[0] == c['id']:
-                parc[(pid, x[2], x[3])] = x[5]
+                parc[(AL.get(pid, pid), x[2], x[3])] = x[5]
     nads = defaultdict(lambda: {'carreras': []})
     for p in L['pruebas']:
         if es_relevo(p['nombre']):
@@ -196,7 +224,7 @@ def dossier(c, D, P, HI=None):
                     r['ganador_t'] = fmt(clas[0]); r['a_cs_del_ganador'] = f['t'] - clas[0]
                     if len(clas) >= 3:
                         r['a_cs_del_podio'] = max(0, f['t'] - clas[2])
-                ant_p = [x for x in P.get('n', {}).get(rfen, []) if x[2] == p['nombre'] and x[3] == p['sexo'] and x[0] != c['id'] and x[5] and len(x[5]) > 1]
+                ant_p = [x for cod in cods(rfen) for x in P.get('n', {}).get(cod, []) if x[2] == p['nombre'] and x[3] == p['sexo'] and x[0] != c['id'] and x[5] and len(x[5]) > 1]
                 if ant_p:
                     r['parciales_carreras_anteriores'] = [[x[1], fmt(x[4]), [b - a_ for a_, b in zip([0] + x[5][:-1], x[5])]] for x in ant_p[-2:]]
                 d = distancia(p['nombre'])
@@ -214,8 +242,15 @@ def dossier(c, D, P, HI=None):
             n.update(id=rfen, nombre=s['n'], nacimiento=s.get('y'), categoria=s.get('catl') or f.get('cat'))
             if 'perfil' not in n:
                 a_ = AN.get(rfen, {})
-                n['perfil'] = {'temporadas_con_marcas': sorted(S.get(rfen, {}).keys()),
-                               'observaciones_de_la_web': {k: [limpiar(x[1]) for x in a_.get(k, [])] for k in ('evo', 'bueno', 'comp')},
+                otros = cods(rfen)[1:]
+                temps = sorted({t for cod in cods(rfen) for t in S.get(cod, {}).keys()} | {temporada(x[0]) for (pid_, _e, _p), L_ in HG.items() if pid_ == rfen for x in L_})
+                # mismo nombre con otro año de nacimiento o sexo (¿errata de la RFEN?): se avisa, no se unen
+                dup = sorted({str(q['id']) for q in D['swimmers'] if str(q['id']) != rfen and clave_nombre(q['n']) == clave_nombre(s['n'])})
+                obs = {k: [limpiar(x[1]) for x in a_.get(k, [])] for k in ('evo', 'bueno', 'comp')}
+                if otros:      # la web solo ve el código actual: sus frases sobre «temporadas con marcas» y progresión quedarían cortas
+                    obs = {k: [t for t in v if not re.search(r'temporadas|Nivel medio|Mayor mejora|mayor salto|mejoró \d+ de|Pruebas nuevas', t)] for k, v in obs.items()}
+                n['perfil'] = {'temporadas_con_marcas': temps, 'otros_codigos_rfen': otros, 'posible_duplicado_sin_unir': dup,
+                               'observaciones_de_la_web': obs,
                                'pruebas_distintas_con_marcas': len(s.get('ev', []))}
             n['carreras'].append(r)
     out = []
@@ -229,6 +264,9 @@ def dossier(c, D, P, HI=None):
             'primeras_veces': sum(r['primera_vez'] for r in todas),
             'mejora_media_s': round(sum(-r['dif_cs'] for r in todas if r['marca_personal']) / 100 / max(1, sum(r['marca_personal'] for r in todas)), 2)}
     ctx = contexto_competicion(c, D, HG, set(nads))
+    for n in out:
+        n['perfil']['primera_competicion'] = ctx['primera_competicion_de_cada_nadador'].get(n['id'])
+        n['perfil']['competiciones_totales'] = ctx['competiciones_de_cada_nadador'].get(n['id'])
     mayores = sorted((r for n in out for r in n['carreras'] if r.get('dif_cs') is not None and r['marca_personal']), key=lambda r: r['dif_cs'])
     nombre_de = {n['id']: n['nombre'] for n in out}
     club['mayores_mejoras'] = [{'nadador': n['nombre'], 'prueba': r['prueba'], 'segundos': round(-r['dif_cs'] / 100, 2)} for n in out for r in n['carreras'] if r.get('dif_cs') is not None and r['marca_personal'] and r['dif_cs'] <= sorted(x['dif_cs'] for m in out for x in m['carreras'] if x.get('dif_cs') is not None and x['marca_personal'])[min(7, len(mayores) - 1)]]
