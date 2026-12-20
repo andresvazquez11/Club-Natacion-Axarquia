@@ -37,24 +37,40 @@ def main():
             'es_oros_total': sum((t['cto_espana'] or {}).get('oro', 0) for t in ts), 'an_oros_total': sum((t['cto_andalucia'] or {}).get('oro', 0) for t in ts),
             'veteranos': [{'nombre': v[0], 'temporadas': v[1], 'sigue': v[2], 'nacido': v[3]} for v in d['veteranos'][:6]],
         }}
-    # promesas: nadadores de Prebenjamín/Benjamín/Alevín del curso actual con más pruebas entre los primeros de España, Andalucía y Málaga
-    cur = dd['historia'][-1]['det']; nad = {r[0]: r for r in cur['nad']}
-    joven = {p for p, r in nad.items() if r[4] in ('PRE', 'BEN', 'ALE')}
-    t10, an3 = {}, {}
-    for pid, ev, pos, pts, cs in cur['t10']:
-        if pid in joven: t10.setdefault(pid, []).append([pos, ev, cs])
-    for pid, ev, pos, cs in cur['an3']:
-        if pid in joven: an3.setdefault(pid, []).append([pos, ev, cs])
+    # promesas: nadadores de Prebenjamín/Benjamín/Alevín de hoy, por su HISTORIAL (temporadas cerradas 21-22 a 25-26): mejores puestos de España
+    # entre los nacidos en su año, podios en campeonatos y récords. No se usa lo que va de curso (pocas competiciones, puestos provisionales).
+    SEAS = ('2122', '2223', '2324', '2425', '2526')
+    joven = {s['id']: s for s in dd['swimmers'] if s['cat'] in ('PRE', 'BEN', 'ALE')}
+    mejor = {}
+    def poner(pid, ev, pos, cs, ss):
+        c = mejor.setdefault(pid, {}).get(ev)
+        if c is None or pos < c[0] or (pos == c[0] and ss > c[3]): mejor[pid][ev] = [pos, ev, cs, ss]
+    for pid, s in joven.items():
+        for e in s['ev']:
+            r = ((e.get('rk') or {}).get('y') or {}).get('es')
+            if r and r[2] >= 20 and e['date'] < '2026-09-01': poner(pid, e['e'], r[0], e['cs'], e['ss'].replace('-', ''))
+    for ss in SEAS:
+        for pid, ev, pos, pts, cs in H[ss]['det']['t10']:
+            if pid in joven: poner(pid, ev, pos, cs, ss)
+    pod = {}
+    for ss in SEAS:
+        for fecha, pid, ev, pos, tot, niv, comp in H[ss]['det']['cto']:
+            if pid in joven and pos <= 3:
+                q = pod.setdefault(pid, {'es': 0, 'an': 0}); q[niv if niv in q else 'an'] += 1
     nrec = {}
     for k, l in dd['recs'].items():
         g, c, ev, pl = k.split('|')
         if not c.startswith('E') and l and l[0][0] in joven: nrec[l[0][0]] = nrec.get(l[0][0], 0) + 1
-    def punt(p): return len(t10.get(p, [])) * 3 + len(an3.get(p, [])) * 2 + nad[p][7]
+    def punt(p):
+        v = [x[0] for x in mejor.get(p, {}).values() if x[0] <= 10]
+        return sum(4 if q <= 3 else 3 if q <= 6 else 2 for q in v) + 3 * pod.get(p, {}).get('es', 0) + min(pod.get(p, {}).get('an', 0), 4) + min(nrec.get(p, 0), 4)
     futuro = []
-    for p in sorted(joven, key=lambda p: (-punt(p), nad[p][1]))[:8]:
-        r = nad[p]
-        futuro.append({'pid': p, 'nombre': r[1], 'nacido': r[2], 'cat': r[4], 'g': r[3], 't10': sorted(t10.get(p, []))[:3], 'an3': sorted(an3.get(p, []))[:3], 'ma1': r[7], 'records': nrec.get(p, 0),
-                       'ej': ['F' if r[3] == 'F' else 'M', r[4], '25m', (sorted(t10.get(p, []) or an3.get(p, []) or [[0, '50 Libre', 0]])[0][1])]})
+    for p in sorted(joven, key=lambda p: (-punt(p), joven[p]['n'])):
+        if punt(p) < 7 or len(futuro) >= 8: break
+        s = joven[p]
+        top = sorted([x for x in mejor.get(p, {}).values() if x[0] <= 10])[:3]
+        futuro.append({'pid': p, 'nombre': s['n'], 'nacido': s['y'], 'cat': s['cat'], 'top': top, 'es_pod': pod.get(p, {}).get('es', 0), 'an_pod': pod.get(p, {}).get('an', 0), 'records': nrec.get(p, 0),
+                       'ej': [s['g'], s['cat'], '25m', top[0][1] if top else '50 Libre']})
     out['datos']['futuro'] = futuro
     ruta = os.path.join(os.path.dirname(AQUI), 'historia_club.json')
     json.dump(out, open(ruta, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
