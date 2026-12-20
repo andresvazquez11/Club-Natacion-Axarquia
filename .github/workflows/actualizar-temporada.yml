@@ -130,7 +130,7 @@ jobs:
           if python pipeline/historia_auto.py vigilar | grep -q VIGILAR; then
             T="Historia del club: el texto lleva más de 2 días sin actualizarse"
             if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
-              gh issue create --title "$T" --body "Hay una señal de actualización (historia_pendiente.json) sin atender. Mira el agente (https://claude.ai/code/routines/ROUTINE_ID_HISTORIA), la acción «Publicar la historia del club» (${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-historia.yml) y los pull requests abiertos."
+              gh issue create --title "$T" --body "Hay una señal de actualización (historia_pendiente.json) sin atender. Mira el agente (https://claude.ai/code/routines/trig_01Hqc9bphcB5VHyeQFoNd4ZV), la acción «Publicar la historia del club» (${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-historia.yml) y los pull requests abiertos."
               echo "enviar=si" >> "$GITHUB_OUTPUT"
             fi
           fi
@@ -159,7 +159,7 @@ jobs:
 
             QUÉ HACER:
 
-            1) Abre https://claude.ai/code/routines/ROUTINE_ID_HISTORIA y mira si el agente se ha ejecutado; pulsa «Run now» si no.
+            1) Abre https://claude.ai/code/routines/trig_01Hqc9bphcB5VHyeQFoNd4ZV y mira si el agente se ha ejecutado; pulsa «Run now» si no.
             2) Mira ${{ github.server_url }}/${{ github.repository }}/pulls por si hay un pull request «Historia del club: revisar antes de publicar».
             3) Si no ves nada: abre Claude Code en la carpeta «CNA CLAUDE» y escribe «la historia del club no se actualiza, mírala».
 

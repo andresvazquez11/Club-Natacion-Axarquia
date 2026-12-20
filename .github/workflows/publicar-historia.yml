@@ -99,7 +99,7 @@ jobs:
             1) Abre ${{ github.server_url }}/${{ github.repository }}/pulls y entra en el pull request «Historia del club: revisar antes de publicar». El informe dice qué cifra o nombre no cuadra.
             2) Si los avisos son falsos y el texto está bien: abre Claude Code en la carpeta «CNA CLAUDE» y escribe «publica la historia del club de la rama ${{ github.ref_name }}» (hay que sellar el texto y regenerar historia_club.json; fusionar el pull request a mano no basta).
             3) Si hay algo mal: abre Claude Code y escribe «revisamos la historia del club». Corrige el texto, vuelve a verificar y lo publica con tu visto bueno.
-            4) Si prefieres rehacerlo entero: abre https://claude.ai/code/routines/ROUTINE_ID_HISTORIA, pulsa «Run now» (antes cierra el pull request y borra la rama ${{ github.ref_name }}, o el agente dirá que ya hay uno en curso).
+            4) Si prefieres rehacerlo entero: abre https://claude.ai/code/routines/trig_01Hqc9bphcB5VHyeQFoNd4ZV, pulsa «Run now» (antes cierra el pull request y borra la rama ${{ github.ref_name }}, o el agente dirá que ya hay uno en curso).
 
             Ejecución con el informe: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
