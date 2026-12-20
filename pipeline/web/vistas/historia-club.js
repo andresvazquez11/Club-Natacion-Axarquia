@@ -115,3 +115,20 @@ function pintarDatoSemana(app) {
       <a class="hc-dato-mas" href="#historia">Leer la historia del CNA ›</a>`;
   });
 }
+
+/* Presentación de las crónicas de jornada (analisis.json): el mismo estilo que «La historia del CNA».
+   · anaResaltar(txt): párrafo con las cifras (tiempos, segundos, %, nº) en negrita de color.
+   · anaChips(txt): tira de cifras clave (nadadores, carreras, marcas personales…) sacadas del propio texto con expresiones fijas; si una no aparece, no sale.
+   · anaCronicaHTML(txt, {club}): chips (solo la del club) + párrafos con el primero destacado. Solo cambia la presentación: el texto no se toca. */
+const ANA_NUM = {un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10};
+const anaResaltar = txt => esc(txt).replace(/(\d+:\d\d,\d\d|\b(?!20\d\d\b)\d+(?:,\d+)?(?: ?%| s\b)?)/g, '<b class="ana-n">$1</b>');
+function anaChips(txt) {
+  const m = r => { const x = String(txt).match(r); return x ? x[1] : null; }, C = [];
+  const nad = m(/(\d+) nadadores/), car = m(/(\d+) carreras/), pb = m(/(\d+) marcas personales/), pc = m(/(\d+) ?% de las (?:pruebas|carreras)/);
+  const est = m(/(\d+) estrenos/), pod = m(/(?:(\d+)|\b(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b) podios?/i), mej = m(/mejora media de ([\d,]+ s)/);
+  const podN = (() => { const x = String(txt).match(/(?:(\d+)|\b(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b) podios?/i); return x ? (x[1] || ANA_NUM[x[2].toLowerCase()]) : null; })();
+  if (nad) C.push(['🏊', nad, 'nadadores']); if (car) C.push(['🏁', car, 'carreras']); if (pb) C.push(['⭐', pb, 'marcas personales']);
+  if (pc) C.push(['📊', pc + ' %', 'de pruebas mejoradas']); if (est) C.push(['🆕', est, 'estrenos']); if (podN) C.push(['🥇', podN, podN == 1 ? 'podio' : 'podios']); if (mej) C.push(['⏱️', mej, 'de mejora media']);
+  return C.length ? `<div class="ana-chips">${C.map(([e, v, l]) => `<span><i>${e}</i><b>${esc(String(v))}</b><small>${l}</small></span>`).join('')}</div>` : '';
+}
+const anaCronicaHTML = (txt, op = {}) => `${op.club ? anaChips(txt) : ''}${String(txt).split(/\n\s*\n/).map((x, i) => `<p class="ana-p${i === 0 && op.club ? ' ana-lead' : ''}">${anaResaltar(x)}</p>`).join('')}`;

@@ -2154,6 +2154,12 @@ a.hc-ficha{text-decoration:none;color:inherit}
 .hc-dato{display:flex;align-items:center;gap:12px;margin:12px 0 2px;padding:12px 14px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#7a3fd0,#2a67d8 60%,#17a9c3);box-shadow:0 6px 18px rgba(40,70,160,.25)}
 .hc-dato-e{font-size:2rem;line-height:1}.hc-dato small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.9}.hc-dato p{margin:3px 0 0;font-size:.85rem;line-height:1.35}.hc-dato > i{margin-left:auto;font-style:normal;font-size:1.6rem;opacity:.8}
 .hc-dato-mas{display:block;text-align:right;font-size:.72rem;margin:4px 6px 8px;color:var(--ink2);text-decoration:none}
+.ana-p{margin:8px 0;font-size:.9rem;line-height:1.5}.ana-lead{font-size:.98rem;font-weight:500}
+.ana-n{color:#b4730a;font-weight:800}html.acuatico .ana-n{color:#f2c94c}
+.ana-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.ana-chips span{flex:1 1 28%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px;border-radius:14px;background:linear-gradient(160deg,rgba(23,169,195,.22),rgba(122,63,208,.22));border:1px solid rgba(255,255,255,.14)}
+.ana-chips i{font-style:normal;font-size:1.15rem;line-height:1}.ana-chips b{font-size:1.25rem;font-weight:800;margin-top:2px}.ana-chips small{font-size:.64rem;opacity:.85;line-height:1.15}
+.ana-cab{font-weight:800}
 
 </style>
 </head>
@@ -3998,12 +4004,12 @@ function pintarAnalisisClub(app) {
     const L = Object.entries(A || {}).filter(([, a]) => a && a.club).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
     if (!L.length) return;
     const [cid, a] = L[0], clave = `club|${cid}`, nuevo = anaReciente(a) && !anaVistos().has(clave);
-    const parr = String(a.club).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
+    const parr = anaCronicaHTML(a.club, {club: true});
     const pie = '<p class="tiny muted" style="margin:6px 0 0">Escrito por Claude con los resultados de la jornada; solo cifras reales.</p>';
     // historial de la temporada: las crónicas anteriores del club, plegadas y de la más reciente a la más antigua
-    const histo = L.length > 1 ? `<details class="card ana-nad ana-leida ana-histo" style="margin-top:8px"><summary>${ico('crono')}Jornadas anteriores del club<span class="tiny muted"> · ${L.length - 1}</span></summary>${L.slice(1).map(([, b]) => `<details class="dir-mas"><summary>${esc(b.titulo || 'Jornada')}${b.fecha ? ' · ' + dfmt(b.fecha).slice(0, 5) : ''}</summary>${String(b.club).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('')}</details>`).join('')}</details>` : '';
+    const histo = L.length > 1 ? `<details class="card ana-nad ana-leida ana-histo" style="margin-top:8px"><summary>${ico('crono')}Jornadas anteriores del club<span class="tiny muted"> · ${L.length - 1}</span></summary>${L.slice(1).map(([, b]) => `<details class="dir-mas"><summary>${esc(b.titulo || 'Jornada')}${b.fecha ? ' · ' + dfmt(b.fecha).slice(0, 5) : ''}</summary>${anaCronicaHTML(b.club, {club: true})}</details>`).join('')}</details>` : '';
     if (nuevo) {
-      host.innerHTML = `<div class="card ana-nad ana-nueva" style="margin-top:12px"><div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo fue la jornada del club</div><div class="tiny muted">${esc(a.titulo || '')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr}${pie}</div>`;
+      host.innerHTML = `<div class="card ana-nad ana-nueva" style="margin-top:12px"><div class="h ana-cab"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo fue la jornada del club</div><div class="tiny muted">${esc(a.titulo || '')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr}${pie}</div>`;
       host.insertAdjacentHTML('beforeend', histo);
       anaAlVer(host.firstElementChild, clave);
     } else {
@@ -5494,10 +5500,10 @@ function pintarAnalisisJornada(app, s) {
     const arriba = app.querySelector('#res-hoy'), bajo = app.querySelector('#res-ultima');
     if (!L.length || !arriba || !arriba.isConnected || app.querySelector('[data-ana-nad]')) return;
     const [cid, a0] = L[0], clave = `${cid}|${s.id}`, nuevo = anaReciente(a0) && !anaVistos().has(clave);
-    const parr = t => String(t).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
+    const parr = t => anaCronicaHTML(t);
     const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
     const cuerpo = `${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
-      ${a0.club ? `<details class="dir-mas ana-club-en" data-ana-club-k="club|${esc(cid)}"><summary>Cómo fue la jornada del club</summary>${parr(a0.club)}</details>` : ''}
+      ${a0.club ? `<details class="dir-mas ana-club-en" data-ana-club-k="club|${esc(cid)}"><summary>Cómo fue la jornada del club</summary>${anaCronicaHTML(a0.club, {club: true})}</details>` : ''}
       <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(cid)}" data-ana-fecha="${esc(a0.fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
       <span class="tiny muted">Escrito por Claude con los resultados y el historial; solo cifras reales.</span></div>`;
     let div;
@@ -11228,7 +11234,7 @@ function vistaDirecto(app, p) {
       onChips(host, 'ddia', v => ir({dia: v}));
       host.querySelectorAll('[data-panel]').forEach(b => { b.onclick = () => { const x = host.querySelector('#' + b.dataset.panel); if (x) x.hidden = !x.hidden; }; });      // «Filtrar» y «Colores»: paneles que se abren y cierran
       host.querySelectorAll('[data-tj]').forEach(b => { b.onclick = () => tarjetaAbrir(c, b.dataset.tj); });
-      if (typeof analisisCargar === 'function') analisisCargar().then(A => { const a = A[String(c.id)], z = host.querySelector('[data-ana-club]'); if (a && a.club && z && !z.innerHTML) z.innerHTML = `<details class="ana-club"><summary>Análisis de la jornada del club</summary><p class="small">${esc(a.club)}</p><p class="tiny muted">Análisis hecho por Claude con los resultados de la jornada (solo cifras reales).</p></details>`; });      // resumen de la jornada en imagen
+      if (typeof analisisCargar === 'function') analisisCargar().then(A => { const a = A[String(c.id)], z = host.querySelector('[data-ana-club]'); if (a && a.club && z && !z.innerHTML) z.innerHTML = `<details class="ana-club"><summary>Análisis de la jornada del club</summary>${anaCronicaHTML(a.club, {club: true})}<p class="tiny muted">Análisis hecho por Claude con los resultados de la jornada (solo cifras reales).</p></details>`; });      // resumen de la jornada en imagen
       if (sesEst) host.querySelectorAll('details.dir-sesion, details.dir-todas').forEach(x => { const k = (x.querySelector('summary') || x).textContent.trim().slice(0, 30); if (sesEst.has(k)) x.open = sesEst.get(k); });
       host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); x.querySelectorAll('details').forEach(i => { if (abiertasI.includes(x.dataset.pid + '|' + (i.querySelector('summary') || i).textContent.trim().slice(0, 40))) i.open = true; }); } });
       if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target);
@@ -12548,6 +12554,23 @@ function pintarDatoSemana(app) {
       <a class="hc-dato-mas" href="#historia">Leer la historia del CNA ›</a>`;
   });
 }
+
+/* Presentación de las crónicas de jornada (analisis.json): el mismo estilo que «La historia del CNA».
+   · anaResaltar(txt): párrafo con las cifras (tiempos, segundos, %, nº) en negrita de color.
+   · anaChips(txt): tira de cifras clave (nadadores, carreras, marcas personales…) sacadas del propio texto con expresiones fijas; si una no aparece, no sale.
+   · anaCronicaHTML(txt, {club}): chips (solo la del club) + párrafos con el primero destacado. Solo cambia la presentación: el texto no se toca. */
+const ANA_NUM = {un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10};
+const anaResaltar = txt => esc(txt).replace(/(\d+:\d\d,\d\d|\b(?!20\d\d\b)\d+(?:,\d+)?(?: ?%| s\b)?)/g, '<b class="ana-n">$1</b>');
+function anaChips(txt) {
+  const m = r => { const x = String(txt).match(r); return x ? x[1] : null; }, C = [];
+  const nad = m(/(\d+) nadadores/), car = m(/(\d+) carreras/), pb = m(/(\d+) marcas personales/), pc = m(/(\d+) ?% de las (?:pruebas|carreras)/);
+  const est = m(/(\d+) estrenos/), pod = m(/(?:(\d+)|\b(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b) podios?/i), mej = m(/mejora media de ([\d,]+ s)/);
+  const podN = (() => { const x = String(txt).match(/(?:(\d+)|\b(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b) podios?/i); return x ? (x[1] || ANA_NUM[x[2].toLowerCase()]) : null; })();
+  if (nad) C.push(['🏊', nad, 'nadadores']); if (car) C.push(['🏁', car, 'carreras']); if (pb) C.push(['⭐', pb, 'marcas personales']);
+  if (pc) C.push(['📊', pc + ' %', 'de pruebas mejoradas']); if (est) C.push(['🆕', est, 'estrenos']); if (podN) C.push(['🥇', podN, podN == 1 ? 'podio' : 'podios']); if (mej) C.push(['⏱️', mej, 'de mejora media']);
+  return C.length ? `<div class="ana-chips">${C.map(([e, v, l]) => `<span><i>${e}</i><b>${esc(String(v))}</b><small>${l}</small></span>`).join('')}</div>` : '';
+}
+const anaCronicaHTML = (txt, op = {}) => `${op.club ? anaChips(txt) : ''}${String(txt).split(/\n\s*\n/).map((x, i) => `<p class="ana-p${i === 0 && op.club ? ' ana-lead' : ''}">${anaResaltar(x)}</p>`).join('')}`;
 
 /* ── app.js ── */
 /* Enrutador. Cuatro secciones: Mi nadador (#mi, #nadador/<id>), Club, Campeonatos y Rankings (+ Comparar y «elegir nadador»).

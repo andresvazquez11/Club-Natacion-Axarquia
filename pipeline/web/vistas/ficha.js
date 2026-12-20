@@ -848,10 +848,10 @@ function pintarAnalisisJornada(app, s) {
     const arriba = app.querySelector('#res-hoy'), bajo = app.querySelector('#res-ultima');
     if (!L.length || !arriba || !arriba.isConnected || app.querySelector('[data-ana-nad]')) return;
     const [cid, a0] = L[0], clave = `${cid}|${s.id}`, nuevo = anaReciente(a0) && !anaVistos().has(clave);
-    const parr = t => String(t).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
+    const parr = t => anaCronicaHTML(t);
     const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
     const cuerpo = `${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
-      ${a0.club ? `<details class="dir-mas ana-club-en" data-ana-club-k="club|${esc(cid)}"><summary>Cómo fue la jornada del club</summary>${parr(a0.club)}</details>` : ''}
+      ${a0.club ? `<details class="dir-mas ana-club-en" data-ana-club-k="club|${esc(cid)}"><summary>Cómo fue la jornada del club</summary>${anaCronicaHTML(a0.club, {club: true})}</details>` : ''}
       <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(cid)}" data-ana-fecha="${esc(a0.fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
       <span class="tiny muted">Escrito por Claude con los resultados y el historial; solo cifras reales.</span></div>`;
     let div;
