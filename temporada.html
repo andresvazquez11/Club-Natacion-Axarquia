@@ -2037,6 +2037,35 @@ a.mov-f{color:inherit}
 .cc-t small.ok{color:var(--good)}
 .cc-fila{flex:none}.cc-lista{padding-right:2px}
 
+/* La comparación: los datos se leen bien (panel con fondo, cifras en negrita) y el selector ocupa poco */
+.cc-datos{background:var(--inset);border:1px solid var(--ln);border-radius:12px;padding:2px 12px;margin:8px 0}
+.cc-datos .cc-f{font-size:15px;padding:10px 0;color:var(--ink);border-bottom:1px solid var(--ln)}
+.cc-datos .cc-f:last-child{border-bottom:0}
+.cc-datos .cc-f>span:not(.cc-m):not(.cc-d),.cc-datos .cc-f b{font-weight:800;font-variant-numeric:tabular-nums}
+.cc-datos .cc-m{color:var(--ink2);font-weight:700}
+.cc-datos .cc-h{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);padding:8px 0}
+.cc-datos .cc-h span{font-weight:800}
+.cc-datos .cc-d b{font-size:17px}
+.cc-frase{font-size:15px;font-weight:700;color:var(--ink)}
+.cc-atajos .chip{font-size:12.5px;padding:4px 11px;min-height:30px}
+.cc-actual,.cc-fila{padding:5px 10px;min-height:0;gap:6px}
+.cc-actual .cc-nom,.cc-fila .cc-nom{font-size:13.5px;line-height:1.15}
+.cc-actual .cc-t,.cc-fila .cc-t{font-size:13.5px;line-height:1.15}
+.cc-nom small,.cc-t small{font-size:10.5px;line-height:1.15}
+.cc-final .cc-f{grid-template-columns:58px 1fr 1fr .8fr}.cc-final .cc-f>span{white-space:nowrap}.cc-final .cc-h span:first-child{white-space:normal;line-height:1.1}
+
+/* Datos de la comparación: sin relleno, solo líneas finas; la diferencia en color como en el resto de la web (verde = por delante, naranja = por detrás) */
+.cc-datos{background:transparent;border:0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);border-radius:0;padding:0 2px}
+.cc-datos .cc-f{border-bottom-color:var(--ln)}
+.cc-d b.lento{color:#e8924a}.cc-d b.ok{color:#1baf7a}
+.cc-datos .cc-d b{font-size:18px}
+
+/* Análisis de la jornada: «Nuevo» arriba y abierto; leído, plegado */
+.ana-pill{display:inline-block;background:var(--sun,#ffd400);color:var(--sun-ink,#1a1200);font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;border-radius:20px;padding:2px 8px;margin-right:8px;vertical-align:middle}
+.ana-nueva{border:1px solid var(--hl,#ffd400)}
+.ana-leida>summary{cursor:pointer;font-weight:800;padding:2px 0;list-style:revert}
+.ana-leida>summary .ico,.ana-leida>summary svg{vertical-align:-3px;margin-right:6px}
+
 </style>
 </head>
 <body>
@@ -3848,6 +3877,24 @@ function clubHistoria(app, p, head) {
 /* Vista Completa de la portada del Club: índice fijo para saltar a cada bloque */
 const clubIndiceHTML = () => `<nav class="tabs ficha-tabs club-indice" aria-label="En esta página"><span class="club-indice-l">En esta página</span>${[['club-nums', 'El club en números'], ['club-ult', 'Lo último']]
   .map(([id, l]) => `<a href="#club" data-ancla="${id}">${l}</a>`).join('')}</nav>`;
+/* Portada del Club: la crónica de la última jornada (analisis.json). Nueva para este móvil → abierta y arriba del todo; ya leída → una línea plegada. */
+function pintarAnalisisClub(app) {
+  if (typeof analisisCargar !== 'function') return;
+  analisisCargar().then(A => {
+    const host = app.querySelector('[data-ana-club-home]'); if (!host || !host.isConnected || host.innerHTML) return;
+    const L = Object.entries(A || {}).filter(([, a]) => a && a.club).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
+    if (!L.length) return;
+    const [cid, a] = L[0], clave = `club|${cid}`, nuevo = anaReciente(a) && !anaVistos().has(clave);
+    const parr = String(a.club).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
+    const pie = '<p class="tiny muted" style="margin:6px 0 0">Escrito por Claude con los resultados de la jornada; solo cifras reales.</p>';
+    if (nuevo) {
+      host.innerHTML = `<div class="card ana-nad ana-nueva" style="margin-top:12px"><div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo fue la jornada del club</div><div class="tiny muted">${esc(a.titulo || '')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr}${pie}</div>`;
+      anaAlVer(host.firstElementChild, clave);
+    } else {
+      host.innerHTML = `<details class="card ana-nad ana-leida" style="margin-top:12px"><summary>${ico('crono')}La jornada del club<span class="tiny muted"> · ${a.fecha ? dfmt(a.fecha).slice(0, 5) : ''}</span></summary>${parr}${pie}</details>`;
+    }
+  });
+}
 function clubInicio(app) {
   const k = kpisClub(DATA.swimmers), K = (DATA.comparativa || {}).kpi || {};
   const recientes = [...(DATA.destacados || [])].sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5);
@@ -3878,6 +3925,7 @@ function clubInicio(app) {
     <div class="portada" style="--foto:url(img/club.jpg)">
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
+    <div data-ana-club-home></div>
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
     <div class="accesos dos">${accesos}</div>
     ${clubIndiceHTML()}
@@ -3923,6 +3971,7 @@ function clubInicio(app) {
     app.querySelectorAll('.lu [data-lu-p]').forEach(pn => { pn.hidden = pn.dataset.luP !== b.dataset.lu; }); });
   pintarUltimaComp(app);   // última competición del club (directo de la FAN)
   pintarCompClub(app);     // próxima competición, cuánto falta y última, en la portada
+  pintarAnalisisClub(app); // la crónica de la última jornada del club (análisis de Claude): nueva = arriba y abierta; leída = plegada
 }
 
 /* Esta semana: mejores marcas de los últimos 8 días, subidas en el ranking de España y top-10 en campeonatos.
@@ -5296,22 +5345,33 @@ function paramsSub(sub, p) {
   return q;
 }
 
-/* «Su última jornada, contada»: el análisis hecho por Claude (analisis.json) de la competición más reciente en la que nadó; las anteriores, plegadas */
+/* «Su última jornada, contada»: el análisis hecho por Claude (analisis.json) de la competición más reciente en la que nadó.
+   Mientras es nuevo para este móvil sale ARRIBA del todo y abierto; cuando ya se ha leído queda plegado bajo «Su última competición». */
 function pintarAnalisisJornada(app, s) {
   if (typeof analisisCargar !== 'function') return;
   analisisCargar().then(A => {
     const L = Object.entries(A || {}).filter(([, a]) => a && a.nadadores && a.nadadores[String(s.id)]).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
-    const ref = app.querySelector('#res-ult'); if (!L.length || !ref || !ref.isConnected || app.querySelector('[data-ana-nad]')) return;
+    const arriba = app.querySelector('#res-hoy'), bajo = app.querySelector('#res-ultima');
+    if (!L.length || !arriba || !arriba.isConnected || app.querySelector('[data-ana-nad]')) return;
+    const [cid, a0] = L[0], clave = `${cid}|${s.id}`, nuevo = anaReciente(a0) && !anaVistos().has(clave);
     const parr = t => String(t).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
     const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
-    const div = document.createElement('div'); div.className = 'card'; div.dataset.anaNad = '1';
-    div.innerHTML = `<div class="h">${ico('crono')}Su última jornada, contada</div>${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
-      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(L[0][0])}" data-ana-fecha="${esc(L[0][1].fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
+    const cuerpo = `${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(cid)}" data-ana-fecha="${esc(a0.fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
       <span class="tiny muted">Escrito por Claude con los resultados y el historial; solo cifras reales.</span></div>`;
+    let div;
+    if (nuevo) {
+      div = document.createElement('div'); div.className = 'card ana-nad ana-nueva'; div.dataset.anaNad = '1';
+      div.innerHTML = `<div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo le fue en su última jornada</div>${cuerpo}`;
+      arriba.before(div); anaAlVer(div, clave);
+    } else {
+      div = document.createElement('details'); div.className = 'card ana-nad ana-leida'; div.dataset.anaNad = '1';
+      div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada<span class="tiny muted"> · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</span></summary>${cuerpo}`;
+      (bajo || arriba).after(div);
+    }
     const bc = div.querySelector('[data-ana-comp]');
     if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
       if (c && typeof tarjetaAbrir === 'function') tarjetaAbrir(c, 'n:' + bc.dataset.anaFecha + ':' + s.id); };
-    ref.before(div);
   });
 }
 function vistaFicha(app, s, sub, params) {
@@ -7881,7 +7941,7 @@ function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
   const ev = q.ev || (q.p && q.p.nombre) || '', mx = Math.max(60, ...a.map((v, i) => Math.abs(v - b[i])));
   const filas = a.map((v, i) => { const d = v - b[i], w = Math.abs(d) / mx * 50, est = typeof gEstiloTramo === 'function' ? gEstiloTramo(ev, i, paso) : null;
     return `<div class="cc-f"><span class="cc-m">${(i + 1) * paso} m${est ? `<small class="cc-est">${esc(est)}</small>` : ''}</span><span>${fmt(v)}</span><span>${fmt(b[i])}</span>
-      <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : ''}">${carSg(d)}</b></span></div>`; }).join('');
+      <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : 'lento'}">${carSg(d)}</b></span></div>`; }).join('');
   const dest = op.sinDest ? [] : carDestacados(q.todos);
   const todos = typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, R, ...riv.filter(n => n !== R).slice(0, 8)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R, etq: n === yo || n === R})), '', paso, null, ev)
     + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>' : '';
@@ -7890,8 +7950,8 @@ function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
 ${ccSelectHTML(riv, R, op.attr || 'data-cc-sel', yo)}
     <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R), ev).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
     ${carTresGraficas(yo, R, a, b, paso, nom, ev)}
-    <details class="dir-mas cc-mas"><summary>Tabla tramo a tramo</summary>
-      <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}</details>
+    <details class="dir-mas cc-mas"><summary>Tabla tramo a tramo</summary><div class="cc-datos">
+      <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}</div></details>
     ${todos ? `<details class="dir-mas cc-mas" open><summary>Todos los nadadores, tramo a tramo</summary>${todos}</details>` : ''}
     ${dest.length ? `<details class="dir-mas cc-mas"><summary>Destacados de la prueba</summary>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}</details>` : ''}</div>`;
 }
@@ -7909,10 +7969,10 @@ function carCompararFinalHTML(q, yoRf, rivalIdx) {
   const barras = lista.map(n => `<div class="cf-f${n === yo ? ' yo' : n === R ? ' rv' : ''}"><span class="cf-p">${pos(n)}º</span><span class="cf-n">${esc(n.n)}<small>${esc(n.club)}</small></span>
       <span class="cf-b"><i style="width:${Math.max(8, 100 - (n.t - mn) / Math.max(1, mx - mn) * 60)}%"></i></span><b>${fmt(n.t)}</b></div>`).join('');
   return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>${ccSelectHTML(riv, R, 'data-cc-sel', yo)}
-    <div class="cc-f cc-h"><span>Tiempo final</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>
-    <div class="cc-f"><span class="cc-m">Final</span><span>${fmt(yo.t)}</span><span>${fmt(R.t)}</span><span class="cc-d"><b class="${T <= 0 ? 'ok' : ''}">${carSg(T)}</b></span></div>
-    <div class="cc-f"><span class="cc-m">Puesto</span><span>${pos(yo)}º de ${orden.length}</span><span>${pos(R)}º de ${orden.length}</span><span></span></div>
-    <p class="cc-p">${frase}</p><p class="cc-p">${donde}</p>
+    <div class="cc-datos cc-final"><div class="cc-f cc-h"><span>Tiempo final</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>
+    <div class="cc-f"><span class="cc-m">Final</span><span>${fmt(yo.t)}</span><span>${fmt(R.t)}</span><span class="cc-d"><b class="${T <= 0 ? 'ok' : 'lento'}">${carSg(T)}</b></span></div>
+    <div class="cc-f"><span class="cc-m">Puesto</span><span>${pos(yo)}º de ${orden.length}</span><span>${pos(R)}º de ${orden.length}</span><span></span></div></div>
+    <p class="cc-p cc-frase">${frase}</p><p class="cc-p">${donde}</p>
     <h4 class="cc-t">Todos los nadadores, por tiempo</h4><div class="cf">${barras}</div>
     <p class="tiny muted" style="margin:6px 0 0">En esta prueba la federación no publica tiempos por tramo, así que se compara el tiempo final. En amarillo, él o ella; en azul, con quien se compara.</p></div>`;
 }
@@ -8138,7 +8198,7 @@ function ccSelectHTML(riv, R, attr, yo) {
   const grupos = [['Los 5 primeros', top], ['Compañeros del CNA', cna], ['Todos los demás', resto]].filter(g => g[1].length);
   // atajos de un toque: el ganador de la prueba, el que llegó justo por delante y el que llegó justo por detrás
   const delante = riv.filter(n => n.t <= yo.t).pop(), detras = riv.find(n => n.t > yo.t);
-  const atajos = [['Ganador', riv[0] && riv[0].t < yo.t ? riv[0] : null], ['Justo por delante', delante && delante !== riv[0] ? delante : null], ['Justo por detrás', detras]].filter(a => a[1]);
+  const atajos = [['Ganador', riv[0] && riv[0].t < yo.t ? riv[0] : null], ['El de delante', delante && delante !== riv[0] ? delante : null], ['El de detrás', detras]].filter(a => a[1]);
   return `<div class="cc-pick">
     <select hidden ${attr} data-cc-n="${riv.length}" aria-hidden="true">${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}></option>`).join('')}</select>
     ${atajos.length ? `<div class="cc-atajos">${atajos.map(([t, n]) => `<button type="button" class="chip peq${n === R ? ' on' : ''}" data-cc-v="${idx(n)}">${t}</button>`).join('')}</div>` : ''}
@@ -9438,7 +9498,23 @@ function tarjetaAbrir(c, spec) {
    El grupo se guarda solo en este dispositivo. Cada nadador lleva sus carreras (tiempo, mejora frente a su mejor marca, ritmo y puesto) y un
    texto: el análisis hecho por Claude tras la competición (analisis.json) o, si aún no está, uno automático con reglas fijas. */
 const GRUPO_LS = 'cna_grupo';
-let TJ_CLUB_N = true;      // resumen de un solo nadador: ¿con la crónica del club como primera página?
+let TJ_CLUB_N = true;
+
+/* Análisis «nuevo / ya leído»: cada móvil recuerda qué análisis ya ha visto. Nuevo = arriba del todo y abierto; ya leído = plegado (se ve el título y se abre al tocar). */
+const ANA_VISTO_LS = 'cna_ana_visto';
+const anaVistos = () => { try { return new Set(JSON.parse(localStorage.getItem(ANA_VISTO_LS) || '[]')); } catch (e) { return new Set(); } };
+function anaMarcar(clave) { const v = anaVistos(); v.add(clave); try { localStorage.setItem(ANA_VISTO_LS, JSON.stringify([...v].slice(-300))); } catch (e) {} }
+const anaReciente = a => !!(a && a.fecha) && (Date.now() - Date.parse(a.fecha)) / 864e5 <= 21;      // solo se anuncia como «nuevo» durante 3 semanas
+/* Se da por leído cuando el bloque se ve (≥ 60 %) un segundo y medio seguido */
+function anaAlVer(el, clave) {
+  if (!('IntersectionObserver' in window)) { anaMarcar(clave); return; }
+  let t = null; const ver = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting && (e.intersectionRatio >= .6 || e.intersectionRect.height >= Math.min(420, e.boundingClientRect.height * .6))) { if (!t) t = setTimeout(() => { anaMarcar(clave); ver.disconnect(); el.classList.remove('ana-nueva'); const p = el.querySelector('.ana-pill'); if (p) p.remove(); }, 1500); }
+    else if (t) { clearTimeout(t); t = null; }
+  }), {threshold: [0, .3, .6, 1]});
+  ver.observe(el);
+}
+      // resumen de un solo nadador: ¿con la crónica del club como primera página?
 function grupoLeer() {
   try { const g = JSON.parse(localStorage.getItem(GRUPO_LS) || 'null'); if (g && Array.isArray(g.ids)) return {nombre: String(g.nombre || 'Mi grupo').slice(0, 40), ids: g.ids.map(String).filter(x => Object.hasOwn(SW, x)).slice(0, 8)}; } catch (e) {}
   return {nombre: 'Mi grupo', ids: []};
@@ -11481,7 +11557,7 @@ const EFECTOS = (() => {
 /* ── vistas/espacio.js ── */
 /* Acciones de la ficha. Cada herramienta vive junto al dato que explica. */
 const extrasCNA = [
- ['tendencia','Progreso por prueba'], ['carriles','Ver dos carreras'], null,
+ ['tendencia','Progreso por prueba'], ['carriles','Comparar dos carreras'], null,
  ['crono','Comparar tramos'], ['barras','¿Dónde destaca?'], ['medalla','Logros y crónicas'],
  ['historia','Vídeo de temporada'], ['crono','Calcular ritmos']
 ];
@@ -11535,7 +11611,7 @@ function espacioCNA(s,app,params={}){
  <div class="pzgrid">${pools.map(pl=>{const L=grupos.filter(x=>x.pool===pl),ds=[...new Set(L.map(x=>parseInt(x.e)))].sort((a,b)=>a-b);
  return `<table><caption>Piscina ${etiquetaPiscina(pl)}</caption><tr><th>Estilo</th>${ds.map(d=>'<th>'+d+'</th>').join('')}</tr>${STROKES.map(st=>'<tr><th>'+st+'</th>'+ds.map(d=>{const x=L.find(x=>x.e===d+' '+st),f=x?serie(x):[],delta=f.length>1?100*(1-best(f)/f[0].t):null;return '<td>'+(f.length?`<button data-g="${grupos.indexOf(x)}" class="${delta>0?'plus':''}">${delta===null?'Única':delta.toFixed(1)+'%'}</button>`:'—')+'</td>'}).join('')+'</tr>').join('')}</table>`}).join('')}</div>
  <h3>${g.e} ${etiquetaPiscina(g.pool)}</h3>${h.length>1?`<svg data-recorrido="${h.length}" viewBox="0 0 ${ancho} 125" role="img" aria-label="Evolución, más rápido abajo">${line(h,'var(--link)')+line(h.map((_,j)=>Math.min(...h.slice(0,j+1))),'var(--hl)','6 3')+line(med,'var(--good)','2 4')}${h.map((t,j)=>`<g ${destino(lista[j])} tabindex="0" role="button" aria-label="${dfmt(lista[j].fecha)} · ${fmt(t)}"><circle cx="${X(j)}" cy="${Y(t)}" r="10" fill="transparent"/><circle cx="${X(j)}" cy="${Y(t)}" r="4" fill="var(--link)"/></g>`).join('')}</svg><p>Abajo = más rápido · Azul, tiempo real. Dorado, mejor acumulada. Verde, mediana móvil de hasta cinco carreras.</p>`:h.length?'Una marca disponible.':'Sin marcas para el intervalo seleccionado.'}
- ${lista.map(f=>`<button style="width:100%;text-align:left" ${destino(f)}>${row(dfmt(f.fecha)+' · '+esc(f.comp),fmt(f.t))}</button>`).join('')}${boton(1,'Ver dos carreras ›')}`
+ ${lista.map(f=>`<button style="width:100%;text-align:left" ${destino(f)}>${row(dfmt(f.fecha)+' · '+esc(f.comp),fmt(f.t))}</button>`).join('')}${boton(1,'Comparar dos carreras ›')}`
  }
  function splits(g){
  return (parc?.n?.[s.id]||[]).filter(x=>x[2]===g.e&&parc.c[x[0]]?.[3]===g.pool&&gParcCarrera(x[5],parseInt(g.e))&&x[5].at(-1)===x[4]).sort((a,b)=>a[1].localeCompare(b[1]))
