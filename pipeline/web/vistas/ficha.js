@@ -341,7 +341,7 @@ function resEvoHTML(s, evName) {
     ${rows.length > 1 ? evoChart(rows, s, pool === '25m' ? entrenosDe(s, e.e) : null, obj) : rows.length ? '<p class="empty">Con dos marcas en esta prueba se verá su evolución.</p>' : ''}
     <div class="obj-est" aria-live="polite">${est}</div>
     <div class="obj-f"><label class="tiny muted" for="res-obj">${ico('diana')} Mi objetivo</label><input id="res-obj" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="${best ? fmt(Math.max(1, best - 100)) : '1:05.00'}" value="${obj ? fmt(obj) : ''}">
-      <button type="button" class="chip" data-obj-set>${obj ? 'Cambiar' : 'Fijar'}</button>${obj ? '<button type="button" class="chip" data-obj-del>Quitar</button>' : ''}${me && !esMin ? `<button type="button" class="chip" data-obj-min="${me.cs}" title="Mínima del ${esc(me.c.nombre)}">Fijar mínima de España (${fmt(me.cs)})</button>` : ''}</div>
+      <button type="button" class="chip" data-obj-set>${obj ? 'Cambiar' : 'Fijar'}</button>${obj ? '<button type="button" class="chip" data-obj-del>Quitar</button>' : ''}${me && !esMin ? `<button type="button" class="chip" data-obj-min="${me.cs}" title="Mínima del ${esc(me.c.nombre)}">Fijar mínima de España (${fmt(me.cs)}${minEspana(s, e.e, '25m') && minEspana(s, e.e, '50m') ? ' · 25 y 50 m' : ''})</button>` : ''}</div>
     <p class="tiny muted" style="margin-top:4px">El objetivo es privado: se guarda solo en este dispositivo${to ? ' (en su equivalente en 25 m)' : ''}.</p>`;
 }
 function bindResEvo(app, s) {
@@ -351,7 +351,7 @@ function bindResEvo(app, s) {
   c.addEventListener('click', e => {
     const b = e.target.closest('[data-obj-set],[data-obj-del],[data-obj-min]'); if (!b) return;
     const x = s.ev.find(y => y.e === ev) || s.ev[0], pl = piscDestino() || piscSolo();
-    if (b.hasAttribute('data-obj-min')) { objFijar(s.id, x.e, pl, Number(b.dataset.objMin)); pinta(); return; }
+    if (b.hasAttribute('data-obj-min')) { ['25m', '50m'].forEach(p2 => { const m2 = minEspana(s, x.e, p2); if (m2) objFijar(s.id, x.e, p2, m2.cs); }); pinta(); return; }   // vale para las dos piscinas, cada una con su mínima
     if (b.hasAttribute('data-obj-del')) { objFijar(s.id, x.e, pl, 0); pinta(); return; }
     const v = parseCs(c.querySelector('#res-obj').value);
     if (v == null || v < 1000) { c.querySelector('.obj-est').textContent = 'Escribe un tiempo como 2:50.00 o 38.50'; return; }
