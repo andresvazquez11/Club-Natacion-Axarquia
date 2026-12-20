@@ -58,10 +58,10 @@ function hcRecordsAnio(D) {
 /* Ranking de poseedores de récords, con ⭐ para quien ya no está y 🟢 para quien sigue */
 function hcReyes(R, titulo) {
   const max = R[0].records, med = ['🥇', '🥈', '🥉'];
-  return `<div class="hc-graf"><div class="hc-g-t">${titulo} <span>récords del club vigentes · 🟢 sigue · ⭐ ya no está</span></div>
+  return `<div class="hc-graf"><div class="hc-g-t">${titulo} <span>la barra = récords del club que tiene vigentes · 🟢 sigue · ⭐ ya no está · pulsa para verlos</span></div>
     <ol class="hc-rey">${R.map((r, i) => `<li><a href="${hcHref(r.pid, r.ej)}"><span class="hc-pos">${med[i] || i + 1}</span><div><b>${esc(r.nombre)} <em>${r.sigue ? '🟢' : '⭐'}</em></b>
-      <small>${hcTemp(r.desde)} → ${hcTemp(r.hasta)} · nac. ${r.nacido}</small>${hcMed(r.es, 'Podios en campeonatos de España')}${r.an[0] ? `<span class="hc-med an" title="Oros en Andalucía"><i>🏅</i>${r.an[0]} Andalucía</span>` : ''}</div>
-      <div class="hc-barra"><span style="--w:${(r.records / max * 100).toFixed(1)}%" class="${i < 3 ? 'top' : ''}"></span><b>${r.records}</b></div></a></li>`).join('')}</ol></div>`;
+      <small>${hcTemp(r.desde)} → ${hcTemp(r.hasta)} · nac. ${r.nacido}</small><div class="hc-lin">${(r.es[0] || r.es[1] || r.es[2]) ? `<span class="hc-g"><em>España</em>${hcMed(r.es, 'Medallas en campeonatos de España: oros, platas y bronces')}</span>` : ''}${r.an[0] ? `<span class="hc-g"><em>Andalucía</em><span class="hc-med an" title="Oros en campeonatos de Andalucía"><i>🥇</i>${r.an[0]}</span></span>` : ''}</div></div>
+      <div class="hc-barra"><span style="--w:${(r.records / max * 100).toFixed(1)}%" class="${i < 3 ? 'top' : ''}"></span><b>${r.records} récords</b></div></a></li>`).join('')}</ol></div>`;
 }
 
 /* Línea del tiempo: los récords más viejos que siguen en pie */

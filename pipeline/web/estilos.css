@@ -2151,3 +2151,5 @@ a.hc-ficha{text-decoration:none;color:inherit}
 .ana-mini{margin:8px 2px 0}.ana-mini > summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.74rem;color:var(--ink2);padding:4px 2px;list-style:none}
 .ana-mini > summary::-webkit-details-marker{display:none}.ana-mini > summary::after{content:'›';margin-left:2px;transition:transform .2s}.ana-mini[open] > summary::after{transform:rotate(90deg)}.ana-mini .ico{width:14px;height:14px}
 .ana-mini-c{padding:8px 4px 4px}.ana-mini .ana-histo{margin-top:10px}
+.hc-lin{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:5px}.hc-lin em{font-style:normal;font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;opacity:.8}
+.hc-g{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
