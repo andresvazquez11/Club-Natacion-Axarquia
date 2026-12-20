@@ -173,10 +173,22 @@ jobs:
           to: andrescovidelpi@gmail.com
           subject: "⚠️ Análisis de la jornada ${{ steps.vig_analisis.outputs.id }}: no ha salido, hay que intervenir"
           body: |
-            La competición ${{ steps.vig_analisis.outputs.id }} ya terminó y todavía no tiene análisis publicado.
-            Agente en la nube: https://claude.ai/code/routines/trig_014oig6pVyYswdsRXGyufaEA
-            Publicación: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-analisis.yml
-            Incidencias: ${{ github.server_url }}/${{ github.repository }}/issues
+            La competición ${{ steps.vig_analisis.outputs.id }} ya terminó y todavía no tiene análisis publicado. Hay que intervenir.
+
+            QUÉ HACER (de más fácil a más trabajo):
+
+            1) Relanzar el agente (lo más probable es que baste):
+               - Abre https://claude.ai/code/routines/trig_014oig6pVyYswdsRXGyufaEA y pulsa «Run now».
+               - Tarda unos 15-30 minutos. Cuando termine, GitHub lo verifica y lo publica solo, y salen los avisos a las familias.
+               - Mira cómo le fue en la lista de ejecuciones de esa misma página (si falló, el motivo está en el registro).
+
+            2) Si hay un pull request abierto (analisis/${{ steps.vig_analisis.outputs.id }}): el texto está escrito pero el verificador puso pegas.
+               - Abre ${{ github.server_url }}/${{ github.repository }}/pulls, lee el informe, y si los textos están bien pulsa «Merge pull request»: los avisos a las familias salen solos.
+               - Si prefieres que lo arreglen, abre Claude Code en la carpeta «CNA CLAUDE» y escribe: «revisamos el análisis de la competición ${{ steps.vig_analisis.outputs.id }}».
+
+            3) Si nada de lo anterior funciona: abre Claude Code en «CNA CLAUDE» y escribe: «el análisis de la competición ${{ steps.vig_analisis.outputs.id }} no salió, hazlo a mano». En CLAUDE.md (sección «Análisis de la jornada») están todos los pasos.
+
+            Más datos: acción de publicación ${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-analisis.yml · incidencias ${{ github.server_url }}/${{ github.repository }}/issues
 
       - name: Pasar los tiempos a las fichas
         if: steps.gate.outputs.toca == 'si'

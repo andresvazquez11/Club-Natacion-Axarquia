@@ -105,9 +105,16 @@ jobs:
           to: andrescovidelpi@gmail.com
           subject: "⚠️ Análisis de la jornada ${{ steps.v.outputs.id }}: hay que revisarlo antes de publicar"
           body: |
-            El verificador automático no ha dado el visto bueno al análisis de la competición ${{ steps.v.outputs.id }}. No se ha publicado nada.
-            Hay un pull request abierto con el informe: ${{ github.server_url }}/${{ github.repository }}/pulls
-            Ejecución: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            El verificador automático no ha dado el visto bueno al análisis de la competición ${{ steps.v.outputs.id }}. No se ha publicado nada ni se ha avisado a las familias.
+
+            QUÉ HACER:
+
+            1) Abre ${{ github.server_url }}/${{ github.repository }}/pulls y entra en el pull request «Análisis de la jornada ${{ steps.v.outputs.id }}». El informe del verificador dice qué cifra o nadador no cuadra.
+            2) Si los textos están bien (los avisos son falsos, por ejemplo «casi 30 s» para 29,65): pulsa «Merge pull request». Los avisos a las familias salen solos al fusionarlo.
+            3) Si hay algo mal: abre Claude Code en la carpeta «CNA CLAUDE» y escribe «revisamos el análisis de la competición ${{ steps.v.outputs.id }}». Corrige los textos, vuelve a verificar y lo publica con tu visto bueno.
+            4) Si prefieres rehacerlo entero: abre https://claude.ai/code/routines/trig_014oig6pVyYswdsRXGyufaEA, pulsa «Run now» (antes cierra el pull request y borra la rama analisis/${{ steps.v.outputs.id }}, o el agente dirá que ya hay uno en curso).
+
+            Ejecución con el informe: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
   # Si el propio flujo falla (un error al verificar o al publicar), también hay que enterarse.
   aviso_fallo:
@@ -125,4 +132,12 @@ jobs:
           to: andrescovidelpi@gmail.com
           subject: "🚨 Análisis de la jornada: el flujo de publicación ha fallado"
           body: |
-            El flujo «Publicar el análisis de la jornada» ha terminado con error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            El flujo «Publicar el análisis de la jornada» ha terminado con error (rama ${{ github.ref_name }}): ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            Puede que el análisis esté escrito pero sin publicar ni avisar a las familias.
+
+            QUÉ HACER:
+
+            1) Abre el enlace de arriba y pulsa «Re-run failed jobs» (arriba a la derecha). Si era un fallo pasajero, se publica solo.
+            2) Si vuelve a fallar: abre ${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-analisis.yml, entra en la ejecución y mira el error.
+            3) Si el análisis ya aparece publicado pero no llegaron los avisos a las familias: abre ${{ github.server_url }}/${{ github.repository }}/actions/workflows/avisar-analisis.yml, pulsa «Run workflow», deja «simular» DESMARCADO y escribe el número de la competición (el de la rama: ${{ github.ref_name }}).
+            4) Si no sabes qué pasa: abre Claude Code en la carpeta «CNA CLAUDE» y escribe «falló la publicación del análisis (${{ github.ref_name }}), arréglalo».
