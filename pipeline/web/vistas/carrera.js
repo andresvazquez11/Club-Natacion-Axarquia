@@ -444,7 +444,7 @@ ${ccSelectHTML(riv, R, op.attr || 'data-cc-sel', yo)}
     ${carTresGraficas(yo, R, a, b, paso, nom, ev)}
     <details class="dir-mas cc-mas"><summary>Tabla tramo a tramo</summary>
       <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}</details>
-    ${todos ? `<details class="dir-mas cc-mas"><summary>Todos los nadadores, tramo a tramo</summary>${todos}</details>` : ''}
+    ${todos ? `<details class="dir-mas cc-mas" open><summary>Todos los nadadores, tramo a tramo</summary>${todos}</details>` : ''}
     ${dest.length ? `<details class="dir-mas cc-mas"><summary>Destacados de la prueba</summary>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}</details>` : ''}</div>`;
 }
 /* Comparación por TIEMPO FINAL (pruebas sin parciales publicados, como las de 50 m): con quién nada, diferencia, puestos y barras de todos */
