@@ -2333,7 +2333,14 @@ function piscSeg() {
     .map(([v, l]) => `<button data-v="${v}" class="${PISC === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 function bindPisc(root) {
-  root.querySelectorAll('[data-pisc] button').forEach(b => b.onclick = () => { PISC = b.dataset.v; try { localStorage.setItem(PISC_LS, PISC); } catch (e) {} route(); });
+  /* al cambiar de piscina se redibuja la pantalla: el selector (y con él la gráfica) se queda en el mismo sitio de la pantalla, no salta */
+  root.querySelectorAll('[data-pisc] button').forEach(b => b.onclick = () => {
+    const sel = b.closest('[data-pisc]'), cont = sel && sel.parentElement, idx = cont ? [...document.querySelectorAll('[data-pisc]')].indexOf(sel) : -1;
+    const top0 = sel ? sel.getBoundingClientRect().top : null;
+    PISC = b.dataset.v; try { localStorage.setItem(PISC_LS, PISC); } catch (e) {} route();
+    if (top0 === null) return;
+    const ajusta = () => { const n = document.querySelectorAll('[data-pisc]')[Math.max(0, idx)]; if (n) window.scrollBy(0, n.getBoundingClientRect().top - top0); };
+    ajusta(); setTimeout(ajusta, 250); setTimeout(ajusta, 700); });
 }
 /* mejor marca de una prueba convertida a la piscina elegida: [cs equivalente, cs original, piscina original, fecha] */
 function mejorConv(s, e) {
