@@ -50,17 +50,22 @@ const gMedia = L => gSuma(L) / L.length;
 const gDif = d => `${d <= 0 ? '−' : '+'}${(Math.abs(d) / 100).toFixed(2)} s`;
 /* Pruebas de ESTILOS (individual): cada tramo es un estilo, en este orden. 100 m con tramos de 50: «Mariposa + Espalda» y «Braza + Libre». null si no es de estilos */
 const G_ESTILOS = ['Mariposa', 'Espalda', 'Braza', 'Libre'];
-function gEstiloTramo(ev, i, paso) {
+const G_ESTILO_COL = ['#b48cff', '#5bc0ff', '#5ee6a8', '#ffb27a'];      // mariposa, espalda, braza, libre: el mismo color en todos los gráficos
+function gEstiloIdx(ev, i, paso) {
   const m = /^(\d+)\s+Estilos/i.exec(String(ev || '').trim()); if (!m || !paso) return null;
   const D = Number(m[1]), L = D / 4; if (D % paso || !Number.isInteger(L) && L % 1) return null;
   const a = Math.floor(i * paso / L + 1e-9), b = Math.ceil((i + 1) * paso / L - 1e-9) - 1;
-  return a >= 0 && b <= 3 && b >= a ? G_ESTILOS.slice(a, b + 1).join(' + ') : null;
+  return a >= 0 && b <= 3 && b >= a ? [a, b] : null;
 }
+function gEstiloTramo(ev, i, paso) { const r = gEstiloIdx(ev, i, paso); return r ? G_ESTILOS.slice(r[0], r[1] + 1).join(' + ') : null; }
 /* Tramos seguidos con el mismo estilo → [{txt, i0, i1}] para escribirlo una vez centrado debajo del eje */
 function gGruposEstilo(ev, n, paso) {
-  const G = []; for (let i = 0; i < n; i++) { const t = gEstiloTramo(ev, i, paso); if (!t) return []; if (G.length && G[G.length - 1].txt === t) G[G.length - 1].i1 = i; else G.push({txt: t, i0: i, i1: i}); }
+  const G = []; for (let i = 0; i < n; i++) { const t = gEstiloTramo(ev, i, paso); if (!t) return []; if (G.length && G[G.length - 1].txt === t) G[G.length - 1].i1 = i; else G.push({txt: t, i0: i, i1: i, col: G_ESTILO_COL[gEstiloIdx(ev, i, paso)[0]]}); }
   return G;
 }
+/* Fondo de color de cada estilo (suave) y su nombre debajo: x0/x1 = borde izquierdo y derecho de cada grupo */
+const gBandasEstilo = (GE, x0, x1, yTop, yBot, yTxt) => GE.map(q => `<rect x="${x0(q)}" y="${yTop}" width="${x1(q) - x0(q)}" height="${yBot - yTop}" rx="6" fill="${q.col}" opacity=".11" class="ent-banda-est"/>`).join('')
+  + GE.map(q => `<text x="${(x0(q) + x1(q)) / 2}" y="${yTxt}" text-anchor="middle" class="ent-est" style="fill:${q.col}">${esc(q.txt)}</text>`).join('');
 const gTramo = (i, paso = 50, ev = null) => `${i * paso}–${(i + 1) * paso} m${gEstiloTramo(ev, i, paso) ? ' · ' + gEstiloTramo(ev, i, paso) : ''}`;
 /* Rejilla y tiempos del eje vertical (centésimas) */
 function gEjeY(lo, hi, Y, P, W) {
@@ -103,7 +108,7 @@ function gBarrasParc(o) {
       + `<text x="${xc}" y="${prev ? H - 24 : H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`
       + (prev ? `<text x="${xc}" y="${H - 8}" text-anchor="middle" class="ent-dif ${v <= prev.sp[i] ? 'ok' : 'lento'}">${gDif(v - prev.sp[i]).replace(' s', '')}</text>` : '') + `</g>`;
   });
-  GE.forEach(q => { g += `<text x="${(cx(q.i0) + cx(q.i1)) / 2}" y="${prev ? H - 40 : H - 25}" text-anchor="middle" class="ent-est">${esc(q.txt)}</text>`; });
+  if (GE.length) g = gBandasEstilo(GE, q => cx(q.i0) - bw / 2 + 1, q => cx(q.i1) + bw / 2 - 1, P.t - 6, H - 2, prev ? H - 40 : H - 25) + g;
   // Ritmo medio (pruebas de 200 m o más): una raya a lo que tardó de media en cada tramo, para ver quién va por encima y por debajo de su ritmo
   if (n >= 3 && n * paso >= 200) {
     const med = v => v.reduce((x, y) => x + y, 0) / v.length, raya = (v, cls, etq) => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" class="ent-media ${cls}"/>`
@@ -113,7 +118,7 @@ function gBarrasParc(o) {
   }
   if (ref) g += `<polyline points="${ref.map((v, i) => `${cx(i)},${Y(v)}`).join(' ')}" pathLength="1" class="ent-pl"/>`
     + ref.map((v, i) => `<circle cx="${cx(i)}" cy="${Y(v)}" r="3.5" class="ent-pl-dot"/>`).join('');
-  return `<div class="ent-graf"><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
+  return `<div class="ent-graf"><div class="ent-ref">${esc(o.ref || `Tiempo de cada tramo de ${paso} m · más baja = más rápida`)}</div><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart${prev ? ' con-prev' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
     <div class="ent-leyenda"><span><i class="ent-l-bar" style="background:var(--s1)"></i>${esc(o.nom || '')}</span>${prev ? `<span><i class="ent-l-bar" style="background:var(--s2)"></i>${esc(prev.nom)}</span>` : ''}${ref ? `<span><i class="ent-l-med"></i>${esc(o.refNom)}</span>` : ''}</div></div>`;
 }
 /* Líneas superpuestas (x = cada tramo, y = su tiempo); la elegida, gruesa y encima.
@@ -136,7 +141,7 @@ function gConstancia(L, pie, paso = 50, B = null, ev = null) {
   }
   g += gEjeY(lo, hi, Y, P, W);
   for (let i = 0; i < n; i++) g += `<text x="${X(i)}" y="${H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`;
-  GE.forEach(q => { g += `<text x="${(X(q.i0) + X(q.i1)) / 2}" y="${H - 25}" text-anchor="middle" class="ent-est">${esc(q.txt)}</text>`; });
+  if (GE.length) { const paso_ = n > 1 ? X(1) - X(0) : 60; g = gBandasEstilo(GE, q => Math.max(P.l, X(q.i0) - paso_ / 2) + 1, q => Math.min(W - P.r, X(q.i1) + paso_ / 2) - 1, P.t - 6, H - 2, H - 25) + g; }
   [...L].sort((a, b) => a.on - b.on).forEach(l => {
     g += `<polyline points="${l.sp.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" pathLength="1" stroke="${l.col}" class="ent-cl${l.on ? ' on' : ''}"/>`;
     l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso, ev)}\n${l.nads && l.nads[i] ? `${B ? Math.floor(i / B.n) + 1 + 'ª posta · ' : l.nads.length === n ? i + 1 + 'ª posta · ' : ''}${l.nads[i]}\n` : ''}${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
@@ -146,7 +151,7 @@ function gConstancia(L, pie, paso = 50, B = null, ev = null) {
   if (marcadas.length) for (let i = 0; i < n; i++) [...marcadas].sort((a, b) => b.sp[i] - a.sp[i]).forEach((l, k) => {
     const arriba = k === 0 && marcadas.length > 1 || marcadas.length === 1;
     pts += `<text x="${X(i)}" y="${Y(l.sp[i]) + (arriba ? -8 : 15)}" text-anchor="middle" class="ent-etq-s" style="fill:${l.col}">${fmt(l.sp[i])}</text>`; });
-  return `<div class="ent-graf"><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia: tiempo de cada tramo en varias carreras">${g}${pts}</svg></div>`;
+  return `<div class="ent-graf"><div class="ent-ref">Tiempo de cada tramo de ${paso} m · una línea por nadador · más baja = más rápida</div><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia: tiempo de cada tramo en varias carreras">${g}${pts}</svg></div>`;
 }
 /* Parciales de una carrera de competición: acumulados (el último = tiempo final) → {sp: cs de cada tramo, paso: m} o null */
 function gParcCarrera(acu, dist) {

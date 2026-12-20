@@ -1997,3 +1997,8 @@ a.mov-f{color:inherit}
 .lect-espera .lect-line,.lect-espera .lect-bars em{animation-play-state:paused}
 .ent-chart .ent-est{fill:var(--hl);font-size:10px;font-weight:800;paint-order:stroke;stroke:var(--graf-fondo,var(--surf));stroke-width:3px}
 .cc-m .cc-est{display:block;font-size:10px;font-weight:700;color:var(--hl);line-height:1.1}.cc-mas{margin:8px 0 0}
+
+.ent-graf .ent-ref{font-size:11px;font-weight:700;color:var(--ink2);padding:2px 8px 0}
+.ent-chart .ent-est{font-size:10.5px}
+/* en «Ver todo» los tiempos van encima de cada barra, pequeños (con dos barras por tramo se quedan ocultos) */
+.cna-pan.vista-todo svg[data-tramos-largos]:not(.con-prev) .ent-etq{display:inline;font-size:9px}
