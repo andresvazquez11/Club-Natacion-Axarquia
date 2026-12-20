@@ -74,9 +74,9 @@ function hcAntiguos(D) {
 /* Podios de España y Andalucía por temporada */
 function hcPodios(T) {
   const tot = t => t.es_pod + t.an_pod, max = Math.max(...T.map(tot)), pico = T.find(t => tot(t) === max).t;
-  return `<div class="hc-graf"><div class="hc-g-t">Podios por temporada <span><i class="es"></i>España <i class="an"></i>Andalucía · 🥇 oros de España</span></div>
+  return `<div class="hc-graf"><div class="hc-g-t">Podios por temporada <span><i class="es"></i>España <i class="an"></i>Andalucía · <i class="oro"></i>nº = oros de España</span></div>
     <div class="hc-barras">${T.map(t => `<a class="hc-b${t.t === pico ? ' pico' : ''}" href="#club/${hcCat()}/historia?t=${t.t.replace('-', '')}" style="--h:${(tot(t) / max * 100).toFixed(1)}%" aria-label="Temporada ${hcTemp(t.t)}: ${tot(t)} podios"><b>${tot(t)}</b><div class="hc-col">
-      <span class="an" style="flex:${t.an_pod || 0.001}"></span><span class="es" style="flex:${t.es_pod || 0.001}"></span></div><small>${'’' + hcTemp(t.t).slice(3)}</small>${t.es_oro ? `<em>🥇${t.es_oro}</em>` : '<em></em>'}</a>`).join('')}</div>
+      <span class="an" style="flex:${t.an_pod || 0.001}"></span><span class="es" style="flex:${t.es_pod || 0.001}"></span></div><small>${'’' + hcTemp(t.t).slice(3)}</small>${t.es_oro ? `<em>${t.es_oro}</em>` : '<em></em>'}</a>`).join('')}</div>
     <div class="hc-nota">🏆 Temporada con más podios: ${hcTemp(pico)} (${max}) · incluye federaciones, selecciones y universitarios</div></div>`;
 }
 
