@@ -467,6 +467,30 @@ function comprimirX(svg,x0,f){
   }
  });
 }
+// Estira el gráfico en vertical (solo posiciones; los textos, puntos y trazos no se deforman) para que, al ampliarlo y reducirse todo el dibujo, no quede achatado.
+// Lo de abajo (etiquetas del eje) se desplaza entero; lo de arriba se reparte. delta = 0 lo deja como estaba.
+const ATR_Y=['y','cy','y1','y2'];
+function estirarY(svg,h,delta){
+ const T=h-26,f=(T+delta)/T,my=y=>y<=T?y*f:y+delta;
+ svg.querySelectorAll('*').forEach(el=>{
+  if(el.closest('defs')||el.tagName==='svg')return;
+  if(!el._y0&&!delta)return;
+  const o=el._y0||(el._y0={});
+  ATR_Y.forEach(a=>{
+   if(!el.hasAttribute(a)||el.getAttribute(a).includes('%'))return;
+   if(!(a in o))o[a]=Number(el.getAttribute(a));
+   el.setAttribute(a,my(o[a]));
+  });
+  if(el.tagName==='rect'&&el.hasAttribute('height')){
+   if(!('h' in o)){o.h=Number(el.getAttribute('height'));o.yy=Number(el.getAttribute('y')||0)}
+   el.setAttribute('height',my(o.yy+o.h)-my(o.yy));
+  }
+  if(el.hasAttribute('points')){
+   if(!('points' in o))o.points=el.getAttribute('points');
+   el.setAttribute('points',o.points.trim().split(/\s+/).map(p=>{const [x,y]=p.split(',');return x+','+my(Number(y))}).join(' '));
+  }
+ });
+}
 // Vista elegida para todos los gráficos deslizables: 'todo' (el gráfico entero, ajustado al ancho) o 'det' (ampliado, se desliza por tramos). Se recuerda entre gráficos.
 let VISTA_GRAF='todo';
 // Se conserva el SVG de cada vista con sus capas, enlaces, escalas y leyenda.
@@ -553,6 +577,7 @@ function historialDeslizable(svg){
    // Vista entera: se comprime solo el eje horizontal hasta el ancho disponible (el eje vertical y los textos no se deforman)
    const vb=svg.dataset.vb||(svg.dataset.vb=svg.getAttribute('viewBox')), vw=Number(vb.split(' ')[2]), vh=vb.split(' ')[3];
    const eje=svg.querySelector('.ent-tx[text-anchor="end"]'), x0=eje?Number(eje.getAttribute('x'))+6:50, f=Math.min(1,(ancho-x0)/(vw-x0));
+   estirarY(svg,h,0);
    comprimirX(svg,x0,f);
    svg.setAttribute('viewBox',`0 0 ${(x0+(vw-x0)*f).toFixed(1)} ${vh}`);
    svg.style.minWidth='0';svg.style.width='100%';caja.scrollLeft=0;refrescar();return;
@@ -568,6 +593,12 @@ function historialDeslizable(svg){
     const anchor=document.createElement('i');anchor.style.left=(j*paso*min/w)+'px';caja.append(anchor);
    }
    const ultima=document.createElement('i');ultima.style.left=(min-1)+'px';ultima.style.scrollSnapAlign='end';caja.append(ultima);   // el final también es un punto de anclaje: sin él, al soltar volvía al último tramo anterior y faltaba el trozo de la derecha
+  }
+  // Al ampliar, todo el dibujo se reduce (min/w): se estira en vertical lo justo para que la altura que se ve sea la del gráfico entero
+  if(!ranking){
+   if(!svg.dataset.vb)svg.dataset.vb=svg.getAttribute('viewBox');
+   const sc=min/w,dl=sc<.95?Math.min(h/sc-h,h*1.2):0;
+   estirarY(svg,h,dl);svg.setAttribute('viewBox',`0 0 ${w} ${h+dl}`);
   }
   svg.style.minWidth=min+'px';
   if(!parc&&(!ranking||zoom===1))caja.scrollLeft=caja.scrollWidth;
