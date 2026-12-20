@@ -2151,6 +2151,9 @@ a.hc-ficha{text-decoration:none;color:inherit}
 .hc-fut{grid-template-columns:1fr}.hc-pts{list-style:none;margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:.74rem;color:var(--ink2)}.hc-pts b{color:var(--ink)}
 @media (min-width:620px){.hc-fut{grid-template-columns:repeat(2,1fr)}}
 .hc-pts em{font-style:normal;font-size:.68rem;opacity:.85}
+.hc-dato{display:flex;align-items:center;gap:12px;margin:12px 0 2px;padding:12px 14px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#7a3fd0,#2a67d8 60%,#17a9c3);box-shadow:0 6px 18px rgba(40,70,160,.25)}
+.hc-dato-e{font-size:2rem;line-height:1}.hc-dato small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.9}.hc-dato p{margin:3px 0 0;font-size:.85rem;line-height:1.35}.hc-dato > i{margin-left:auto;font-style:normal;font-size:1.6rem;opacity:.8}
+.hc-dato-mas{display:block;text-align:right;font-size:.72rem;margin:4px 6px 8px;color:var(--ink2);text-decoration:none}
 
 </style>
 </head>
@@ -4039,6 +4042,7 @@ function clubInicio(app) {
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
     <div data-ana-club-home></div>
+    <div data-dato-semana></div>
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
     <div class="accesos dos">${accesos}</div>
     ${clubIndiceHTML()}
@@ -4084,6 +4088,7 @@ function clubInicio(app) {
     app.querySelectorAll('.lu [data-lu-p]').forEach(pn => { pn.hidden = pn.dataset.luP !== b.dataset.lu; }); });
   pintarUltimaComp(app);   // última competición del club (directo de la FAN)
   pintarCompClub(app);     // próxima competición, cuánto falta y última, en la portada
+  pintarDatoSemana(app); // una curiosidad distinta cada semana (historia_club.json)
   pintarAnalisisClub(app); // la crónica de la última jornada del club (análisis de Claude): nueva = arriba y abierta; leída = plegada
 }
 
@@ -12529,6 +12534,19 @@ function hcAnimar(host) {
   const io = !reducido && 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }), {threshold: .15}) : null;
   host.querySelectorAll('.hc-ver, .hc-graf').forEach(el => io ? io.observe(el) : el.classList.add('visto'));
   host.querySelectorAll('[data-hc]').forEach(a => a.onclick = e => { e.preventDefault(); const t = host.querySelector('#hc-' + a.dataset.hc); if (t) t.scrollIntoView({behavior: reducido ? 'auto' : 'smooth', block: 'start'}); });
+}
+
+/* «Dato de la semana» en la portada del Club: una curiosidad distinta cada semana (lunes a domingo), sacada de historia_club.json
+   (datos.curiosidades, calculadas con los datos reales por pipeline/historia_club.py: sin IA). Pulsar lleva a su detalle. */
+function pintarDatoSemana(app) {
+  histClubCargar().then(J => {
+    const host = app.querySelector('[data-dato-semana]'); if (!host || !host.isConnected) return;
+    const L = J && J.datos && J.datos.curiosidades; if (!L || !L.length) return;
+    const semana = Math.floor((Date.now() / 864e5 + 3) / 7), c = L[semana % L.length];
+    const href = c.pid || c.ej ? hcHref(c.pid, c.ej || []) : '#historia';
+    host.innerHTML = `<a class="hc-dato" href="${href}"><span class="hc-dato-e">${c.e}</span><div><small>Dato de la semana · ${esc(c.t)}</small><p>${esc(c.x)}</p></div><i>›</i></a>
+      <a class="hc-dato-mas" href="#historia">Leer la historia del CNA ›</a>`;
+  });
 }
 
 /* ── app.js ── */

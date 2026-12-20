@@ -102,3 +102,16 @@ function hcAnimar(host) {
   host.querySelectorAll('.hc-ver, .hc-graf').forEach(el => io ? io.observe(el) : el.classList.add('visto'));
   host.querySelectorAll('[data-hc]').forEach(a => a.onclick = e => { e.preventDefault(); const t = host.querySelector('#hc-' + a.dataset.hc); if (t) t.scrollIntoView({behavior: reducido ? 'auto' : 'smooth', block: 'start'}); });
 }
+
+/* «Dato de la semana» en la portada del Club: una curiosidad distinta cada semana (lunes a domingo), sacada de historia_club.json
+   (datos.curiosidades, calculadas con los datos reales por pipeline/historia_club.py: sin IA). Pulsar lleva a su detalle. */
+function pintarDatoSemana(app) {
+  histClubCargar().then(J => {
+    const host = app.querySelector('[data-dato-semana]'); if (!host || !host.isConnected) return;
+    const L = J && J.datos && J.datos.curiosidades; if (!L || !L.length) return;
+    const semana = Math.floor((Date.now() / 864e5 + 3) / 7), c = L[semana % L.length];
+    const href = c.pid || c.ej ? hcHref(c.pid, c.ej || []) : '#historia';
+    host.innerHTML = `<a class="hc-dato" href="${href}"><span class="hc-dato-e">${c.e}</span><div><small>Dato de la semana · ${esc(c.t)}</small><p>${esc(c.x)}</p></div><i>›</i></a>
+      <a class="hc-dato-mas" href="#historia">Leer la historia del CNA ›</a>`;
+  });
+}

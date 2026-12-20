@@ -484,6 +484,7 @@ function clubInicio(app) {
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
     <div data-ana-club-home></div>
+    <div data-dato-semana></div>
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
     <div class="accesos dos">${accesos}</div>
     ${clubIndiceHTML()}
@@ -529,6 +530,7 @@ function clubInicio(app) {
     app.querySelectorAll('.lu [data-lu-p]').forEach(pn => { pn.hidden = pn.dataset.luP !== b.dataset.lu; }); });
   pintarUltimaComp(app);   // última competición del club (directo de la FAN)
   pintarCompClub(app);     // próxima competición, cuánto falta y última, en la portada
+  pintarDatoSemana(app); // una curiosidad distinta cada semana (historia_club.json)
   pintarAnalisisClub(app); // la crónica de la última jornada del club (análisis de Claude): nueva = arriba y abierta; leída = plegada
 }
 

@@ -6,6 +6,41 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import dossier_historia as D
 
+
+MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+CATS = {'PRE': 'prebenjamín', 'BEN': 'benjamín', 'ALE': 'alevín', 'INF': 'infantil', 'JUN': 'júnior', 'ABS': 'absoluto'}
+
+def _fecha(f):
+    y, m, dd = f.split('-')
+    return f'{int(dd)} de {MESES[int(m) - 1]} de {y}'
+
+def curiosidades(D_):
+    """«Dato de la semana»: una curiosidad por semana, siempre calculada con los datos (sin IA). La portada del Club enseña una distinta cada semana."""
+    L = []
+    def add(e, t, x, pid=None, ej=None):
+        L.append({'e': e, 't': t, 'x': x, 'pid': pid, 'ej': ej})
+    for a in D_['antiguos'][:6]:
+        quien = a['nombre'] + (', que sigue en el club,' if a['sigue'] else ', que ya no compite con el club,')
+        add('⏳', 'Un récord que resiste', f"El {_fecha(a['fecha'])}, {quien} firmó {a['tiempo']} en {a['prueba']} {CATS.get(a['cat'], a['cat'].lower()) if len(a['cat']) == 3 else a['cat'].lower()} ({a['piscina']}). Nadie del club lo ha superado desde entonces.", None, a['ej'])
+    for r in D_['reyes'][:6]:
+        es = r['es']; oros = f", con {es[0]} oros de España" if es[0] else ''
+        add('👑', 'Guardianes de récords', f"{r['nombre']} (generación de {r['nacido']}) guarda {r['records']} récords vigentes del club{oros}. " + (f"Compite con el CNA desde la {r['desde']}." if r['sigue'] else f"Compitió con el CNA de la {r['desde']} a la {r['hasta']}."), r['pid'], r['ej'])
+    ra = D_['records_por_ano']; mejor = max(ra, key=lambda k: ra[k])
+    add('🧱', 'El año de los récords', f"{mejor} es el año con más récords vigentes del club: {ra[mejor]} marcas que aún siguen en pie.")
+    T = D_['temporadas']; pico = max(T, key=lambda x: x['n'])
+    add('📈', 'El club más grande', f"La temporada con más nadadores fue la {pico['t']}: {pico['n']} ({pico['m']} chicos y {pico['f']} chicas) en {pico['comps']} competiciones.")
+    pr = max(T, key=lambda x: x['es_pod'] + x['an_pod'])
+    add('🥇', 'La temporada de los podios', f"La {pr['t']} es la de más podios en campeonatos de Andalucía y de España: {pr['es_pod'] + pr['an_pod']} ({pr['an_pod']} andaluces y {pr['es_pod']} de España).")
+    add('🇪🇸', 'Oro de España', f"El club suma {D_['es_oros_total']} oros en campeonatos de España y {D_['an_oros_total']} en campeonatos de Andalucía desde que hay registros.")
+    for v in D_['veteranos'][:3]:
+        add('🟢' if v['sigue'] else '⭐', 'Veteranía', f"{v['nombre']} (generación de {v['nacido']}) ha competido {v['temporadas']} temporadas con el club" + (' y sigue en el agua.' if v['sigue'] else '.'))
+    for f in D_.get('futuro', [])[:6]:
+        if f['top']:
+            p = f['top'][0]
+            add('🌟', 'Promesa del club', f"{f['nombre']} (generación de {f['nacido']}) fue {p[0]}º de España entre los de su año en {p[1]} en la {p[3][:2]}-{p[3][2:]}. Puesto de una temporada pasada: las clasificaciones se mueven.", f['pid'], f['ej'])
+    add('📚', 'Los números', f"En total han nadado con el CNA {D_['nadadores_total']} deportistas desde 2013-14, y hoy el club conserva {D_['records_total']} récords vigentes.")
+    return L
+
 def calcular(texto_ruta=None):
     """Devuelve (out, dossier): out = lo que lee la web (texto + datos); dossier = el dossier completo para el agente y el verificador."""
     d = D.construir()
@@ -89,6 +124,7 @@ def calcular(texto_ruta=None):
         'records_por_sexo': porsexo, 'records_en_manos_de_nadadores_del_club': activos, 'records_en_manos_de_quien_ya_no_esta': sum(porsexo.values()) - activos,
         'podios_espana_mas_andalucia_por_temporada': pods,
         'records_vigentes_por_nadador': {n: sorted(v, key=lambda x: x[4]) for (p, n), v in sorted(lista.items(), key=lambda kv: -len(kv[1]))}}
+    out['datos']['curiosidades'] = curiosidades(out['datos'])
     return out, d
 
 def main():

@@ -2139,3 +2139,6 @@ a.hc-ficha{text-decoration:none;color:inherit}
 .hc-fut{grid-template-columns:1fr}.hc-pts{list-style:none;margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:.74rem;color:var(--ink2)}.hc-pts b{color:var(--ink)}
 @media (min-width:620px){.hc-fut{grid-template-columns:repeat(2,1fr)}}
 .hc-pts em{font-style:normal;font-size:.68rem;opacity:.85}
+.hc-dato{display:flex;align-items:center;gap:12px;margin:12px 0 2px;padding:12px 14px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#7a3fd0,#2a67d8 60%,#17a9c3);box-shadow:0 6px 18px rgba(40,70,160,.25)}
+.hc-dato-e{font-size:2rem;line-height:1}.hc-dato small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.9}.hc-dato p{margin:3px 0 0;font-size:.85rem;line-height:1.35}.hc-dato > i{margin-left:auto;font-style:normal;font-size:1.6rem;opacity:.8}
+.hc-dato-mas{display:block;text-align:right;font-size:.72rem;margin:4px 6px 8px;color:var(--ink2);text-decoration:none}
