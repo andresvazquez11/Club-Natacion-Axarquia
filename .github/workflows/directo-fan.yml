@@ -105,6 +105,31 @@ jobs:
         if: steps.gate.outputs.toca == 'si'
         run: bash pipeline/publicar_directo.sh
 
+      # Cuando una competición del club ya terminó (pasó su último día) y aún no tiene análisis, se deja una señal (analisis_pendiente.json):
+      # ese push despierta al agente de Claude en la nube («CNA · Análisis de la jornada»), que escribe el análisis y lo sube a una rama analisis/<id>;
+      # publicar-analisis.yml lo verifica y lo publica. Solo a partir de las 9:00 (las últimas series ya están publicadas) y una vez por competición.
+      - name: Avisar al agente del análisis (competición terminada sin analizar)
+        if: steps.gate.outputs.toca == 'si'
+        continue-on-error: true
+        run: |
+          [ "$(date +%H)" -ge 9 ] || { echo "Aún no son las 9:00"; exit 0; }
+          ID="$(python3 pipeline/dossier_analisis.py --pendiente)"
+          [ -n "$ID" ] || { echo "Nada pendiente de analizar"; exit 0; }
+          if [ -f analisis_pendiente.json ] && python3 -c "import json,sys;sys.exit(0 if str(json.load(open('analisis_pendiente.json')).get('id'))==sys.argv[1] else 1)" "$ID"; then
+            echo "Ya se avisó al agente por $ID"; exit 0
+          fi
+          printf '{"id": "%s", "avisado": "%s"}\n' "$ID" "$(date +'%Y-%m-%d %H:%M')" > analisis_pendiente.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analisis_pendiente.json
+          git commit -q -m "Competición $ID terminada: pendiente de análisis"
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase -X theirs -q && git push -q; then echo "Señal enviada por $ID"; exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 4))
+          done
+          exit 1
+
       - name: Pasar los tiempos a las fichas
         if: steps.gate.outputs.toca == 'si'
         env:
