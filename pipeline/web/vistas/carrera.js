@@ -680,27 +680,42 @@ function carTresGraficas(yo, R, a, b, paso, nom, ev = '') {
 
 /* Selector de con quién comparar: buscador (por nombre o club) y grupos: los 5 primeros de la prueba, los compañeros del club y el resto */
 const ccNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-function ccOpciones(riv, R, yo) {
-  const et = (n, i) => `${n.etq || (n.puesto ? n.puesto + 'º · ' : '')}${esc(n.n)} · ${esc(n.club)} · ${fmt(n.t)}`;
-  const idx = n => riv.indexOf(n), op = n => `<option value="${idx(n)}"${n === R ? ' selected' : ''}>${et(n)}</option>`;
-  const top = riv.slice(0, 5), cna = riv.filter(n => n.club === 'CNA' && !top.includes(n)), resto = riv.filter(n => !top.includes(n) && !cna.includes(n));
-  return [['Los 5 primeros', top], ['Compañeros del CNA', cna], ['Todos los demás', resto]].filter(g => g[1].length).map(([t, L]) => `<optgroup label="${esc(t)}">${L.map(op).join('')}</optgroup>`).join('');
+/* Una fila de nadador: puesto, nombre y club, tiempo y diferencia con el nadador que se mira (+ = va por detrás de él). */
+function ccFila(n, yo, extra = '') {
+  const d = n.t - yo.t, gap = d === 0 ? 'mismo tiempo' : `${(Math.abs(d) / 100).toFixed(2)} s ${d < 0 ? 'por delante' : 'por detrás'}`;      // de quien se mira: «por delante» = llegó antes que él o ella
+  return `<span class="cc-pos">${esc(n.etq || (n.puesto ? n.puesto + 'º' : '·'))}</span><span class="cc-nom">${esc(n.n)}<small>${esc(n.club)}</small></span><span class="cc-t">${fmt(n.t)}<small>${gap}</small></span>${extra}`;
 }
 function ccSelectHTML(riv, R, attr, yo) {
-  const mas = riv.length > 8;
-  return `<div class="cc-pick">${mas ? `<input type="search" class="cc-q" data-cc-q placeholder="Buscar nadador o club…" aria-label="Buscar nadador o club" autocomplete="off">` : ''}
-    <select id="cc-sel" ${attr} data-cc-n="${riv.length}">${ccOpciones(riv, R, yo)}</select>${mas ? `<small class="tiny muted" data-cc-cuenta>${riv.length} nadadores</small>` : ''}</div>`;
+  const idx = n => riv.indexOf(n), mas = riv.length > 8, top = riv.slice(0, 5), cna = riv.filter(n => n.club === 'CNA' && !top.includes(n)), resto = riv.filter(n => !top.includes(n) && !cna.includes(n));
+  const grupos = [['Los 5 primeros', top], ['Compañeros del CNA', cna], ['Todos los demás', resto]].filter(g => g[1].length);
+  // atajos de un toque: el ganador de la prueba, el que llegó justo por delante y el que llegó justo por detrás
+  const delante = riv.filter(n => n.t <= yo.t).pop(), detras = riv.find(n => n.t > yo.t);
+  const atajos = [['Ganador', riv[0] && riv[0].t < yo.t ? riv[0] : null], ['Justo por delante', delante && delante !== riv[0] ? delante : null], ['Justo por detrás', detras]].filter(a => a[1]);
+  return `<div class="cc-pick">
+    <select hidden ${attr} data-cc-n="${riv.length}" aria-hidden="true">${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}></option>`).join('')}</select>
+    ${atajos.length ? `<div class="cc-atajos">${atajos.map(([t, n]) => `<button type="button" class="chip peq${n === R ? ' on' : ''}" data-cc-v="${idx(n)}">${t}</button>`).join('')}</div>` : ''}
+    <button type="button" class="cc-actual" data-cc-abrir aria-expanded="false">${ccFila(R, yo, '<span class="cc-fl" aria-hidden="true">▾</span>')}</button>
+    <div class="cc-panel" hidden>${mas ? '<input type="search" class="cc-q search" data-cc-q placeholder="Buscar nadador o club…" aria-label="Buscar nadador o club" autocomplete="off">' : ''}
+      <div class="cc-lista">${grupos.map(([t, L]) => `<div class="cc-gt">${esc(t)}</div>${L.map(n => `<button type="button" class="cc-fila${n === R ? ' on' : ''}" data-cc-v="${idx(n)}" data-cc-b="${esc(ccNorm(n.n + ' ' + n.club))}">${ccFila(n, yo)}</button>`).join('')}`).join('')}</div>
+      <small class="tiny muted" data-cc-cuenta>${riv.length} nadadores</small></div></div>`;
 }
-/* Al escribir en el buscador se filtran las opciones del desplegable (se vuelven a pintar: iPhone no oculta opciones sueltas) */
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('input', e => {
-  const q = e.target.closest && e.target.closest('[data-cc-q]'); if (!q) return;
-  const sel = q.parentElement.querySelector('select'); if (!sel) return;
-  if (!sel._todas) sel._todas = [...sel.querySelectorAll('optgroup')].map(g => [g.label, [...g.querySelectorAll('option')].map(o => [o.value, o.textContent, o.selected])]);
-  const t = ccNorm(q.value).trim(), actual = sel.value; let n = 0;
-  sel.innerHTML = sel._todas.map(([lab, L]) => { const M = L.filter(([v, tx]) => !t || ccNorm(tx).includes(t)); n += M.length;
-    return M.length ? `<optgroup label="${esc(lab)}">${M.map(([v, tx]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${esc(tx).replace(/&amp;/g, '&')}</option>`).join('')}</optgroup>` : ''; }).join('') || '<option value="">Sin resultados</option>';
-  const c = q.parentElement.querySelector('[data-cc-cuenta]'); if (c) c.textContent = `${n} nadador${n === 1 ? '' : 'es'}`;
-});
+if (typeof document !== 'undefined' && document.addEventListener) {
+  // Abrir/cerrar la lista, elegir un nadador (fila o atajo): se apunta en el <select> oculto y se avisa con «change», que es lo que ya escuchan las pantallas
+  document.addEventListener('click', e => {
+    const ab = e.target.closest && e.target.closest('[data-cc-abrir]');
+    if (ab) { const p = ab.parentElement.querySelector('.cc-panel'); p.hidden = !p.hidden; ab.setAttribute('aria-expanded', String(!p.hidden)); return; }
+    const v = e.target.closest && e.target.closest('[data-cc-v]'); if (!v) return;
+    const sel = v.closest('.cc-pick').querySelector('select'); sel.value = v.dataset.ccV; sel.dispatchEvent(new Event('change', {bubbles: true}));
+  });
+  // Buscador: oculta las filas que no coinciden (nombre o club) y cuenta las que quedan
+  document.addEventListener('input', e => {
+    const q = e.target.closest && e.target.closest('[data-cc-q]'); if (!q) return;
+    const t = ccNorm(q.value).trim(), pan = q.closest('.cc-panel'); let n = 0;
+    pan.querySelectorAll('.cc-fila').forEach(f => { const ok = !t || f.dataset.ccB.includes(t); f.hidden = !ok; if (ok) n++; });
+    pan.querySelectorAll('.cc-gt').forEach(g => { let x = g.nextElementSibling, hay = false; while (x && x.classList.contains('cc-fila')) { if (!x.hidden) hay = true; x = x.nextElementSibling; } g.hidden = !hay; });
+    const c = pan.querySelector('[data-cc-cuenta]'); if (c) c.textContent = n ? `${n} nadador${n === 1 ? '' : 'es'}` : 'Ningún nadador con ese nombre o club';
+  });
+}
 
 /* Ventana con la carrera de un nadador de otro club (o sin ficha): su tiempo, sus tramos y la comparación con otros nadadores de la prueba */
 async function carAbrirCarreraDe(comp, prueba, quien) {

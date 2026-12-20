@@ -2002,3 +2002,25 @@ a.mov-f{color:inherit}
 .ent-chart .ent-est{font-size:10.5px}
 /* en «Ver todo» los tiempos van encima de cada barra, pequeños (con dos barras por tramo se quedan ocultos) */
 .cna-pan.vista-todo svg[data-tramos-largos]:not(.con-prev) .ent-etq{display:inline;font-size:9px}
+
+/* Selector de con quién comparar */
+.cc-pick{gap:8px}
+.cc-atajos{display:flex;flex-wrap:wrap;gap:6px}
+.cc-actual,.cc-fila{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;width:100%;text-align:left;background:var(--inset);border:1px solid var(--ln);border-radius:12px;padding:8px 10px;color:var(--ink);min-height:48px}
+.cc-actual{grid-template-columns:34px 1fr auto 14px;border-color:var(--hl)}
+.cc-actual .cc-fl{color:var(--hl);font-size:13px}
+.cc-panel{border:1px solid var(--ln);border-radius:12px;padding:8px;background:var(--surf,var(--inset))}
+.cc-panel .cc-q{width:100%;margin:0 0 6px}
+.cc-lista{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;overscroll-behavior:contain}
+.cc-gt{font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--lab,var(--ink2));margin:6px 2px 0}
+.cc-fila{border-color:transparent;background:transparent}
+.cc-fila:hover,.cc-fila.on{background:var(--inset);border-color:var(--ln)}
+.cc-fila.on{border-color:var(--hl)}
+.cc-fila[hidden],.cc-gt[hidden]{display:none}
+.cc-pos{font-weight:800;font-size:13px;color:var(--ink2);text-align:center}
+.cc-nom{display:flex;flex-direction:column;min-width:0;font-weight:700;font-size:14px;line-height:1.15}
+.cc-nom small,.cc-t small{font-weight:600;font-size:11px;color:var(--ink2)}
+.cc-nom{overflow:hidden;text-overflow:ellipsis}
+.cc-t{display:flex;flex-direction:column;align-items:flex-end;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.cc-t small.ok{color:var(--good)}
+.cc-fila{flex:none}.cc-lista{padding-right:2px}
