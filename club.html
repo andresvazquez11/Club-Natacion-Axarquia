@@ -1998,6 +1998,45 @@ a.mov-f{color:inherit}
 .det-ventana .mov-chips{position:sticky;top:0;z-index:2;background:var(--solid);padding:6px 0!important;margin:0 0 4px!important}
 .det-ventana td.num{white-space:nowrap}
 
+/* Ritmo medio en los gráficos de tramos */
+.ent-chart .ent-media{stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:5 4;opacity:.85;pointer-events:none}
+.ent-chart .ent-media.o{stroke:var(--s2)}
+.ent-chart .ent-media-t{font-size:10px;font-weight:800;fill:var(--ink2);paint-order:stroke;stroke:var(--graf-fondo,var(--surf));stroke-width:3px;pointer-events:none}
+.ent-chart .ent-media-t.o{fill:var(--s2)}
+.cna-pan.vista-todo .ent-media-t{font-size:9px}
+.ana-club{margin:8px 0 0;border-radius:10px;background:var(--inset);padding:6px 10px}.ana-club summary{font-weight:800;font-size:13px;cursor:pointer}.ana-club p{margin:6px 0 2px}
+
+.lect-espera .lect-line,.lect-espera .lect-bars em{animation-play-state:paused}
+.ent-chart .ent-est{fill:var(--hl);font-size:10px;font-weight:800;paint-order:stroke;stroke:var(--graf-fondo,var(--surf));stroke-width:3px}
+.cc-m .cc-est{display:block;font-size:10px;font-weight:700;color:var(--hl);line-height:1.1}.cc-mas{margin:8px 0 0}
+
+.ent-graf .ent-ref{font-size:11px;font-weight:700;color:var(--ink2);padding:2px 8px 0}
+.ent-chart .ent-est{font-size:10.5px}
+/* en «Ver todo» los tiempos van encima de cada barra, pequeños (con dos barras por tramo se quedan ocultos) */
+.cna-pan.vista-todo svg[data-tramos-largos]:not(.con-prev) .ent-etq{display:inline;font-size:9px}
+
+/* Selector de con quién comparar */
+.cc-pick{gap:8px}
+.cc-atajos{display:flex;flex-wrap:wrap;gap:6px}
+.cc-actual,.cc-fila{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;width:100%;text-align:left;background:var(--inset);border:1px solid var(--ln);border-radius:12px;padding:8px 10px;color:var(--ink);min-height:48px}
+.cc-actual{grid-template-columns:34px 1fr auto 14px;border-color:var(--hl)}
+.cc-actual .cc-fl{color:var(--hl);font-size:13px}
+.cc-panel{border:1px solid var(--ln);border-radius:12px;padding:8px;background:var(--surf,var(--inset))}
+.cc-panel .cc-q{width:100%;margin:0 0 6px}
+.cc-lista{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;overscroll-behavior:contain}
+.cc-gt{font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--lab,var(--ink2));margin:6px 2px 0}
+.cc-fila{border-color:transparent;background:transparent}
+.cc-fila:hover,.cc-fila.on{background:var(--inset);border-color:var(--ln)}
+.cc-fila.on{border-color:var(--hl)}
+.cc-fila[hidden],.cc-gt[hidden]{display:none}
+.cc-pos{font-weight:800;font-size:13px;color:var(--ink2);text-align:center}
+.cc-nom{display:flex;flex-direction:column;min-width:0;font-weight:700;font-size:14px;line-height:1.15}
+.cc-nom small,.cc-t small{font-weight:600;font-size:11px;color:var(--ink2)}
+.cc-nom{overflow:hidden;text-overflow:ellipsis}
+.cc-t{display:flex;flex-direction:column;align-items:flex-end;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.cc-t small.ok{color:var(--good)}
+.cc-fila{flex:none}.cc-lista{padding-right:2px}
+
 </style>
 </head>
 <body>
@@ -2623,7 +2662,26 @@ const gMovil = () => typeof window !== 'undefined' && window.innerWidth < 600;
 const gSuma = L => L.reduce((a, b) => a + b, 0);
 const gMedia = L => gSuma(L) / L.length;
 const gDif = d => `${d <= 0 ? '−' : '+'}${(Math.abs(d) / 100).toFixed(2)} s`;
-const gTramo = (i, paso = 50) => `${i * paso}–${(i + 1) * paso} m`;
+/* Pruebas de ESTILOS (individual): cada tramo es un estilo, en este orden. 100 m con tramos de 50: «Mariposa + Espalda» y «Braza + Libre». null si no es de estilos */
+const G_ESTILOS = ['Mariposa', 'Espalda', 'Braza', 'Libre'];
+const G_ESTILO_COL = ['#b48cff', '#5bc0ff', '#5ee6a8', '#ffb27a'];      // mariposa, espalda, braza, libre: el mismo color en todos los gráficos
+function gEstiloIdx(ev, i, paso) {
+  const m = /^(\d+)\s+Estilos/i.exec(String(ev || '').trim()); if (!m || !paso) return null;
+  const D = Number(m[1]), L = D / 4; if (D % paso || !Number.isInteger(L) && L % 1) return null;
+  const a = Math.floor(i * paso / L + 1e-9), b = Math.ceil((i + 1) * paso / L - 1e-9) - 1;
+  return a >= 0 && b <= 3 && b >= a ? [a, b] : null;
+}
+function gEstiloTramo(ev, i, paso) { const r = gEstiloIdx(ev, i, paso); return r ? G_ESTILOS.slice(r[0], r[1] + 1).join(' + ') : null; }
+/* Tramos seguidos con el mismo estilo → [{txt, i0, i1}] para escribirlo una vez centrado debajo del eje */
+function gGruposEstilo(ev, n, paso) {
+  const G = []; for (let i = 0; i < n; i++) { const t = gEstiloTramo(ev, i, paso); if (!t) return []; if (G.length && G[G.length - 1].txt === t) G[G.length - 1].i1 = i; else G.push({txt: t, i0: i, i1: i, col: G_ESTILO_COL[gEstiloIdx(ev, i, paso)[0]]}); }
+  return G;
+}
+/* Fondo de color de cada estilo (suave) y su nombre debajo: x0/x1 = borde izquierdo y derecho de cada grupo */
+const gBandasEstilo = (GE, x0, x1, yTop, yBot, yTxt) => GE.map(q => `<rect x="${x0(q)}" y="${yTop}" width="${x1(q) - x0(q)}" height="${yBot - yTop}" rx="4" fill="${q.col}" opacity=".045" class="ent-banda-est"/>`).join('')
+  + GE.map(q => `<line x1="${x0(q) + 4}" x2="${x1(q) - 4}" y1="${yTxt - 13}" y2="${yTxt - 13}" stroke="${q.col}" stroke-width="2" stroke-linecap="round" opacity=".7"/>`).join('')
+  + GE.map(q => `<text x="${(x0(q) + x1(q)) / 2}" y="${yTxt}" text-anchor="middle" class="ent-est" style="fill:${q.col}">${esc(q.txt)}</text>`).join('');
+const gTramo = (i, paso = 50, ev = null) => `${i * paso}–${(i + 1) * paso} m${gEstiloTramo(ev, i, paso) ? ' · ' + gEstiloTramo(ev, i, paso) : ''}`;
 /* Rejilla y tiempos del eje vertical (centésimas) */
 function gEjeY(lo, hi, Y, P, W) {
   let g = '';
@@ -2645,7 +2703,7 @@ const gSwitch = (attrs, on, txt) => `<label class="ent-sw"><input type="checkbox
    o = {sp: [cs de cada tramo], paso: m de cada tramo, nom, quien, prev: {nom, sp}|null, ref: [cs]|null, refNom, aria} */
 function gBarrasParc(o) {
   const sp = o.sp, n = sp.length, paso = o.paso || 50, prev = o.prev, ref = o.ref;
-  const movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280, P = {l: 50, r: 14, t: 24, b: prev ? 46 : 30};
+  const movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), GE = gGruposEstilo(o.ev, n, paso), H = (movil ? 250 : 280) + (GE.length ? 16 : 0), P = {l: 50, r: 14, t: 24, b: (prev ? 46 : 30) + (GE.length ? 16 : 0)};
   const vals = [...sp, ...(ref || []), ...(prev ? prev.sp : []), ...(o.rango || [])], mn = Math.min(...vals), mx = Math.max(...vals);
   const lo = Math.max(0, mn - Math.max((mx - mn) * 1.5, 200)), hi = mx + Math.max((mx - mn) * .2, 30);
   const Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b), base = H - P.b;
@@ -2654,7 +2712,7 @@ function gBarrasParc(o) {
   let g = gEjeY(lo, hi, Y, P, W);
   sp.forEach((v, i) => {
     const xc = cx(i), bx = prev ? xc + 1 : xc - ancho / 2;
-    const tip = [`${fmt(v)} · ${gTramo(i, paso)}`, [o.quien, o.nom].filter(Boolean).join(' · '),
+    const tip = [`${fmt(v)} · ${gTramo(i, paso, o.ev)}`, [o.quien, o.nom].filter(Boolean).join(' · '),
       ...(ref ? [`${o.refNom} ${fmt(Math.round(ref[i]))} (${gDif(v - ref[i])})`] : []),
       ...(prev ? [`${prev.nom}: ${fmt(prev.sp[i])} (${gDif(v - prev.sp[i])})`] : []), `Paso a los ${(i + 1) * paso} m: ${fmt(gSuma(sp.slice(0, i + 1)))}`].join('\n');
     g += `<g class="ent-col-g"${tipAttr(tip)}><rect x="${xc - bw / 2}" y="${P.t}" width="${bw}" height="${base - P.t}" class="ent-col-hit"/>`
@@ -2665,17 +2723,25 @@ function gBarrasParc(o) {
       + `<text x="${xc}" y="${prev ? H - 24 : H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`
       + (prev ? `<text x="${xc}" y="${H - 8}" text-anchor="middle" class="ent-dif ${v <= prev.sp[i] ? 'ok' : 'lento'}">${gDif(v - prev.sp[i]).replace(' s', '')}</text>` : '') + `</g>`;
   });
+  if (GE.length) g = gBandasEstilo(GE, q => cx(q.i0) - bw / 2 + 1, q => cx(q.i1) + bw / 2 - 1, P.t - 6, H - 2, prev ? H - 40 : H - 25) + g;
+  // Ritmo medio (pruebas de 200 m o más): una raya a lo que tardó de media en cada tramo, para ver quién va por encima y por debajo de su ritmo
+  if (n >= 3 && n * paso >= 200) {
+    const med = v => v.reduce((x, y) => x + y, 0) / v.length, raya = (v, cls, etq) => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" class="ent-media ${cls}"/>`
+      + `<text x="${cls ? P.l + 4 : W - P.r - 3}" y="${Y(v) + (cls ? 12 : -4)}" text-anchor="${cls ? 'start' : 'end'}" class="ent-media-t ${cls}">${etq}</text>`;
+    g += raya(med(sp), '', `Ritmo medio ${fmt(Math.round(med(sp)))}`);
+    if (prev && prev.sp.length === n) g += raya(med(prev.sp), 'o', `ritmo ${fmt(Math.round(med(prev.sp)))}`);
+  }
   if (ref) g += `<polyline points="${ref.map((v, i) => `${cx(i)},${Y(v)}`).join(' ')}" pathLength="1" class="ent-pl"/>`
     + ref.map((v, i) => `<circle cx="${cx(i)}" cy="${Y(v)}" r="3.5" class="ent-pl-dot"/>`).join('');
-  return `<div class="ent-graf"><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
+  return `<div class="ent-graf"><div class="ent-ref">${esc(o.textoRef || `Tiempo de cada tramo de ${paso} m · más baja = más rápida`)}</div><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart${prev ? ' con-prev' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
     <div class="ent-leyenda"><span><i class="ent-l-bar" style="background:var(--s1)"></i>${esc(o.nom || '')}</span>${prev ? `<span><i class="ent-l-bar" style="background:var(--s2)"></i>${esc(prev.nom)}</span>` : ''}${ref ? `<span><i class="ent-l-med"></i>${esc(o.refNom)}</span>` : ''}</div></div>`;
 }
 /* Líneas superpuestas (x = cada tramo, y = su tiempo); la elegida, gruesa y encima.
    L = [{k, nombre, sp, col, on}] (todas con el mismo número de tramos) */
-function gConstancia(L, pie, paso = 50, B = null) {
+function gConstancia(L, pie, paso = 50, B = null, ev = null) {
   /* B (relevos) = {n: tramos por posta, tit: [{col, nom: [nadador de cada posta]}]}: bandas alternas por posta con el nombre del nadador arriba;
      y cada l.nads[i] = nadador de ese tramo, para el aviso de cada punto */
-  const n = L[0].sp.length, movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280 + (B ? 8 : 0), P = {l: 50, r: 22, t: B ? 18 + 14 * B.tit.length : 16, b: 30};
+  const n = L[0].sp.length, movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), GE = gGruposEstilo(ev, n, paso), H = (movil ? 250 : 280 + (B ? 8 : 0)) + (GE.length ? 16 : 0), P = {l: 50, r: 22, t: B ? 18 + 14 * B.tit.length : 16, b: 30 + (GE.length ? 16 : 0)};
   const vals = L.flatMap(l => l.sp), mn = Math.min(...vals), mx = Math.max(...vals), pad = Math.max((mx - mn) * .12, 30), lo = mn - pad, hi = mx + pad;
   const X = i => P.l + 12 + i * (W - P.l - P.r - 24) / Math.max(1, n - 1), Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b);
   let g = '', pts = '';
@@ -2690,16 +2756,17 @@ function gConstancia(L, pie, paso = 50, B = null) {
   }
   g += gEjeY(lo, hi, Y, P, W);
   for (let i = 0; i < n; i++) g += `<text x="${X(i)}" y="${H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`;
+  if (GE.length) { const paso_ = n > 1 ? X(1) - X(0) : 60; g = gBandasEstilo(GE, q => Math.max(P.l, X(q.i0) - paso_ / 2) + 1, q => Math.min(W - P.r, X(q.i1) + paso_ / 2) - 1, P.t - 6, H - 2, H - 25) + g; }
   [...L].sort((a, b) => a.on - b.on).forEach(l => {
     g += `<polyline points="${l.sp.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" pathLength="1" stroke="${l.col}" class="ent-cl${l.on ? ' on' : ''}"/>`;
-    l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso)}\n${l.nads && l.nads[i] ? `${B ? Math.floor(i / B.n) + 1 + 'ª posta · ' : l.nads.length === n ? i + 1 + 'ª posta · ' : ''}${l.nads[i]}\n` : ''}${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
+    l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso, ev)}\n${l.nads && l.nads[i] ? `${B ? Math.floor(i / B.n) + 1 + 'ª posta · ' : l.nads.length === n ? i + 1 + 'ª posta · ' : ''}${l.nads[i]}\n` : ''}${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
   });
   // los dos que se comparan (etq) llevan su tiempo escrito, pequeño: el más alto arriba del punto y el otro debajo; el resto, al pulsar el punto
   const marcadas = L.filter(l => l.etq);
   if (marcadas.length) for (let i = 0; i < n; i++) [...marcadas].sort((a, b) => b.sp[i] - a.sp[i]).forEach((l, k) => {
     const arriba = k === 0 && marcadas.length > 1 || marcadas.length === 1;
     pts += `<text x="${X(i)}" y="${Y(l.sp[i]) + (arriba ? -8 : 15)}" text-anchor="middle" class="ent-etq-s" style="fill:${l.col}">${fmt(l.sp[i])}</text>`; });
-  return `<div class="ent-graf"><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia: tiempo de cada tramo en varias carreras">${g}${pts}</svg></div>`;
+  return `<div class="ent-graf"><div class="ent-ref">Tiempo de cada tramo de ${paso} m · una línea por nadador · más baja = más rápida</div><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia: tiempo de cada tramo en varias carreras">${g}${pts}</svg></div>`;
 }
 /* Parciales de una carrera de competición: acumulados (el último = tiempo final) → {sp: cs de cada tramo, paso: m} o null */
 function gParcCarrera(acu, dist) {
@@ -2720,17 +2787,19 @@ function gParcPanel(host, C, o = {}) {
     const prevC = C.slice(0, i).reverse().find(y => mismos.includes(y));
     const mejorC = mismos.reduce((a, b) => b.t < a.t ? b : a);
     const mejor = Math.min(...x.sp), peor = Math.max(...x.sp);
-    const kp = gKpis([[o.que || 'Tiempo', fmt(x.t), esc(x.nom)], ['Mejor tramo', fmt(mejor), gTramo(x.sp.indexOf(mejor), x.paso)],
-      ['Peor tramo', fmt(peor), gTramo(x.sp.indexOf(peor), x.paso)], [`Caída${glos('caida')}`, `+${secs(peor - mejor)} s`, 'del mejor al peor tramo'], ...(x.kpis || [])]);
+    // o.resumido (ficha de una carrera): solo lo que se entiende de un vistazo —tiempo, puesto, ritmo y mejor tramo—; peor tramo y caída se quedan para el resto de pantallas
+    const kp = gKpis([[o.que || 'Tiempo', fmt(x.t), esc(x.nom)], ['Mejor tramo', fmt(mejor), gTramo(x.sp.indexOf(mejor), x.paso, x.ev)],
+      ...(o.resumido ? [] : [['Peor tramo', fmt(peor), gTramo(x.sp.indexOf(peor), x.paso, x.ev)], [`Caída${glos('caida')}`, `+${secs(peor - mejor)} s`, 'del mejor al peor tramo']]),
+      ...(x.sp.length >= 3 && x.sp.length * x.paso >= 200 ? [['Ritmo medio', fmt(Math.round(x.t / (x.sp.length * x.paso) * 50)), `por 50 m · ${fmt(Math.round(x.t / (x.sp.length * x.paso) * 100))} por 100 m`]] : []), ...(x.kpis || [])]);
     const graf = vista === 'barras'
       ? (prevC ? gSwitch('data-ant', ant, `Ver al lado la anterior (${esc(prevC.corto)})`) : '')
-        + gBarrasParc({sp: x.sp, paso: x.paso, nom: x.nom, prev: ant && prevC ? {nom: prevC.nom, sp: prevC.sp} : null,
+        + gBarrasParc({sp: x.sp, paso: x.paso, ev: x.ev, nom: x.nom, prev: ant && prevC ? {nom: prevC.nom, sp: prevC.sp} : null,
           ref: mejorC !== x ? mejorC.sp : x.alt ? x.alt.sp : null, refNom: mejorC !== x ? `Su mejor (${mejorC.corto})` : x.alt ? x.alt.nom : '', aria: `Tiempo de cada ${x.paso} m`})
-      : mismos.length > 1 ? gConstancia(mismos.map((y, j) => ({k: j, nombre: y.nom, sp: y.sp, col: y === x ? 'var(--hl)' : `var(--s${j % 8 + 1})`, on: y === x})), '', x.paso)
+      : mismos.length > 1 ? gConstancia(mismos.map((y, j) => ({k: j, nombre: y.nom, sp: y.sp, col: y === x ? 'var(--hl)' : `var(--s${j % 8 + 1})`, on: y === x})), '', x.paso, null, x.ev)
       : '<p class="empty">Con dos carreras iguales se verá si las reparte igual.</p>';
     host.innerHTML = kp + gTabs('gv', [['barras', `Cada ${x.paso} m`], ['constancia', 'Constancia']], vista) + graf
       + `<p class="tiny muted" style="margin-top:4px">${vista === 'barras'
-        ? `Cada barra es lo que tardó en ese tramo (más alta = más lenta). ${mejorC !== x ? 'La línea amarilla, su mejor carrera de esta prueba.' : `Esta es su mejor carrera de esta prueba${x.alt ? `; la línea amarilla, ${esc(x.alt.nom.charAt(0).toLowerCase() + x.alt.nom.slice(1))}` : ''}.`} El primer tramo lleva la salida. Pasa el dedo por una columna para ver los números.`
+        ? `Cada barra es lo que tardó en ese tramo (más alta = más lenta). ${mejorC !== x ? 'La línea amarilla, su mejor carrera de esta prueba.' : `Esta es su mejor carrera de esta prueba${x.alt ? `; la línea amarilla, ${esc(x.alt.nom.charAt(0).toLowerCase() + x.alt.nom.slice(1))}` : ''}.`} ${o.resumido ? '' : 'El primer tramo lleva la salida. '}Pasa el dedo por una columna para ver los números.`
         : 'Cada línea es una carrera: si van juntas, la reparte igual; si una se abre al final, ahí se cansó.'}</p>`
       + (C.length > 1 ? gNav('gi', C.map((y, j) => [j, y.corto, y.nom]), i, o.etiqueta || 'Carrera') : '');
   };
@@ -3017,10 +3086,11 @@ function destelloCNA(linea,scroll){
   }
   dibujar(inicio);
  };
+ // El efecto empieza cuando el gráfico se ve de verdad (al menos el 60 % de su caja), no con el primer píxel: si está más abajo, se vería terminado
  const ver=new IntersectionObserver(entries=>{
-  if(entries.some(e=>e.isIntersecting)){ver.disconnect();iniciar()}
- });
- ver.observe(svg);
+  if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>=.6)){ver.disconnect();iniciar()}
+ },{threshold:[0,.6,1]});
+ ver.observe(scroll);
 }
 
 // Comprime (f<1) o restaura (f=1) las coordenadas horizontales de un gráfico a partir de x0; guarda los originales en el propio elemento
@@ -3039,6 +3109,30 @@ function comprimirX(svg,x0,f){
   if(el.hasAttribute('points')){
    if(!('points' in o))o.points=el.getAttribute('points');
    el.setAttribute('points',f===1?o.points:o.points.trim().split(/\s+/).map(p=>{const [x,y]=p.split(',');return mx(Number(x))+','+y}).join(' '));
+  }
+ });
+}
+// Estira el gráfico en vertical (solo posiciones; los textos, puntos y trazos no se deforman) para que, al ampliarlo y reducirse todo el dibujo, no quede achatado.
+// Lo de abajo (etiquetas del eje) se desplaza entero; lo de arriba se reparte. delta = 0 lo deja como estaba.
+const ATR_Y=['y','cy','y1','y2'];
+function estirarY(svg,h,delta){
+ const T=h-26,f=(T+delta)/T,my=y=>y<=T?y*f:y+delta;
+ svg.querySelectorAll('*').forEach(el=>{
+  if(el.closest('defs')||el.tagName==='svg')return;
+  if(!el._y0&&!delta)return;
+  const o=el._y0||(el._y0={});
+  ATR_Y.forEach(a=>{
+   if(!el.hasAttribute(a)||el.getAttribute(a).includes('%'))return;
+   if(!(a in o))o[a]=Number(el.getAttribute(a));
+   el.setAttribute(a,my(o[a]));
+  });
+  if(el.tagName==='rect'&&el.hasAttribute('height')){
+   if(!('h' in o)){o.h=Number(el.getAttribute('height'));o.yy=Number(el.getAttribute('y')||0)}
+   el.setAttribute('height',my(o.yy+o.h)-my(o.yy));
+  }
+  if(el.hasAttribute('points')){
+   if(!('points' in o))o.points=el.getAttribute('points');
+   el.setAttribute('points',o.points.trim().split(/\s+/).map(p=>{const [x,y]=p.split(',');return x+','+my(Number(y))}).join(' '));
   }
  });
 }
@@ -3128,6 +3222,7 @@ function historialDeslizable(svg){
    // Vista entera: se comprime solo el eje horizontal hasta el ancho disponible (el eje vertical y los textos no se deforman)
    const vb=svg.dataset.vb||(svg.dataset.vb=svg.getAttribute('viewBox')), vw=Number(vb.split(' ')[2]), vh=vb.split(' ')[3];
    const eje=svg.querySelector('.ent-tx[text-anchor="end"]'), x0=eje?Number(eje.getAttribute('x'))+6:50, f=Math.min(1,(ancho-x0)/(vw-x0));
+   estirarY(svg,h,0);
    comprimirX(svg,x0,f);
    svg.setAttribute('viewBox',`0 0 ${(x0+(vw-x0)*f).toFixed(1)} ${vh}`);
    svg.style.minWidth='0';svg.style.width='100%';caja.scrollLeft=0;refrescar();return;
@@ -3143,6 +3238,12 @@ function historialDeslizable(svg){
     const anchor=document.createElement('i');anchor.style.left=(j*paso*min/w)+'px';caja.append(anchor);
    }
    const ultima=document.createElement('i');ultima.style.left=(min-1)+'px';ultima.style.scrollSnapAlign='end';caja.append(ultima);   // el final también es un punto de anclaje: sin él, al soltar volvía al último tramo anterior y faltaba el trozo de la derecha
+  }
+  // Al ampliar, todo el dibujo se reduce (min/w): se estira en vertical lo justo para que la altura que se ve sea la del gráfico entero
+  if(!ranking){
+   if(!svg.dataset.vb)svg.dataset.vb=svg.getAttribute('viewBox');
+   const sc=min/w,dl=sc<.95?Math.min(h/sc-h,h*1.2):0;
+   estirarY(svg,h,dl);svg.setAttribute('viewBox',`0 0 ${w} ${h+dl}`);
   }
   svg.style.minWidth=min+'px';
   if(!parc&&(!ranking||zoom===1))caja.scrollLeft=caja.scrollWidth;
@@ -4584,7 +4685,7 @@ function parcCarreras(P, s, ev) {
   const dist = parseInt(ev, 10);
   let C = ((P.n || {})[String(s.id)] || []).filter(x => x[2] === ev).map(x => {
     const c = (P.c || {})[String(x[0])] || [], r = gParcCarrera(x[5], dist), gr = x[9] && gParcCarrera(x[9][1], dist);
-    return r && {comp: String(x[0]), nom: `${dfmt(x[1])} · ${c[0] || 'Competición'}`, corto: `${x[1].slice(8)}/${x[1].slice(5, 7)}`, sp: r.sp, paso: r.paso, t: x[4], pool: c[3],
+    return r && {ev, comp: String(x[0]), nom: `${dfmt(x[1])} · ${c[0] || 'Competición'}`, corto: `${x[1].slice(8)}/${x[1].slice(5, 7)}`, sp: r.sp, paso: r.paso, t: x[4], pool: c[3],
       kpis: [x[8] ? ['Frente a su inscripción', gDif(x[4] - x[8]), `inscrito con ${fmt(x[8])}`, x[4] <= x[8] ? 'good' : 'bad'] : null,
         x[6] ? ['Puesto', `${x[6]}º`, x[7] ? `serie ${x[7]}` : ''] : null],
       alt: gr && gr.sp.length === r.sp.length ? {nom: `${x[9][2] === 'p' ? 'Ganador de la prueba' : 'Ganador de su serie'} (${x[9][0]}, ${fmt(x[9][1][x[9][1].length - 1])})`, sp: gr.sp} : null};
@@ -5195,6 +5296,24 @@ function paramsSub(sub, p) {
   return q;
 }
 
+/* «Su última jornada, contada»: el análisis hecho por Claude (analisis.json) de la competición más reciente en la que nadó; las anteriores, plegadas */
+function pintarAnalisisJornada(app, s) {
+  if (typeof analisisCargar !== 'function') return;
+  analisisCargar().then(A => {
+    const L = Object.entries(A || {}).filter(([, a]) => a && a.nadadores && a.nadadores[String(s.id)]).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
+    const ref = app.querySelector('#res-ult'); if (!L.length || !ref || !ref.isConnected || app.querySelector('[data-ana-nad]')) return;
+    const parr = t => String(t).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
+    const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
+    const div = document.createElement('div'); div.className = 'card'; div.dataset.anaNad = '1';
+    div.innerHTML = `<div class="h">${ico('crono')}Su última jornada, contada</div>${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(L[0][0])}" data-ana-fecha="${esc(L[0][1].fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
+      <span class="tiny muted">Escrito por Claude con los resultados y el historial; solo cifras reales.</span></div>`;
+    const bc = div.querySelector('[data-ana-comp]');
+    if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
+      if (c && typeof tarjetaAbrir === 'function') tarjetaAbrir(c, 'n:' + bc.dataset.anaFecha + ':' + s.id); };
+    ref.before(div);
+  });
+}
 function vistaFicha(app, s, sub, params) {
   if(sub==='marcas'&&(params.analisis||params.ev))PISC=({'25m':'25','50m':'50'})[params.pl]||'jun';
   const cat = s.cat ? catOf(s.cat) : null;
@@ -5216,6 +5335,7 @@ function vistaFicha(app, s, sub, params) {
     pintarDirectoNadador(app, s);   // próximas competiciones y últimos resultados (directo de la FAN)
     pintarOficial(app, s); famAsociarCompeticiones(app, s);
     pintarUltimaCarrera(app, s);
+    pintarAnalisisJornada(app, s);
     pintarAnalisisResumen(app, s);
   } else vistaSub(app, s, sub, paramsSub(sub, params));
   app.querySelectorAll('.badge').forEach(b => b.onclick = () => abrirInsignia(b));   // ventanita centrada: explica qué es y cómo se consigue
@@ -7667,12 +7787,12 @@ function carBloqueCarrera(card, c, rfen) {
   if (q) {
     const yo = q.todos.find(n => n.rfen === rfen), sp = gParcCarrera(yo.acu, q.dist);
     const pinta = () => {
-      cuerpo.innerHTML = `${sp ? '<div data-cb-panel></div>' : '<p class="tiny muted">Esta carrera no tiene parciales publicados.</p>'}${sp ? carCompararHTML({todos: q.todos}, rfen, ri, {attr: 'data-cb-sel'}) : ''}`;
+      cuerpo.innerHTML = `${sp ? '<div data-cb-panel></div>' : '<p class="tiny muted">Esta carrera no tiene parciales publicados.</p>'}${sp ? carCompararHTML({todos: q.todos, ev: q.p.nombre}, rfen, ri, {attr: 'data-cb-sel'}) : ''}`;
       if (sp && typeof gParcPanel === 'function') {
         const ganador = q.todos.filter(n => n.serie === yo.serie && n !== yo).sort((a, b) => a.t - b.t)[0], gr = ganador && gParcCarrera(ganador.acu, q.dist);
-        gParcPanel(cuerpo.querySelector('[data-cb-panel]'), [{nom: q.titulo, corto: dfmt(c.fecha).slice(0, 5), sp: sp.sp, paso: sp.paso, t: yo.t, pool: c.piscina,
+        gParcPanel(cuerpo.querySelector('[data-cb-panel]'), [{ev: q.p.nombre, nom: q.titulo, corto: dfmt(c.fecha).slice(0, 5), sp: sp.sp, paso: sp.paso, t: yo.t, pool: c.piscina,
           kpis: [yo.puesto ? ['Puesto', `${yo.puesto}º`, yo.serie ? `serie ${yo.serie}` : ''] : null, yo.rt != null && typeof dirReaccion === 'function' ? ['Reacción', dirReaccion(yo.rt), 'en la salida'] : null].filter(Boolean),
-          alt: gr && gr.sp.length === sp.sp.length ? {nom: `Ganador de su serie (${ganador.n}, ${fmt(ganador.t)})`, sp: gr.sp} : null}]);
+          alt: gr && gr.sp.length === sp.sp.length ? {nom: `Ganador de su serie (${ganador.n}, ${fmt(ganador.t)})`, sp: gr.sp} : null}], {resumido: true});
       }
     };
     cuerpo.onchange = e => { if (e.target.matches('[data-cb-sel]')) { ri = Number(e.target.value); pinta(); } };
@@ -7731,9 +7851,9 @@ async function carListaCarreras(s) {
 const carSg = d => `${d < 0 ? '−' : d > 0 ? '+' : ''}${(Math.abs(d) / 100).toFixed(2)}`;
 function carSp(n) { return n.acu.map((v, i) => v - (i ? n.acu[i - 1] : 0)); }
 /* Análisis de «yo» frente a «rival»: frases positivas y neutras (cs). ya = nombre corto del rival */
-function carAnalisis(yo, rv, nombreRv) {
+function carAnalisis(yo, rv, nombreRv, ev = '') {
   const a = carSp(yo), b = carSp(rv), d = a.map((v, i) => v - b[i]), paso = yo.dist / a.length, L = [];
-  const tr = i => `${i * paso}–${(i + 1) * paso} m`;
+  const tr = i => `${i * paso}–${(i + 1) * paso} m${typeof gEstiloTramo === 'function' && gEstiloTramo(ev, i, paso) ? ', ' + gEstiloTramo(ev, i, paso).toLowerCase() : ''}`;
   const T = yo.t - rv.t;
   L.push(T <= 0 ? `Termina ${carSg(Math.abs(T)).replace('+', '')} s por delante de ${nombreRv}.` : `Termina a ${(T / 100).toFixed(2)} s de ${nombreRv}.`);
   const mejor = d.indexOf(Math.min(...d));
@@ -7758,18 +7878,22 @@ function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
   const yo = q.todos.find(n => n.rfen === String(yoRf)); if (!yo) return '';
   const riv = q.todos.filter(n => n !== yo && n.acu.length === yo.acu.length).sort((a, b) => a.t - b.t); if (!riv.length) return '';
   const R = rivalIdx == null && op.def && riv.includes(op.def) ? op.def : riv[Math.min(rivalIdx || 0, riv.length - 1)], nom = n => n.n.split(' ')[0] || n.n, a = carSp(yo), b = carSp(R), paso = yo.dist / a.length;
-  const mx = Math.max(60, ...a.map((v, i) => Math.abs(v - b[i])));
-  const filas = a.map((v, i) => { const d = v - b[i], w = Math.abs(d) / mx * 50;
-    return `<div class="cc-f"><span class="cc-m">${(i + 1) * paso} m</span><span>${fmt(v)}</span><span>${fmt(b[i])}</span>
+  const ev = q.ev || (q.p && q.p.nombre) || '', mx = Math.max(60, ...a.map((v, i) => Math.abs(v - b[i])));
+  const filas = a.map((v, i) => { const d = v - b[i], w = Math.abs(d) / mx * 50, est = typeof gEstiloTramo === 'function' ? gEstiloTramo(ev, i, paso) : null;
+    return `<div class="cc-f"><span class="cc-m">${(i + 1) * paso} m${est ? `<small class="cc-est">${esc(est)}</small>` : ''}</span><span>${fmt(v)}</span><span>${fmt(b[i])}</span>
       <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : ''}">${carSg(d)}</b></span></div>`; }).join('');
   const dest = op.sinDest ? [] : carDestacados(q.todos);
+  const todos = typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, R, ...riv.filter(n => n !== R).slice(0, 8)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R, etq: n === yo || n === R})), '', paso, null, ev)
+    + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>' : '';
+  /* Orden pensado para no perderse: primero la frase de la carrera y el gráfico de los dos; la tabla y lo demás, plegado */
   return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>
 ${ccSelectHTML(riv, R, op.attr || 'data-cc-sel', yo)}
-    <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}
-    ${carTresGraficas(yo, R, a, b, paso, nom)}
-    <h4 class="cc-t">Todos los nadadores, tramo a tramo</h4>${typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, R, ...riv.filter(n => n !== R).slice(0, 8)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R, etq: n === yo || n === R})), '', paso) + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>' : ''}
-    <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R)).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
-    ${dest.length ? `<h4 class="cc-t">Destacados de la prueba</h4>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}` : ''}</div>`;
+    <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R), ev).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
+    ${carTresGraficas(yo, R, a, b, paso, nom, ev)}
+    <details class="dir-mas cc-mas"><summary>Tabla tramo a tramo</summary>
+      <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}</details>
+    ${todos ? `<details class="dir-mas cc-mas" open><summary>Todos los nadadores, tramo a tramo</summary>${todos}</details>` : ''}
+    ${dest.length ? `<details class="dir-mas cc-mas"><summary>Destacados de la prueba</summary>${dest.map(d => `<div class="cc-dest${d.n === yo ? ' yo' : ''}"><span><b>${esc(d.titulo)}</b><small>${esc(d.det)}</small></span><b>${esc(d.n.n)}</b></div>`).join('')}</details>` : ''}</div>`;
 }
 /* Comparación por TIEMPO FINAL (pruebas sin parciales publicados, como las de 50 m): con quién nada, diferencia, puestos y barras de todos */
 function carCompararFinalHTML(q, yoRf, rivalIdx) {
@@ -7806,7 +7930,7 @@ async function carCompararFicha(host, s, ev, comp, dentro) {
   if (!host.isConnected || !out.length) return;
   let ci = Math.max(0, comp ? out.findIndex(x => String(x.c.id) === String(comp)) : 0), ri = null;
   const caja = document.createElement('details'); caja.className = dentro ? 'dir-mas cc-det' : 'card cc-det'; caja.setAttribute('data-cc-card', ''); if (!dentro) caja.style.margin = '0 0 12px';
-  caja.open = !!comp && !dentro;   // plegado: se abre al pulsar «Comparar con otros nadadores» (solo llega abierto desde una competición)
+  caja.open = true;   // siempre abierto: lo primero que se ve es la frase de la carrera y el gráfico; el resto va plegado dentro
   caja.innerHTML = '<summary>Comparar con otros nadadores ›</summary><div data-cc-in></div>';
   const pinta = () => { const o = out[ci];
     caja.querySelector('[data-cc-in]').innerHTML = `${out.length > 1 ? `<div class="chips sub">${out.map((x, i) => `<button type="button" class="chip${i === ci ? ' on' : ''}" data-cc-c="${i}">${esc(dfmt(x.c.fecha).slice(0, 5))}</button>`).join('')}</div>` : ''}
@@ -7995,36 +8119,51 @@ function relGraficaTramos(R, mio, T) {
 }
 
 /* La gráfica de la comparación: los dos nadadores juntos, tramo a tramo (la del nadador solo ya está en su resumen) */
-function carTresGraficas(yo, R, a, b, paso, nom) {
+function carTresGraficas(yo, R, a, b, paso, nom, ev = '') {
   if (typeof gBarrasParc !== 'function') return '';
   const nm = n => (n.n || '').trim();
-  return `<h4 class="cc-t">${esc(nom(yo))} y ${esc(nom(R))}, tramo a tramo</h4>${gBarrasParc({sp: a, paso, nom: nm(yo), prev: {nom: nm(R), sp: b}, aria: `Tiempo de cada ${paso} m de ${nm(yo)} y de ${nm(R)}`})}
+  return `<h4 class="cc-t">${esc(nom(yo))} y ${esc(nom(R))}, tramo a tramo</h4>${gBarrasParc({sp: a, paso, ev, nom: nm(yo), prev: {nom: nm(R), sp: b}, aria: `Tiempo de cada ${paso} m de ${nm(yo)} y de ${nm(R)}`})}
     <p class="tiny muted" style="margin:2px 0 0">Cada barra es lo que tardó en ese tramo (más baja = más rápida).</p>`;
 }
 
 /* Selector de con quién comparar: buscador (por nombre o club) y grupos: los 5 primeros de la prueba, los compañeros del club y el resto */
 const ccNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-function ccOpciones(riv, R, yo) {
-  const et = (n, i) => `${n.etq || (n.puesto ? n.puesto + 'º · ' : '')}${esc(n.n)} · ${esc(n.club)} · ${fmt(n.t)}`;
-  const idx = n => riv.indexOf(n), op = n => `<option value="${idx(n)}"${n === R ? ' selected' : ''}>${et(n)}</option>`;
-  const top = riv.slice(0, 5), cna = riv.filter(n => n.club === 'CNA' && !top.includes(n)), resto = riv.filter(n => !top.includes(n) && !cna.includes(n));
-  return [['Los 5 primeros', top], ['Compañeros del CNA', cna], ['Todos los demás', resto]].filter(g => g[1].length).map(([t, L]) => `<optgroup label="${esc(t)}">${L.map(op).join('')}</optgroup>`).join('');
+/* Una fila de nadador: puesto, nombre y club, tiempo y diferencia con el nadador que se mira (+ = va por detrás de él). */
+function ccFila(n, yo, extra = '') {
+  const d = n.t - yo.t, gap = d === 0 ? 'mismo tiempo' : `${(Math.abs(d) / 100).toFixed(2)} s ${d < 0 ? 'por delante' : 'por detrás'}`;      // de quien se mira: «por delante» = llegó antes que él o ella
+  return `<span class="cc-pos">${esc(n.etq || (n.puesto ? n.puesto + 'º' : '·'))}</span><span class="cc-nom">${esc(n.n)}<small>${esc(n.club)}</small></span><span class="cc-t">${fmt(n.t)}<small>${gap}</small></span>${extra}`;
 }
 function ccSelectHTML(riv, R, attr, yo) {
-  const mas = riv.length > 8;
-  return `<div class="cc-pick">${mas ? `<input type="search" class="cc-q" data-cc-q placeholder="Buscar nadador o club…" aria-label="Buscar nadador o club" autocomplete="off">` : ''}
-    <select id="cc-sel" ${attr} data-cc-n="${riv.length}">${ccOpciones(riv, R, yo)}</select>${mas ? `<small class="tiny muted" data-cc-cuenta>${riv.length} nadadores</small>` : ''}</div>`;
+  const idx = n => riv.indexOf(n), mas = riv.length > 8, top = riv.slice(0, 5), cna = riv.filter(n => n.club === 'CNA' && !top.includes(n)), resto = riv.filter(n => !top.includes(n) && !cna.includes(n));
+  const grupos = [['Los 5 primeros', top], ['Compañeros del CNA', cna], ['Todos los demás', resto]].filter(g => g[1].length);
+  // atajos de un toque: el ganador de la prueba, el que llegó justo por delante y el que llegó justo por detrás
+  const delante = riv.filter(n => n.t <= yo.t).pop(), detras = riv.find(n => n.t > yo.t);
+  const atajos = [['Ganador', riv[0] && riv[0].t < yo.t ? riv[0] : null], ['Justo por delante', delante && delante !== riv[0] ? delante : null], ['Justo por detrás', detras]].filter(a => a[1]);
+  return `<div class="cc-pick">
+    <select hidden ${attr} data-cc-n="${riv.length}" aria-hidden="true">${riv.map((n, i) => `<option value="${i}"${n === R ? ' selected' : ''}></option>`).join('')}</select>
+    ${atajos.length ? `<div class="cc-atajos">${atajos.map(([t, n]) => `<button type="button" class="chip peq${n === R ? ' on' : ''}" data-cc-v="${idx(n)}">${t}</button>`).join('')}</div>` : ''}
+    <button type="button" class="cc-actual" data-cc-abrir aria-expanded="false">${ccFila(R, yo, '<span class="cc-fl" aria-hidden="true">▾</span>')}</button>
+    <div class="cc-panel" hidden>${mas ? '<input type="search" class="cc-q search" data-cc-q placeholder="Buscar nadador o club…" aria-label="Buscar nadador o club" autocomplete="off">' : ''}
+      <div class="cc-lista">${grupos.map(([t, L]) => `<div class="cc-gt">${esc(t)}</div>${L.map(n => `<button type="button" class="cc-fila${n === R ? ' on' : ''}" data-cc-v="${idx(n)}" data-cc-b="${esc(ccNorm(n.n + ' ' + n.club))}">${ccFila(n, yo)}</button>`).join('')}`).join('')}</div>
+      <small class="tiny muted" data-cc-cuenta>${riv.length} nadadores</small></div></div>`;
 }
-/* Al escribir en el buscador se filtran las opciones del desplegable (se vuelven a pintar: iPhone no oculta opciones sueltas) */
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('input', e => {
-  const q = e.target.closest && e.target.closest('[data-cc-q]'); if (!q) return;
-  const sel = q.parentElement.querySelector('select'); if (!sel) return;
-  if (!sel._todas) sel._todas = [...sel.querySelectorAll('optgroup')].map(g => [g.label, [...g.querySelectorAll('option')].map(o => [o.value, o.textContent, o.selected])]);
-  const t = ccNorm(q.value).trim(), actual = sel.value; let n = 0;
-  sel.innerHTML = sel._todas.map(([lab, L]) => { const M = L.filter(([v, tx]) => !t || ccNorm(tx).includes(t)); n += M.length;
-    return M.length ? `<optgroup label="${esc(lab)}">${M.map(([v, tx]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${esc(tx).replace(/&amp;/g, '&')}</option>`).join('')}</optgroup>` : ''; }).join('') || '<option value="">Sin resultados</option>';
-  const c = q.parentElement.querySelector('[data-cc-cuenta]'); if (c) c.textContent = `${n} nadador${n === 1 ? '' : 'es'}`;
-});
+if (typeof document !== 'undefined' && document.addEventListener) {
+  // Abrir/cerrar la lista, elegir un nadador (fila o atajo): se apunta en el <select> oculto y se avisa con «change», que es lo que ya escuchan las pantallas
+  document.addEventListener('click', e => {
+    const ab = e.target.closest && e.target.closest('[data-cc-abrir]');
+    if (ab) { const p = ab.parentElement.querySelector('.cc-panel'); p.hidden = !p.hidden; ab.setAttribute('aria-expanded', String(!p.hidden)); return; }
+    const v = e.target.closest && e.target.closest('[data-cc-v]'); if (!v) return;
+    const sel = v.closest('.cc-pick').querySelector('select'); sel.value = v.dataset.ccV; sel.dispatchEvent(new Event('change', {bubbles: true}));
+  });
+  // Buscador: oculta las filas que no coinciden (nombre o club) y cuenta las que quedan
+  document.addEventListener('input', e => {
+    const q = e.target.closest && e.target.closest('[data-cc-q]'); if (!q) return;
+    const t = ccNorm(q.value).trim(), pan = q.closest('.cc-panel'); let n = 0;
+    pan.querySelectorAll('.cc-fila').forEach(f => { const ok = !t || f.dataset.ccB.includes(t); f.hidden = !ok; if (ok) n++; });
+    pan.querySelectorAll('.cc-gt').forEach(g => { let x = g.nextElementSibling, hay = false; while (x && x.classList.contains('cc-fila')) { if (!x.hidden) hay = true; x = x.nextElementSibling; } g.hidden = !hay; });
+    const c = pan.querySelector('[data-cc-cuenta]'); if (c) c.textContent = n ? `${n} nadador${n === 1 ? '' : 'es'}` : 'Ningún nadador con ese nombre o club';
+  });
+}
 
 /* Ventana con la carrera de un nadador de otro club (o sin ficha): su tiempo, sus tramos y la comparación con otros nadadores de la prueba */
 async function carAbrirCarreraDe(comp, prueba, quien) {
@@ -8041,12 +8180,12 @@ async function carAbrirCarreraDe(comp, prueba, quien) {
       <div data-cb></div>`;
     const cuerpo = box.querySelector('[data-cb]'); let ri = null;
     const pinta = () => {
-      cuerpo.innerHTML = `${sp ? '<div data-cb-panel></div>' : '<p class="tiny muted">Esta carrera no tiene tiempos por tramo publicados.</p>'}${sp ? carCompararHTML({todos: q.todos}, '@yo', ri, {attr: 'data-cb-sel'}) : ''}`;
+      cuerpo.innerHTML = `${sp ? '<div data-cb-panel></div>' : '<p class="tiny muted">Esta carrera no tiene tiempos por tramo publicados.</p>'}${sp ? carCompararHTML({todos: q.todos, ev: q.p.nombre}, '@yo', ri, {attr: 'data-cb-sel'}) : ''}`;
       if (sp && typeof gParcPanel === 'function') {
         const ganador = q.todos.filter(n => n.serie === yo.serie && n !== yo).sort((a, b) => a.t - b.t)[0], gr = ganador && gParcCarrera(ganador.acu, q.dist);
-        gParcPanel(cuerpo.querySelector('[data-cb-panel]'), [{nom: q.titulo, corto: dfmt(c.fecha).slice(0, 5), sp: sp.sp, paso: sp.paso, t: yo.t, pool: c.piscina,
+        gParcPanel(cuerpo.querySelector('[data-cb-panel]'), [{ev: q.p.nombre, nom: q.titulo, corto: dfmt(c.fecha).slice(0, 5), sp: sp.sp, paso: sp.paso, t: yo.t, pool: c.piscina,
           kpis: [yo.puesto ? ['Puesto', `${yo.puesto}º`, yo.serie ? `serie ${yo.serie}` : ''] : null].filter(Boolean),
-          alt: gr && gr.sp.length === sp.sp.length ? {nom: `Ganador de su serie (${ganador.n}, ${fmt(ganador.t)})`, sp: gr.sp} : null}]);
+          alt: gr && gr.sp.length === sp.sp.length ? {nom: `Ganador de su serie (${ganador.n}, ${fmt(ganador.t)})`, sp: gr.sp} : null}], {resumido: true});
       }
     };
     cuerpo.onchange = e => { if (e.target.matches('[data-cb-sel]')) { ri = Number(e.target.value); pinta(); } };
@@ -9256,21 +9395,33 @@ function tjCompeticion(c) {
 /* Ventana con la tarjeta como imagen (se puede mantener pulsada para guardarla) y botón de compartir/guardar */
 function tarjetaAbrir(c, spec) {
   if (!c || !c.lenex || typeof abrirVentana !== 'function') return false;
-  const m = /^(jd|[sjc]):(.+)$/.exec(spec || ''); if (!m) return false;
+  const m = /^(jd|[sjcgn]):(.+)$/.exec(spec || ''); if (!m) return false;
+  const gN = m[1] === 'n' ? (([f, id]) => ({fecha: f, g: {nombre: tjCorto(SW[id] ? SW[id].n : ''), ids: SW[id] ? [String(id)] : []}}))(m[2].split(':')) : null, opN = {club: TJ_CLUB_N};
+  if (m[1] === 'g' || m[1] === 'n') {      // grupo: necesita el análisis (si aún no se ha pedido, se pide y se vuelve a intentar) y que haya grupo elegido
+    if (ANALISIS === undefined) { analisisCargar().then(() => tarjetaAbrir(c, spec)); return true; }
+    if (m[1] === 'g' && !grupoLeer().ids.length) { grupoEditar(c, m[2]); return true; }
+    if (m[1] === 'n' && !gN.g.ids.length) return false;
+  }
   let cv, nombre = 'cna-resultados';
   if (m[1] === 's') {
     const [pid, n] = [m[2].replace(/:\d+$/, ''), Number((/:(\d+)$/.exec(m[2]) || [])[1])], p = c.lenex.pruebas.find(q => String(q.id || q.num) === pid);
     if (!p || !n) return false; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
   } else if (m[1] === 'c') { cv = tjCompeticion(c); nombre = 'cna-resumen-campeonato';
+  } else if (m[1] === 'g') { cv = tjGrupo(c, m[2], grupoLeer()); nombre = 'cna-resumen-grupo-' + m[2];
+  } else if (m[1] === 'n') { cv = tjGrupo(c, gN.fecha, gN.g, opN); nombre = 'cna-resumen-' + gN.g.nombre.replace(/\W+/g, '-') + '-' + gN.fecha;
   } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return false; cv = m[1] === 'jd' ? tjJornadaDetalle(c, m[2]) : tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}${m[1] === 'jd' ? '-detalle' : ''}`; }
   const cvs = Array.isArray(cv) ? cv : [cv], urls = cvs.map(q => q.toDataURL('image/png')), url = urls[0];
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
-    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'c' ? 'Resumen del campeonato' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
+    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'g' ? esc(grupoLeer().nombre) : m[1] === 'n' ? esc('Resumen de ' + gN.g.nombre) : m[1] === 'c' ? 'Resumen del campeonato' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
       ${cvs.length > 1 ? `<p class="small muted" style="margin:6px 0 0">Son ${cvs.length} imágenes, cada una cabe en la pantalla del móvil. «Compartir o guardar» las envía todas juntas.</p>` : ''}
       ${urls.map((u, i) => `<img src="${u}" alt="Tarjeta de resultados${cvs.length > 1 ? ` ${i + 1} de ${cvs.length}` : ''}" style="width:100%;height:auto;border-radius:12px;margin:10px 0;display:block">`).join('')}
-      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar${cvs.length > 1 ? ` (${cvs.length} imágenes)` : ''}</button>${m[1] === 's' || m[1] === 'c' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
+      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar${cvs.length > 1 ? ` (${cvs.length} imágenes)` : ''}</button>${m[1] === 'g' ? '<button type="button" class="btn ghost" data-tj-wa>Enviar el texto por WhatsApp</button><button type="button" class="btn ghost" data-tj-grupo>Cambiar el grupo</button>' : m[1] === 'n' ? '<button type="button" class="btn ghost" data-tj-wa>Enviar el texto por WhatsApp</button>' : ''}${m[1] === 's' || m[1] === 'c' || m[1] === 'n' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
+      ${m[1] === 'n' ? `<label class="ent-sw" style="margin:6px 0"><input type="checkbox" data-tj-club${TJ_CLUB_N ? ' checked' : ''}>Con la crónica del club como primera página</label>` : ''}
       <p class="tiny muted">También puedes mantener pulsada una imagen para guardarla.</p>`;
+    const ck = box.querySelector('[data-tj-club]'); if (ck) ck.onchange = () => { TJ_CLUB_N = ck.checked; closeEvo(); setTimeout(() => tarjetaAbrir(c, spec), 50); };
+    const wa = box.querySelector('[data-tj-wa]'); if (wa) wa.onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(m[1] === 'n' ? tjGrupoTexto(c, gN.fecha, gN.g, opN) : tjGrupoTexto(c, m[2], grupoLeer())), '_blank', 'noopener');
+    const gr = box.querySelector('[data-tj-grupo]'); if (gr) gr.onclick = () => { closeEvo(); setTimeout(() => grupoEditar(c, m[2]), 50); };
     const otra = box.querySelector('[data-tj-otra]'); if (otra) otra.onclick = () => tarjetaAbrir(c, (m[1] === 'jd' ? 'j:' : 'jd:') + m[2]);
     box.querySelector('[data-tj-comp]').onclick = async () => {
       const blobs = await Promise.all(cvs.map(q => new Promise(ok => q.toBlob(ok, 'image/png')))), files = blobs.map((b, i) => new File([b], nombre + (blobs.length > 1 ? `-${i + 1}de${blobs.length}` : '') + '.png', {type: 'image/png'}));
@@ -9280,6 +9431,126 @@ function tarjetaAbrir(c, spec) {
     abrirModal();
   });
   return true;
+}
+
+
+/* ── Resumen de un GRUPO de nadadores (p. ej. el grupo de un hijo) en una jornada, para compartir por WhatsApp ──
+   El grupo se guarda solo en este dispositivo. Cada nadador lleva sus carreras (tiempo, mejora frente a su mejor marca, ritmo y puesto) y un
+   texto: el análisis hecho por Claude tras la competición (analisis.json) o, si aún no está, uno automático con reglas fijas. */
+const GRUPO_LS = 'cna_grupo';
+let TJ_CLUB_N = true;      // resumen de un solo nadador: ¿con la crónica del club como primera página?
+function grupoLeer() {
+  try { const g = JSON.parse(localStorage.getItem(GRUPO_LS) || 'null'); if (g && Array.isArray(g.ids)) return {nombre: String(g.nombre || 'Mi grupo').slice(0, 40), ids: g.ids.map(String).filter(x => Object.hasOwn(SW, x)).slice(0, 8)}; } catch (e) {}
+  return {nombre: 'Mi grupo', ids: []};
+}
+const grupoGuardar = g => { try { localStorage.setItem(GRUPO_LS, JSON.stringify({nombre: g.nombre, ids: [...new Set(g.ids.map(String))].slice(0, 8)})); } catch (e) {} };
+/* Análisis hecho por Claude (analisis.json: {"<id de competición>": {club, nadadores: {"<id RFEN>": texto}, grupo: {…}}}); undefined = aún sin pedir */
+let ANALISIS;
+const analisisCargar = () => ANALISIS !== undefined ? Promise.resolve(ANALISIS) : fetch('analisis.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => (ANALISIS = d || {}));
+const tjDif = cs => (cs < 0 ? '−' : '+') + (Math.abs(cs) / 100).toFixed(2).replace('.', ',');
+const tjDist = nombre => { const m = /^(\d+)\s*m?\b/i.exec(String(nombre || '')); return m ? Number(m[1]) : 0; };
+const tjRitmo = r => { const d = tjDist(r.p.nombre); return d >= 200 && r.f.t ? Math.round(r.f.t / d * 50) : 0; };      // cs por 50 m, solo en 200 m o más
+/* Texto automático de un nadador (reglas fijas sobre sus resultados del día); solo cosas verificables */
+function tjTextoAuto(R, nombre) {
+  if (!R.length) return `${nombre} no tiene carreras con tiempo este día.`;
+  const pb = R.filter(r => r.pb), fr = tjCorto(nombre).split(' ')[0], pods = R.filter(r => r.pos && r.pos <= 3);
+  const L = [`${fr} nadó ${R.length} prueba${R.length === 1 ? '' : 's'}${pb.length ? ` y mejoró su marca en ${pb.length === R.length && R.length > 1 ? 'todas' : pb.length}` : ''}.`];
+  if (pb.length) { const m = pb.reduce((a, b) => b.dif < a.dif ? b : a); L.push(`La mayor mejora, en ${m.p.nombre}: ${tjDif(m.dif).replace('−', '').replace('+', '')} s menos que su mejor marca.`); }
+  else { const cerca = R.filter(r => r.dif != null).sort((a, b) => a.dif - b.dif)[0]; if (cerca) L.push(`Lo más cerca de su mejor marca: ${cerca.p.nombre}, a ${(cerca.dif / 100).toFixed(2).replace('.', ',')} s.`); }
+  if (pods.length) L.push(`Subió al podio en ${pods.map(r => r.p.nombre).join(', ')}.`);
+  return L.join(' ');
+}
+function tjGrupoDatos(c, fecha, g) {
+  const R = tjCarrerasDia(c, fecha), SIN = tjSinTiempoDia(c, fecha), ia = (ANALISIS && ANALISIS[String(c.id)]) || null;
+  return g.ids.map(id => {
+    const rs = R.filter(x => String(x.f.rfen) === id).sort((a, b) => (a.p.hora || '').localeCompare(b.p.hora || '') || a.p.num - b.p.num), sin = SIN.filter(x => String(x.f.rfen) === id), nom = SW[id].n;
+    return {id, nom, rs, sin, txt: (ia && ia.nadadores && ia.nadadores[id]) || tjTextoAuto(rs, nom), ia: !!(ia && ia.nadadores && ia.nadadores[id])};
+  });
+}
+function tjLineasN(x, t, px, ancho) { x.font = tjFuente(500, px); let l = '', n = 1; String(t).split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (x.measureText(q).width > ancho && l) { n++; l = w; } else l = q; }); return n; }
+function tjGrupo(c, fecha, g, op = {}) {
+  const D = tjGrupoDatos(c, fecha, g), ctx0 = tjLienzo(10).x, HR = 74, TXTP = 25, LH = 34;
+  const parrs = d => String(d.txt).split(/\n\s*\n/), altTxt = d => parrs(d).reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 900) * LH + 14, -14), f2 = cs => fmt(cs).replace('.', ',');
+  const alt = d => 92 + d.rs.length * HR + d.sin.length * 54 + (d.rs.length || d.sin.length ? 0 : 40) + 30 + altTxt(d) + 40;
+  // primera página: la crónica del club de esa jornada (si ya está en analisis.json)
+  const ana = (ANALISIS && ANALISIS[String(c.id)]) || null, parrClub = ana && ana.club && op.club !== false ? String(ana.club).split(/\n\s*\n/) : [];
+  const altClub = parrClub.length ? 96 + parrClub.reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 940) * LH + 18, 0) + 26 : 0;
+  const total = altClub + D.reduce((a, d) => a + alt(d), 0), alto = 300 + total + 190, {cv, x} = tjLienzo(alto), cortes = [];
+  const d0 = fecha === '*' ? null : new Date(fecha + 'T12:00:00'), dia = d0 ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d0.getDay()] + ' ' + d0.getDate() + '/' + (d0.getMonth() + 1) : 'toda la competición';
+  tjCabecera(x, c, g.nombre, 'Resumen · ' + dia + ' · ' + g.ids.length + ' nadador' + (g.ids.length === 1 ? '' : 'es'));
+  let y = 280;
+  if (altClub) {
+    x.fillStyle = 'rgba(242,201,76,.10)'; x.fillRect(40, y, TJ.ancho - 80, altClub - 18);
+    x.fillStyle = TJ.oro; x.fillRect(40, y, 6, altClub - 18);
+    tjTexto(x, 'LA JORNADA DEL CLUB', 22, y + 46, {x: 64, peso: 800, col: TJ.oro});
+    let yc = y + 90; parrClub.forEach(t => { yc = tjParrafo(x, t, TXTP, yc, 940, 64, TJ.texto, LH) + 18; });
+    tjTexto(x, 'Análisis de Claude', 18, y + altClub - 30, {x: 1016, alin: 'right', col: TJ.suave});
+    y += altClub;
+  }
+  D.forEach(d => {
+    cortes.push(y - 14); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(40, y, TJ.ancho - 80, alt(d) - 18);
+    const pbs = d.rs.filter(r => r.pb).length;
+    tjTexto(x, tjCorto(d.nom), 38, y + 56, {x: 64, peso: 800, max: 640});
+    tjTexto(x, d.rs.length ? `${d.rs.length} carrera${d.rs.length === 1 ? '' : 's'}${pbs ? ` · ${pbs} ★` : ''}` : 'sin carreras', 24, y + 54, {x: 1016, alin: 'right', col: pbs ? TJ.oro : TJ.suave});
+    let yy = y + 92;
+    d.rs.forEach(r => {
+      x.fillStyle = TJ.linea; x.fillRect(64, yy - 6, TJ.ancho - 128, 1);
+      tjTexto(x, r.p.nombre + (r.fase ? ' · ' + r.fase : ''), 27, yy + 30, {x: 64, peso: 700, max: 470});
+      const rit = tjRitmo(r), serie = r.enSerie && r.deSerie > 1 ? `${r.enSerie}º de ${r.deSerie} en su serie` : '';
+      tjTexto(x, [rit ? `ritmo ${f2(rit)} / 50 m` : '', serie].filter(Boolean).join(' · '), 20, yy + 58, {x: 64, col: TJ.suave, max: 560});
+      tjTexto(x, f2(r.f.t), 33, yy + 38, {x: 760, alin: 'right', peso: 800, col: r.pb ? TJ.oro : TJ.texto});
+      if (r.pb) tjTexto(x, '★', 28, yy + 38, {x: 792, alin: 'center', col: TJ.oro});
+      if (r.dif != null) tjTexto(x, tjDif(r.dif), 22, yy + 62, {x: 760, alin: 'right', col: r.dif <= 0 ? '#5ee6a8' : '#ffb27a'});
+      if (r.pos) tjInsignia(x, r.pos, 990, yy + 34, false); else if (r.puesto) tjTexto(x, r.puesto + 'º', 26, yy + 42, {x: 1000, alin: 'right', col: TJ.suave});
+      yy += HR;
+    });
+    d.sin.forEach(r => { tjTexto(x, r.p.nombre, 24, yy + 30, {x: 64, col: TJ.suave, max: 520}); tjTexto(x, r.txt, 24, yy + 30, {x: 1000, alin: 'right', peso: 800, col: r.nunca ? TJ.suave : '#ff8f8f'}); yy += 54; });
+    if (!d.rs.length && !d.sin.length) yy += 40;
+    yy += 14; x.fillStyle = TJ.oro; x.fillRect(64, yy - 4, 4, altTxt(d) + 6);
+    yy += 22; parrs(d).forEach((t, k) => { yy = tjParrafo(x, t, TXTP, yy, 900, 86, TJ.texto, LH) + (k < parrs(d).length - 1 ? 14 : 0); });
+    if (d.ia) tjTexto(x, 'Análisis de Claude', 18, yy + 4, {x: 1016, alin: 'right', col: TJ.suave});
+    y += alt(d);
+  });
+  tjTexto(x, '★ mejor marca personal · verde = más rápido que su mejor marca · medalla = podio', 19, alto - 74, {x: 60, col: TJ.suave, max: 960});
+  tjPie(x, alto); return tjPaginar(cv, c, g.nombre, cortes, alto - 190);
+}
+/* Mensaje de WhatsApp con el mismo resumen en texto */
+function tjGrupoTexto(c, fecha, g, op = {}) {
+  const D = tjGrupoDatos(c, fecha, g), d0 = fecha === '*' ? null : new Date(fecha + 'T12:00:00'), dia = d0 ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d0.getDay()] + ' ' + d0.getDate() + '/' + (d0.getMonth() + 1) : '';
+  const L = [`*${g.nombre}* · ${String(c.titulo || '').replace(/\s*\(provisional\)/i, '')}${dia ? ' (' + dia + ')' : ''}`, ''];
+  const ana = (ANALISIS && ANALISIS[String(c.id)]) || null;
+  if (ana && ana.club && op.club !== false) L.push(ana.club, '');
+  D.forEach(d => {
+    L.push(`*${tjCorto(d.nom)}*`);
+    d.rs.forEach(r => { const rit = tjRitmo(r); L.push(`• ${r.p.nombre}: ${fmt(r.f.t)}${r.pb ? ' ★' : ''}${r.dif != null ? ` (${tjDif(r.dif)})` : ''}${rit ? ` · ritmo ${fmt(rit)}/50` : ''}${r.puesto ? ` · ${r.puesto}º` : ''}`); });
+    d.sin.forEach(r => L.push(`• ${r.p.nombre}: ${r.txt}`));
+    L.push(d.txt, '');
+  });
+  return L.join('\n').replace(/(\d)\.(\d)/g, '$1,$2') + `\n${COMPARTIR_WEB}#directo?c=${Number(c.id)}`;
+}
+/* Elegir el grupo: buscador, lista de elegidos (se quitan con un toque) y nombre. Al guardar, abre el resumen del día */
+function grupoEditar(c, fecha) {
+  const g = grupoLeer();
+  abrirVentana(() => {
+    const box = document.querySelector('#modal .box');
+    const pinta = () => {
+      box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">Mi grupo de nadadores</h1>
+        <p class="small muted" style="margin:6px 0 10px">Elige hasta 8 nadadores (por ejemplo, el grupo de entreno de tu hijo). Se guarda solo en este móvil.</p>
+        <input class="search" data-g-nom type="text" value="${esc(g.nombre)}" maxlength="40" aria-label="Nombre del grupo" style="margin-bottom:8px">
+        <div class="fam" data-g-sel>${g.ids.map(id => `<button type="button" data-g-quita="${esc(id)}"><b>${esc(String(SW[id].n).split(' ')[0])}</b><small>quitar ✕</small></button>`).join('') || '<span class="muted small">Aún no hay nadadores en el grupo.</span>'}</div>
+        <input class="search" data-g-q type="search" placeholder="Busca un nadador por su nombre…" autocomplete="off" style="margin-top:10px"><div class="lista" data-g-l style="margin-top:6px"></div>
+        <div class="fam-botones" style="margin-top:12px"><button type="button" class="btn" data-g-ok${g.ids.length ? '' : ' disabled'}>Guardar y ver el resumen</button></div>`;
+      const nom = box.querySelector('[data-g-nom]'); nom.oninput = () => { g.nombre = nom.value.trim() || 'Mi grupo'; };
+      box.querySelectorAll('[data-g-quita]').forEach(b => b.onclick = () => { g.ids = g.ids.filter(i => i !== b.dataset.gQuita); pinta(); });
+      const q = box.querySelector('[data-g-q]'), lista = box.querySelector('[data-g-l]');
+      q.oninput = () => { const v = sinAc(q.value.trim()); if (v.length < 2) { lista.textContent = ''; return; }
+        const L = DATA.swimmers.filter(s => sinAc(s.n).includes(v) && !g.ids.includes(String(s.id))).sort((a, b) => a.n.localeCompare(b.n)).slice(0, 8);
+        lista.innerHTML = L.map(s => `<button class="fila" data-g-add="${s.id}"><span><b>${esc(s.n)}</b><br><span class="muted">${s.y}${s.catl ? ' · ' + esc(s.catl) : ''}</span></span><span class="dcha">Añadir ›</span></button>`).join('') || '<div class="vacio">Ningún nadador con ese nombre.</div>';
+        lista.querySelectorAll('[data-g-add]').forEach(b => b.onclick = () => { if (g.ids.length < 8) { g.ids.push(String(b.dataset.gAdd)); pinta(); } }); };
+      box.querySelector('[data-g-ok]').onclick = () => { grupoGuardar(g); closeEvo(); setTimeout(() => tarjetaAbrir(c, 'g:' + fecha), 50); };
+    };
+    pinta(); abrirModal();
+  });
 }
 
 /* ── Avisos desde el directo: campanita en cada serie y en el nadador del club ── */
@@ -10602,7 +10873,7 @@ function dirDetalle(c, f) {
   return `<a class="volver" href="#directo">${ico('flecha-atras')}Todas las competiciones</a>
     <div class="card sub-cab"><span class="ante">${c.estado === 'en_curso' ? '<span class="dir-punto"></span>EN DIRECTO · ' : ''}${dirFechas(c)} · ${esc(c.ambito)}${lugarSpan(c.titulo, c.desde, c.hasta, lugarC(c), ' · ')}</span><h1>${esc(c.titulo)}</h1>
       ${dirDondeCuando(c)}
-      ${nos.length ? `<p class="small" style="margin:6px 0 0">${del.length} nadadores del club · ${nos.length} participaciones</p>` : ''}</div>
+      ${nos.length ? `<p class="small" style="margin:6px 0 0">${del.length} nadadores del club · ${nos.length} participaciones</p>` : ''}<div data-ana-club="${Number(c.id)}"></div></div>
     ${dirAccionesComp(c)}${dirBtnVideo(c)}
     ${dirDePdf(c) ? DIR_AVISO_PDF : ''}
     ${c.clubes ? `<div class="card dir-clubes">${dirClubesLinea(c)}</div>` : ''}
@@ -10615,7 +10886,7 @@ function dirDetalle(c, f) {
       <div class="dir-barra"><span class="tiny muted">${delDia.length} de ${L.pruebas.length} pruebas${dia ? ' · ' + diaTxt(dia) : ''}</span>
         <button type="button" class="chip peq${hayFiltro ? ' on' : ''}" data-panel="dir-p-filtros">Filtrar${hayFiltro ? ' •' : ''}</button>
         <button type="button" class="chip peq" data-panel="dir-p-colores">Colores</button>
-        ${typeof tarjetaAbrir === 'function' ? `<button type="button" class="chip peq dir-resumen-b"${conResumen ? ` data-tj="j:${esc(diaSel)}"` : ' disabled title="Aún no hay carreras del club este día"'}>${dias.length > 1 ? 'Resumen del día' : 'Resumen'}</button>${diasRes.length && dias.length > 1 ? '<button type="button" class="chip peq dir-resumen-b" data-tj="c:*" title="Todas las carreras del club en el campeonato">Resumen del campeonato</button>' : ''}` : ''}</div>
+        ${typeof tarjetaAbrir === 'function' && diasRes.length ? `<button type="button" class="chip peq dir-resumen-b" data-tj="g:${esc(conResumen ? diaSel : '*')}" title="Resumen de tu grupo de nadadores, para compartir por WhatsApp">Mi grupo</button>` : ''}${typeof tarjetaAbrir === 'function' ? `<button type="button" class="chip peq dir-resumen-b"${conResumen ? ` data-tj="j:${esc(diaSel)}"` : ' disabled title="Aún no hay carreras del club este día"'}>${dias.length > 1 ? 'Resumen del día' : 'Resumen'}</button>${diasRes.length && dias.length > 1 ? '<button type="button" class="chip peq dir-resumen-b" data-tj="c:*" title="Todas las carreras del club en el campeonato">Resumen del campeonato</button>' : ''}` : ''}</div>
       <div class="dir-panel" id="dir-p-filtros"${hayFiltro ? '' : ' hidden'}>${filtros}</div>
       <div class="dir-panel" id="dir-p-colores"${leyPrimera ? '' : ' hidden'}>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 0 0"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}</div></div>
     ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
@@ -10729,7 +11000,8 @@ function vistaDirecto(app, p) {
       onChips(host, 'dsx', v => ir({sx: v}));
       onChips(host, 'ddia', v => ir({dia: v}));
       host.querySelectorAll('[data-panel]').forEach(b => { b.onclick = () => { const x = host.querySelector('#' + b.dataset.panel); if (x) x.hidden = !x.hidden; }; });      // «Filtrar» y «Colores»: paneles que se abren y cierran
-      host.querySelectorAll('[data-tj]').forEach(b => { b.onclick = () => tarjetaAbrir(c, b.dataset.tj); });      // resumen de la jornada en imagen
+      host.querySelectorAll('[data-tj]').forEach(b => { b.onclick = () => tarjetaAbrir(c, b.dataset.tj); });
+      if (typeof analisisCargar === 'function') analisisCargar().then(A => { const a = A[String(c.id)], z = host.querySelector('[data-ana-club]'); if (a && a.club && z && !z.innerHTML) z.innerHTML = `<details class="ana-club"><summary>Análisis de la jornada del club</summary><p class="small">${esc(a.club)}</p><p class="tiny muted">Análisis hecho por Claude con los resultados de la jornada (solo cifras reales).</p></details>`; });      // resumen de la jornada en imagen
       if (sesEst) host.querySelectorAll('details.dir-sesion, details.dir-todas').forEach(x => { const k = (x.querySelector('summary') || x).textContent.trim().slice(0, 30); if (sesEst.has(k)) x.open = sesEst.get(k); });
       host.querySelectorAll('details[data-pid]').forEach(x => { if (abiertasP.includes(x.dataset.pid)) { x.open = true; dirLlenar(x); x.querySelectorAll('details').forEach(i => { if (abiertasI.includes(x.dataset.pid + '|' + (i.querySelector('summary') || i).textContent.trim().slice(0, 40))) i.open = true; }); } });
       if (!host.__tg) { host.__tg = 1; host.addEventListener('toggle', e => { if (e.target.open) dirLlenar(e.target);
@@ -11582,6 +11854,13 @@ function lecturaFicha(s,app,params={}){
    const dot=g.querySelector('circle');dot.insertAdjacentHTML('beforebegin',`<rect x="${Number(dot.getAttribute('cx'))-28}" y="0" width="56" height="125" fill="transparent"/>`);
   });
   hist.querySelector('.lect-graf svg')?.setAttribute('role','group');
+  // La animación del trazo y de las barras empieza cuando el gráfico se ve de verdad (al menos la mitad), no al cargar la página: si está más abajo, no se perdía el efecto
+  const animados=[...host.querySelectorAll('.lect-graf,.lect-bars')];
+  if(animados.length&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   animados.forEach(el=>el.classList.add('lect-espera'));
+   const ver=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove('lect-espera');ver.unobserve(e.target)}}),{threshold:.6});
+   animados.forEach(el=>ver.observe(el));
+  }
   hist.querySelectorAll('h2,p,.lect-event,.lect-bars>div,.lect-caption').forEach(el=>{
     const a=document.createElement('a');a.href=enlaceLectura(s,z);a.className='lect-directo';a.setAttribute('aria-label','Análisis de '+z.ev+' · '+piscina(z));el.before(a);a.append(el)
   });
