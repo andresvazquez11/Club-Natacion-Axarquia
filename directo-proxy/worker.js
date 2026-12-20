@@ -275,7 +275,10 @@ export default {
             : !(v.tipos && v.tipos[m.tipo]) ? false
             : (m.ids && m.ids.length) ? m.ids.some(id => (v.ids || []).includes(String(id)))
             : !cats.length || (v.cats || []).some(c => cats.includes(c)) || (m.tipo === 'club' && !(v.cats || []).length);
-          if (quiere) tareas.push([clave, v, limpio(m)]);
+          // m.excluir = ids de nadadores: no se manda a quien ya recibe el aviso «resumen» de alguno de ellos (así una familia con un nadador en la jornada recibe UN solo aviso, no el suyo y el del club)
+          const excluir = Array.isArray(m.excluir) ? m.excluir.map(String) : [];
+          const yaAvisado = excluir.length && v.tipos && v.tipos.resumen && (v.ids || []).some(id => excluir.includes(String(id)));
+          if (quiere && !yaAvisado) tareas.push([clave, v, limpio(m)]);
         }
         for (let i = 0; i < tareas.length; i += 20) await Promise.all(tareas.slice(i, i + 20).map(async ([clave, v, m]) => {
           const r = await enviarAviso(env, v.sub, m);

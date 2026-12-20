@@ -3,6 +3,8 @@
   - Por nadador: «Benicio: así fue su jornada en Las Gabias» a quien sigue a ese nadador y tiene activado el aviso «resumen».
     Al tocarlo abre su ficha (club.html#nadador/ID), donde el análisis aparece arriba del todo como «Nuevo».
   - Del club: «Cómo fue la jornada del club en Las Gabias» a quien tiene activados los avisos del club («club»).
+Una familia con un nadador en la jornada recibe UN solo aviso (el de su nadador, que ya lleva también la crónica del club); el del club
+va solo a quien no recibe el de ningún nadador (campo «excluir» de los mensajes, que entiende directo-proxy/worker.js).
 Cada aviso se manda UNA sola vez (avisos_analisis.json guarda lo ya enviado) y solo de jornadas recientes (por defecto, de los últimos 10 días).
 Lo lanza .github/workflows/avisar-analisis.yml cuando cambia analisis.json (es decir, cuando el análisis se publica, ya revisado).
 
@@ -55,6 +57,7 @@ def frase_inicial(texto, max_len=150):
 def calcular(analisis, enviados, nombres, hoy, dias=10, solo=None, con_club=True):
     msgs, nuevos = [], []
     for cid, a in sorted(analisis.items()):
+        con_aviso = []
         if solo and str(cid) != str(solo):
             continue
         try:
@@ -70,11 +73,13 @@ def calcular(analisis, enviados, nombres, hoy, dias=10, solo=None, con_club=True
                 continue
             nom = primer_nombre(nombres.get(str(pid), ''))
             msgs.append({'tipo': 'resumen', 'ids': [str(pid)], 'titulo': f'{nom}: así fue su jornada en {lugar}'[:80],
-                         'cuerpo': frase_inicial(texto) + ' Toca para leer el análisis.', 'url': f'club.html#nadador/{pid}', 'tag': f'ana-{cid}-{pid}'[:40]})
-            nuevos.append(k)
+                         'cuerpo': frase_inicial(texto) + (' Toca para leer su análisis y la crónica del club.' if a.get('club') else ' Toca para leer su análisis.'),
+                         'url': f'club.html#nadador/{pid}', 'tag': f'ana-{cid}-{pid}'[:40]})
+            nuevos.append(k); con_aviso.append(str(pid))
         k = f'ancl|{cid}'
         if con_club and a.get('club') and k not in enviados:
-            msgs.append({'tipo': 'club', 'cats': CATS, 'titulo': f'Cómo fue la jornada del club en {lugar}'[:80],
+            msgs.append({'tipo': 'club', 'cats': CATS, 'excluir': sorted(set(con_aviso) | set(str(x) for x in (a.get('nadadores') or {}) if f'an|{cid}|{x}' in enviados)),
+                         'titulo': f'Cómo fue la jornada del club en {lugar}'[:80],
                          'cuerpo': frase_inicial(a['club']) + ' Toca para leer la crónica.', 'url': 'club.html#club', 'tag': f'ana-club-{cid}'[:40]})
             nuevos.append(k)
     return msgs, nuevos

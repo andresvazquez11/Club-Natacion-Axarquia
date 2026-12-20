@@ -829,6 +829,7 @@ function pintarAnalisisJornada(app, s) {
     const parr = t => String(t).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
     const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
     const cuerpo = `${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
+      ${a0.club ? `<details class="dir-mas ana-club-en" data-ana-club-k="club|${esc(cid)}"><summary>Cómo fue la jornada del club</summary>${parr(a0.club)}</details>` : ''}
       <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(cid)}" data-ana-fecha="${esc(a0.fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
       <span class="tiny muted">Escrito por Claude con los resultados y el historial; solo cifras reales.</span></div>`;
     let div;
@@ -841,6 +842,7 @@ function pintarAnalisisJornada(app, s) {
       div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada<span class="tiny muted"> · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</span></summary>${cuerpo}`;
       (bajo || arriba).after(div);
     }
+    const dc = div.querySelector('[data-ana-club-k]'); if (dc) dc.addEventListener('toggle', () => { if (dc.open) anaMarcar(dc.dataset.anaClubK); });      // al abrir la crónica del club desde aquí, ya no sale como «nueva» en el Club
     const bc = div.querySelector('[data-ana-comp]');
     if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
       if (c && typeof tarjetaAbrir === 'function') tarjetaAbrir(c, 'n:' + bc.dataset.anaFecha + ':' + s.id); };

@@ -24,6 +24,15 @@ class Avisos(unittest.TestCase):
         self.assertEqual(set(nuevos), {'an|3144|1', 'an|3144|2', 'ancl|3144'})
         self.assertEqual([x for x in m if x.get('ids') == ['2']][0]['titulo'].split(':')[0], 'Ana')
 
+    def test_el_club_no_repite_a_quien_ya_tiene_el_de_su_nadador(self):
+        m, _ = V.calcular(ANA, set(), NOM, date(2026, 12, 20))
+        c = [x for x in m if x['tipo'] == 'club'][0]
+        self.assertEqual(c['excluir'], ['1', '2'])
+        self.assertIn('crónica del club', [x for x in m if x.get('ids') == ['1']][0]['cuerpo'])
+        # aunque el aviso del nadador ya se mandara antes, el del club sigue sin repetirle
+        m2, _ = V.calcular(ANA, {'an|3144|1', 'an|3144|2'}, NOM, date(2026, 12, 20))
+        self.assertEqual([x['tipo'] for x in m2], ['club']); self.assertEqual(m2[0]['excluir'], ['1', '2'])
+
     def test_solo_una_vez(self):
         _, nuevos = V.calcular(ANA, set(), NOM, date(2026, 12, 20))
         m2, _ = V.calcular(ANA, set(nuevos), NOM, date(2026, 12, 20))
