@@ -1,0 +1,93 @@
+name: Publicar el análisis de la jornada (solo si pasa el verificador)
+
+# El agente en la nube (análisis-jornada-cna) escribe el análisis y lo sube a una rama «analisis/<id de la competición>».
+# Aquí se vuelve a comprobar TODO por su cuenta (no se fía del agente):
+#   1) la rama solo cambia analisis.json
+#   2) se regenera el dossier de datos reales y se pasa pipeline/verificar_analisis.py (cifras, nadadores sin texto, «empezó en…»)
+#   3) ningún nadador tiene un posible código RFEN duplicado sin unir
+# Si todo pasa: se publica en main y se lanzan los avisos a las familias (avisar-analisis.yml).
+# Si algo falla: NO se publica; se abre un pull request con el informe para que lo revise una persona.
+on:
+  push:
+    branches: ['analisis/**']
+
+concurrency:
+  group: publicar-analisis
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      TZ: Europe/Madrid
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Comprobar y verificar
+        id: v
+        run: |
+          set +e
+          ID="${GITHUB_REF_NAME#analisis/}"
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          : > informe.txt
+          ok=1
+          # 1) solo analisis.json
+          git fetch -q origin main
+          cambios="$(git diff --name-only origin/main...HEAD)"
+          if [ "$cambios" != "analisis.json" ]; then
+            echo "La rama cambia archivos distintos de analisis.json:" >> informe.txt; echo "$cambios" >> informe.txt; ok=0
+          fi
+          # 2) dossier de datos reales
+          python pipeline/dossier_analisis.py --comp "$ID" --salida /tmp/dossier.json >> informe.txt 2>&1 \
+            || python pipeline/dossier_analisis.py --comp "$ID" --archivo --salida /tmp/dossier.json >> informe.txt 2>&1
+          if [ ! -s /tmp/dossier.json ]; then echo "No se pudo generar el dossier de la competición $ID" >> informe.txt; ok=0; fi
+          # 3) verificador y posibles duplicados
+          if [ -s /tmp/dossier.json ]; then
+            python pipeline/verificar_analisis.py /tmp/dossier.json analisis.json "$ID" >> informe.txt 2>&1 || { echo "El verificador encontró avisos." >> informe.txt; ok=0; }
+            python - >> informe.txt <<'PY' || ok=0
+          import json, sys
+          d = json.load(open('/tmp/dossier.json', encoding='utf-8'))
+          dup = [(n['nombre'], n['perfil']['posible_duplicado_sin_unir']) for n in d['nadadores'] if n['perfil'].get('posible_duplicado_sin_unir')]
+          if dup:
+              print('Posibles códigos RFEN duplicados sin unir:', dup); sys.exit(1)
+          PY
+            [ $? -eq 0 ] || ok=0
+          fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          cat informe.txt
+
+      - name: Publicar en main y avisar a las familias
+        if: steps.v.outputs.ok == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -B publicar origin/main
+          git checkout -q "$GITHUB_SHA" -- analisis.json
+          git add analisis.json
+          git commit -q -m "Análisis de la jornada ${{ steps.v.outputs.id }} (verificado automáticamente)"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done
+          git push origin --delete "$GITHUB_REF_NAME" || true
+          # un push hecho con el token de Actions no lanza otros flujos: se lanza el aviso a mano
+          gh workflow run avisar-analisis.yml -f simular=false -f comp="${{ steps.v.outputs.id }}"
+
+      - name: Dejar un pull request para revisar
+        if: steps.v.outputs.ok != '1'
+        run: |
+          { echo "El verificador automático no ha dado el visto bueno. **No se ha publicado nada.**"; echo; echo '```'; cat informe.txt; echo '```'; } > cuerpo.md
+          gh pr create --base main --head "$GITHUB_REF_NAME" --title "Análisis de la jornada ${{ steps.v.outputs.id }}: revisar antes de publicar" --body-file cuerpo.md \
+            || gh pr comment "$GITHUB_REF_NAME" --body-file cuerpo.md
