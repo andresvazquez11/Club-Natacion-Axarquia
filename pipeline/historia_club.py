@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Genera historia_club.json (raíz): texto narrado (pipeline/historia_club_texto.json, escrito por IA) + los datos que pintan los
+gráficos de la página «La historia del CNA» (calculados con pipeline/dossier_historia.py). Uso: python3 pipeline/historia_club.py"""
+import json, os, sys, datetime
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import dossier_historia as D
+
+def main():
+    d = D.construir()
+    texto = json.load(open(os.path.join(AQUI, 'historia_club_texto.json'), encoding='utf-8'))
+    dd, H = D.cargar()
+    H = {k: v for k, v in H.items()}
+    ts = d['temporadas']
+    reyes = []
+    medal = {m['nombre']: m for m in d['medallistas']}
+    for r in d['reyes_de_records'][:12]:
+        m = medal.get(r['nombre'], {})
+        reyes.append({'pid': r['pid'], 'ej': r['ej'], 'nombre': r['nombre'], 'records': r['records_vigentes'], 'sigue': r['sigue'], 'nacido': r['nacido'],
+                      'desde': r['temporadas'][0] if r['temporadas'] else '', 'hasta': r['temporadas'][-1] if r['temporadas'] else '',
+                      'es': [m.get('espana_oro', 0), m.get('espana_plata', 0), m.get('espana_bronce', 0)],
+                      'an': [m.get('andalucia_oro', 0), m.get('andalucia_plata', 0), m.get('andalucia_bronce', 0)]})
+    antiguos = [{'ej': [r['g'], r['ckey'], r['piscina'], r['prueba']], 'fecha': r['fecha'], 'nombre': r['nombre'], 'cat': r['cat'], 'prueba': r['prueba'], 'piscina': r['piscina'], 'tiempo': r['tiempo'], 'sigue': r['sigue_en_el_club']}
+                for r in d['records_mas_antiguos'] if True][:10]
+    # los más antiguos que siguen en manos de alguien en activo
+    act = [r for r in sorted((x for x in d['records_mas_antiguos']), key=lambda z: z['fecha'])]
+    out = {
+        'generado': datetime.date.today().isoformat(), 'temporada': d['temporada_actual'],
+        'titulo': texto['titulo'], 'subtitulo': texto['subtitulo'], 'intro': texto['intro'], 'capitulos': texto['capitulos'],
+        'datos': {
+            'temporadas': [{'t': t['t'], 'n': t['nadadores'], 'm': t['chicos'], 'f': t['chicas'], 'comps': d['competiciones_por_temporada'].get(t['t']),
+                            'es_oro': (t['cto_espana'] or {}).get('oro', 0), 'es_pod': (t['cto_espana'] or {}).get('pod', 0),
+                            'an_oro': (t['cto_andalucia'] or {}).get('oro', 0), 'an_pod': (t['cto_andalucia'] or {}).get('pod', 0)} for t in ts],
+            'nadadores_total': len({r[0] for h in H.values() for r in h['det']['nad']} | {s['id'] for s in dd['swimmers']}),
+            'records_total': d['records_vigentes_total'], 'records_por_ano': d['records_por_ano'],
+            'reyes': reyes, 'antiguos': antiguos,
+            'es_oros_total': sum((t['cto_espana'] or {}).get('oro', 0) for t in ts), 'an_oros_total': sum((t['cto_andalucia'] or {}).get('oro', 0) for t in ts),
+            'veteranos': [{'nombre': v[0], 'temporadas': v[1], 'sigue': v[2], 'nacido': v[3]} for v in d['veteranos'][:6]],
+        }}
+    ruta = os.path.join(os.path.dirname(AQUI), 'historia_club.json')
+    json.dump(out, open(ruta, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('historia_club.json:', os.path.getsize(ruta), 'bytes')
+
+if __name__ == '__main__': main()

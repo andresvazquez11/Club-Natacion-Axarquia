@@ -267,6 +267,7 @@ function serieHist(H, val, {invertir = false, sufijo = ''} = {}) {
 function clubHistoria(app, p, head) {
   const H = DATA.historia || [];
   if (!H.length) { app.innerHTML = head + '<p class="empty">Sin datos de historia.</p>'; return; }
+  head += `<a class="hc-banner" href="#historia"><span>${ico('historia')}</span><div><b>La historia del CNA</b><small>Hitos, récords que resisten, leyendas y quién hace historia hoy · lectura</small></div><i>›</i></a>`;
   const cerr = H.filter(h => !h.curso), mejor = H.find(h => h.mejor);
   const maxN = cerr.reduce((a, h) => h.n > a.n ? h : a, cerr[0]);
   const pod = h => h.cto.es.pod + h.cto.an.pod;
@@ -379,7 +380,7 @@ function clubHistoria(app, p, head) {
     pod: 'Podios en los campeonatos de Andalucía y de España.', an: 'Puesto del club entre los clubes de Andalucía (1º arriba).', ma1: 'Pruebas en las que el mejor de Málaga de su año es del club.',
     niv: 'Puntos World Aquatics de la mejor marca de cada nadador, de media.'};
   app.innerHTML = `${head}
-    <div data-historias-cna></div><div class="note">Datos de la RFEN desde la temporada <b>13-14</b> (antes su sistema da error), con todos los nadadores que pasaron por el club. En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números (sobre todo de campeonatos) pueden salir más bajos por falta de datos. La 19-20 tuvo muchas menos competiciones (pandemia).
+    <div class="note">Datos de la RFEN desde la temporada <b>13-14</b> (antes su sistema da error), con todos los nadadores que pasaron por el club. En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números (sobre todo de campeonatos) pueden salir más bajos por falta de datos. La 19-20 tuvo muchas menos competiciones (pandemia).
       <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Cómo se calcula</summary>Rankings: puesto de la mejor marca de cada nadador en cada prueba entre los nacidos en su año (España, Andalucía y Málaga). Campeonatos: Campeonatos de Andalucía y de España (sin jornadas de liga); desde la temporada 26-27, Infantil, Junior y Absoluto puntúan por su categoría, y Alevín y menores (y lo anterior) por año de nacimiento; cada puesto lo indica. Puesto del club: veces que mete a un nadador entre los 8 mejores de su año en cada prueba, frente a los clubes de Málaga y de Andalucía. Mejor temporada: la de más top-10 de España + top-3 de Andalucía + nº1 de Málaga + 3 × podios en campeonatos. Lo bueno y lo malo se calculan comparando con la temporada anterior.</details></div>
     <div class="kpis" style="margin-bottom:12px">
       <div class="kpi hl"><b>${H.length}</b><span>temporadas (${tl(H[0].t)} a ${tl(H[H.length - 1].t)})</span></div>
@@ -423,7 +424,8 @@ function clubHistoria(app, p, head) {
   graf.onclick = e => { const t = e.target.closest('[data-hm]'), pt = e.target.closest('[data-ht]');
     if (t) pinta(t.dataset.hm);
     else if (pt) { const c = document.getElementById('ht-' + pt.dataset.ht); if (c) { c.open = true; irAElemento(c); c.classList.add('foco'); setTimeout(() => c.classList.remove('foco'), 1800); } } };
-  pinta('n'); historiasCNA(app);
+  pinta('n');
+  if (p.t && /^\d{4}$/.test(p.t)) { const c = document.getElementById('ht-' + p.t); if (c) { c.open = true; setTimeout(() => { irAElemento(c); c.classList.add('foco'); setTimeout(() => c.classList.remove('foco'), 2200); }, 450); } }
 }
 
 /* ── Club (inicio): portada, el club en números, esta semana, accesos y el resto de bloques de la antigua pantalla de inicio ── */
@@ -461,7 +463,7 @@ function clubInicio(app) {
   const cat = (DATA.cats.find(x => x.key === (BEN && BEN.cat)) || DATA.cats.find(x => x.key === 'ALE') || DATA.cats[0]).key;
   const accesos = [['Nadadores', 'grupo', `#club/${cat}`, 'Cada nadador por categoría, con sus marcas y puestos'], ['Relevos', 'relevo', `#club/${cat}/relevos`, 'Equipos de relevos y sus mejores tiempos'],
     ['Ranking histórico', 'medalla', `#club/${cat}/records`, 'Los más rápidos del club en cada prueba'], ['Historia', 'historia', `#club/${cat}/historia`, 'Cómo ha crecido el club temporada a temporada'],
-    ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España']]
+    ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España'], ['La historia del CNA', 'historia', '#historia', 'Lectura: hitos, récords que resisten y leyendas del club']]
     .map(([l, i, h, d]) => `<a class="acc" href="${h}">${ico(i)}<span class="acc-t"><b>${l}</b><small>${d}</small></span></a>`).join('');
   const catBars = DATA.cats.map(c => {
     const m = c.ids.filter(id => SW[String(id)].g === 'M').length;

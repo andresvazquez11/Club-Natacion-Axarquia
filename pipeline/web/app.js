@@ -30,7 +30,7 @@ function resolverRuta(hash, ben, sw) {
     if (canon !== '#' + raw) x.redirigir = canon;
     return x;
   }
-  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
+  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo', 'historia'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
   if (sec0 === 'elegir') return {sec: 'elegir', sub: '', params, parts};      // «Añadir otro hijo o hija» (o elegir nadador si no hay ninguno)
   return Object.assign(ben ? resolverRuta('#mi', ben, sw) : aClub(), {redirigir: ben ? '#mi' : '#club'});
 }
@@ -169,6 +169,7 @@ function route() {
   else if (sec === 'comparar') vistaComparar(app, params);
   else if (sec === 'entrenamientos') vistaEntrenamientos(app, params);
   else if (sec === 'directo') vistaDirecto(app, params);
+  else if (sec === 'historia') vistaHistoriaClub(app);
   else if (sec === 'elegir') vistaElegir(app, params);
   else vistaFicha(app, SW[r.id], r.sub, params);
 
@@ -176,7 +177,7 @@ function route() {
   const cmpId = sec === 'comparar' ? (params.ids || '').split(',')[0] : null;
   const navSec = sec === 'elegir' ? 'nadador'
     : sec === 'nadador' ? (BEN && r.id === String(BEN.id) ? 'nadador' : (volverA || '').startsWith('#rankings') ? 'rankings' : 'club')
-    : sec === 'comparar' ? (BEN && cmpId === String(BEN.id) ? 'nadador' : (cmpId ? 'club' : 'rankings')) : sec === 'campeonatos' ? 'rankings' : sec;
+    : sec === 'comparar' ? (BEN && cmpId === String(BEN.id) ? 'nadador' : (cmpId ? 'club' : 'rankings')) : sec === 'campeonatos' ? 'rankings' : sec === 'historia' ? 'club' : sec;
   const ne = document.getElementById('nav-ent'); if (ne) ne.hidden = !(esEntrenadorLocal() || sec === 'entrenamientos');   // «Entrenador» solo para quien ya entró como entrenador
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.sec === navSec));
   // al cambiar de sección o de nadador se sube arriba; al cambiar un filtro se mantiene la posición

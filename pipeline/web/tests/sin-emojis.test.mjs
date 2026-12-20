@@ -19,11 +19,15 @@ function archivos(dir) {
 // Glifos tipográficos que se ven como texto (sin presentación emoji): ★ marca la mejor marca personal
 const TEXTO = new Set(['★']);
 
+// Excepción pedida por el club: la página de lectura «La historia del CNA» lleva emojis a propósito (medallas, iconos de capítulo)
+const CON_EMOJIS = new Set(['vistas/historia-club.js']);
+
 const sinComentarios = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 
 test('la interfaz no usa emojis (las banderas son SVG)', () => {
   const malos = [];
   for (const f of [...archivos(WEB), path.join(WEB, 'plantilla.html')]) {
+    if (CON_EMOJIS.has(path.relative(WEB, f).split(path.sep).join('/'))) continue;
     const m = sinComentarios(fs.readFileSync(f, 'utf8')).match(/\p{Extended_Pictographic}/gu)?.filter(c => !TEXTO.has(c));
     if (m?.length) malos.push(`${path.relative(WEB, f)}: ${[...new Set(m)].join(' ')}`);
   }

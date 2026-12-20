@@ -2067,6 +2067,88 @@ a.mov-f{color:inherit}
 .ana-leida>summary{cursor:pointer;font-weight:800;padding:2px 0;list-style:revert}
 .ana-leida>summary .ico,.ana-leida>summary svg{vertical-align:-3px;margin-right:6px}
 
+/* ── La historia del CNA (#historia) ── */
+.hc{max-width:760px;margin:0 auto}
+.hc-hero{position:relative;overflow:hidden;margin-top:10px;padding:22px 18px 18px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#0a4aa8 0%,#0a8fc6 55%,#17c3b2 100%);box-shadow:0 10px 28px rgba(8,80,140,.28)}
+.hc-hero > *{position:relative}
+.hc-olas{position:absolute!important;inset:0;opacity:.2;background:repeating-radial-gradient(circle at 15% 120%,transparent 0 16px,#fff 17px 18px,transparent 19px 34px),repeating-radial-gradient(circle at 90% -20%,transparent 0 22px,#fff 23px 24px,transparent 25px 44px)}
+.hc-hero small{display:block;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.hc-hero h1{font-size:2rem;font-weight:900;line-height:1.05;margin:4px 0 10px}
+.hc-hero p{font-size:.95rem;line-height:1.5;opacity:.96}
+.hc-chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:16px}
+.hc-chips div{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:9px 10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hc-chips span{font-size:1.2rem}.hc-chips b{display:block;font-size:1.55rem;font-weight:900;line-height:1.1}.hc-chips small{text-transform:none;letter-spacing:0;font-size:.72rem;font-weight:700;opacity:.9}
+.hc-ind{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none;position:sticky;top:0;z-index:3;background:linear-gradient(var(--bg) 70%,transparent)}
+.hc-ind::-webkit-scrollbar{display:none}
+.hc-ind a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:99px;background:var(--surf);border:1px solid var(--surf-bd);color:var(--ink);font-size:.78rem;font-weight:800;text-decoration:none;white-space:nowrap}
+.hc-cap{margin-top:14px;padding:16px 16px 14px;border-radius:18px;background:var(--surf);border:1px solid var(--surf-bd);box-shadow:var(--shadow);scroll-margin-top:62px}
+.hc-cab{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.hc-emo{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;font-size:1.5rem;background:linear-gradient(135deg,rgba(10,108,255,.14),rgba(23,195,178,.2));border:1px solid var(--surf-bd)}
+.hc-cab small{display:block;font-size:.68rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--lab)}
+.hc-cab h2{font-size:1.18rem;line-height:1.15;font-weight:900;color:var(--ink)}
+.hc-cap > p{font-size:.93rem;line-height:1.62;color:var(--ink);margin-top:9px}
+.hc-ver{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.hc-ver.visto{opacity:1;transform:none}
+.hc-graf{margin-top:14px;padding:12px 10px 10px;border-radius:14px;background:var(--inset);border:1px solid var(--ln)}
+.hc-g-t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:.78rem;font-weight:900;color:var(--ink);margin-bottom:8px}
+.hc-g-t span{font-weight:700;color:var(--ink2);font-size:.7rem}
+.hc-g-t i{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 3px 0 6px;vertical-align:-1px}
+.hc-g-t i.m,.hc-col .m{background:#0a6cff}.hc-g-t i.f,.hc-col .f{background:#ff6fa8}
+.hc-g-t i.es,.hc-col .es{background:#ffb400}.hc-g-t i.an,.hc-col .an{background:#17c3b2}
+.hc-barras{display:flex;align-items:flex-end;gap:3px;height:170px;padding-top:16px}
+.hc-b{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;position:relative}
+.hc-b > b{font-size:.6rem;font-weight:800;color:var(--ink2)}
+.hc-col{width:100%;max-width:26px;display:flex;flex-direction:column;border-radius:6px 6px 2px 2px;overflow:hidden;height:0;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.hc-graf.visto .hc-col{height:calc(var(--h) * .72)}
+.hc-fina .hc-col .u{flex:1;background:linear-gradient(#17c3b2,#0a6cff)}
+.hc-b.pico .hc-col{box-shadow:0 0 0 2px #ffd400,0 4px 14px rgba(255,180,0,.55)}
+.hc-b.pico > b{color:#b07800;font-size:.7rem}
+html.acuatico .hc-b.pico > b{color:#ffd400}
+.hc-b > small{font-size:.58rem;color:var(--ink2);white-space:nowrap}
+.hc-b > em{font-style:normal;font-size:.55rem;min-height:11px;font-weight:800}
+.hc-nota{margin-top:8px;font-size:.74rem;font-weight:700;color:var(--ink2)}
+.hc-rey{list-style:none;display:flex;flex-direction:column;gap:7px}
+.hc-rey li{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center;padding:8px;border-radius:12px;background:var(--surf);border:1px solid var(--ln)}
+.hc-rey li:nth-child(1){background:linear-gradient(90deg,rgba(255,196,0,.22),var(--surf) 70%)}
+.hc-rey li:nth-child(2){background:linear-gradient(90deg,rgba(176,190,200,.28),var(--surf) 70%)}
+.hc-rey li:nth-child(3){background:linear-gradient(90deg,rgba(205,127,50,.24),var(--surf) 70%)}
+.hc-pos{font-size:1.3rem;text-align:center;font-weight:900;color:var(--ink2)}
+.hc-rey b{font-size:.85rem;color:var(--ink)}.hc-rey em{font-style:normal;font-size:.7rem}
+.hc-rey small{display:block;font-size:.68rem;color:var(--ink2)}
+.hc-med{display:inline-flex;gap:6px;margin:3px 8px 0 0;padding:1px 7px;border-radius:99px;background:var(--inset);border:1px solid var(--ln);font-size:.68rem;font-weight:800;color:var(--ink)}
+.hc-med i{font-style:normal;margin-right:2px}.hc-med.an{background:rgba(23,195,178,.14)}
+.hc-barra{grid-column:2;height:16px;border-radius:8px;background:var(--inset);position:relative;overflow:hidden}
+.hc-barra span{position:absolute;inset:0 auto 0 0;border-radius:8px;background:linear-gradient(90deg,#17c3b2,#0a6cff);width:0;transition:width 1s ease .15s}
+.hc-barra span.top{background:linear-gradient(90deg,#ffb400,#ff7a00)}
+.hc-barra b{position:absolute;right:7px;top:0;font-size:.7rem;line-height:16px;font-weight:900;color:var(--ink)}
+.hc-tl{list-style:none;position:relative;display:flex;flex-direction:column;gap:10px;padding-left:20px}
+.hc-tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:3px;border-radius:3px;background:linear-gradient(#17c3b2,#0a6cff)}
+.hc-tl li{position:relative;padding:8px 10px;border-radius:12px;background:var(--surf);border:1px solid var(--ln)}
+.hc-tl li i{position:absolute;left:-19px;top:14px;width:11px;height:11px;border-radius:50%;background:#ffd400;border:2px solid var(--solid);box-shadow:0 0 0 2px #17c3b2}
+.hc-tl small{display:block;font-size:.68rem;font-weight:800;color:var(--lab)}.hc-tl b{font-size:.85rem}.hc-tl span{display:block;font-size:.76rem;color:var(--ink2)}.hc-tl strong{color:var(--ink)}
+.hc-hoy{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.hc-ficha{padding:10px;border-radius:14px;background:linear-gradient(160deg,rgba(10,108,255,.12),rgba(23,195,178,.16));border:1px solid var(--surf-bd);display:flex;flex-direction:column;gap:2px}
+.hc-ficha b{font-size:.85rem;line-height:1.15}.hc-ficha small{font-size:.68rem;color:var(--ink2)}
+.hc-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;background:linear-gradient(135deg,#0a6cff,#17c3b2);margin-bottom:4px}
+.hc-rec{font-size:.78rem;color:var(--ink2)}.hc-rec strong{font-size:1.35rem;color:var(--ink)}
+.hc-pie{margin:16px 4px 6px;line-height:1.5}
+.hc-graf.visto .hc-barra span{width:var(--w,100%)}
+@media (min-width:620px){.hc-hero h1{font-size:2.6rem}.hc-chips{grid-template-columns:repeat(4,1fr)}.hc-hoy{grid-template-columns:repeat(3,1fr)}.hc-barras{height:200px}}
+@media (prefers-reduced-motion:reduce){.hc-ver{opacity:1;transform:none;transition:none}.hc-col,.hc-barra span{transition:none}}
+
+.hc-banner{display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#0a4aa8,#0a8fc6 60%,#17c3b2);box-shadow:0 6px 18px rgba(8,80,140,.25)}
+.hc-banner > span{font-size:1.6rem}.hc-banner b{display:block;font-size:.95rem}.hc-banner small{display:block;font-size:.72rem;opacity:.92}.hc-banner > i{margin-left:auto;font-style:normal;font-size:1.6rem;opacity:.8}
+.hc-banner > span .ico{width:28px;height:28px;color:#fff}
+
+.hc-chips a{display:block;text-decoration:none;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:9px 10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hc a.hc-b{text-decoration:none;color:inherit}
+.hc-rey li{display:block;padding:0}
+.hc-rey li > a{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center;padding:8px;text-decoration:none;color:inherit;border-radius:12px}
+.hc-tl li{padding:0}.hc-tl li > a{display:block;padding:8px 10px;text-decoration:none;color:inherit}
+.hc-tl li i{top:14px}
+a.hc-ficha{text-decoration:none;color:inherit}
+.hc a:active,.hc a:hover{filter:brightness(1.08)}
+
 </style>
 </head>
 <body>
@@ -3737,6 +3819,7 @@ function serieHist(H, val, {invertir = false, sufijo = ''} = {}) {
 function clubHistoria(app, p, head) {
   const H = DATA.historia || [];
   if (!H.length) { app.innerHTML = head + '<p class="empty">Sin datos de historia.</p>'; return; }
+  head += `<a class="hc-banner" href="#historia"><span>${ico('historia')}</span><div><b>La historia del CNA</b><small>Hitos, récords que resisten, leyendas y quién hace historia hoy · lectura</small></div><i>›</i></a>`;
   const cerr = H.filter(h => !h.curso), mejor = H.find(h => h.mejor);
   const maxN = cerr.reduce((a, h) => h.n > a.n ? h : a, cerr[0]);
   const pod = h => h.cto.es.pod + h.cto.an.pod;
@@ -3849,7 +3932,7 @@ function clubHistoria(app, p, head) {
     pod: 'Podios en los campeonatos de Andalucía y de España.', an: 'Puesto del club entre los clubes de Andalucía (1º arriba).', ma1: 'Pruebas en las que el mejor de Málaga de su año es del club.',
     niv: 'Puntos World Aquatics de la mejor marca de cada nadador, de media.'};
   app.innerHTML = `${head}
-    <div data-historias-cna></div><div class="note">Datos de la RFEN desde la temporada <b>13-14</b> (antes su sistema da error), con todos los nadadores que pasaron por el club. En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números (sobre todo de campeonatos) pueden salir más bajos por falta de datos. La 19-20 tuvo muchas menos competiciones (pandemia).
+    <div class="note">Datos de la RFEN desde la temporada <b>13-14</b> (antes su sistema da error), con todos los nadadores que pasaron por el club. En las primeras temporadas la RFEN tiene registradas menos competiciones, así que algunos números (sobre todo de campeonatos) pueden salir más bajos por falta de datos. La 19-20 tuvo muchas menos competiciones (pandemia).
       <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Cómo se calcula</summary>Rankings: puesto de la mejor marca de cada nadador en cada prueba entre los nacidos en su año (España, Andalucía y Málaga). Campeonatos: Campeonatos de Andalucía y de España (sin jornadas de liga); desde la temporada 26-27, Infantil, Junior y Absoluto puntúan por su categoría, y Alevín y menores (y lo anterior) por año de nacimiento; cada puesto lo indica. Puesto del club: veces que mete a un nadador entre los 8 mejores de su año en cada prueba, frente a los clubes de Málaga y de Andalucía. Mejor temporada: la de más top-10 de España + top-3 de Andalucía + nº1 de Málaga + 3 × podios en campeonatos. Lo bueno y lo malo se calculan comparando con la temporada anterior.</details></div>
     <div class="kpis" style="margin-bottom:12px">
       <div class="kpi hl"><b>${H.length}</b><span>temporadas (${tl(H[0].t)} a ${tl(H[H.length - 1].t)})</span></div>
@@ -3893,7 +3976,8 @@ function clubHistoria(app, p, head) {
   graf.onclick = e => { const t = e.target.closest('[data-hm]'), pt = e.target.closest('[data-ht]');
     if (t) pinta(t.dataset.hm);
     else if (pt) { const c = document.getElementById('ht-' + pt.dataset.ht); if (c) { c.open = true; irAElemento(c); c.classList.add('foco'); setTimeout(() => c.classList.remove('foco'), 1800); } } };
-  pinta('n'); historiasCNA(app);
+  pinta('n');
+  if (p.t && /^\d{4}$/.test(p.t)) { const c = document.getElementById('ht-' + p.t); if (c) { c.open = true; setTimeout(() => { irAElemento(c); c.classList.add('foco'); setTimeout(() => c.classList.remove('foco'), 2200); }, 450); } }
 }
 
 /* ── Club (inicio): portada, el club en números, esta semana, accesos y el resto de bloques de la antigua pantalla de inicio ── */
@@ -3931,7 +4015,7 @@ function clubInicio(app) {
   const cat = (DATA.cats.find(x => x.key === (BEN && BEN.cat)) || DATA.cats.find(x => x.key === 'ALE') || DATA.cats[0]).key;
   const accesos = [['Nadadores', 'grupo', `#club/${cat}`, 'Cada nadador por categoría, con sus marcas y puestos'], ['Relevos', 'relevo', `#club/${cat}/relevos`, 'Equipos de relevos y sus mejores tiempos'],
     ['Ranking histórico', 'medalla', `#club/${cat}/records`, 'Los más rápidos del club en cada prueba'], ['Historia', 'historia', `#club/${cat}/historia`, 'Cómo ha crecido el club temporada a temporada'],
-    ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España']]
+    ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España'], ['La historia del CNA', 'historia', '#historia', 'Lectura: hitos, récords que resisten y leyendas del club']]
     .map(([l, i, h, d]) => `<a class="acc" href="${h}">${ico(i)}<span class="acc-t"><b>${l}</b><small>${d}</small></span></a>`).join('');
   const catBars = DATA.cats.map(c => {
     const m = c.ids.filter(id => SW[String(id)].g === 'M').length;
@@ -12338,6 +12422,103 @@ function tramosDePrueba(host,s,ev,solo=piscSolo()){
  });
 }
 
+/* ── vistas/historia-club.js ── */
+/* «La historia del CNA» (#historia): lectura larga con la historia del club escrita por Claude con todos los datos de la RFEN
+   (historia_club.json = texto narrado + cifras para los gráficos; se rehace con pipeline/historia_club.py). */
+let HISTCLUB;   // undefined = aún sin pedir; null = no disponible
+const histClubCargar = () => HISTCLUB !== undefined ? Promise.resolve(HISTCLUB)
+  : fetch('historia_club.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null).then(j => (HISTCLUB = j));
+
+function vistaHistoriaClub(app) {
+  app.innerHTML = `<a class="volver" href="#club">${ico('flecha-atras')} Club</a><div id="hc-host" class="hc"><div class="vacio">Cargando la historia…</div></div>`;
+  histClubCargar().then(J => {
+    const host = app.querySelector('#hc-host'); if (!host) return;
+    if (!J) { host.innerHTML = '<div class="vacio">La historia del club aún no está disponible.</div>'; return; }
+    host.innerHTML = hcPintar(J);
+    hcAnimar(host);
+  });
+}
+
+const hcNum = n => Number(n).toLocaleString('es-ES');
+const hcTemp = t => esc(String(t).replace('-', '/'));
+const hcTiempo = t => esc(String(t));
+const hcFecha = f => { const [a, m, d] = String(f).split('-'); return `${+d}/${+m}/${a}`; };
+const hcHref = (pid, ej) => SW[String(pid)] ? fichaHref(SW[String(pid)]) : `#club/${ej[1]}/records?g=${ej[0]}&pl=${ej[2]}&dest=${encodeURIComponent(ej[3])}`;
+const hcCat = () => (DATA.cats.find(x => x.key === (BEN && BEN.cat)) || DATA.cats.find(x => x.key === 'ALE') || DATA.cats[0]).key;
+const hcMed = (v, e) => (v[0] || v[1] || v[2]) ? `<span class="hc-med" title="${esc(e)}">${v[0] ? `<i>🥇</i>${v[0]}` : ''}${v[1] ? `<i>🥈</i>${v[1]}` : ''}${v[2] ? `<i>🥉</i>${v[2]}` : ''}</span>` : '';
+
+function hcPintar(J) {
+  const D = J.datos, T = D.temporadas;
+  const totalNad = D.nadadores_total;
+  const cat = hcCat(), chips = [['🏊', totalNad + '', 'nadadores en 14 temporadas', `#club/${cat}/historia`], ['🧱', hcNum(D.records_total), 'récords vigentes', `#club/${cat}/records`], ['🥇', D.es_oros_total + '', 'oros en España', '#campeonatos'], ['🏅', hcNum(D.an_oros_total), 'oros en Andalucía', '#campeonatos']];
+  const hero = `<header class="hc-hero"><div class="hc-olas" aria-hidden="true"></div>
+    <small>${esc(J.subtitulo)}</small><h1>${esc(J.titulo)}</h1><p>${esc(J.intro)}</p>
+    <div class="hc-chips">${chips.map(([e, v, l, h]) => `<a href="${h}"><span>${e}</span><b>${v}</b><small>${l} ›</small></a>`).join('')}</div></header>`;
+  const widgets = {crecimiento: hcCrecimiento(T), records: hcRecordsAnio(D) + hcReyes(D.reyes, 'Los que más récords firmaron'), perduran: hcAntiguos(D), podios: hcPodios(T),
+    hoy: hcHoy(D.reyes.filter(r => r.sigue).slice(0, 6))};
+  const caps = J.capitulos.map((c, i) => `<section class="hc-cap hc-ver" id="hc-${esc(c.id)}">
+    <div class="hc-cab"><span class="hc-emo" aria-hidden="true">${c.emoji}</span><div><small>Capítulo ${i + 1}</small><h2>${esc(c.titulo)}</h2></div></div>
+    ${c.parrafos.map(p => `<p>${esc(p)}</p>`).join('')}${widgets[c.id] || ''}</section>`).join('');
+  return hero + `<nav class="hc-ind" aria-label="Capítulos">${J.capitulos.map(c => `<a href="#historia" data-hc="${esc(c.id)}">${c.emoji}<span>${esc(c.titulo.split(':')[0].split(',')[0])}</span></a>`).join('')}</nav>` + caps +
+    `<p class="small muted hc-pie">Texto escrito por Claude con los resultados oficiales de la RFEN desde la temporada 13-14 (generado el ${hcFecha(J.generado)}). Los récords y podios cuentan solo lo que hay en la base de datos del club; algún nadador con dos códigos RFEN puede aparecer dividido.</p>`;
+}
+
+/* Barras de nadadores por temporada: chicos y chicas apilados; la temporada récord, en dorado */
+function hcCrecimiento(T) {
+  const max = Math.max(...T.map(t => t.n)), pico = T.find(t => t.n === max).t;
+  return `<div class="hc-graf" role="img" aria-label="Nadadores por temporada"><div class="hc-g-t">Nadadores por temporada <span><i class="m"></i>chicos <i class="f"></i>chicas</span></div>
+    <div class="hc-barras">${T.map(t => `<a class="hc-b${t.t === pico ? ' pico' : ''}" href="#club/${hcCat()}/historia?t=${t.t.replace('-', '')}" style="--h:${(t.n / max * 100).toFixed(1)}%" aria-label="Temporada ${hcTemp(t.t)}: ${t.n} nadadores"><b>${t.n}</b>
+      <div class="hc-col"><span class="f" style="flex:${t.f}"></span><span class="m" style="flex:${t.m}"></span></div><small>${'’' + hcTemp(t.t).slice(3)}</small></a>`).join('')}</div>
+    <div class="hc-nota">🏆 Máximo: ${max} nadadores en la ${hcTemp(pico)} · la ${hcTemp(T[T.length - 1].t)} sigue en marcha</div></div>`;
+}
+
+/* Récords vigentes según el año en que se nadaron */
+function hcRecordsAnio(D) {
+  const e = Object.entries(D.records_por_ano).filter(([a]) => a >= '2014'), max = Math.max(...e.map(x => x[1]));
+  return `<div class="hc-graf"><div class="hc-g-t">Récords vigentes según el año en que se nadaron <span>366 en total</span></div>
+    <div class="hc-barras hc-fina">${e.map(([a, n]) => `<a class="hc-b${n === max ? ' pico' : ''}" href="#club/${hcCat()}/records" style="--h:${(n / max * 100).toFixed(1)}%" aria-label="${n} récords vigentes de ${a}"><b>${n}</b><div class="hc-col"><span class="u"></span></div><small>${a.slice(2)}</small></a>`).join('')}</div>
+    <div class="hc-nota">⭐ 2025 es el año con más récords vigentes de toda la historia del club</div></div>`;
+}
+
+/* Ranking de poseedores de récords, con ⭐ para quien ya no está y 🟢 para quien sigue */
+function hcReyes(R, titulo) {
+  const max = R[0].records, med = ['🥇', '🥈', '🥉'];
+  return `<div class="hc-graf"><div class="hc-g-t">${titulo} <span>récords vigentes · 🟢 sigue · ⭐ ya no está</span></div>
+    <ol class="hc-rey">${R.map((r, i) => `<li><a href="${hcHref(r.pid, r.ej)}"><span class="hc-pos">${med[i] || i + 1}</span><div><b>${esc(r.nombre)} <em>${r.sigue ? '🟢' : '⭐'}</em></b>
+      <small>${hcTemp(r.desde)} → ${hcTemp(r.hasta)} · nac. ${r.nacido}</small>${hcMed(r.es, 'Podios en campeonatos de España')}${r.an[0] ? `<span class="hc-med an" title="Oros en Andalucía"><i>🏅</i>${r.an[0]} Andalucía</span>` : ''}</div>
+      <div class="hc-barra"><span style="--w:${(r.records / max * 100).toFixed(1)}%" class="${i < 3 ? 'top' : ''}"></span><b>${r.records}</b></div></a></li>`).join('')}</ol></div>`;
+}
+
+/* Línea del tiempo: los récords más viejos que siguen en pie */
+function hcAntiguos(D) {
+  return `<div class="hc-graf"><div class="hc-g-t">Los récords más antiguos que siguen en pie <span>🟢 el nadador sigue en el club</span></div>
+    <ul class="hc-tl">${D.antiguos.slice(0, 8).map(a => `<li><a href="${hcHref(0, a.ej)}"><i></i><div><small>${hcFecha(a.fecha)}</small><b>${esc(a.nombre)} ${a.sigue ? '🟢' : ''}</b>
+      <span>${esc(a.prueba)} · ${esc(a.piscina)} · ${esc(a.cat)} · <strong>${hcTiempo(a.tiempo)}</strong></span></div></a></li>`).join('')}</ul></div>`;
+}
+
+/* Podios de España y Andalucía por temporada */
+function hcPodios(T) {
+  const tot = t => t.es_pod + t.an_pod, max = Math.max(...T.map(tot)), pico = T.find(t => tot(t) === max).t;
+  return `<div class="hc-graf"><div class="hc-g-t">Podios por temporada <span><i class="es"></i>España <i class="an"></i>Andalucía · 🥇 oros de España</span></div>
+    <div class="hc-barras">${T.map(t => `<a class="hc-b${t.t === pico ? ' pico' : ''}" href="#club/${hcCat()}/historia?t=${t.t.replace('-', '')}" style="--h:${(tot(t) / max * 100).toFixed(1)}%" aria-label="Temporada ${hcTemp(t.t)}: ${tot(t)} podios"><b>${tot(t)}</b><div class="hc-col">
+      <span class="an" style="flex:${t.an_pod || 0.001}"></span><span class="es" style="flex:${t.es_pod || 0.001}"></span></div><small>${'’' + hcTemp(t.t).slice(3)}</small>${t.es_oro ? `<em>🥇${t.es_oro}</em>` : '<em></em>'}</a>`).join('')}</div>
+    <div class="hc-nota">🏆 Temporada con más podios: ${hcTemp(pico)} (${max}) · incluye federaciones, selecciones y universitarios</div></div>`;
+}
+
+/* Tarjetas de quienes hacen historia hoy */
+function hcHoy(R) {
+  return `<div class="hc-graf"><div class="hc-g-t">En activo con más récords <span>vigentes hoy</span></div><div class="hc-hoy">${R.map(r => `<a class="hc-ficha" href="${hcHref(r.pid, r.ej)}"><div class="hc-av">${esc(r.nombre.split(' ').map(p => p[0]).slice(0, 2).join(''))}</div>
+    <b>${esc(r.nombre)}</b><small>nac. ${r.nacido} · desde ${hcTemp(r.desde)}</small><div class="hc-rec"><strong>${r.records}</strong> récords</div>${hcMed(r.es, 'Podios en campeonatos de España')}</a>`).join('')}</div></div>`;
+}
+
+/* Las barras crecen y los capítulos aparecen al verlos (sin movimiento si el sistema lo desactiva) */
+function hcAnimar(host) {
+  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const io = !reducido && 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }), {threshold: .15}) : null;
+  host.querySelectorAll('.hc-ver, .hc-graf').forEach(el => io ? io.observe(el) : el.classList.add('visto'));
+  host.querySelectorAll('[data-hc]').forEach(a => a.onclick = e => { e.preventDefault(); const t = host.querySelector('#hc-' + a.dataset.hc); if (t) t.scrollIntoView({behavior: reducido ? 'auto' : 'smooth', block: 'start'}); });
+}
+
 /* ── app.js ── */
 /* Enrutador. Cuatro secciones: Mi nadador (#mi, #nadador/<id>), Club, Campeonatos y Rankings (+ Comparar y «elegir nadador»).
    resolverRuta() es pura: traduce una dirección (también las antiguas #benicio…, #inicio) a la pantalla que toca. */
@@ -12371,7 +12552,7 @@ function resolverRuta(hash, ben, sw) {
     if (canon !== '#' + raw) x.redirigir = canon;
     return x;
   }
-  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
+  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo', 'historia'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
   if (sec0 === 'elegir') return {sec: 'elegir', sub: '', params, parts};      // «Añadir otro hijo o hija» (o elegir nadador si no hay ninguno)
   return Object.assign(ben ? resolverRuta('#mi', ben, sw) : aClub(), {redirigir: ben ? '#mi' : '#club'});
 }
@@ -12510,6 +12691,7 @@ function route() {
   else if (sec === 'comparar') vistaComparar(app, params);
   else if (sec === 'entrenamientos') vistaEntrenamientos(app, params);
   else if (sec === 'directo') vistaDirecto(app, params);
+  else if (sec === 'historia') vistaHistoriaClub(app);
   else if (sec === 'elegir') vistaElegir(app, params);
   else vistaFicha(app, SW[r.id], r.sub, params);
 
@@ -12517,7 +12699,7 @@ function route() {
   const cmpId = sec === 'comparar' ? (params.ids || '').split(',')[0] : null;
   const navSec = sec === 'elegir' ? 'nadador'
     : sec === 'nadador' ? (BEN && r.id === String(BEN.id) ? 'nadador' : (volverA || '').startsWith('#rankings') ? 'rankings' : 'club')
-    : sec === 'comparar' ? (BEN && cmpId === String(BEN.id) ? 'nadador' : (cmpId ? 'club' : 'rankings')) : sec === 'campeonatos' ? 'rankings' : sec;
+    : sec === 'comparar' ? (BEN && cmpId === String(BEN.id) ? 'nadador' : (cmpId ? 'club' : 'rankings')) : sec === 'campeonatos' ? 'rankings' : sec === 'historia' ? 'club' : sec;
   const ne = document.getElementById('nav-ent'); if (ne) ne.hidden = !(esEntrenadorLocal() || sec === 'entrenamientos');   // «Entrenador» solo para quien ya entró como entrenador
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.sec === navSec));
   // al cambiar de sección o de nadador se sube arriba; al cambiar un filtro se mantiene la posición
