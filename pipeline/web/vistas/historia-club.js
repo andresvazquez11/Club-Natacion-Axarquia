@@ -30,7 +30,7 @@ function hcPintar(J) {
     <small>${esc(J.subtitulo)}</small><h1>${esc(J.titulo)}</h1><p>${esc(J.intro)}</p>
     <div class="hc-chips">${chips.map(([e, v, l, h]) => `<a href="${h}"><span>${e}</span><b>${v}</b><small>${l} ›</small></a>`).join('')}</div></header>`;
   const widgets = {crecimiento: hcCrecimiento(T), records: hcRecordsAnio(D) + hcReyes(D.reyes, 'Los que más récords firmaron'), perduran: hcAntiguos(D), podios: hcPodios(T),
-    hoy: hcHoy(D.reyes.filter(r => r.sigue).slice(0, 6))};
+    hoy: hcHoy(D.reyes.filter(r => r.sigue).slice(0, 6)), futuro: hcFuturo(D.futuro || [])};
   const caps = J.capitulos.map((c, i) => `<section class="hc-cap hc-ver" id="hc-${esc(c.id)}">
     <div class="hc-cab"><span class="hc-emo" aria-hidden="true">${c.emoji}</span><div><small>Capítulo ${i + 1}</small><h2>${esc(c.titulo)}</h2></div></div>
     ${c.parrafos.map(p => `<p>${esc(p)}</p>`).join('')}${widgets[c.id] || ''}</section>`).join('');
@@ -84,6 +84,15 @@ function hcPodios(T) {
 function hcHoy(R) {
   return `<div class="hc-graf"><div class="hc-g-t">En activo con más récords <span>vigentes hoy</span></div><div class="hc-hoy">${R.map(r => `<a class="hc-ficha" href="${hcHref(r.pid, r.ej)}"><div class="hc-av">${esc(r.nombre.split(' ').map(p => p[0]).slice(0, 2).join(''))}</div>
     <b>${esc(r.nombre)}</b><small>nac. ${r.nacido} · desde ${hcTemp(r.desde)}</small><div class="hc-rec"><strong>${r.records}</strong> récords</div>${hcMed(r.es, 'Podios en campeonatos de España')}</a>`).join('')}</div></div>`;
+}
+
+/* Promesas: los pequeños (Prebenjamín, Benjamín y Alevín) con más pruebas entre los primeros de España, Andalucía y Málaga este curso */
+function hcFuturo(L) {
+  if (!L.length) return '';
+  const CAT = {PRE: 'Prebenjamín', BEN: 'Benjamín', ALE: 'Alevín'}, T = cs => esc(fmt(cs).replace('.', ','));
+  return `<div class="hc-graf"><div class="hc-g-t">Promesas del club <span>puestos entre los nacidos en su año · curso 26/27</span></div><div class="hc-hoy hc-fut">${L.map(f => `<a class="hc-ficha" href="${hcHref(f.pid, f.ej)}">
+    <div class="hc-av">${esc(f.nombre.split(' ').map(p => p[0]).slice(0, 2).join(''))}</div><b>${esc(f.nombre)}</b><small>nac. ${f.nacido} · ${CAT[f.cat] || f.cat}</small>
+    <ul class="hc-pts">${f.t10.slice(0, 2).map(x => `<li>🇪🇸 <b>${x[0]}º de España</b> · ${esc(x[1])} ${T(x[2])}${(f.an3.find(a => a[1] === x[1]) || [0])[0] ? ` · <b>${f.an3.find(a => a[1] === x[1])[0]}º de Andalucía</b>` : ''}</li>`).join('')}${f.an3.filter(a => !f.t10.some(x => x[1] === a[1])).slice(0, 1).map(x => `<li>🌞 <b>${x[0]}º de Andalucía</b> · ${esc(x[1])} ${T(x[2])}</li>`).join('')}${f.ma1 ? `<li>📍 ${f.ma1} ${f.ma1 > 1 ? 'pruebas' : 'prueba'} nº 1 de Málaga</li>` : ''}${f.records ? `<li>🧱 ${f.records} ${f.records > 1 ? 'récords' : 'récord'} del club</li>` : ''}</ul></a>`).join('')}</div></div>`;
 }
 
 /* Las barras crecen y los capítulos aparecen al verlos (sin movimiento si el sistema lo desactiva) */

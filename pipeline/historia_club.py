@@ -37,6 +37,25 @@ def main():
             'es_oros_total': sum((t['cto_espana'] or {}).get('oro', 0) for t in ts), 'an_oros_total': sum((t['cto_andalucia'] or {}).get('oro', 0) for t in ts),
             'veteranos': [{'nombre': v[0], 'temporadas': v[1], 'sigue': v[2], 'nacido': v[3]} for v in d['veteranos'][:6]],
         }}
+    # promesas: nadadores de Prebenjamín/Benjamín/Alevín del curso actual con más pruebas entre los primeros de España, Andalucía y Málaga
+    cur = dd['historia'][-1]['det']; nad = {r[0]: r for r in cur['nad']}
+    joven = {p for p, r in nad.items() if r[4] in ('PRE', 'BEN', 'ALE')}
+    t10, an3 = {}, {}
+    for pid, ev, pos, pts, cs in cur['t10']:
+        if pid in joven: t10.setdefault(pid, []).append([pos, ev, cs])
+    for pid, ev, pos, cs in cur['an3']:
+        if pid in joven: an3.setdefault(pid, []).append([pos, ev, cs])
+    nrec = {}
+    for k, l in dd['recs'].items():
+        g, c, ev, pl = k.split('|')
+        if not c.startswith('E') and l and l[0][0] in joven: nrec[l[0][0]] = nrec.get(l[0][0], 0) + 1
+    def punt(p): return len(t10.get(p, [])) * 3 + len(an3.get(p, [])) * 2 + nad[p][7]
+    futuro = []
+    for p in sorted(joven, key=lambda p: (-punt(p), nad[p][1]))[:8]:
+        r = nad[p]
+        futuro.append({'pid': p, 'nombre': r[1], 'nacido': r[2], 'cat': r[4], 'g': r[3], 't10': sorted(t10.get(p, []))[:3], 'an3': sorted(an3.get(p, []))[:3], 'ma1': r[7], 'records': nrec.get(p, 0),
+                       'ej': ['F' if r[3] == 'F' else 'M', r[4], '25m', (sorted(t10.get(p, []) or an3.get(p, []) or [[0, '50 Libre', 0]])[0][1])]})
+    out['datos']['futuro'] = futuro
     ruta = os.path.join(os.path.dirname(AQUI), 'historia_club.json')
     json.dump(out, open(ruta, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('historia_club.json:', os.path.getsize(ruta), 'bytes')

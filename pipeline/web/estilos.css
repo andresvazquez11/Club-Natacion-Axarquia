@@ -2136,3 +2136,5 @@ html.acuatico .hc-b.pico > b{color:#ffd400}
 .hc-tl li i{top:14px}
 a.hc-ficha{text-decoration:none;color:inherit}
 .hc a:active,.hc a:hover{filter:brightness(1.08)}
+.hc-fut{grid-template-columns:1fr}.hc-pts{list-style:none;margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:.74rem;color:var(--ink2)}.hc-pts b{color:var(--ink)}
+@media (min-width:620px){.hc-fut{grid-template-columns:repeat(2,1fr)}}
