@@ -79,6 +79,11 @@ function objetivos(s) {
   });
   if (riv) O.push(['barras', `Mejorar en <b>${riv.e.e}</b> y ser ${riv.pos - 1}º de ${riv.lv === 'ma' ? 'Málaga' : 'Andalucía'}: <b>${secs(riv.d)} s</b>`, Math.max(4, 100 - riv.d / 10), 'ranking?rev=' + encodeURIComponent(riv.e.e)]);
   objetivosCtos(s).forEach(o => O.push(o));
+  // mínimas de España que la familia ha fijado como objetivo en una prueba (se sigue durante la temporada)
+  const op = objPriv(s.id);
+  Object.keys(op).forEach(k => { const [ev, pl] = k.split('|'), me = minEspana(s, ev, pl), e = s.ev.find(x => x.e === ev); if (!me || me.cs !== op[k] || !e) return;
+    const b = Math.min(...e.h.filter(x => !x[8] && x[2] === pl).map(x => x[1])); if (!isFinite(b)) return;
+    O.push([FLAG_ES, b <= me.cs ? `Mínima de España fijada en <b>${ev}</b>: ¡conseguida con ${fmt(b)}!` : `Su mínima de España fijada en <b>${ev}</b> (${fmt(me.cs)}): le faltan <b>${secs(b - me.cs)} s</b>`, b <= me.cs ? 100 : Math.max(4, 100 - (b - me.cs) / me.cs * 500), 'objetivos']); });
   // top-10 de España más cercano
   let t10 = null;
   s.ev.forEach(e => { const r = (e.rk.y || {}).es; if (!r || r[0] <= 10) return;
@@ -309,18 +314,34 @@ function pintarUltimaCarrera(app, s) {
 }
 
 /* Resumen: su evolución en una prueba (cambia con las pastillas) y su objetivo privado en ella */
+/* Mínima del Cto. de España (próximo con tabla) para una prueba y piscina; si solo hay en la otra piscina, se convierte */
+function minEspana(s, ev, pool) {
+  if (s.cat === 'ALE') {   // Alevín: tabla propia de la RFEN por edad
+    const age = s.cy === 1 ? 12 : 13, g = MINIMAS[pool] && MINIMAS[pool][s.g], v = g && g[ev] && g[ev][age];
+    if (v) return {cs: v, c: {nombre: 'Campeonato de España Alevín'}};
+    const otra = pool === '25m' ? '50m' : '25m', y = MINIMAS[otra] && MINIMAS[otra][s.g] && (MINIMAS[otra][s.g][ev] || {})[age];
+    const z = y ? conv(y, otra, pool, s.g, ev) : null; return z === null || !y ? null : {cs: Math.round(z), c: {nombre: 'Campeonato de España Alevín'}};
+  }
+  const hoy = new Date().toISOString().slice(0, 10), c = ctosDe(s, 'es').find(x => x.tabla && x.d2 >= hoy); if (!c) return null;
+  const m = (minimasCto(s, c) || {})[ev]; if (!m) return null;
+  const v = pl => m[pl] ? (m[pl].A != null ? m[pl].A : m[pl].B) : null;
+  let x = v(pool); if (x != null) return {cs: x, c};
+  const otra = pool === '25m' ? '50m' : '25m', y = v(otra); if (y == null) return null;
+  const z = conv(y, otra, pool, s.g, ev); return z === null ? null : {cs: Math.round(z), c};
+}
 function resEvoHTML(s, evName) {
   const e = s.ev.find(x => x.e === evName) || s.ev[0], to = piscDestino(), solo = piscSolo(), pool = to || solo;
   const rows = (to ? e.h.filter(x => !x[8]).map(x => { const c = conv(x[1], x[2], to, s.g, e.e); return c === null ? null :
       [x[0], c, to, x[3], x[4] + (x[2] !== to ? ` · original ${fmt(x[1])} en ${x[2]}` : ''), x[5], x[6], x[7], x[8], x[9]]; }).filter(Boolean)
     : e.h.filter(x => x[2] === solo && !x[8])).sort((a, b) => a[0] < b[0] ? -1 : 1);
   const obj = objPriv(s.id)[e.e + '|' + pool] || null, best = rows.length ? Math.min(...rows.map(x => x[1])) : null;
-  const est = !obj ? '' : best <= obj ? `<b class="good">Objetivo conseguido</b> con ${fmt(best)}.` : `Le faltan <b>${secs(best - obj)} s</b> para su objetivo de ${fmt(obj)}.`;
+  const me = minEspana(s, e.e, pool), esMin = me && obj === me.cs, nom = esMin ? 'la mínima de España' : 'su objetivo';
+  const est = !obj ? '' : best <= obj ? `<b class="good">${esMin ? 'Mínima de España conseguida' : 'Objetivo conseguido'}</b> con ${fmt(best)}.` : `Le faltan <b>${secs(best - obj)} s</b> para ${nom} de ${fmt(obj)}.`;
   return `<p class="tiny muted" style="margin:0 0 4px">${esc(e.e)} · ${to ? `todas las marcas, convertidas a 25 m` : `solo piscina de ${solo.replace('m', ' m')}`}</p>${rows.length ? evoKpis(rows) : `<p class="empty">Sin marcas en piscina de ${(solo || '').replace('m', ' m')} en esta prueba.</p>`}
     ${rows.length > 1 ? evoChart(rows, s, pool === '25m' ? entrenosDe(s, e.e) : null, obj) : rows.length ? '<p class="empty">Con dos marcas en esta prueba se verá su evolución.</p>' : ''}
     <div class="obj-est" aria-live="polite">${est}</div>
-    <div class="obj-f"><label class="tiny muted" for="res-obj">${ico('diana')} Mi objetivo</label><input id="res-obj" inputmode="decimal" autocomplete="off" placeholder="${best ? fmt(Math.max(1, best - 100)) : '1:05.00'}" value="${obj ? fmt(obj) : ''}">
-      <button type="button" class="chip" data-obj-set>${obj ? 'Cambiar' : 'Fijar'}</button>${obj ? '<button type="button" class="chip" data-obj-del>Quitar</button>' : ''}</div>
+    <div class="obj-f"><label class="tiny muted" for="res-obj">${ico('diana')} Mi objetivo</label><input id="res-obj" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="${best ? fmt(Math.max(1, best - 100)) : '1:05.00'}" value="${obj ? fmt(obj) : ''}">
+      <button type="button" class="chip" data-obj-set>${obj ? 'Cambiar' : 'Fijar'}</button>${obj ? '<button type="button" class="chip" data-obj-del>Quitar</button>' : ''}${me && !esMin ? `<button type="button" class="chip" data-obj-min="${me.cs}" title="Mínima del ${esc(me.c.nombre)}">Fijar mínima de España (${fmt(me.cs)})</button>` : ''}</div>
     <p class="tiny muted" style="margin-top:4px">El objetivo es privado: se guarda solo en este dispositivo${to ? ' (en su equivalente en 25 m)' : ''}.</p>`;
 }
 function bindResEvo(app, s) {
@@ -328,8 +349,9 @@ function bindResEvo(app, s) {
   let ev = (card.querySelector('.chip.on') || {dataset: {}}).dataset.v || s.ev[0].e;
   const pinta = () => { c.innerHTML = resEvoHTML(s, ev); };
   c.addEventListener('click', e => {
-    const b = e.target.closest('[data-obj-set],[data-obj-del]'); if (!b) return;
+    const b = e.target.closest('[data-obj-set],[data-obj-del],[data-obj-min]'); if (!b) return;
     const x = s.ev.find(y => y.e === ev) || s.ev[0], pl = piscDestino() || piscSolo();
+    if (b.hasAttribute('data-obj-min')) { objFijar(s.id, x.e, pl, Number(b.dataset.objMin)); pinta(); return; }
     if (b.hasAttribute('data-obj-del')) { objFijar(s.id, x.e, pl, 0); pinta(); return; }
     const v = parseCs(c.querySelector('#res-obj').value);
     if (v == null || v < 1000) { c.querySelector('.obj-est').textContent = 'Escribe un tiempo como 2:50.00 o 38.50'; return; }

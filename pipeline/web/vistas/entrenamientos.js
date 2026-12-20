@@ -758,7 +758,7 @@ function entMontarComparar(host, C) {
     if (rlOn && !rl) rl = medianaDe(CR);
     const fijo = rlOn && rl && rl === fijada(), B = rlOn && rl && CR.lineas.length ? entBajoRitmo(CR, rl) : null;
     const ctl = CR.lineas.length ? `<div class="ent-rl-ctl">${gSwitch('data-rl-on', rlOn, 'Línea de ritmo')}${rlOn ? `
-        <input class="ent-rl-in" data-rl-in inputmode="decimal" value="${rl ? fmt(rl) : ''}" aria-label="Ritmo de la línea (por ejemplo 1:20.00)"${fijo ? ' disabled' : ''}>
+        <input class="ent-rl-in" data-rl-in inputmode="text" value="${rl ? fmt(rl) : ''}" aria-label="Ritmo de la línea (por ejemplo 1:20.00)"${fijo ? ' disabled' : ''}>
         <button type="button" class="chip" data-rl-paso="-50"${fijo ? ' disabled' : ''}>−0,5 s</button><button type="button" class="chip" data-rl-paso="50"${fijo ? ' disabled' : ''}>+0,5 s</button>
         <button type="button" class="chip${fijo ? ' on' : ''}" data-rl-fijo>${fijo ? 'Fijada · soltar' : 'Fijar'}</button>` : ''}</div>
       ${B ? `<p class="small ent-rl-res" data-rl-res>${entBajoTxt(B, rl)}</p>` : ''}` : '';
