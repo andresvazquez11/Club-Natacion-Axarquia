@@ -440,7 +440,7 @@ function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
   /* Orden pensado para no perderse: primero la frase de la carrera y el gráfico de los dos; la tabla y lo demás, plegado */
   return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>
 ${ccSelectHTML(riv, R, op.attr || 'data-cc-sel', yo)}
-    <h4 class="cc-t">Cómo fue la carrera</h4>${carAnalisis(yo, R, nom(R), ev).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
+    <h4 class="cc-t">Análisis de la carrera</h4>${carAnalisis(yo, R, nom(R), ev).map(t => `<p class="cc-p">${esc(t)}</p>`).join('')}
     ${carTresGraficas(yo, R, a, b, paso, nom, ev)}
     <details class="dir-mas cc-mas"><summary>Tabla tramo a tramo</summary>
       <div class="cc-f cc-h"><span>Parcial</span><span>${esc(nom(yo))}</span><span>${esc(nom(R))}</span><span>Diferencia</span></div>${filas}</details>
