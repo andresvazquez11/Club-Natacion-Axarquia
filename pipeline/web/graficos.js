@@ -48,7 +48,20 @@ const gMovil = () => typeof window !== 'undefined' && window.innerWidth < 600;
 const gSuma = L => L.reduce((a, b) => a + b, 0);
 const gMedia = L => gSuma(L) / L.length;
 const gDif = d => `${d <= 0 ? '−' : '+'}${(Math.abs(d) / 100).toFixed(2)} s`;
-const gTramo = (i, paso = 50) => `${i * paso}–${(i + 1) * paso} m`;
+/* Pruebas de ESTILOS (individual): cada tramo es un estilo, en este orden. 100 m con tramos de 50: «Mariposa + Espalda» y «Braza + Libre». null si no es de estilos */
+const G_ESTILOS = ['Mariposa', 'Espalda', 'Braza', 'Libre'];
+function gEstiloTramo(ev, i, paso) {
+  const m = /^(\d+)\s+Estilos/i.exec(String(ev || '').trim()); if (!m || !paso) return null;
+  const D = Number(m[1]), L = D / 4; if (D % paso || !Number.isInteger(L) && L % 1) return null;
+  const a = Math.floor(i * paso / L + 1e-9), b = Math.ceil((i + 1) * paso / L - 1e-9) - 1;
+  return a >= 0 && b <= 3 && b >= a ? G_ESTILOS.slice(a, b + 1).join(' + ') : null;
+}
+/* Tramos seguidos con el mismo estilo → [{txt, i0, i1}] para escribirlo una vez centrado debajo del eje */
+function gGruposEstilo(ev, n, paso) {
+  const G = []; for (let i = 0; i < n; i++) { const t = gEstiloTramo(ev, i, paso); if (!t) return []; if (G.length && G[G.length - 1].txt === t) G[G.length - 1].i1 = i; else G.push({txt: t, i0: i, i1: i}); }
+  return G;
+}
+const gTramo = (i, paso = 50, ev = null) => `${i * paso}–${(i + 1) * paso} m${gEstiloTramo(ev, i, paso) ? ' · ' + gEstiloTramo(ev, i, paso) : ''}`;
 /* Rejilla y tiempos del eje vertical (centésimas) */
 function gEjeY(lo, hi, Y, P, W) {
   let g = '';
@@ -70,7 +83,7 @@ const gSwitch = (attrs, on, txt) => `<label class="ent-sw"><input type="checkbox
    o = {sp: [cs de cada tramo], paso: m de cada tramo, nom, quien, prev: {nom, sp}|null, ref: [cs]|null, refNom, aria} */
 function gBarrasParc(o) {
   const sp = o.sp, n = sp.length, paso = o.paso || 50, prev = o.prev, ref = o.ref;
-  const movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280, P = {l: 50, r: 14, t: 24, b: prev ? 46 : 30};
+  const movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), GE = gGruposEstilo(o.ev, n, paso), H = (movil ? 250 : 280) + (GE.length ? 16 : 0), P = {l: 50, r: 14, t: 24, b: (prev ? 46 : 30) + (GE.length ? 16 : 0)};
   const vals = [...sp, ...(ref || []), ...(prev ? prev.sp : []), ...(o.rango || [])], mn = Math.min(...vals), mx = Math.max(...vals);
   const lo = Math.max(0, mn - Math.max((mx - mn) * 1.5, 200)), hi = mx + Math.max((mx - mn) * .2, 30);
   const Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b), base = H - P.b;
@@ -79,7 +92,7 @@ function gBarrasParc(o) {
   let g = gEjeY(lo, hi, Y, P, W);
   sp.forEach((v, i) => {
     const xc = cx(i), bx = prev ? xc + 1 : xc - ancho / 2;
-    const tip = [`${fmt(v)} · ${gTramo(i, paso)}`, [o.quien, o.nom].filter(Boolean).join(' · '),
+    const tip = [`${fmt(v)} · ${gTramo(i, paso, o.ev)}`, [o.quien, o.nom].filter(Boolean).join(' · '),
       ...(ref ? [`${o.refNom} ${fmt(Math.round(ref[i]))} (${gDif(v - ref[i])})`] : []),
       ...(prev ? [`${prev.nom}: ${fmt(prev.sp[i])} (${gDif(v - prev.sp[i])})`] : []), `Paso a los ${(i + 1) * paso} m: ${fmt(gSuma(sp.slice(0, i + 1)))}`].join('\n');
     g += `<g class="ent-col-g"${tipAttr(tip)}><rect x="${xc - bw / 2}" y="${P.t}" width="${bw}" height="${base - P.t}" class="ent-col-hit"/>`
@@ -90,6 +103,7 @@ function gBarrasParc(o) {
       + `<text x="${xc}" y="${prev ? H - 24 : H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`
       + (prev ? `<text x="${xc}" y="${H - 8}" text-anchor="middle" class="ent-dif ${v <= prev.sp[i] ? 'ok' : 'lento'}">${gDif(v - prev.sp[i]).replace(' s', '')}</text>` : '') + `</g>`;
   });
+  GE.forEach(q => { g += `<text x="${(cx(q.i0) + cx(q.i1)) / 2}" y="${prev ? H - 40 : H - 25}" text-anchor="middle" class="ent-est">${esc(q.txt)}</text>`; });
   // Ritmo medio (pruebas de 200 m o más): una raya a lo que tardó de media en cada tramo, para ver quién va por encima y por debajo de su ritmo
   if (n >= 3 && n * paso >= 200) {
     const med = v => v.reduce((x, y) => x + y, 0) / v.length, raya = (v, cls, etq) => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" class="ent-media ${cls}"/>`
@@ -104,10 +118,10 @@ function gBarrasParc(o) {
 }
 /* Líneas superpuestas (x = cada tramo, y = su tiempo); la elegida, gruesa y encima.
    L = [{k, nombre, sp, col, on}] (todas con el mismo número de tramos) */
-function gConstancia(L, pie, paso = 50, B = null) {
+function gConstancia(L, pie, paso = 50, B = null, ev = null) {
   /* B (relevos) = {n: tramos por posta, tit: [{col, nom: [nadador de cada posta]}]}: bandas alternas por posta con el nombre del nadador arriba;
      y cada l.nads[i] = nadador de ese tramo, para el aviso de cada punto */
-  const n = L[0].sp.length, movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), H = movil ? 250 : 280 + (B ? 8 : 0), P = {l: 50, r: 22, t: B ? 18 + 14 * B.tit.length : 16, b: 30};
+  const n = L[0].sp.length, movil = gMovil(), W = Math.max(movil ? 400 : 760, n*106+80), GE = gGruposEstilo(ev, n, paso), H = (movil ? 250 : 280 + (B ? 8 : 0)) + (GE.length ? 16 : 0), P = {l: 50, r: 22, t: B ? 18 + 14 * B.tit.length : 16, b: 30 + (GE.length ? 16 : 0)};
   const vals = L.flatMap(l => l.sp), mn = Math.min(...vals), mx = Math.max(...vals), pad = Math.max((mx - mn) * .12, 30), lo = mn - pad, hi = mx + pad;
   const X = i => P.l + 12 + i * (W - P.l - P.r - 24) / Math.max(1, n - 1), Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b);
   let g = '', pts = '';
@@ -122,9 +136,10 @@ function gConstancia(L, pie, paso = 50, B = null) {
   }
   g += gEjeY(lo, hi, Y, P, W);
   for (let i = 0; i < n; i++) g += `<text x="${X(i)}" y="${H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`;
+  GE.forEach(q => { g += `<text x="${(X(q.i0) + X(q.i1)) / 2}" y="${H - 25}" text-anchor="middle" class="ent-est">${esc(q.txt)}</text>`; });
   [...L].sort((a, b) => a.on - b.on).forEach(l => {
     g += `<polyline points="${l.sp.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" pathLength="1" stroke="${l.col}" class="ent-cl${l.on ? ' on' : ''}"/>`;
-    l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso)}\n${l.nads && l.nads[i] ? `${B ? Math.floor(i / B.n) + 1 + 'ª posta · ' : l.nads.length === n ? i + 1 + 'ª posta · ' : ''}${l.nads[i]}\n` : ''}${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
+    l.sp.forEach((v, i) => { pts += gPunto(X(i), Y(v), l.col, `${fmt(v)} · ${gTramo(i, paso, ev)}\n${l.nads && l.nads[i] ? `${B ? Math.floor(i / B.n) + 1 + 'ª posta · ' : l.nads.length === n ? i + 1 + 'ª posta · ' : ''}${l.nads[i]}\n` : ''}${l.nombre}${pie ? ' · ' + pie : ''}\nTotal ${fmt(gSuma(l.sp))}`, l.on ? '' : 'ent-pt-tenue'); });
   });
   // los dos que se comparan (etq) llevan su tiempo escrito, pequeño: el más alto arriba del punto y el otro debajo; el resto, al pulsar el punto
   const marcadas = L.filter(l => l.etq);
@@ -152,18 +167,19 @@ function gParcPanel(host, C, o = {}) {
     const prevC = C.slice(0, i).reverse().find(y => mismos.includes(y));
     const mejorC = mismos.reduce((a, b) => b.t < a.t ? b : a);
     const mejor = Math.min(...x.sp), peor = Math.max(...x.sp);
-    const kp = gKpis([[o.que || 'Tiempo', fmt(x.t), esc(x.nom)], ['Mejor tramo', fmt(mejor), gTramo(x.sp.indexOf(mejor), x.paso)],
-      ['Peor tramo', fmt(peor), gTramo(x.sp.indexOf(peor), x.paso)], [`Caída${glos('caida')}`, `+${secs(peor - mejor)} s`, 'del mejor al peor tramo'],
+    // o.resumido (ficha de una carrera): solo lo que se entiende de un vistazo —tiempo, puesto, ritmo y mejor tramo—; peor tramo y caída se quedan para el resto de pantallas
+    const kp = gKpis([[o.que || 'Tiempo', fmt(x.t), esc(x.nom)], ['Mejor tramo', fmt(mejor), gTramo(x.sp.indexOf(mejor), x.paso, x.ev)],
+      ...(o.resumido ? [] : [['Peor tramo', fmt(peor), gTramo(x.sp.indexOf(peor), x.paso, x.ev)], [`Caída${glos('caida')}`, `+${secs(peor - mejor)} s`, 'del mejor al peor tramo']]),
       ...(x.sp.length >= 3 && x.sp.length * x.paso >= 200 ? [['Ritmo medio', fmt(Math.round(x.t / (x.sp.length * x.paso) * 50)), `por 50 m · ${fmt(Math.round(x.t / (x.sp.length * x.paso) * 100))} por 100 m`]] : []), ...(x.kpis || [])]);
     const graf = vista === 'barras'
       ? (prevC ? gSwitch('data-ant', ant, `Ver al lado la anterior (${esc(prevC.corto)})`) : '')
-        + gBarrasParc({sp: x.sp, paso: x.paso, nom: x.nom, prev: ant && prevC ? {nom: prevC.nom, sp: prevC.sp} : null,
+        + gBarrasParc({sp: x.sp, paso: x.paso, ev: x.ev, nom: x.nom, prev: ant && prevC ? {nom: prevC.nom, sp: prevC.sp} : null,
           ref: mejorC !== x ? mejorC.sp : x.alt ? x.alt.sp : null, refNom: mejorC !== x ? `Su mejor (${mejorC.corto})` : x.alt ? x.alt.nom : '', aria: `Tiempo de cada ${x.paso} m`})
-      : mismos.length > 1 ? gConstancia(mismos.map((y, j) => ({k: j, nombre: y.nom, sp: y.sp, col: y === x ? 'var(--hl)' : `var(--s${j % 8 + 1})`, on: y === x})), '', x.paso)
+      : mismos.length > 1 ? gConstancia(mismos.map((y, j) => ({k: j, nombre: y.nom, sp: y.sp, col: y === x ? 'var(--hl)' : `var(--s${j % 8 + 1})`, on: y === x})), '', x.paso, null, x.ev)
       : '<p class="empty">Con dos carreras iguales se verá si las reparte igual.</p>';
     host.innerHTML = kp + gTabs('gv', [['barras', `Cada ${x.paso} m`], ['constancia', 'Constancia']], vista) + graf
       + `<p class="tiny muted" style="margin-top:4px">${vista === 'barras'
-        ? `Cada barra es lo que tardó en ese tramo (más alta = más lenta). ${mejorC !== x ? 'La línea amarilla, su mejor carrera de esta prueba.' : `Esta es su mejor carrera de esta prueba${x.alt ? `; la línea amarilla, ${esc(x.alt.nom.charAt(0).toLowerCase() + x.alt.nom.slice(1))}` : ''}.`} El primer tramo lleva la salida. Pasa el dedo por una columna para ver los números.`
+        ? `Cada barra es lo que tardó en ese tramo (más alta = más lenta). ${mejorC !== x ? 'La línea amarilla, su mejor carrera de esta prueba.' : `Esta es su mejor carrera de esta prueba${x.alt ? `; la línea amarilla, ${esc(x.alt.nom.charAt(0).toLowerCase() + x.alt.nom.slice(1))}` : ''}.`} ${o.resumido ? '' : 'El primer tramo lleva la salida. '}Pasa el dedo por una columna para ver los números.`
         : 'Cada línea es una carrera: si van juntas, la reparte igual; si una se abre al final, ahí se cansó.'}</p>`
       + (C.length > 1 ? gNav('gi', C.map((y, j) => [j, y.corto, y.nom]), i, o.etiqueta || 'Carrera') : '');
   };

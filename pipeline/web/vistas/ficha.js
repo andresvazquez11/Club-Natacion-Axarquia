@@ -206,7 +206,7 @@ function parcCarreras(P, s, ev) {
   const dist = parseInt(ev, 10);
   let C = ((P.n || {})[String(s.id)] || []).filter(x => x[2] === ev).map(x => {
     const c = (P.c || {})[String(x[0])] || [], r = gParcCarrera(x[5], dist), gr = x[9] && gParcCarrera(x[9][1], dist);
-    return r && {comp: String(x[0]), nom: `${dfmt(x[1])} · ${c[0] || 'Competición'}`, corto: `${x[1].slice(8)}/${x[1].slice(5, 7)}`, sp: r.sp, paso: r.paso, t: x[4], pool: c[3],
+    return r && {ev, comp: String(x[0]), nom: `${dfmt(x[1])} · ${c[0] || 'Competición'}`, corto: `${x[1].slice(8)}/${x[1].slice(5, 7)}`, sp: r.sp, paso: r.paso, t: x[4], pool: c[3],
       kpis: [x[8] ? ['Frente a su inscripción', gDif(x[4] - x[8]), `inscrito con ${fmt(x[8])}`, x[4] <= x[8] ? 'good' : 'bad'] : null,
         x[6] ? ['Puesto', `${x[6]}º`, x[7] ? `serie ${x[7]}` : ''] : null],
       alt: gr && gr.sp.length === r.sp.length ? {nom: `${x[9][2] === 'p' ? 'Ganador de la prueba' : 'Ganador de su serie'} (${x[9][0]}, ${fmt(x[9][1][x[9][1].length - 1])})`, sp: gr.sp} : null};

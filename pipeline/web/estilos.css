@@ -1995,3 +1995,5 @@ a.mov-f{color:inherit}
 .ana-club{margin:8px 0 0;border-radius:10px;background:var(--inset);padding:6px 10px}.ana-club summary{font-weight:800;font-size:13px;cursor:pointer}.ana-club p{margin:6px 0 2px}
 
 .lect-espera .lect-line,.lect-espera .lect-bars em{animation-play-state:paused}
+.ent-chart .ent-est{fill:var(--hl);font-size:10px;font-weight:800;paint-order:stroke;stroke:var(--graf-fondo,var(--surf));stroke-width:3px}
+.cc-m .cc-est{display:block;font-size:10px;font-weight:700;color:var(--hl);line-height:1.1}.cc-mas{margin:8px 0 0}
