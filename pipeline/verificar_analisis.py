@@ -1,0 +1,94 @@
+"""Comprueba que las cifras de los textos de analisis.json salen del dossier (dossier_analisis.py).
+
+Cada tiempo («3:12,39», «43,91») y cada diferencia en segundos («13,44») de un texto de nadador debe ser, o un tiempo que está en SU dossier,
+o la diferencia entre dos tiempos de su dossier, o un ritmo/diferencia ya calculados. Los números enteros (puestos, nº de pruebas…) deben aparecer en su
+dossier o ser muy pequeños. Avisa de lo que no encuentra: así se detectan frases inventadas o mal copiadas.
+
+Uso: python pipeline/verificar_analisis.py DOSSIER.json ANALISIS.json ID_COMPETICION   → imprime los avisos; sale con código 1 si hay alguno"""
+import json, re, sys
+
+
+def cs_de(t):
+    m = re.fullmatch(r'(?:(\d+):)?(\d+)[.,](\d\d)', str(t))
+    return (int(m.group(1) or 0) * 6000 + int(m.group(2)) * 100 + int(m.group(3))) if m else None
+
+
+def numeros(obj, out):
+    if isinstance(obj, dict):
+        for v in obj.values():
+            numeros(v, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            numeros(v, out)
+    elif isinstance(obj, bool):
+        pass
+    elif isinstance(obj, (int, float)):
+        out.add(int(round(obj)))
+    elif isinstance(obj, str):
+        for m in re.findall(r'\d+', obj):
+            out.add(int(m))
+
+
+def tiempos(obj, out):
+    if isinstance(obj, dict):
+        for v in obj.values():
+            tiempos(v, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            tiempos(v, out)
+    elif isinstance(obj, str):
+        c = cs_de(obj)
+        if c is not None:
+            out.add(c)
+    elif isinstance(obj, int) and not isinstance(obj, bool):
+        out.add(abs(obj))        # centésimas ya calculadas (dif_cs, ritmo, parciales…)
+
+
+def revisar(txt, dos, general=False):
+    avisos = []
+    T, I = set(), set()
+    tiempos(dos, T); numeros(dos, I)
+    base = sorted(T)
+    dif = set()
+    for i, a in enumerate(base):
+        for b in base[i + 1:]:
+            dif.add(b - a)
+    permitidos = T | dif
+    for m in re.finditer(r'(\d+:\d\d,\d\d|\d+,\d+)', txt):
+        s = m.group(1)
+        c = cs_de(s) if ',' in s and re.fullmatch(r'(\d+:)?\d+,\d\d', s) else None
+        if c is None:
+            try:
+                c = round(float(s.replace(',', '.')) * 100)
+            except ValueError:
+                continue
+        if c not in permitidos and not general:
+            avisos.append(f'cifra no encontrada: {s}')
+    for m in re.finditer(r'(?<![\d,:])(\d{1,5})(?![\d,:])', re.sub(r'\d+:\d\d,\d\d|\d+,\d+', ' ', txt)):
+        n = int(m.group(1))
+        if n > 20 and n not in I and n not in (2022, 2023, 2024, 2025, 2026) and not general:
+            avisos.append(f'número no encontrado: {n}')
+    return avisos
+
+
+def main():
+    dos = json.load(open(sys.argv[1], encoding='utf-8'))
+    ana = json.load(open(sys.argv[2], encoding='utf-8'))[sys.argv[3]]
+    malo = 0
+    por_id = {n['id']: n for n in dos['nadadores']}
+    faltan = set(por_id) - set(ana['nadadores']); sobran = set(ana['nadadores']) - set(por_id)
+    if faltan or sobran:
+        print('FALTAN textos de:', sorted(faltan), '· SOBRAN:', sorted(sobran)); malo = 1
+    for pid, txt in ana['nadadores'].items():
+        if pid not in por_id:
+            continue
+        av = revisar(txt, por_id[pid])
+        if av:
+            malo = 1
+            print(f"- {por_id[pid]['nombre']}: " + '; '.join(sorted(set(av))))
+    print('(club) revisar a mano:', ', '.join(sorted(set(re.findall(r'\d+(?:[.,]\d+)?', ana.get('club', ''))))))
+    sys.exit(malo)
+
+
+if __name__ == '__main__':
+    main()

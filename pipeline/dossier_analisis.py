@@ -42,6 +42,86 @@ def distancia(nombre):
     return int(m.group(1)) if m else 0
 
 
+def limpiar(t):
+    """Texto de las observaciones automáticas de la web: sin etiquetas ni emojis."""
+    t = re.sub(r'<[^>]+>', '', str(t))
+    return re.sub(r'[^\w\s.,;:()%+\-−/º·–—“”«»¿?¡!\'"]', '', t).strip()
+
+
+def norm(t):
+    import unicodedata
+    return re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', str(t).lower()).encode('ascii', 'ignore').decode())
+
+
+def temporada(fecha):
+    a, m = int(fecha[:4]), int(fecha[5:7])
+    a0 = a if m >= 9 else a - 1
+    return f'{a0 % 100:02d}{(a0 + 1) % 100:02d}'
+
+
+def historia_global(D):
+    """Todas las marcas de los nadadores del club desde 2013-14 (club_historico.json.gz, hasta la 25-26) y, de esta temporada, las de la web:
+    {(id, prueba, piscina): [(fecha ISO, cs, competición, lugar, puesto, de)]} ordenadas por fecha."""
+    import gzip
+    H = defaultdict(list)
+    ruta = os.path.join(RAIZ, 'pipeline', 'club_historico.json.gz')
+    if os.path.exists(ruta):
+        with gzip.open(ruta, 'rt', encoding='utf-8') as f:
+            for temp, L in json.load(f).items():
+                for x in L:
+                    fd = x.get('date') or ''
+                    d, m, a = fd.split('/') if fd.count('/') == 2 else (None, None, None)
+                    if not d or not x.get('valor_original'):
+                        continue
+                    H[(str(x['profile_id']), x['estilo'], x['id_tipo_piscina'])].append(
+                        (f'{a}-{m}-{d}', int(x['valor_original']), x.get('competition_name') or '', x.get('location') or '', x.get('posicion'), None))
+    for s in D['swimmers']:
+        for e in s.get('ev', []):
+            for x in e['h']:
+                if x[8] or not x[1] or x[0] < '2026-09-01':
+                    continue
+                H[(str(s['id']), e['e'], x[2])].append((x[0], x[1], x[3], x[4], x[6], x[7]))
+    for v in H.values():
+        v.sort()
+    return H
+
+
+def contexto_competicion(c, D, H, ids_club):
+    """Dónde y cuándo: ¿había competido ya el club aquí?, cómo fue esta jornada frente a las demás de la temporada, debutantes."""
+    fecha = c['desde']
+    lug = norm((c.get('lugar') or '').split('(')[0]) or norm(c['lenex'].get('lugar'))
+    visitas = defaultdict(set)      # lugar y competición normalizados → fechas
+    ncomp = defaultdict(set)        # pid → competiciones distintas
+    jornadas = defaultdict(lambda: {'nad': set(), 'carr': 0, 'pb': 0, 'con_previa': 0})
+    primera = {}
+    for (pid, ev, pool), L in H.items():
+        mejor = None
+        for (f, cs, comp, loc, pu, de) in L:
+            visitas[norm(loc)].add(f); visitas[norm(comp)].add(f)
+            primera[pid] = min(primera.get(pid, f), f); ncomp[pid].add((f, comp))
+            j = jornadas[(f, comp)]
+            j['nad'].add(pid); j['carr'] += 1
+            if mejor is not None:
+                j['con_previa'] += 1
+                if cs < mejor:
+                    j['pb'] += 1
+            mejor = cs if mejor is None else min(mejor, cs)
+    aqui = sorted(f for l, fs in visitas.items() if lug and len(lug) > 3 and lug in l for f in fs if f != fecha)
+    todas = sorted(f for fs in visitas.values() for f in fs)
+    comps_aqui = sorted({f for l, fs in visitas.items() if lug and len(lug) > 3 and lug in l for f in fs if f != fecha})
+    temp = temporada(fecha)
+    lista = [{'fecha': f, 'competicion': comp, 'nadadores': len(j['nad']), 'carreras': j['carr'],
+              'pct_marcas_personales': round(100 * j['pb'] / j['con_previa']) if j['con_previa'] else None}
+             for (f, comp), j in sorted(jornadas.items()) if temporada(f) == temp and j['carr'] >= 10]
+    return {'lugar': c.get('lugar'), 'instalacion': c.get('instalacion'),
+            'visitas_anteriores_del_club': {'veces': len(set(aqui)), 'primera': aqui[0] if aqui else None, 'ultima': aqui[-1] if aqui else None},
+            'datos_del_club_desde': todas[0] if todas else None,
+            'jornadas_de_esta_temporada': lista,
+            'debutantes_en_competicion': sorted(pid for pid, f in primera.items() if f == fecha and pid in ids_club),
+            'primera_competicion_de_cada_nadador': {pid: primera[pid] for pid in ids_club if pid in primera},
+            'competiciones_de_cada_nadador': {pid: len(ncomp[pid]) for pid in ids_club}}
+
+
 def pendiente(directo, analisis):
     cs = [c for c in directo.get('competiciones', []) if c.get('lenex') and c.get('estado') == 'terminada' and str(c['id']) not in analisis]
     cs = [c for c in cs if any(re.fullmatch(r'\d+', str(f.get('rfen', ''))) and f.get('t') for p in c['lenex']['pruebas'] for f in p['filas'])]
@@ -49,8 +129,11 @@ def pendiente(directo, analisis):
     return cs[-1] if cs else None
 
 
-def dossier(c, D, P):
+def dossier(c, D, P, HI=None):
     sw = {str(s['id']): s for s in D['swimmers']}
+    HG = historia_global(D)
+    HI = HI or {}
+    S = HI.get('temps', {}); AN = HI.get('an', {})
     L = c['lenex']
     pool = {'25 m': '25m', '50 m': '50m'}.get(L.get('piscina'))
     parc = {}
@@ -72,6 +155,9 @@ def dossier(c, D, P):
             fecha = p.get('fecha') or c['desde']
             previos = sorted((x for x in (e['h'] if e else []) if not x[8] and x[2] == pool and x[0] < fecha), key=lambda x: x[0])
             mejor = min((x[1] for x in previos), default=None)
+            hprev = [x[1] for x in HG.get((rfen, p['nombre'], pool), []) if x[0] < fecha]      # histórico completo del club (desde 2013-14), misma piscina
+            if hprev:
+                mejor = min(hprev) if mejor is None else min(mejor, min(hprev))
             ok = bool(f.get('t')) and not f.get('estado')
             r = {'prueba': p['nombre'], 'sexo': p['sexo'], 'fase': 'final' if re.search('final', p.get('categoria') or '', re.I) else '',
                  'estado': f.get('estado') or '', 'serie': f.get('serie'), 'calle': f.get('calle')}
@@ -80,6 +166,39 @@ def dossier(c, D, P):
                          mejor_anterior=fmt(mejor) if mejor else None, dif_cs=(f['t'] - mejor) if mejor else None,
                          marca_personal=bool(mejor and f['t'] < mejor), primera_vez=mejor is None,
                          ultimas_marcas=[[x[0], fmt(x[1])] for x in previos[-4:]])
+                todas = HG.get((rfen, p['nombre'], pool), [])
+                r['historia_completa'] = [[x[0], fmt(x[1]), x[2][:40]] for x in todas if x[0] < fecha][-16:]
+                r['primera_marca_registrada'] = [todas[0][0], fmt(todas[0][1])] if todas else None
+                bt = {}
+                for x in todas:
+                    if x[0] < fecha:
+                        bt[temporada(x[0])] = min(bt.get(temporada(x[0]), x[1]), x[1])
+                r['mejor_por_temporada'] = {k: fmt(v) for k, v in sorted(bt.items())}
+                r['veces_nadada_antes'] = sum(1 for x in todas if x[0] < fecha)
+                tt = temporada(fecha)
+                antes_t = [x[1] for x in todas if x[0] < fecha and temporada(x[0]) == tt]
+                r['mejor_de_esta_temporada_antes'] = fmt(min(antes_t)) if antes_t else None
+                prev_t = f"{int(tt[:2]) - 1:02d}{int(tt[2:]) - 1:02d}"
+                pt = ((S.get(rfen, {}).get(prev_t) or {}).get('ev', {}).get(p['nombre']) or {}).get('pl', {}).get(pool)
+                r['mejor_temporada_anterior'] = fmt(pt) if pt else None
+                if mejor and todas:
+                    r['mejora_total_desde_su_primera_marca_cs'] = f['t'] - todas[0][1]
+                # el ranking de la web es el de la MEJOR marca del nadador en la prueba: solo vale para esta carrera si esa mejor marca es la de hoy
+                es_hoy = bool(e) and e.get('cs') == f['t'] and e.get('date') == fecha
+                rk = {k: v[:2] for k, v in ((e or {}).get('rk', {}).get('y') or {}).items()}
+                if es_hoy:
+                    r['ranking_en_su_ano_con_esta_marca'] = rk
+                    r['puesto_en_el_club_en_la_prueba'] = (e or {}).get('cl')
+                elif e:
+                    r['su_mejor_marca_en_la_prueba'] = {'tiempo': fmt(e['cs']), 'fecha': e.get('date'), 'ranking_en_su_ano_con_ella': rk}
+                clas = sorted(f2['t'] for f2 in p['filas'] if f2.get('t') and not f2.get('estado'))
+                if clas:
+                    r['ganador_t'] = fmt(clas[0]); r['a_cs_del_ganador'] = f['t'] - clas[0]
+                    if len(clas) >= 3:
+                        r['a_cs_del_podio'] = max(0, f['t'] - clas[2])
+                ant_p = [x for x in P.get('n', {}).get(rfen, []) if x[2] == p['nombre'] and x[3] == p['sexo'] and x[0] != c['id'] and x[5] and len(x[5]) > 1]
+                if ant_p:
+                    r['parciales_carreras_anteriores'] = [[x[1], fmt(x[4]), [b - a_ for a_, b in zip([0] + x[5][:-1], x[5])]] for x in ant_p[-2:]]
                 d = distancia(p['nombre'])
                 if d >= 200:
                     r['ritmo_50_cs'] = round(f['t'] / d * 50)
@@ -93,6 +212,11 @@ def dossier(c, D, P):
                         r['segunda_mitad_vs_primera_cs'] = sum(sp[h:]) - sum(sp[:h])
             n = nads[rfen]
             n.update(id=rfen, nombre=s['n'], nacimiento=s.get('y'), categoria=s.get('catl') or f.get('cat'))
+            if 'perfil' not in n:
+                a_ = AN.get(rfen, {})
+                n['perfil'] = {'temporadas_con_marcas': sorted(S.get(rfen, {}).keys()),
+                               'observaciones_de_la_web': {k: [limpiar(x[1]) for x in a_.get(k, [])] for k in ('evo', 'bueno', 'comp')},
+                               'pruebas_distintas_con_marcas': len(s.get('ev', []))}
             n['carreras'].append(r)
     out = []
     for n in sorted(nads.values(), key=lambda z: z['nombre']):
@@ -104,8 +228,13 @@ def dossier(c, D, P):
     club = {'nadadores': len(out), 'carreras': len(todas), 'marcas_personales': sum(r['marca_personal'] for r in todas),
             'primeras_veces': sum(r['primera_vez'] for r in todas),
             'mejora_media_s': round(sum(-r['dif_cs'] for r in todas if r['marca_personal']) / 100 / max(1, sum(r['marca_personal'] for r in todas)), 2)}
+    ctx = contexto_competicion(c, D, HG, set(nads))
+    mayores = sorted((r for n in out for r in n['carreras'] if r.get('dif_cs') is not None and r['marca_personal']), key=lambda r: r['dif_cs'])
+    nombre_de = {n['id']: n['nombre'] for n in out}
+    club['mayores_mejoras'] = [{'nadador': n['nombre'], 'prueba': r['prueba'], 'segundos': round(-r['dif_cs'] / 100, 2)} for n in out for r in n['carreras'] if r.get('dif_cs') is not None and r['marca_personal'] and r['dif_cs'] <= sorted(x['dif_cs'] for m in out for x in m['carreras'] if x.get('dif_cs') is not None and x['marca_personal'])[min(7, len(mayores) - 1)]]
+    club['pct_marcas_personales'] = round(100 * club['marcas_personales'] / max(1, sum(1 for r in todas if r.get('mejor_anterior'))))
     return {'competicion': {'id': c['id'], 'titulo': c['titulo'], 'lugar': c.get('lugar'), 'desde': c['desde'], 'hasta': c.get('hasta'), 'piscina': L.get('piscina')},
-            'club': club, 'nadadores': out}
+            'contexto': ctx, 'club': club, 'nadadores': out}
 
 
 def main():
@@ -126,7 +255,7 @@ def main():
     if not c:
         print('Nada pendiente.', file=sys.stderr)
         sys.exit(0)
-    res = dossier(c, datos_web(), leer('parciales.json', {}))
+    res = dossier(c, datos_web(), leer('parciales.json', {}), leer('historial.json', {}))
     txt = json.dumps(res, ensure_ascii=False, indent=1)
     if a.salida:
         open(a.salida, 'w', encoding='utf-8').write(txt)

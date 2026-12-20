@@ -817,6 +817,20 @@ function paramsSub(sub, p) {
   return q;
 }
 
+/* «Su última jornada, contada»: el análisis hecho por Claude (analisis.json) de la competición más reciente en la que nadó; las anteriores, plegadas */
+function pintarAnalisisJornada(app, s) {
+  if (typeof analisisCargar !== 'function') return;
+  analisisCargar().then(A => {
+    const L = Object.entries(A || {}).filter(([, a]) => a && a.nadadores && a.nadadores[String(s.id)]).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
+    const ref = app.querySelector('#res-ult'); if (!L.length || !ref || !ref.isConnected || app.querySelector('[data-ana-nad]')) return;
+    const parr = t => String(t).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
+    const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
+    const div = document.createElement('div'); div.className = 'card'; div.dataset.anaNad = '1';
+    div.innerHTML = `<div class="h">${ico('crono')}Su última jornada, contada</div>${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
+      <p class="tiny muted" style="margin:6px 0 0">Escrito por Claude a partir de los resultados y del historial del nadador. Solo cuenta cifras reales.</p>`;
+    ref.before(div);
+  });
+}
 function vistaFicha(app, s, sub, params) {
   if(sub==='marcas'&&(params.analisis||params.ev))PISC=({'25m':'25','50m':'50'})[params.pl]||'jun';
   const cat = s.cat ? catOf(s.cat) : null;
@@ -838,6 +852,7 @@ function vistaFicha(app, s, sub, params) {
     pintarDirectoNadador(app, s);   // próximas competiciones y últimos resultados (directo de la FAN)
     pintarOficial(app, s); famAsociarCompeticiones(app, s);
     pintarUltimaCarrera(app, s);
+    pintarAnalisisJornada(app, s);
     pintarAnalisisResumen(app, s);
   } else vistaSub(app, s, sub, paramsSub(sub, params));
   app.querySelectorAll('.badge').forEach(b => b.onclick = () => abrirInsignia(b));   // ventanita centrada: explica qué es y cómo se consigue
