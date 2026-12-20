@@ -501,18 +501,27 @@ function comprimirX(svg,x0,f){
 // Estira el gráfico en vertical (solo posiciones; los textos, puntos y trazos no se deforman) para que, al ampliarlo y reducirse todo el dibujo, no quede achatado.
 // Lo de abajo (etiquetas del eje) se desplaza entero; lo de arriba se reparte. delta = 0 lo deja como estaba.
 const ATR_Y=['y','cy','y1','y2'];
-/* Etiquetas numéricas de las barras en la vista entera: solo las que caben sin tapar a otra ni al «ritmo medio».
-   Primero las de la barra más lenta y la más rápida, luego la primera y la última, luego el resto; las que estorban se ocultan. */
+/* Etiquetas numéricas de las barras en la vista entera: se reubican para que no se tapen entre sí ni tapen el «ritmo medio».
+   Cada etiqueta se queda sobre su barra y, si choca, sube un escalón (hasta 3, escalonadas); si ni así cabe (o se saldría del gráfico), se oculta.
+   Orden de prioridad: la barra más lenta, la más rápida, la primera, la última y el resto. */
 function etiquetasSinPisar(svg){
  const et=[...svg.querySelectorAll('.ent-etq:not(.ent-etq-o)')];
  if(!et.length)return;
- et.forEach(e=>{e.style.display=''});
- const r=et.map(e=>e.getBoundingClientRect()),val=et.map(e=>parseFloat(e.textContent.replace(/[^\d.]/g,'')));
- const orden=[...et.keys()].sort((a,b)=>val[b]-val[a]),pri=[orden[0],orden.at(-1),0,et.length-1,...orden];
- const ocupado=[...svg.querySelectorAll('.ent-media-t')].map(e=>e.getBoundingClientRect()),ok=new Set(),G=4;
+ et.forEach(e=>{e.style.display='';e.style.transform=''});
+ const r0=et.map(e=>e.getBoundingClientRect()),val=et.map(e=>parseFloat(e.textContent.replace(/[^\d.]/g,'')));
+ const orden=[...et.keys()].sort((a,b)=>val[b]-val[a]),pri=[...new Set([orden[0],orden.at(-1),0,et.length-1,...orden])];
+ const marco=svg.getBoundingClientRect(),ocupado=[...svg.querySelectorAll('.ent-media-t')].map(e=>e.getBoundingClientRect()),ok=new Set(),G=2,ESC=11;
+ const sc=marco.height/(svg.viewBox.baseVal.height||marco.height);   // píxeles de pantalla por unidad del dibujo
  const choca=(a,b)=>a.left<b.right+G&&a.right+G>b.left&&a.top<b.bottom+G&&a.bottom+G>b.top;
- pri.forEach(i=>{if(ok.has(i)||r[i].width===0)return;if(!ocupado.some(o=>choca(r[i],o))){ok.add(i);ocupado.push(r[i]);}});
- et.forEach((e,i)=>{e.style.display=ok.has(i)?'':'none'});
+ pri.forEach(i=>{
+  if(r0[i].width===0)return;
+  for(let n=0;n<3;n++){
+   const dy=-n*ESC*sc,r={left:r0[i].left,right:r0[i].right,top:r0[i].top+dy,bottom:r0[i].bottom+dy};
+   if(r.top<marco.top+1)break;
+   if(!ocupado.some(o=>choca(r,o))){ok.add(i);ocupado.push(r);if(n)et[i].style.transform=`translateY(${-n*ESC}px)`;return;}
+  }
+ });
+ et.forEach((e,i)=>{if(!ok.has(i))e.style.display='none'});
 }
 function estirarY(svg,h,delta){
  const T=h-26,f=(T+delta)/T,my=y=>y<=T?y*f:y+delta;
@@ -626,7 +635,7 @@ function historialDeslizable(svg){
    svg.setAttribute('viewBox',`0 0 ${(x0+(vw-x0)*f).toFixed(1)} ${vh}`);
    svg.style.minWidth='0';svg.style.width='100%';caja.scrollLeft=0;refrescar();etiquetasSinPisar(svg);return;
   }
-  svg.querySelectorAll('.ent-etq').forEach(e=>{e.style.display=''});
+  svg.querySelectorAll('.ent-etq').forEach(e=>{e.style.display='';e.style.transform=''});
   if(svg.dataset.vb){comprimirX(svg,0,1);svg.setAttribute('viewBox',svg.dataset.vb);}
   if(!ranking)svg.style.width='';
   if(parc&&total>=8){
