@@ -1,0 +1,64 @@
+name: Avisar del análisis de la jornada
+
+# Cuando se PUBLICA un análisis nuevo (cambia analisis.json en main, ya revisado), avisa en el móvil a las familias:
+#   · a quien sigue a cada nadador (aviso «resumen»): «Benicio: así fue su jornada en Las Gabias» → abre su ficha, con el análisis arriba como «Nuevo»
+#   · a quien tiene los avisos del club: «Cómo fue la jornada del club…» → abre la portada del Club
+# Cada aviso se manda una sola vez (avisos_analisis.json). Solo se avisa de jornadas de los últimos 10 días.
+# A mano (botón «Run workflow»): se puede simular (no envía nada) o lanzar solo una competición.
+on:
+  push:
+    branches: [main]
+    paths: [analisis.json]
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: 'Solo simular (no envía ni guarda nada)'
+        type: boolean
+        default: true
+      comp:
+        description: 'Id de la competición (vacío = las recientes)'
+        type: string
+        default: ''
+
+concurrency:
+  group: avisar-analisis
+  cancel-in-progress: false
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TZ: Europe/Madrid
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Avisar a las familias
+        env:
+          AVISOS_CLAVE: ${{ secrets.AVISOS_CLAVE }}
+          SIMULAR: ${{ github.event_name == 'workflow_dispatch' && inputs.simular }}
+          COMP: ${{ github.event_name == 'workflow_dispatch' && inputs.comp || '' }}
+        run: |
+          args=""
+          if [ "$SIMULAR" = "true" ]; then args="$args --simular"; fi
+          if [ -n "$COMP" ]; then args="$args --comp $COMP"; fi
+          python pipeline/avisar_analisis.py $args
+
+      - name: Guardar lo ya avisado
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.simular) }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add avisos_analisis.json || true
+          git commit -m "Avisos del análisis de la jornada enviados — $(date '+%d/%m/%Y %H:%M')" || { echo "Nada que guardar"; exit 0; }
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

@@ -430,6 +430,24 @@ function clubHistoria(app, p, head) {
 /* Vista Completa de la portada del Club: índice fijo para saltar a cada bloque */
 const clubIndiceHTML = () => `<nav class="tabs ficha-tabs club-indice" aria-label="En esta página"><span class="club-indice-l">En esta página</span>${[['club-nums', 'El club en números'], ['club-ult', 'Lo último']]
   .map(([id, l]) => `<a href="#club" data-ancla="${id}">${l}</a>`).join('')}</nav>`;
+/* Portada del Club: la crónica de la última jornada (analisis.json). Nueva para este móvil → abierta y arriba del todo; ya leída → una línea plegada. */
+function pintarAnalisisClub(app) {
+  if (typeof analisisCargar !== 'function') return;
+  analisisCargar().then(A => {
+    const host = app.querySelector('[data-ana-club-home]'); if (!host || !host.isConnected || host.innerHTML) return;
+    const L = Object.entries(A || {}).filter(([, a]) => a && a.club).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
+    if (!L.length) return;
+    const [cid, a] = L[0], clave = `club|${cid}`, nuevo = anaReciente(a) && !anaVistos().has(clave);
+    const parr = String(a.club).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
+    const pie = '<p class="tiny muted" style="margin:6px 0 0">Escrito por Claude con los resultados de la jornada; solo cifras reales.</p>';
+    if (nuevo) {
+      host.innerHTML = `<div class="card ana-nad ana-nueva" style="margin-top:12px"><div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo fue la jornada del club</div><div class="tiny muted">${esc(a.titulo || '')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr}${pie}</div>`;
+      anaAlVer(host.firstElementChild, clave);
+    } else {
+      host.innerHTML = `<details class="card ana-nad ana-leida" style="margin-top:12px"><summary>${ico('crono')}La jornada del club<span class="tiny muted"> · ${a.fecha ? dfmt(a.fecha).slice(0, 5) : ''}</span></summary>${parr}${pie}</details>`;
+    }
+  });
+}
 function clubInicio(app) {
   const k = kpisClub(DATA.swimmers), K = (DATA.comparativa || {}).kpi || {};
   const recientes = [...(DATA.destacados || [])].sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5);
@@ -460,6 +478,7 @@ function clubInicio(app) {
     <div class="portada" style="--foto:url(img/club.jpg)">
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
+    <div data-ana-club-home></div>
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
     <div class="accesos dos">${accesos}</div>
     ${clubIndiceHTML()}
@@ -505,6 +524,7 @@ function clubInicio(app) {
     app.querySelectorAll('.lu [data-lu-p]').forEach(pn => { pn.hidden = pn.dataset.luP !== b.dataset.lu; }); });
   pintarUltimaComp(app);   // última competición del club (directo de la FAN)
   pintarCompClub(app);     // próxima competición, cuánto falta y última, en la portada
+  pintarAnalisisClub(app); // la crónica de la última jornada del club (análisis de Claude): nueva = arriba y abierta; leída = plegada
 }
 
 /* Esta semana: mejores marcas de los últimos 8 días, subidas en el ranking de España y top-10 en campeonatos.

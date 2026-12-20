@@ -453,7 +453,23 @@ function tarjetaAbrir(c, spec) {
    El grupo se guarda solo en este dispositivo. Cada nadador lleva sus carreras (tiempo, mejora frente a su mejor marca, ritmo y puesto) y un
    texto: el análisis hecho por Claude tras la competición (analisis.json) o, si aún no está, uno automático con reglas fijas. */
 const GRUPO_LS = 'cna_grupo';
-let TJ_CLUB_N = true;      // resumen de un solo nadador: ¿con la crónica del club como primera página?
+let TJ_CLUB_N = true;
+
+/* Análisis «nuevo / ya leído»: cada móvil recuerda qué análisis ya ha visto. Nuevo = arriba del todo y abierto; ya leído = plegado (se ve el título y se abre al tocar). */
+const ANA_VISTO_LS = 'cna_ana_visto';
+const anaVistos = () => { try { return new Set(JSON.parse(localStorage.getItem(ANA_VISTO_LS) || '[]')); } catch (e) { return new Set(); } };
+function anaMarcar(clave) { const v = anaVistos(); v.add(clave); try { localStorage.setItem(ANA_VISTO_LS, JSON.stringify([...v].slice(-300))); } catch (e) {} }
+const anaReciente = a => !!(a && a.fecha) && (Date.now() - Date.parse(a.fecha)) / 864e5 <= 21;      // solo se anuncia como «nuevo» durante 3 semanas
+/* Se da por leído cuando el bloque se ve (≥ 60 %) un segundo y medio seguido */
+function anaAlVer(el, clave) {
+  if (!('IntersectionObserver' in window)) { anaMarcar(clave); return; }
+  let t = null; const ver = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting && (e.intersectionRatio >= .6 || e.intersectionRect.height >= Math.min(420, e.boundingClientRect.height * .6))) { if (!t) t = setTimeout(() => { anaMarcar(clave); ver.disconnect(); el.classList.remove('ana-nueva'); const p = el.querySelector('.ana-pill'); if (p) p.remove(); }, 1500); }
+    else if (t) { clearTimeout(t); t = null; }
+  }), {threshold: [0, .3, .6, 1]});
+  ver.observe(el);
+}
+      // resumen de un solo nadador: ¿con la crónica del club como primera página?
 function grupoLeer() {
   try { const g = JSON.parse(localStorage.getItem(GRUPO_LS) || 'null'); if (g && Array.isArray(g.ids)) return {nombre: String(g.nombre || 'Mi grupo').slice(0, 40), ids: g.ids.map(String).filter(x => Object.hasOwn(SW, x)).slice(0, 8)}; } catch (e) {}
   return {nombre: 'Mi grupo', ids: []};

@@ -817,23 +817,33 @@ function paramsSub(sub, p) {
   return q;
 }
 
-/* «Su última jornada, contada»: el análisis hecho por Claude (analisis.json) de la competición más reciente en la que nadó; las anteriores, plegadas */
+/* «Su última jornada, contada»: el análisis hecho por Claude (analisis.json) de la competición más reciente en la que nadó.
+   Mientras es nuevo para este móvil sale ARRIBA del todo y abierto; cuando ya se ha leído queda plegado bajo «Su última competición». */
 function pintarAnalisisJornada(app, s) {
   if (typeof analisisCargar !== 'function') return;
   analisisCargar().then(A => {
     const L = Object.entries(A || {}).filter(([, a]) => a && a.nadadores && a.nadadores[String(s.id)]).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
-    // justo debajo de «Su última competición» (es el relato de esa competición); si no está esa tarjeta, antes de «Su última carrera»
-    const bajo = app.querySelector('#res-ultima'), ref = bajo || app.querySelector('#res-ult'); if (!L.length || !ref || !ref.isConnected || app.querySelector('[data-ana-nad]')) return;
+    const arriba = app.querySelector('#res-hoy'), bajo = app.querySelector('#res-ultima');
+    if (!L.length || !arriba || !arriba.isConnected || app.querySelector('[data-ana-nad]')) return;
+    const [cid, a0] = L[0], clave = `${cid}|${s.id}`, nuevo = anaReciente(a0) && !anaVistos().has(clave);
     const parr = t => String(t).split(/\n\s*\n/).map(x => `<p class="small" style="margin:6px 0">${esc(x)}</p>`).join('');
     const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
-    const div = document.createElement('div'); div.className = 'card'; div.dataset.anaNad = '1';
-    div.innerHTML = `<div class="h">${ico('crono')}Su última jornada, contada</div>${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
-      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(L[0][0])}" data-ana-fecha="${esc(L[0][1].fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
+    const cuerpo = `${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(cid)}" data-ana-fecha="${esc(a0.fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
       <span class="tiny muted">Escrito por Claude con los resultados y el historial; solo cifras reales.</span></div>`;
+    let div;
+    if (nuevo) {
+      div = document.createElement('div'); div.className = 'card ana-nad ana-nueva'; div.dataset.anaNad = '1';
+      div.innerHTML = `<div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo le fue en su última jornada</div>${cuerpo}`;
+      arriba.before(div); anaAlVer(div, clave);
+    } else {
+      div = document.createElement('details'); div.className = 'card ana-nad ana-leida'; div.dataset.anaNad = '1';
+      div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada<span class="tiny muted"> · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</span></summary>${cuerpo}`;
+      (bajo || arriba).after(div);
+    }
     const bc = div.querySelector('[data-ana-comp]');
     if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
       if (c && typeof tarjetaAbrir === 'function') tarjetaAbrir(c, 'n:' + bc.dataset.anaFecha + ':' + s.id); };
-    if (bajo) bajo.after(div); else ref.before(div);
   });
 }
 function vistaFicha(app, s, sub, params) {
