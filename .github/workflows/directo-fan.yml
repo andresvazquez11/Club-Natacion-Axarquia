@@ -140,6 +140,44 @@ jobs:
           done
           exit 1
 
+      # Red de seguridad del análisis: si una competición terminada sigue SIN análisis publicado a las 11:00 del día siguiente a su último día
+      # (el agente no se despertó, falló, o su análisis no pasó el verificador), se abre UNA incidencia y te llega un correo para intervenir.
+      - name: Vigilar que el análisis de la jornada sale
+        id: vig_analisis
+        if: steps.gate.outputs.toca == 'si'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ID="$(python3 pipeline/dossier_analisis.py --pendiente)"
+          [ -n "$ID" ] || { echo "Todo analizado"; exit 0; }
+          LIMITE="$(python3 -c "import json,sys,datetime as d;c=[x for x in json.load(open('directo.json'))['competiciones'] if str(x['id'])==sys.argv[1]][0];print((d.datetime.fromisoformat(c['hasta'])+d.timedelta(days=1,hours=11)).strftime('%Y-%m-%d %H:%M'))" "$ID")"
+          [ "$(date +'%Y-%m-%d %H:%M')" \> "$LIMITE" ] || { echo "Aún hay margen para el análisis de $ID (hasta $LIMITE)"; exit 0; }
+          T="Análisis de la jornada $ID: no ha salido, hay que intervenir"
+          if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$T" --body "La competición $ID terminó y a las $LIMITE seguía sin análisis publicado. Mira el agente (https://claude.ai/code/routines/trig_014oig6pVyYswdsRXGyufaEA), la acción «Publicar el análisis de la jornada» (${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-analisis.yml) y los pull requests abiertos. Para hacerlo a mano: lanzar el agente («Run now») o pedírselo a Claude."
+            echo "enviar=si" >> "$GITHUB_OUTPUT"
+            echo "id=$ID" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Correo de aviso (el análisis no ha salido)
+        if: steps.vig_analisis.outputs.enviar == 'si'
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "⚠️ Análisis de la jornada ${{ steps.vig_analisis.outputs.id }}: no ha salido, hay que intervenir"
+          body: |
+            La competición ${{ steps.vig_analisis.outputs.id }} ya terminó y todavía no tiene análisis publicado.
+            Agente en la nube: https://claude.ai/code/routines/trig_014oig6pVyYswdsRXGyufaEA
+            Publicación: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-analisis.yml
+            Incidencias: ${{ github.server_url }}/${{ github.repository }}/issues
+
       - name: Pasar los tiempos a las fichas
         if: steps.gate.outputs.toca == 'si'
         env:

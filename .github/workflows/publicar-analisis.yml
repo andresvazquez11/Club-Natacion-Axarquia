@@ -91,3 +91,38 @@ jobs:
           { echo "El verificador automático no ha dado el visto bueno. **No se ha publicado nada.**"; echo; echo '```'; cat informe.txt; echo '```'; } > cuerpo.md
           gh pr create --base main --head "$GITHUB_REF_NAME" --title "Análisis de la jornada ${{ steps.v.outputs.id }}: revisar antes de publicar" --body-file cuerpo.md \
             || gh pr comment "$GITHUB_REF_NAME" --body-file cuerpo.md
+
+      - name: Correo de aviso (el análisis no pasó el verificador)
+        if: steps.v.outputs.ok != '1'
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "⚠️ Análisis de la jornada ${{ steps.v.outputs.id }}: hay que revisarlo antes de publicar"
+          body: |
+            El verificador automático no ha dado el visto bueno al análisis de la competición ${{ steps.v.outputs.id }}. No se ha publicado nada.
+            Hay un pull request abierto con el informe: ${{ github.server_url }}/${{ github.repository }}/pulls
+            Ejecución: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  # Si el propio flujo falla (un error al verificar o al publicar), también hay que enterarse.
+  aviso_fallo:
+    needs: publicar
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "🚨 Análisis de la jornada: el flujo de publicación ha fallado"
+          body: |
+            El flujo «Publicar el análisis de la jornada» ha terminado con error: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
