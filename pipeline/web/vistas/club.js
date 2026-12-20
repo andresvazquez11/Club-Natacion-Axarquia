@@ -443,13 +443,13 @@ function pintarAnalisisClub(app) {
     const parr = anaCronicaHTML(a.club, {club: true});
     const pie = '<p class="tiny muted" style="margin:6px 0 0">Escrito por Claude con los resultados de la jornada; solo cifras reales.</p>';
     // historial de la temporada: las crónicas anteriores del club, plegadas y de la más reciente a la más antigua
-    const histo = L.length > 1 ? `<details class="card ana-nad ana-leida ana-histo" style="margin-top:8px"><summary>${ico('crono')}Jornadas anteriores del club<span class="tiny muted"> · ${L.length - 1}</span></summary>${L.slice(1).map(([, b]) => `<details class="dir-mas"><summary>${esc(b.titulo || 'Jornada')}${b.fecha ? ' · ' + dfmt(b.fecha).slice(0, 5) : ''}</summary>${anaCronicaHTML(b.club, {club: true})}</details>`).join('')}</details>` : '';
+    const histoCuerpo = L.length > 1 ? `<details class="ana-mini ana-histo"><summary>Jornadas anteriores · ${L.length - 1}</summary>${L.slice(1).map(([, b]) => `<details class="dir-mas"><summary>${esc(b.titulo || 'Jornada')}${b.fecha ? ' · ' + dfmt(b.fecha).slice(0, 5) : ''}</summary>${anaCronicaHTML(b.club, {club: true})}</details>`).join('')}</details>` : '', histo = histoCuerpo;
     if (nuevo) {
       host.innerHTML = `<div class="card ana-nad ana-nueva" style="margin-top:12px"><div class="h ana-cab"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo fue la jornada del club</div><div class="tiny muted">${esc(a.titulo || '')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr}${pie}</div>`;
       host.insertAdjacentHTML('beforeend', histo);
       anaAlVer(host.firstElementChild, clave);
     } else {
-      host.innerHTML = `<details class="card ana-nad ana-leida" style="margin-top:12px"><summary>${ico('crono')}La jornada del club<span class="tiny muted"> · ${a.fecha ? dfmt(a.fecha).slice(0, 5) : ''}</span></summary>${parr}${pie}</details>${histo}`;
+      host.innerHTML = `<details class="ana-mini ana-leida"><summary>${ico('crono')}Crónica de la última jornada · ${a.fecha ? dfmt(a.fecha).slice(0, 5) : ''}</summary><div class="ana-mini-c">${parr}${pie}${histo}</div></details>`;
     }
   });
 }

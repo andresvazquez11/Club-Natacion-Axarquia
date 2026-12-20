@@ -2160,6 +2160,9 @@ a.hc-ficha{text-decoration:none;color:inherit}
 .ana-chips span{flex:1 1 28%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px;border-radius:14px;background:linear-gradient(160deg,rgba(23,169,195,.22),rgba(122,63,208,.22));border:1px solid rgba(255,255,255,.14)}
 .ana-chips i{font-style:normal;font-size:1.15rem;line-height:1}.ana-chips b{font-size:1.25rem;font-weight:800;margin-top:2px}.ana-chips small{font-size:.64rem;opacity:.85;line-height:1.15}
 .ana-cab{font-weight:800}
+.ana-mini{margin:8px 2px 0}.ana-mini > summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.74rem;color:var(--ink2);padding:4px 2px;list-style:none}
+.ana-mini > summary::-webkit-details-marker{display:none}.ana-mini > summary::after{content:'›';margin-left:2px;transition:transform .2s}.ana-mini[open] > summary::after{transform:rotate(90deg)}.ana-mini .ico{width:14px;height:14px}
+.ana-mini-c{padding:8px 4px 4px}.ana-mini .ana-histo{margin-top:10px}
 
 </style>
 </head>
@@ -4007,13 +4010,13 @@ function pintarAnalisisClub(app) {
     const parr = anaCronicaHTML(a.club, {club: true});
     const pie = '<p class="tiny muted" style="margin:6px 0 0">Escrito por Claude con los resultados de la jornada; solo cifras reales.</p>';
     // historial de la temporada: las crónicas anteriores del club, plegadas y de la más reciente a la más antigua
-    const histo = L.length > 1 ? `<details class="card ana-nad ana-leida ana-histo" style="margin-top:8px"><summary>${ico('crono')}Jornadas anteriores del club<span class="tiny muted"> · ${L.length - 1}</span></summary>${L.slice(1).map(([, b]) => `<details class="dir-mas"><summary>${esc(b.titulo || 'Jornada')}${b.fecha ? ' · ' + dfmt(b.fecha).slice(0, 5) : ''}</summary>${anaCronicaHTML(b.club, {club: true})}</details>`).join('')}</details>` : '';
+    const histoCuerpo = L.length > 1 ? `<details class="ana-mini ana-histo"><summary>Jornadas anteriores · ${L.length - 1}</summary>${L.slice(1).map(([, b]) => `<details class="dir-mas"><summary>${esc(b.titulo || 'Jornada')}${b.fecha ? ' · ' + dfmt(b.fecha).slice(0, 5) : ''}</summary>${anaCronicaHTML(b.club, {club: true})}</details>`).join('')}</details>` : '', histo = histoCuerpo;
     if (nuevo) {
       host.innerHTML = `<div class="card ana-nad ana-nueva" style="margin-top:12px"><div class="h ana-cab"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo fue la jornada del club</div><div class="tiny muted">${esc(a.titulo || '')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr}${pie}</div>`;
       host.insertAdjacentHTML('beforeend', histo);
       anaAlVer(host.firstElementChild, clave);
     } else {
-      host.innerHTML = `<details class="card ana-nad ana-leida" style="margin-top:12px"><summary>${ico('crono')}La jornada del club<span class="tiny muted"> · ${a.fecha ? dfmt(a.fecha).slice(0, 5) : ''}</span></summary>${parr}${pie}</details>${histo}`;
+      host.innerHTML = `<details class="ana-mini ana-leida"><summary>${ico('crono')}Crónica de la última jornada · ${a.fecha ? dfmt(a.fecha).slice(0, 5) : ''}</summary><div class="ana-mini-c">${parr}${pie}${histo}</div></details>`;
     }
   });
 }
@@ -5512,8 +5515,8 @@ function pintarAnalisisJornada(app, s) {
       div.innerHTML = `<div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo le fue en su última jornada</div>${cuerpo}`;
       arriba.before(div); anaAlVer(div, clave);
     } else {
-      div = document.createElement('details'); div.className = 'card ana-nad ana-leida'; div.dataset.anaNad = '1';
-      div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada<span class="tiny muted"> · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</span></summary>${cuerpo}`;
+      div = document.createElement('details'); div.className = 'ana-mini ana-nad ana-leida'; div.dataset.anaNad = '1';
+      div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</summary><div class="ana-mini-c">${cuerpo}</div>`;
       (bajo || arriba).after(div);
     }
     const dc = div.querySelector('[data-ana-club-k]'); if (dc) dc.addEventListener('toggle', () => { if (dc.open) anaMarcar(dc.dataset.anaClubK); });      // al abrir la crónica del club desde aquí, ya no sale como «nueva» en el Club

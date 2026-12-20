@@ -860,8 +860,8 @@ function pintarAnalisisJornada(app, s) {
       div.innerHTML = `<div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo le fue en su última jornada</div>${cuerpo}`;
       arriba.before(div); anaAlVer(div, clave);
     } else {
-      div = document.createElement('details'); div.className = 'card ana-nad ana-leida'; div.dataset.anaNad = '1';
-      div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada<span class="tiny muted"> · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</span></summary>${cuerpo}`;
+      div = document.createElement('details'); div.className = 'ana-mini ana-nad ana-leida'; div.dataset.anaNad = '1';
+      div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</summary><div class="ana-mini-c">${cuerpo}</div>`;
       (bajo || arriba).after(div);
     }
     const dc = div.querySelector('[data-ana-club-k]'); if (dc) dc.addEventListener('toggle', () => { if (dc.open) anaMarcar(dc.dataset.anaClubK); });      // al abrir la crónica del club desde aquí, ya no sale como «nueva» en el Club
