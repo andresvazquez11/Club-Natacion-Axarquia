@@ -6,9 +6,10 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import dossier_historia as D
 
-def main():
+def calcular(texto_ruta=None):
+    """Devuelve (out, dossier): out = lo que lee la web (texto + datos); dossier = el dossier completo para el agente y el verificador."""
     d = D.construir()
-    texto = json.load(open(os.path.join(AQUI, 'historia_club_texto.json'), encoding='utf-8'))
+    texto = json.load(open(texto_ruta or os.path.join(AQUI, 'historia_club_texto.json'), encoding='utf-8'))
     dd, H = D.cargar()
     H = {k: v for k, v in H.items()}
     ts = d['temporadas']
@@ -39,7 +40,9 @@ def main():
         }}
     # promesas: nadadores de Prebenjamín/Benjamín/Alevín de hoy, por su HISTORIAL (temporadas cerradas 21-22 a 25-26): mejores puestos de España
     # entre los nacidos en su año, podios en campeonatos y récords. No se usa lo que va de curso (pocas competiciones, puestos provisionales).
-    SEAS = ('2122', '2223', '2324', '2425', '2526')
+    cur = d['temporada_actual'].replace('-', '')
+    SEAS = tuple(sorted(k for k in H if k < cur))[-5:]      # las cinco últimas temporadas CERRADAS
+    corte = '20' + cur[:2] + '-09-01'      # lo anterior al inicio del curso actual
     joven = {s['id']: s for s in dd['swimmers'] if s['cat'] in ('PRE', 'BEN', 'ALE')}
     mejor = {}
     def poner(pid, ev, pos, cs, ss):
@@ -48,7 +51,7 @@ def main():
     for pid, s in joven.items():
         for e in s['ev']:
             r = ((e.get('rk') or {}).get('y') or {}).get('es')
-            if r and r[2] >= 20 and e['date'] < '2026-09-01': poner(pid, e['e'], r[0], e['cs'], e['ss'].replace('-', ''))
+            if r and r[2] >= 20 and e['date'] < corte: poner(pid, e['e'], r[0], e['cs'], e['ss'].replace('-', ''))
     for ss in SEAS:
         for pid, ev, pos, pts, cs in H[ss]['det']['t10']:
             if pid in joven: poner(pid, ev, pos, cs, ss)
@@ -72,6 +75,29 @@ def main():
         futuro.append({'pid': p, 'nombre': s['n'], 'nacido': s['y'], 'cat': s['cat'], 'top': top, 'es_pod': pod.get(p, {}).get('es', 0), 'an_pod': pod.get(p, {}).get('an', 0), 'records': nrec.get(p, 0),
                        'ej': [s['g'], s['cat'], '25m', top[0][1] if top else '50 Libre']})
     out['datos']['futuro'] = futuro
+    # cifras derivadas que el texto suele citar: así el verificador y el agente las tienen a la vista
+    act = {s['id'] for s in dd['swimmers']}
+    porsexo, activos, lista = {'F': 0, 'M': 0}, 0, {}
+    for k, l in dd['recs'].items():
+        g, c, ev, pl = k.split('|')
+        if c.startswith('E') or not l: continue
+        porsexo[g] = porsexo.get(g, 0) + 1
+        activos += l[0][0] in act
+        lista.setdefault((l[0][0], l[0][3]), []).append([ev, pl, c, D.tfmt(l[0][1]), l[0][2]])
+    pods = {t['t']: (t['cto_espana'] or {}).get('pod', 0) + (t['cto_andalucia'] or {}).get('pod', 0) for t in ts}
+    d['cifras_derivadas'] = {
+        'records_por_sexo': porsexo, 'records_en_manos_de_nadadores_del_club': activos, 'records_en_manos_de_quien_ya_no_esta': sum(porsexo.values()) - activos,
+        'podios_espana_mas_andalucia_por_temporada': pods,
+        'records_vigentes_por_nadador': {n: sorted(v, key=lambda x: x[4]) for (p, n), v in sorted(lista.items(), key=lambda kv: -len(kv[1]))}}
+    return out, d
+
+def main():
+    args = sys.argv[1:]
+    ruta_texto = args[args.index('--texto') + 1] if '--texto' in args else None
+    out, d = calcular(ruta_texto)
+    if '--dossier' in args:      # para el agente de la nube y el verificador: dossier completo + datos de los gráficos
+        json.dump({'dossier': d, 'datos': out['datos'], 'temporada': out['temporada']}, open(args[args.index('--dossier') + 1], 'w', encoding='utf-8'), ensure_ascii=False)
+        return
     ruta = os.path.join(os.path.dirname(AQUI), 'historia_club.json')
     json.dump(out, open(ruta, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('historia_club.json:', os.path.getsize(ruta), 'bytes')

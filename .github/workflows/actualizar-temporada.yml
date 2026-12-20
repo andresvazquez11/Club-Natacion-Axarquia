@@ -113,6 +113,56 @@ jobs:
           done
           exit 1
 
+      # «La historia del CNA»: las cifras y los gráficos se recalculan solos (sin IA). Si cambian los récords, los oros o las promesas
+      # (o cambia la temporada), se deja una señal (historia_pendiente.json): ese push despierta al agente «CNA · Historia del club»,
+      # que reescribe el texto; publicar-historia.yml lo verifica y lo publica. Detalle en pipeline/historia_auto.py.
+      - name: Historia del club (cifras al día y aviso al agente del texto)
+        id: historia
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull -q --rebase origin main
+          python pipeline/historia_club.py
+          python pipeline/historia_auto.py senal
+          if python pipeline/historia_auto.py vigilar | grep -q VIGILAR; then
+            T="Historia del club: el texto lleva más de 2 días sin actualizarse"
+            if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
+              gh issue create --title "$T" --body "Hay una señal de actualización (historia_pendiente.json) sin atender. Mira el agente (https://claude.ai/code/routines/ROUTINE_ID_HISTORIA), la acción «Publicar la historia del club» (${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-historia.yml) y los pull requests abiertos."
+              echo "enviar=si" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          git add historia_club.json historia_pendiente.json 2>/dev/null || git add historia_club.json
+          git commit -q -m "Historia del club: cifras al día" || { echo "Sin cambios"; exit 0; }
+          for i in 1 2 3 4; do
+            git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0
+            sleep $((i * 4))
+          done
+          exit 1
+
+      - name: Correo de aviso (la historia del club lleva días sin actualizar su texto)
+        if: steps.historia.outputs.enviar == 'si'
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "⚠️ Historia del club: el texto lleva más de 2 días sin actualizarse"
+          body: |
+            Había que actualizar el texto de «La historia del CNA» y han pasado más de 2 días sin que salga. La web sigue con el texto anterior (correcto, solo desfasado).
+
+            QUÉ HACER:
+
+            1) Abre https://claude.ai/code/routines/ROUTINE_ID_HISTORIA y mira si el agente se ha ejecutado; pulsa «Run now» si no.
+            2) Mira ${{ github.server_url }}/${{ github.repository }}/pulls por si hay un pull request «Historia del club: revisar antes de publicar».
+            3) Si no ves nada: abre Claude Code en la carpeta «CNA CLAUDE» y escribe «la historia del club no se actualiza, mírala».
+
       - name: Preparar correo
         id: correo
         env:

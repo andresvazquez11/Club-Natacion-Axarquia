@@ -1,0 +1,128 @@
+name: Publicar la historia del club (solo si pasa el verificador)
+
+# El agente en la nube («CNA · Historia del club») reescribe el texto de «La historia del CNA» y lo sube a una rama «historia/<huella>».
+# Aquí se vuelve a comprobar TODO por su cuenta (no se fía del agente):
+#   1) la rama solo cambia pipeline/historia_club_texto.json
+#   2) pipeline/verificar_historia.py: estructura, cifras y nombres contra los datos reales; en modo «vivos» solo cambian hoy/futuro/cierre
+# Si todo pasa: se sella el texto («escrito_con»), se regenera historia_club.json y se publica en main (la web lo lee sola, sin rehacer nada).
+# Si algo falla: NO se publica; se abre un pull request con el informe y llega un correo.
+on:
+  push:
+    branches: ['historia/**']
+
+concurrency:
+  group: publicar-historia
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      TZ: Europe/Madrid
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Comprobar y verificar
+        id: v
+        run: |
+          set +e
+          : > informe.txt
+          ok=1
+          git fetch -q origin main
+          cambios="$(git diff --name-only origin/main...HEAD)"
+          if [ "$cambios" != "pipeline/historia_club_texto.json" ]; then
+            echo "La rama cambia archivos distintos de pipeline/historia_club_texto.json:" >> informe.txt; echo "$cambios" >> informe.txt; ok=0
+          fi
+          MODO="$(python3 -c "import json;print(json.load(open('historia_pendiente.json')).get('modo','libro'))" 2>/dev/null || echo libro)"
+          echo "modo=$MODO" >> "$GITHUB_OUTPUT"
+          echo "Modo: $MODO" >> informe.txt
+          git show origin/main:pipeline/historia_club_texto.json > /tmp/anterior.json
+          python pipeline/historia_club.py --dossier /tmp/historia_dossier.json >> informe.txt 2>&1 || { echo "No se pudo generar el dossier" >> informe.txt; ok=0; }
+          if [ -s /tmp/historia_dossier.json ]; then
+            python pipeline/verificar_historia.py /tmp/historia_dossier.json pipeline/historia_club_texto.json --modo "$MODO" --anterior /tmp/anterior.json >> informe.txt 2>&1 || { echo "El verificador encontró avisos." >> informe.txt; ok=0; }
+          fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          cat informe.txt
+
+      - name: Publicar en main
+        if: steps.v.outputs.ok == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -B publicar origin/main
+          git checkout -q "$GITHUB_SHA" -- pipeline/historia_club_texto.json
+          python pipeline/historia_auto.py sellar
+          python pipeline/historia_club.py
+          git add pipeline/historia_club_texto.json historia_club.json
+          git commit -q -m "Historia del club: texto actualizado (${{ steps.v.outputs.modo }}, verificado automáticamente)"
+          for i in 1 2 3; do
+            git pull -q --rebase -X theirs origin main && git push origin HEAD:main && break
+            sleep 5
+          done
+          git push origin --delete "$GITHUB_REF_NAME" || true
+
+      - name: Dejar un pull request para revisar
+        if: steps.v.outputs.ok != '1'
+        run: |
+          { echo "El verificador automático no ha dado el visto bueno. **No se ha publicado nada.**"; echo; echo '```'; cat informe.txt; echo '```'; } > cuerpo.md
+          gh pr create --base main --head "$GITHUB_REF_NAME" --title "Historia del club: revisar antes de publicar" --body-file cuerpo.md \
+            || gh pr comment "$GITHUB_REF_NAME" --body-file cuerpo.md
+
+      - name: Correo de aviso (el texto no pasó el verificador)
+        if: steps.v.outputs.ok != '1'
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "⚠️ Historia del club: el texto nuevo hay que revisarlo antes de publicar"
+          body: |
+            El verificador automático no ha dado el visto bueno al texto nuevo de «La historia del CNA» (modo ${{ steps.v.outputs.modo }}). No se ha publicado nada: la web sigue con el texto anterior, que sigue siendo correcto.
+
+            QUÉ HACER:
+
+            1) Abre ${{ github.server_url }}/${{ github.repository }}/pulls y entra en el pull request «Historia del club: revisar antes de publicar». El informe dice qué cifra o nombre no cuadra.
+            2) Si los avisos son falsos y el texto está bien: abre Claude Code en la carpeta «CNA CLAUDE» y escribe «publica la historia del club de la rama ${{ github.ref_name }}» (hay que sellar el texto y regenerar historia_club.json; fusionar el pull request a mano no basta).
+            3) Si hay algo mal: abre Claude Code y escribe «revisamos la historia del club». Corrige el texto, vuelve a verificar y lo publica con tu visto bueno.
+            4) Si prefieres rehacerlo entero: abre https://claude.ai/code/routines/ROUTINE_ID_HISTORIA, pulsa «Run now» (antes cierra el pull request y borra la rama ${{ github.ref_name }}, o el agente dirá que ya hay uno en curso).
+
+            Ejecución con el informe: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  aviso_fallo:
+    needs: publicar
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "🚨 Historia del club: el flujo de publicación ha fallado"
+          body: |
+            El flujo «Publicar la historia del club» ha terminado con error (rama ${{ github.ref_name }}): ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            La web sigue con el texto anterior.
+
+            QUÉ HACER:
+
+            1) Abre el enlace de arriba y pulsa «Re-run failed jobs». Si era un fallo pasajero, se publica solo.
+            2) Si vuelve a fallar: mira el error en esa ejecución.
+            3) Si no sabes qué pasa: abre Claude Code en la carpeta «CNA CLAUDE» y escribe «falló la publicación de la historia del club (${{ github.ref_name }}), arréglalo».
