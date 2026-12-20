@@ -827,7 +827,11 @@ function pintarAnalisisJornada(app, s) {
     const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
     const div = document.createElement('div'); div.className = 'card'; div.dataset.anaNad = '1';
     div.innerHTML = `<div class="h">${ico('crono')}Su última jornada, contada</div>${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
-      <p class="tiny muted" style="margin:6px 0 0">Escrito por Claude a partir de los resultados y del historial del nadador. Solo cuenta cifras reales.</p>`;
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(L[0][0])}" data-ana-fecha="${esc(L[0][1].fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
+      <span class="tiny muted">Escrito por Claude con los resultados y el historial; solo cifras reales.</span></div>`;
+    const bc = div.querySelector('[data-ana-comp]');
+    if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
+      if (c && typeof tarjetaAbrir === 'function') tarjetaAbrir(c, 'n:' + bc.dataset.anaFecha + ':' + s.id); };
     ref.before(div);
   });
 }

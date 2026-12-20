@@ -410,10 +410,12 @@ function tjCompeticion(c) {
 /* Ventana con la tarjeta como imagen (se puede mantener pulsada para guardarla) y botón de compartir/guardar */
 function tarjetaAbrir(c, spec) {
   if (!c || !c.lenex || typeof abrirVentana !== 'function') return false;
-  const m = /^(jd|[sjcg]):(.+)$/.exec(spec || ''); if (!m) return false;
-  if (m[1] === 'g') {      // grupo: necesita el análisis (si aún no se ha pedido, se pide y se vuelve a intentar) y que haya grupo elegido
+  const m = /^(jd|[sjcgn]):(.+)$/.exec(spec || ''); if (!m) return false;
+  const gN = m[1] === 'n' ? (([f, id]) => ({fecha: f, g: {nombre: tjCorto(SW[id] ? SW[id].n : ''), ids: SW[id] ? [String(id)] : []}}))(m[2].split(':')) : null, opN = {club: TJ_CLUB_N};
+  if (m[1] === 'g' || m[1] === 'n') {      // grupo: necesita el análisis (si aún no se ha pedido, se pide y se vuelve a intentar) y que haya grupo elegido
     if (ANALISIS === undefined) { analisisCargar().then(() => tarjetaAbrir(c, spec)); return true; }
-    if (!grupoLeer().ids.length) { grupoEditar(c, m[2]); return true; }
+    if (m[1] === 'g' && !grupoLeer().ids.length) { grupoEditar(c, m[2]); return true; }
+    if (m[1] === 'n' && !gN.g.ids.length) return false;
   }
   let cv, nombre = 'cna-resultados';
   if (m[1] === 's') {
@@ -421,16 +423,19 @@ function tarjetaAbrir(c, spec) {
     if (!p || !n) return false; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
   } else if (m[1] === 'c') { cv = tjCompeticion(c); nombre = 'cna-resumen-campeonato';
   } else if (m[1] === 'g') { cv = tjGrupo(c, m[2], grupoLeer()); nombre = 'cna-resumen-grupo-' + m[2];
+  } else if (m[1] === 'n') { cv = tjGrupo(c, gN.fecha, gN.g, opN); nombre = 'cna-resumen-' + gN.g.nombre.replace(/\W+/g, '-') + '-' + gN.fecha;
   } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return false; cv = m[1] === 'jd' ? tjJornadaDetalle(c, m[2]) : tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}${m[1] === 'jd' ? '-detalle' : ''}`; }
   const cvs = Array.isArray(cv) ? cv : [cv], urls = cvs.map(q => q.toDataURL('image/png')), url = urls[0];
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
-    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'g' ? esc(grupoLeer().nombre) : m[1] === 'c' ? 'Resumen del campeonato' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
+    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'g' ? esc(grupoLeer().nombre) : m[1] === 'n' ? esc('Resumen de ' + gN.g.nombre) : m[1] === 'c' ? 'Resumen del campeonato' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
       ${cvs.length > 1 ? `<p class="small muted" style="margin:6px 0 0">Son ${cvs.length} imágenes, cada una cabe en la pantalla del móvil. «Compartir o guardar» las envía todas juntas.</p>` : ''}
       ${urls.map((u, i) => `<img src="${u}" alt="Tarjeta de resultados${cvs.length > 1 ? ` ${i + 1} de ${cvs.length}` : ''}" style="width:100%;height:auto;border-radius:12px;margin:10px 0;display:block">`).join('')}
-      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar${cvs.length > 1 ? ` (${cvs.length} imágenes)` : ''}</button>${m[1] === 'g' ? '<button type="button" class="btn ghost" data-tj-wa>Enviar el texto por WhatsApp</button><button type="button" class="btn ghost" data-tj-grupo>Cambiar el grupo</button>' : ''}${m[1] === 's' || m[1] === 'c' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
+      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar${cvs.length > 1 ? ` (${cvs.length} imágenes)` : ''}</button>${m[1] === 'g' ? '<button type="button" class="btn ghost" data-tj-wa>Enviar el texto por WhatsApp</button><button type="button" class="btn ghost" data-tj-grupo>Cambiar el grupo</button>' : m[1] === 'n' ? '<button type="button" class="btn ghost" data-tj-wa>Enviar el texto por WhatsApp</button>' : ''}${m[1] === 's' || m[1] === 'c' || m[1] === 'n' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
+      ${m[1] === 'n' ? `<label class="ent-sw" style="margin:6px 0"><input type="checkbox" data-tj-club${TJ_CLUB_N ? ' checked' : ''}>Con la crónica del club como primera página</label>` : ''}
       <p class="tiny muted">También puedes mantener pulsada una imagen para guardarla.</p>`;
-    const wa = box.querySelector('[data-tj-wa]'); if (wa) wa.onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(tjGrupoTexto(c, m[2], grupoLeer())), '_blank', 'noopener');
+    const ck = box.querySelector('[data-tj-club]'); if (ck) ck.onchange = () => { TJ_CLUB_N = ck.checked; closeEvo(); setTimeout(() => tarjetaAbrir(c, spec), 50); };
+    const wa = box.querySelector('[data-tj-wa]'); if (wa) wa.onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(m[1] === 'n' ? tjGrupoTexto(c, gN.fecha, gN.g, opN) : tjGrupoTexto(c, m[2], grupoLeer())), '_blank', 'noopener');
     const gr = box.querySelector('[data-tj-grupo]'); if (gr) gr.onclick = () => { closeEvo(); setTimeout(() => grupoEditar(c, m[2]), 50); };
     const otra = box.querySelector('[data-tj-otra]'); if (otra) otra.onclick = () => tarjetaAbrir(c, (m[1] === 'jd' ? 'j:' : 'jd:') + m[2]);
     box.querySelector('[data-tj-comp]').onclick = async () => {
@@ -448,6 +453,7 @@ function tarjetaAbrir(c, spec) {
    El grupo se guarda solo en este dispositivo. Cada nadador lleva sus carreras (tiempo, mejora frente a su mejor marca, ritmo y puesto) y un
    texto: el análisis hecho por Claude tras la competición (analisis.json) o, si aún no está, uno automático con reglas fijas. */
 const GRUPO_LS = 'cna_grupo';
+let TJ_CLUB_N = true;      // resumen de un solo nadador: ¿con la crónica del club como primera página?
 function grupoLeer() {
   try { const g = JSON.parse(localStorage.getItem(GRUPO_LS) || 'null'); if (g && Array.isArray(g.ids)) return {nombre: String(g.nombre || 'Mi grupo').slice(0, 40), ids: g.ids.map(String).filter(x => Object.hasOwn(SW, x)).slice(0, 8)}; } catch (e) {}
   return {nombre: 'Mi grupo', ids: []};
@@ -477,12 +483,12 @@ function tjGrupoDatos(c, fecha, g) {
   });
 }
 function tjLineasN(x, t, px, ancho) { x.font = tjFuente(500, px); let l = '', n = 1; String(t).split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (x.measureText(q).width > ancho && l) { n++; l = w; } else l = q; }); return n; }
-function tjGrupo(c, fecha, g) {
+function tjGrupo(c, fecha, g, op = {}) {
   const D = tjGrupoDatos(c, fecha, g), ctx0 = tjLienzo(10).x, HR = 74, TXTP = 25, LH = 34;
   const parrs = d => String(d.txt).split(/\n\s*\n/), altTxt = d => parrs(d).reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 900) * LH + 14, -14), f2 = cs => fmt(cs).replace('.', ',');
   const alt = d => 92 + d.rs.length * HR + d.sin.length * 54 + (d.rs.length || d.sin.length ? 0 : 40) + 30 + altTxt(d) + 40;
   // primera página: la crónica del club de esa jornada (si ya está en analisis.json)
-  const ana = (ANALISIS && ANALISIS[String(c.id)]) || null, parrClub = ana && ana.club ? String(ana.club).split(/\n\s*\n/) : [];
+  const ana = (ANALISIS && ANALISIS[String(c.id)]) || null, parrClub = ana && ana.club && op.club !== false ? String(ana.club).split(/\n\s*\n/) : [];
   const altClub = parrClub.length ? 96 + parrClub.reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 940) * LH + 18, 0) + 26 : 0;
   const total = altClub + D.reduce((a, d) => a + alt(d), 0), alto = 300 + total + 190, {cv, x} = tjLienzo(alto), cortes = [];
   const d0 = fecha === '*' ? null : new Date(fecha + 'T12:00:00'), dia = d0 ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d0.getDay()] + ' ' + d0.getDate() + '/' + (d0.getMonth() + 1) : 'toda la competición';
@@ -524,11 +530,11 @@ function tjGrupo(c, fecha, g) {
   tjPie(x, alto); return tjPaginar(cv, c, g.nombre, cortes, alto - 190);
 }
 /* Mensaje de WhatsApp con el mismo resumen en texto */
-function tjGrupoTexto(c, fecha, g) {
+function tjGrupoTexto(c, fecha, g, op = {}) {
   const D = tjGrupoDatos(c, fecha, g), d0 = fecha === '*' ? null : new Date(fecha + 'T12:00:00'), dia = d0 ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d0.getDay()] + ' ' + d0.getDate() + '/' + (d0.getMonth() + 1) : '';
   const L = [`*${g.nombre}* · ${String(c.titulo || '').replace(/\s*\(provisional\)/i, '')}${dia ? ' (' + dia + ')' : ''}`, ''];
   const ana = (ANALISIS && ANALISIS[String(c.id)]) || null;
-  if (ana && ana.club) L.push(ana.club, '');
+  if (ana && ana.club && op.club !== false) L.push(ana.club, '');
   D.forEach(d => {
     L.push(`*${tjCorto(d.nom)}*`);
     d.rs.forEach(r => { const rit = tjRitmo(r); L.push(`• ${r.p.nombre}: ${fmt(r.f.t)}${r.pb ? ' ★' : ''}${r.dif != null ? ` (${tjDif(r.dif)})` : ''}${rit ? ` · ritmo ${fmt(rit)}/50` : ''}${r.puesto ? ` · ${r.puesto}º` : ''}`); });
