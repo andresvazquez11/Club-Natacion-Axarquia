@@ -1903,6 +1903,14 @@ body:has(.sin-red) .main>.portada,body:has(.sin-red) .main>.volver:first-child{m
 .cna-pan{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;min-width:0;max-width:100%}
 .cna-pan::-webkit-scrollbar{display:none}
 .cna-pan svg[data-recorrido]{display:block;width:100%;height:auto;max-height:none;max-width:none}
+.cna-vista{display:flex;gap:4px;margin:2px 0 8px;padding:3px;border-radius:12px;background:var(--inset)}
+.cna-vista[hidden]{display:none}
+.cna-vista button{flex:1;min-height:34px;border-radius:9px;font-size:13px;font-weight:700;color:var(--ink2)}
+.cna-vista button[aria-pressed=true]{background:var(--on-bg);color:var(--on-ink)}
+.cna-pan.vista-todo .ent-pnom{display:none}
+.cna-pan.vista-todo .ent-dot{r:3}
+.cna-pan.vista-todo .ent-hit{r:9}
+.cna-pan.vista-todo .ent-etq,.cna-pan.vista-todo .ent-etq-s,.cna-pan.vista-todo .ent-etq-o{display:none}
 .cna-hist-nav{margin-bottom:8px}
 .cna-hist-nav[hidden]{display:none}
 .cna-pan .lect-line,.cna-pan .g-evo-l{animation:none}

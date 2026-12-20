@@ -448,6 +448,27 @@ function destelloCNA(linea,scroll){
  ver.observe(svg);
 }
 
+// Comprime (f<1) o restaura (f=1) las coordenadas horizontales de un gráfico a partir de x0; guarda los originales en el propio elemento
+const ATR_X=['x','cx','x1','x2','width'];
+function comprimirX(svg,x0,f){
+ const mx=x=>x0+(x-x0)*f;
+ svg.querySelectorAll('*').forEach(el=>{
+  if(el.closest('defs')||el.tagName==='svg')return;
+  if(!el._x0&&f===1)return;
+  const o=el._x0||(el._x0={});
+  ATR_X.forEach(a=>{
+   if(!el.hasAttribute(a)||el.getAttribute(a).includes('%'))return;
+   if(!(a in o))o[a]=Number(el.getAttribute(a));
+   el.setAttribute(a,a==='width'?o[a]*f:mx(o[a]));
+  });
+  if(el.hasAttribute('points')){
+   if(!('points' in o))o.points=el.getAttribute('points');
+   el.setAttribute('points',f===1?o.points:o.points.trim().split(/\s+/).map(p=>{const [x,y]=p.split(',');return mx(Number(x))+','+y}).join(' '));
+  }
+ });
+}
+// Vista elegida para todos los gráficos deslizables: 'todo' (el gráfico entero, ajustado al ancho) o 'det' (ampliado, se desliza por tramos). Se recuerda entre gráficos.
+let VISTA_GRAF='todo';
 // Se conserva el SVG de cada vista con sus capas, enlaces, escalas y leyenda.
 function historialDeslizable(svg){
  if(!svg.isConnected||svg.hasAttribute('data-navegable'))return;
@@ -468,6 +489,12 @@ function historialDeslizable(svg){
  }
  caja.classList.add('cna-pan');
  caja.tabIndex=0;
+ let vista=null;
+ if(!ranking){
+  vista=document.createElement('div');vista.className='cna-vista';
+  vista.innerHTML='<button type="button" data-v="todo">Ver todo</button><button type="button" data-v="det">Ampliar por tramos</button>';
+  caja.before(vista);
+ }
  const {width:w,height:h}=svg.viewBox.baseVal;
  const total=Number(svg.dataset.recorrido);
  const linea=lineas.reduce((a,b)=>a.points.length>=b.points.length?a:b);
@@ -502,18 +529,41 @@ function historialDeslizable(svg){
  r.oninput=()=>caja.scrollLeft=+r.value;
  caja.onscroll=refrescar;
  let anterior=0;
+ const etiquetas=[...svg.querySelectorAll('.ent-tx')];
  const medir=()=>{
   const ancho=caja.clientWidth;
   if(!ancho||ancho===anterior)return;
   anterior=ancho;
   const zoom=ranking?parseFloat(svg.style.width)/100:1;
-  let min=Math.max(ancho*zoom,parc?w:Math.min(w,total*74*zoom));
+  let min=Math.max(ancho*zoom,parc?w:Math.min(w,total*56*zoom));
+  const todo=!ranking&&VISTA_GRAF==='todo';
+  caja.classList.toggle('vista-todo',todo);
+  caja.querySelectorAll('i').forEach(el=>el.remove());
+  caja.classList.remove('parc-largo');
+  if(vista){
+   // ¿se desliza en la vista ampliada? Si cabe entero, no hace falta el selector
+   const bl=parc&&total>=8?Math.max(2,Math.floor((ancho-55)/46)):0, mdet=parc&&total>=8?ancho*w/(55+bl*((w-80)/total)):min;
+   vista.hidden=mdet<=ancho+2;
+   vista.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===VISTA_GRAF)));
+  }
+  // Etiquetas del eje: en la vista entera se ven una de cada k, para que no se pisen
+  const k=todo&&etiquetas.length?Math.ceil(etiquetas.filter(e=>e.textContent.endsWith(' m')||e.textContent.endsWith('ª')).length*46/ancho)||1:1;
+  etiquetas.filter(e=>e.getAttribute('text-anchor')!=='end').forEach((e,j,t)=>{e.style.display=todo&&k>1&&j%k&&j!==t.length-1?'none':''});   // los del eje vertical (alineados a la derecha) no se tocan
+  if(todo&&!vista?.hidden){
+   // Vista entera: se comprime solo el eje horizontal hasta el ancho disponible (el eje vertical y los textos no se deforman)
+   const vb=svg.dataset.vb||(svg.dataset.vb=svg.getAttribute('viewBox')), vw=Number(vb.split(' ')[2]), vh=vb.split(' ')[3];
+   const eje=svg.querySelector('.ent-tx[text-anchor="end"]'), x0=eje?Number(eje.getAttribute('x'))+6:50, f=Math.min(1,(ancho-x0)/(vw-x0));
+   comprimirX(svg,x0,f);
+   svg.setAttribute('viewBox',`0 0 ${(x0+(vw-x0)*f).toFixed(1)} ${vh}`);
+   svg.style.minWidth='0';svg.style.width='100%';caja.scrollLeft=0;refrescar();return;
+  }
+  if(svg.dataset.vb){comprimirX(svg,0,1);svg.setAttribute('viewBox',svg.dataset.vb);}
+  if(!ranking)svg.style.width='';
   if(parc&&total>=8){
    const paso=(w-80)/total;
-   const bloque=Math.max(2,Math.floor((ancho-55)/91));
+   const bloque=Math.max(2,Math.floor((ancho-55)/46));
    min=ancho*w/(55+bloque*paso);
    caja.classList.add('parc-largo');
-   caja.querySelectorAll('i').forEach(el=>el.remove());
    for(let j=0;j<total-bloque-1;j++){      // el último punto de anclaje normal se quita: lo sustituye el del final, para que no quede un tramo sin ver
     const anchor=document.createElement('i');anchor.style.left=(j*paso*min/w)+'px';caja.append(anchor);
    }
@@ -524,6 +574,9 @@ function historialDeslizable(svg){
   refrescar();
  };
  medir();
+ if(vista)vista.onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===VISTA_GRAF)return;VISTA_GRAF=b.dataset.v;
+  document.querySelectorAll('.cna-pan').forEach(c=>c.dispatchEvent(new Event('cna-vista')));};
+ caja.addEventListener('cna-vista',()=>{anterior=0;medir()});
  const ro=new ResizeObserver(()=>{if(!svg.isConnected)ro.disconnect();else medir()});
  ro.observe(caja);
  if(linea.ownerSVGElement)destelloCNA(linea,caja);
