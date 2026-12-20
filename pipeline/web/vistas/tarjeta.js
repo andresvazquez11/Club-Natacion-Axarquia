@@ -479,11 +479,23 @@ function tjGrupoDatos(c, fecha, g) {
 function tjLineasN(x, t, px, ancho) { x.font = tjFuente(500, px); let l = '', n = 1; String(t).split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (x.measureText(q).width > ancho && l) { n++; l = w; } else l = q; }); return n; }
 function tjGrupo(c, fecha, g) {
   const D = tjGrupoDatos(c, fecha, g), ctx0 = tjLienzo(10).x, HR = 74, TXTP = 25, LH = 34;
-  const alt = d => 92 + d.rs.length * HR + d.sin.length * 54 + (d.rs.length || d.sin.length ? 0 : 40) + 30 + tjLineasN(ctx0, d.txt, TXTP, 900) * LH + 40;
-  const total = D.reduce((a, d) => a + alt(d), 0), alto = 300 + total + 190, {cv, x} = tjLienzo(alto), cortes = [];
+  const parrs = d => String(d.txt).split(/\n\s*\n/), altTxt = d => parrs(d).reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 900) * LH + 14, -14), f2 = cs => fmt(cs).replace('.', ',');
+  const alt = d => 92 + d.rs.length * HR + d.sin.length * 54 + (d.rs.length || d.sin.length ? 0 : 40) + 30 + altTxt(d) + 40;
+  // primera página: la crónica del club de esa jornada (si ya está en analisis.json)
+  const ana = (ANALISIS && ANALISIS[String(c.id)]) || null, parrClub = ana && ana.club ? String(ana.club).split(/\n\s*\n/) : [];
+  const altClub = parrClub.length ? 96 + parrClub.reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 940) * LH + 18, 0) + 26 : 0;
+  const total = altClub + D.reduce((a, d) => a + alt(d), 0), alto = 300 + total + 190, {cv, x} = tjLienzo(alto), cortes = [];
   const d0 = fecha === '*' ? null : new Date(fecha + 'T12:00:00'), dia = d0 ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d0.getDay()] + ' ' + d0.getDate() + '/' + (d0.getMonth() + 1) : 'toda la competición';
   tjCabecera(x, c, g.nombre, 'Resumen · ' + dia + ' · ' + g.ids.length + ' nadador' + (g.ids.length === 1 ? '' : 'es'));
   let y = 280;
+  if (altClub) {
+    x.fillStyle = 'rgba(242,201,76,.10)'; x.fillRect(40, y, TJ.ancho - 80, altClub - 18);
+    x.fillStyle = TJ.oro; x.fillRect(40, y, 6, altClub - 18);
+    tjTexto(x, 'LA JORNADA DEL CLUB', 22, y + 46, {x: 64, peso: 800, col: TJ.oro});
+    let yc = y + 90; parrClub.forEach(t => { yc = tjParrafo(x, t, TXTP, yc, 940, 64, TJ.texto, LH) + 18; });
+    tjTexto(x, 'Análisis de Claude', 18, y + altClub - 30, {x: 1016, alin: 'right', col: TJ.suave});
+    y += altClub;
+  }
   D.forEach(d => {
     cortes.push(y - 14); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(40, y, TJ.ancho - 80, alt(d) - 18);
     const pbs = d.rs.filter(r => r.pb).length;
@@ -494,8 +506,8 @@ function tjGrupo(c, fecha, g) {
       x.fillStyle = TJ.linea; x.fillRect(64, yy - 6, TJ.ancho - 128, 1);
       tjTexto(x, r.p.nombre + (r.fase ? ' · ' + r.fase : ''), 27, yy + 30, {x: 64, peso: 700, max: 470});
       const rit = tjRitmo(r), serie = r.enSerie && r.deSerie > 1 ? `${r.enSerie}º de ${r.deSerie} en su serie` : '';
-      tjTexto(x, [rit ? `ritmo ${fmt(rit)} / 50 m` : '', serie].filter(Boolean).join(' · '), 20, yy + 58, {x: 64, col: TJ.suave, max: 560});
-      tjTexto(x, fmt(r.f.t), 33, yy + 38, {x: 760, alin: 'right', peso: 800, col: r.pb ? TJ.oro : TJ.texto});
+      tjTexto(x, [rit ? `ritmo ${f2(rit)} / 50 m` : '', serie].filter(Boolean).join(' · '), 20, yy + 58, {x: 64, col: TJ.suave, max: 560});
+      tjTexto(x, f2(r.f.t), 33, yy + 38, {x: 760, alin: 'right', peso: 800, col: r.pb ? TJ.oro : TJ.texto});
       if (r.pb) tjTexto(x, '★', 28, yy + 38, {x: 792, alin: 'center', col: TJ.oro});
       if (r.dif != null) tjTexto(x, tjDif(r.dif), 22, yy + 62, {x: 760, alin: 'right', col: r.dif <= 0 ? '#5ee6a8' : '#ffb27a'});
       if (r.pos) tjInsignia(x, r.pos, 990, yy + 34, false); else if (r.puesto) tjTexto(x, r.puesto + 'º', 26, yy + 42, {x: 1000, alin: 'right', col: TJ.suave});
@@ -503,8 +515,8 @@ function tjGrupo(c, fecha, g) {
     });
     d.sin.forEach(r => { tjTexto(x, r.p.nombre, 24, yy + 30, {x: 64, col: TJ.suave, max: 520}); tjTexto(x, r.txt, 24, yy + 30, {x: 1000, alin: 'right', peso: 800, col: r.nunca ? TJ.suave : '#ff8f8f'}); yy += 54; });
     if (!d.rs.length && !d.sin.length) yy += 40;
-    yy += 14; x.fillStyle = TJ.oro; x.fillRect(64, yy - 4, 4, tjLineasN(x, d.txt, TXTP, 900) * LH + 6);
-    yy = tjParrafo(x, d.txt, TXTP, yy + 22, 900, 86, TJ.texto, LH);
+    yy += 14; x.fillStyle = TJ.oro; x.fillRect(64, yy - 4, 4, altTxt(d) + 6);
+    yy += 22; parrs(d).forEach((t, k) => { yy = tjParrafo(x, t, TXTP, yy, 900, 86, TJ.texto, LH) + (k < parrs(d).length - 1 ? 14 : 0); });
     if (d.ia) tjTexto(x, 'Análisis de Claude', 18, yy + 4, {x: 1016, alin: 'right', col: TJ.suave});
     y += alt(d);
   });
@@ -515,6 +527,8 @@ function tjGrupo(c, fecha, g) {
 function tjGrupoTexto(c, fecha, g) {
   const D = tjGrupoDatos(c, fecha, g), d0 = fecha === '*' ? null : new Date(fecha + 'T12:00:00'), dia = d0 ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d0.getDay()] + ' ' + d0.getDate() + '/' + (d0.getMonth() + 1) : '';
   const L = [`*${g.nombre}* · ${String(c.titulo || '').replace(/\s*\(provisional\)/i, '')}${dia ? ' (' + dia + ')' : ''}`, ''];
+  const ana = (ANALISIS && ANALISIS[String(c.id)]) || null;
+  if (ana && ana.club) L.push(ana.club, '');
   D.forEach(d => {
     L.push(`*${tjCorto(d.nom)}*`);
     d.rs.forEach(r => { const rit = tjRitmo(r); L.push(`• ${r.p.nombre}: ${fmt(r.f.t)}${r.pb ? ' ★' : ''}${r.dif != null ? ` (${tjDif(r.dif)})` : ''}${rit ? ` · ritmo ${fmt(rit)}/50` : ''}${r.puesto ? ` · ${r.puesto}º` : ''}`); });
