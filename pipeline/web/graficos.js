@@ -90,6 +90,13 @@ function gBarrasParc(o) {
       + `<text x="${xc}" y="${prev ? H - 24 : H - 9}" text-anchor="middle" class="ent-tx">${(i + 1) * paso} m</text>`
       + (prev ? `<text x="${xc}" y="${H - 8}" text-anchor="middle" class="ent-dif ${v <= prev.sp[i] ? 'ok' : 'lento'}">${gDif(v - prev.sp[i]).replace(' s', '')}</text>` : '') + `</g>`;
   });
+  // Ritmo medio (pruebas de 200 m o más): una raya a lo que tardó de media en cada tramo, para ver quién va por encima y por debajo de su ritmo
+  if (n >= 3 && n * paso >= 200) {
+    const med = v => v.reduce((x, y) => x + y, 0) / v.length, raya = (v, cls, etq) => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" class="ent-media ${cls}"/>`
+      + `<text x="${cls ? P.l + 4 : W - P.r - 3}" y="${Y(v) + (cls ? 12 : -4)}" text-anchor="${cls ? 'start' : 'end'}" class="ent-media-t ${cls}">${etq}</text>`;
+    g += raya(med(sp), '', `Ritmo medio ${fmt(Math.round(med(sp)))}`);
+    if (prev && prev.sp.length === n) g += raya(med(prev.sp), 'o', `ritmo ${fmt(Math.round(med(prev.sp)))}`);
+  }
   if (ref) g += `<polyline points="${ref.map((v, i) => `${cx(i)},${Y(v)}`).join(' ')}" pathLength="1" class="ent-pl"/>`
     + ref.map((v, i) => `<circle cx="${cx(i)}" cy="${Y(v)}" r="3.5" class="ent-pl-dot"/>`).join('');
   return `<div class="ent-graf"><svg data-tramos-largos="${paso}" data-recorrido="${n}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Tiempo de cada tramo')}">${g}</svg>
@@ -146,7 +153,8 @@ function gParcPanel(host, C, o = {}) {
     const mejorC = mismos.reduce((a, b) => b.t < a.t ? b : a);
     const mejor = Math.min(...x.sp), peor = Math.max(...x.sp);
     const kp = gKpis([[o.que || 'Tiempo', fmt(x.t), esc(x.nom)], ['Mejor tramo', fmt(mejor), gTramo(x.sp.indexOf(mejor), x.paso)],
-      ['Peor tramo', fmt(peor), gTramo(x.sp.indexOf(peor), x.paso)], [`Caída${glos('caida')}`, `+${secs(peor - mejor)} s`, 'del mejor al peor tramo'], ...(x.kpis || [])]);
+      ['Peor tramo', fmt(peor), gTramo(x.sp.indexOf(peor), x.paso)], [`Caída${glos('caida')}`, `+${secs(peor - mejor)} s`, 'del mejor al peor tramo'],
+      ...(x.sp.length >= 3 && x.sp.length * x.paso >= 200 ? [['Ritmo medio', fmt(Math.round(x.t / (x.sp.length * x.paso) * 50)), `por 50 m · ${fmt(Math.round(x.t / (x.sp.length * x.paso) * 100))} por 100 m`]] : []), ...(x.kpis || [])]);
     const graf = vista === 'barras'
       ? (prevC ? gSwitch('data-ant', ant, `Ver al lado la anterior (${esc(prevC.corto)})`) : '')
         + gBarrasParc({sp: x.sp, paso: x.paso, nom: x.nom, prev: ant && prevC ? {nom: prevC.nom, sp: prevC.sp} : null,
