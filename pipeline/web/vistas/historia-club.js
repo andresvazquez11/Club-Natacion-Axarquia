@@ -59,15 +59,15 @@ function hcRecordsAnio(D) {
 function hcReyes(R, titulo) {
   const max = R[0].records, med = ['🥇', '🥈', '🥉'];
   return `<div class="hc-graf"><div class="hc-g-t">${titulo} <span>la barra = récords del club que tiene vigentes · 🟢 sigue · ⭐ ya no está · pulsa para verlos</span></div>
-    <ol class="hc-rey">${R.map((r, i) => `<li><a href="${hcHref(r.pid, r.ej)}"><span class="hc-pos">${med[i] || i + 1}</span><div><b>${esc(r.nombre)} <em>${r.sigue ? '🟢' : '⭐'}</em></b>
+    <ol class="hc-rey">${R.map((r, i) => `<li><a href="${hcHref(r.pid, r.ej)}"><span class="hc-pos">${med[i] || i + 1}</span><div><b class="hc-nom"><span>${esc(r.nombre)}</span><em>${r.sigue ? '🟢' : '⭐'}</em></b>
       <small>${hcTemp(r.desde)} → ${hcTemp(r.hasta)} · nac. ${r.nacido}</small><div class="hc-lin">${(r.es[0] || r.es[1] || r.es[2]) ? `<span class="hc-g"><em>España</em>${hcMed(r.es, 'Medallas en campeonatos de España: oros, platas y bronces')}</span>` : ''}${(r.an[0] || r.an[1] || r.an[2]) ? `<span class="hc-g"><em>Andalucía</em>${hcMed(r.an, 'Medallas en campeonatos de Andalucía: oros, platas y bronces')}</span>` : ''}</div></div>
       <div class="hc-barra"><span style="--w:${(r.records / max * 100).toFixed(1)}%" class="${i < 3 ? 'top' : ''}"></span><b>${r.records} récords</b></div></a></li>`).join('')}</ol></div>`;
 }
 
 /* Línea del tiempo: los récords más viejos que siguen en pie */
 function hcAntiguos(D) {
-  return `<div class="hc-graf"><div class="hc-g-t">Los récords del club más antiguos que siguen en pie <span>🟢 el nadador sigue en el club</span></div>
-    <ul class="hc-tl">${D.antiguos.slice(0, 8).map(a => `<li><a href="${hcHref(0, a.ej)}"><i></i><div><small>${hcFecha(a.fecha)}</small><b>${esc(a.nombre)} ${a.sigue ? '🟢' : ''}</b>
+  return `<div class="hc-graf"><div class="hc-g-t">Los récords del club más antiguos que siguen en pie <span>🟢 sigue en el club · ⭐ ya no está</span></div>
+    <ul class="hc-tl">${D.antiguos.slice(0, 8).map(a => `<li><a href="${hcHref(0, a.ej)}"><i></i><div><small>${hcFecha(a.fecha)}</small><b class="hc-nom"><span>${esc(a.nombre)}</span><em>${a.sigue ? '🟢' : '⭐'}</em></b>
       <span>${esc(a.prueba)} · ${esc(a.piscina)} · ${esc(a.cat)} · <strong>${hcTiempo(a.tiempo)}</strong></span></div></a></li>`).join('')}</ul></div>`;
 }
 

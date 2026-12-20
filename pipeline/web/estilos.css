@@ -2154,3 +2154,4 @@ a.hc-ficha{text-decoration:none;color:inherit}
 .hc-lin{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:5px}.hc-lin em{font-style:normal;font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;opacity:.8}
 .hc-g{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .hc-lin{flex-direction:column;align-items:flex-start}.hc-lin .hc-g em{display:inline-block;min-width:5.4em}
+.hc-nom{display:flex;align-items:center;gap:8px}.hc-nom em{margin-left:auto;font-style:normal;min-width:1.4em;text-align:center}
