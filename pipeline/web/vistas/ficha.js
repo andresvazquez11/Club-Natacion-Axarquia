@@ -69,6 +69,11 @@ function objetivos(s) {
     if (pend[0]) O.push([FLAG_ES, `Mínima del Cto. de España en <b>${pend[0].ev}</b>: le faltan <b>${secs(pend[0].bestd)} s</b> (${pend[0].bestpl})`, Math.max(4, 100 - pend[0].bestp * 5), 'espana']);
     if (mn.ok) O.push(['meta', `Ya tiene <b>${mn.ok}</b> mínima${mn.ok > 1 ? 's' : ''} del Cto. de España`, 100, 'espana']);
   }
+  // mínimas del próximo Campeonato de Andalucía con tabla (circular FAN): la más cercana y las que ya tiene
+  if (s.cat === 'ALE' && s.ev.length) { const hoyA = new Date().toISOString().slice(0, 10), cA = ctosDe(s, 'an').find(x => x.tabla === 'fan' && x.d2 >= hoyA), FA = cA && filasCto(s, cA);
+    if (FA) { const pa = FA.rows.filter(r => r.nivel === null && r.pct !== null).sort((a, b) => a.pct - b.pct)[0];
+      if (pa) O.push([FLAG_AN, `Mínima del Cto. de Andalucía en <b>${pa.ev}</b>: le faltan <b>${secs(pa.gap)} s</b> (${pa.pool.replace('m', ' m')}, mínima ${pa.objN})`, Math.max(4, 100 - pa.pct * 5), 'andalucia']);
+      if (FA.ok) O.push(['meta', `Ya tiene <b>${FA.ok}</b> mínima${FA.ok > 1 ? 's' : ''} del Cto. de Andalucía${FA.okA ? ` (${FA.okA} con la A)` : ''}`, 100, 'andalucia']); } }
   // rival a superar: el que va justo delante en Málaga (o en Andalucía si ya es el primero de Málaga) con menor diferencia
   let riv = null;
   ['ma', 'an'].some(lv => {
@@ -84,6 +89,10 @@ function objetivos(s) {
   Object.keys(op).forEach(k => { const [ev, pl] = k.split('|'), me = minEspana(s, ev, pl), e = s.ev.find(x => x.e === ev); if (!me || me.cs !== op[k] || !e) return;
     const b = Math.min(...e.h.filter(x => !x[8] && x[2] === pl).map(x => x[1])); if (!isFinite(b)) return;
     O.push([FLAG_ES, b <= me.cs ? `Mínima de España fijada en <b>${ev}</b>: ¡conseguida con ${fmt(b)}!` : `Su mínima de España fijada en <b>${ev}</b> (${fmt(me.cs)}): le faltan <b>${secs(b - me.cs)} s</b>`, b <= me.cs ? 100 : Math.max(4, 100 - (b - me.cs) / me.cs * 500), 'objetivos']); });
+  Object.keys(op).forEach(k => { const [ev, pl] = k.split('|'), ma = minAndalucia(s, ev, pl), e = s.ev.find(x => x.e === ev); if (!ma || ma.cs !== op[k] || !e) return;
+    if (minEspana(s, ev, pl) && minEspana(s, ev, pl).cs === op[k]) return;
+    const b = Math.min(...e.h.filter(x => !x[8] && x[2] === pl).map(x => x[1])); if (!isFinite(b)) return;
+    O.push([FLAG_AN, b <= ma.cs ? `Mínima de Andalucía fijada en <b>${ev}</b>: ¡conseguida con ${fmt(b)}!` : `Su mínima de Andalucía fijada en <b>${ev}</b> (${fmt(ma.cs)}): le faltan <b>${secs(b - ma.cs)} s</b>`, b <= ma.cs ? 100 : Math.max(4, 100 - (b - ma.cs) / ma.cs * 500), 'objetivos']); });
   // top-10 de España más cercano
   let t10 = null;
   s.ev.forEach(e => { const r = (e.rk.y || {}).es; if (!r || r[0] <= 10) return;
@@ -329,19 +338,28 @@ function minEspana(s, ev, pool) {
   const otra = pool === '25m' ? '50m' : '25m', y = v(otra); if (y == null) return null;
   const z = conv(y, otra, pool, s.g, ev); return z === null ? null : {cs: Math.round(z), c};
 }
+/* Mínima del próximo Campeonato de Andalucía con tabla (circular FAN): la más fácil (B; la A si no hay B, p. ej. Júnior). null si no usa mínimas (por ranking) */
+function minAndalucia(s, ev, pool) {
+  const hoy = new Date().toISOString().slice(0, 10), c = ctosDe(s, 'an').find(x => x.tabla === 'fan' && x.d2 >= hoy); if (!c) return null;
+  const m = (minimasCto(s, c) || {})[ev]; if (!m) return null;
+  const nv = pl => m[pl] ? (m[pl].B != null ? 'B' : m[pl].A != null ? 'A' : null) : null, v = pl => nv(pl) ? m[pl][nv(pl)] : null;
+  const x = v(pool); if (x != null) return {cs: x, c, nivel: nv(pool)};
+  const otra = pool === '25m' ? '50m' : '25m', y = v(otra); if (y == null) return null;
+  const z = conv(y, otra, pool, s.g, ev); return z === null ? null : {cs: Math.round(z), c, nivel: nv(otra)};
+}
 function resEvoHTML(s, evName) {
   const e = s.ev.find(x => x.e === evName) || s.ev[0], to = piscDestino(), solo = piscSolo(), pool = to || solo;
   const rows = (to ? e.h.filter(x => !x[8]).map(x => { const c = conv(x[1], x[2], to, s.g, e.e); return c === null ? null :
       [x[0], c, to, x[3], x[4] + (x[2] !== to ? ` · original ${fmt(x[1])} en ${x[2]}` : ''), x[5], x[6], x[7], x[8], x[9]]; }).filter(Boolean)
     : e.h.filter(x => x[2] === solo && !x[8])).sort((a, b) => a[0] < b[0] ? -1 : 1);
   const obj = objPriv(s.id)[e.e + '|' + pool] || null, best = rows.length ? Math.min(...rows.map(x => x[1])) : null;
-  const me = minEspana(s, e.e, pool), esMin = me && obj === me.cs, nom = esMin ? 'la mínima de España' : 'su objetivo';
-  const est = !obj ? '' : best === null ? 'Aún sin marcas en esta piscina para comparar con su objetivo.' : best <= obj ? `<b class="good">${esMin ? 'Mínima de España conseguida' : 'Objetivo conseguido'}</b> con ${fmt(best)}.` : `Le faltan <b>${secs(best - obj)} s</b> para ${nom} de ${fmt(obj)}.`;
+  const me = minEspana(s, e.e, pool), esMin = me && obj === me.cs, ma = minAndalucia(s, e.e, pool), esAn = !esMin && ma && obj === ma.cs, nom = esMin ? 'la mínima de España' : esAn ? 'la mínima de Andalucía' : 'su objetivo';
+  const est = !obj ? '' : best === null ? 'Aún sin marcas en esta piscina para comparar con su objetivo.' : best <= obj ? `<b class="good">${esMin ? 'Mínima de España conseguida' : esAn ? 'Mínima de Andalucía conseguida' : 'Objetivo conseguido'}</b> con ${fmt(best)}.` : `Le faltan <b>${secs(best - obj)} s</b> para ${nom} de ${fmt(obj)}.`;
   return `<p class="tiny muted" style="margin:0 0 4px">${esc(e.e)} · ${to ? `todas las marcas, convertidas a 25 m` : `solo piscina de ${solo.replace('m', ' m')}`}</p>${rows.length ? evoKpis(rows) : `<p class="empty">Sin marcas en piscina de ${(solo || '').replace('m', ' m')} en esta prueba.</p>`}
     ${rows.length > 1 ? evoChart(rows, s, pool === '25m' ? entrenosDe(s, e.e) : null, obj) : rows.length ? '<p class="empty">Con dos marcas en esta prueba se verá su evolución.</p>' : ''}
     <div class="obj-est" aria-live="polite">${est}</div>
     <div class="obj-f"><label class="tiny muted" for="res-obj">${ico('diana')} Mi objetivo</label><input id="res-obj" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="${best ? fmt(Math.max(1, best - 100)) : '1:05.00'}" value="${obj ? fmt(obj) : ''}">
-      <button type="button" class="chip" data-obj-set>${obj ? 'Cambiar' : 'Fijar'}</button>${obj ? '<button type="button" class="chip" data-obj-del>Quitar</button>' : ''}${me && !esMin ? `<button type="button" class="chip" data-obj-min="${me.cs}" title="Mínima del ${esc(me.c.nombre)}">Fijar mínima de España (${fmt(me.cs)}${minEspana(s, e.e, '25m') && minEspana(s, e.e, '50m') ? ' · 25 y 50 m' : ''})</button>` : ''}</div>
+      <button type="button" class="chip" data-obj-set>${obj ? 'Cambiar' : 'Fijar'}</button>${obj ? '<button type="button" class="chip" data-obj-del>Quitar</button>' : ''}${me && !esMin ? `<button type="button" class="chip" data-obj-min="${me.cs}" title="Mínima del ${esc(me.c.nombre)}">Fijar mínima de España (${fmt(me.cs)}${minEspana(s, e.e, '25m') && minEspana(s, e.e, '50m') ? ' · 25 y 50 m' : ''})</button>` : ''}${ma && !esAn ? `<button type="button" class="chip" data-obj-minan title="Mínima ${ma.nivel} del ${esc(ma.c.nombre)}">Fijar mínima de Andalucía ${ma.nivel} (${fmt(ma.cs)}${minAndalucia(s, e.e, '25m') && minAndalucia(s, e.e, '50m') ? ' · 25 y 50 m' : ''})</button>` : ''}</div>
     <p class="tiny muted" style="margin-top:4px">El objetivo es privado: se guarda solo en este dispositivo${to ? ' (en su equivalente en 25 m)' : ''}.</p>`;
 }
 function bindResEvo(app, s) {
@@ -349,8 +367,9 @@ function bindResEvo(app, s) {
   let ev = (card.querySelector('.chip.on') || {dataset: {}}).dataset.v || s.ev[0].e;
   const pinta = () => { c.innerHTML = resEvoHTML(s, ev); };
   c.addEventListener('click', e => {
-    const b = e.target.closest('[data-obj-set],[data-obj-del],[data-obj-min]'); if (!b) return;
+    const b = e.target.closest('[data-obj-set],[data-obj-del],[data-obj-min],[data-obj-minan]'); if (!b) return;
     const x = s.ev.find(y => y.e === ev) || s.ev[0], pl = piscDestino() || piscSolo();
+    if (b.hasAttribute('data-obj-minan')) { ['25m', '50m'].forEach(p2 => { const m2 = minAndalucia(s, x.e, p2); if (m2) objFijar(s.id, x.e, p2, m2.cs); }); pinta(); return; }
     if (b.hasAttribute('data-obj-min')) { ['25m', '50m'].forEach(p2 => { const m2 = minEspana(s, x.e, p2); if (m2) objFijar(s.id, x.e, p2, m2.cs); }); pinta(); return; }   // vale para las dos piscinas, cada una con su mínima
     if (b.hasAttribute('data-obj-del')) { objFijar(s.id, x.e, pl, 0); pinta(); return; }
     const v = parseCs(c.querySelector('#res-obj').value);
@@ -368,6 +387,25 @@ function familiaHTML(s) {
   return `<div class="fam" aria-label="Mi familia">${ids.map(chip).join('')}<a class="mas-hijo" href="#elegir">+ Añadir otro hijo o hija</a></div>`;
 }
 /* y el análisis de varias temporadas de «Para seguir mejorando» (historial.json) */
+/* Resumen: «Campeonato de Andalucía»: su puesto y si entra (por ranking, Alevín) o cuántas mínimas tiene (campeonatos con mínimas) */
+function pintarAndaluciaResumen(app, s) {
+  const host = app.querySelector('#res-an'); if (!host || !s.ev.length) return;
+  const hoy = new Date().toISOString().slice(0, 10), cMin = ctosDe(s, 'an').find(x => x.tabla === 'fan' && x.d2 >= hoy), enlace = fichaHref(s, 'andalucia');
+  const filaMin = () => { const F = cMin && filasCto(s, cMin); if (!F) return '';
+    return `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${F.ok}/${F.rows.length}</b> mínimas para el ${esc(cMin.nombre)}${F.okA ? ` · ${F.okA} con la A` : ''}<span class="tiny muted" style="display:block">${F.ok ? '' : 'Todavía ninguna. '}Marcas válidas desde el ${dfmt(cMin.desde)}</span></span><span class="dcha">›</span></a>`; };
+  const pinta = filas => { const h = filas.filter(Boolean).join(''); if (h && host.isConnected) host.innerHTML = `<div class="card"><div class="h">${FLAG_AN}Campeonato de Andalucía</div><div class="lista">${h}</div></div>`; };
+  const soloMin = filaMin();
+  if (s.cat !== 'ALE') { pinta([soloMin]); return; }
+  cargarHistorial().then(async H => {
+    const filas = [];
+    for (const C of Object.values(H.clasif || {})) { const A = C.amb[`${s.g}|${s.y}`]; if (!A) continue;
+      const FAN = await marcasFanClasif(s, C.pruebas, C.desde), {me, falta, dentro} = clasifMe(C, A, FAN, s);
+      filas.push(!me ? `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b><span class="tiny muted" style="display:block">Todavía sin marcas válidas en estas pruebas desde el ${dfmt(C.desde)}</span></span><span class="dcha">›</span></a>`
+        : `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b>: ${me.prov ? 'puesto por recalcular' : `<b>${me.pos}º de ${A.n}</b> andaluces nacidos en ${s.y}`} · <b class="${dentro ? 'good' : 'bad'}">${dentro ? '✓ Dentro' : 'Fuera'}</b>
+          <span class="tiny muted" style="display:block">Corte: ${C.corte}º${A.corte !== null ? ` (${A.corte} pts)` : ''} · ${dentro ? (A.corte !== null && !me.prov ? `margen ${me.pts - A.corte} pts` : 'entra') : `le faltan ${falta} pts`} · ${me.pts} pts</span></span><span class="dcha">›</span></a>`); }
+    filas.push(soloMin); pinta(filas);
+  }).catch(() => pinta([soloMin]));
+}
 function pintarAnalisisResumen(app, s) {
   if (!app.querySelector('#res-malo')) return;
   cargarHistorial().then(H => { const A = H.an[String(s.id)], l = app.querySelector('#res-malo');
@@ -540,6 +578,15 @@ async function marcasFanClasif(s, pruebas, desde) {
         L.pruebas.forEach(p => p.filas.forEach(f => { if (f.rfen && String(f.rfen) === id && f.t && !f.estado && /^\d+ /.test(p.nombre)) mira(p.nombre, pool, f.t, c.desde, c.titulo); })); }); }
   } catch (e) { /* sin marcas de la FAN: se queda la clasificación de la RFEN */ }
   return mejor;
+}
+/* Su situación en una clasificación por ranking (suma de puntos AQUA): {me, prov, falta, dentro}; las marcas provisionales de la FAN suman si valen más */
+function clasifMe(C, A, FAN, s) {
+  const ev = C.pruebas; let me = A.club[String(s.id)];
+  const prov = ev.map((e, i) => FAN[i] && FAN[i].pts > (me && me.ev[i] || 0) ? FAN[i] : null);
+  if (prov.some(Boolean)) { const evP = ev.map((e, i) => prov[i] ? prov[i].pts : (me && me.ev[i]) || 0); me = Object.assign({}, me || {pos: null}, {ev: evP, pts: evP.reduce((a, b) => a + b, 0), prov: true}); }
+  const falta = me && A.corte !== null && me.pts < A.corte ? A.corte - me.pts : 0;
+  const dentro = !me ? false : me.prov ? (A.corte === null || me.pts >= A.corte) : me.pos <= C.corte;
+  return {me, prov, falta, dentro};
 }
 function pintarClasif(s) {
   const host = document.getElementById('clasif-host'); if (!host) return;
@@ -809,6 +856,7 @@ function resumenHTML(s, cat) {
     ${temporadaCardHTML(s)}
     ${logrosHTML(s)}
     <div class="resumen">
+    <div id="res-an"></div>
     ${mejorMomentoHTML(s)}
     <div class="card" id="res-evo"><div class="h">${ico('tendencia')}Su evolución</div>
       ${evsRes.length > 1 ? chipsHTML('evr', evsRes.map(x => [x, esc(x)]), evIni) : ''}
@@ -893,6 +941,7 @@ function vistaFicha(app, s, sub, params) {
     pintarUltimaCarrera(app, s);
     pintarAnalisisJornada(app, s);
     pintarAnalisisResumen(app, s);
+    pintarAndaluciaResumen(app, s);
   } else vistaSub(app, s, sub, paramsSub(sub, params));
   app.querySelectorAll('.badge').forEach(b => b.onclick = () => abrirInsignia(b));   // ventanita centrada: explica qué es y cómo se consigue
   if(s.ev.length && typeof lecturaFicha==='function') lecturaFicha(s,app,params);
