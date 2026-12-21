@@ -336,7 +336,7 @@ function resEvoHTML(s, evName) {
     : e.h.filter(x => x[2] === solo && !x[8])).sort((a, b) => a[0] < b[0] ? -1 : 1);
   const obj = objPriv(s.id)[e.e + '|' + pool] || null, best = rows.length ? Math.min(...rows.map(x => x[1])) : null;
   const me = minEspana(s, e.e, pool), esMin = me && obj === me.cs, nom = esMin ? 'la mínima de España' : 'su objetivo';
-  const est = !obj ? '' : best <= obj ? `<b class="good">${esMin ? 'Mínima de España conseguida' : 'Objetivo conseguido'}</b> con ${fmt(best)}.` : `Le faltan <b>${secs(best - obj)} s</b> para ${nom} de ${fmt(obj)}.`;
+  const est = !obj ? '' : best === null ? 'Aún sin marcas en esta piscina para comparar con su objetivo.' : best <= obj ? `<b class="good">${esMin ? 'Mínima de España conseguida' : 'Objetivo conseguido'}</b> con ${fmt(best)}.` : `Le faltan <b>${secs(best - obj)} s</b> para ${nom} de ${fmt(obj)}.`;
   return `<p class="tiny muted" style="margin:0 0 4px">${esc(e.e)} · ${to ? `todas las marcas, convertidas a 25 m` : `solo piscina de ${solo.replace('m', ' m')}`}</p>${rows.length ? evoKpis(rows) : `<p class="empty">Sin marcas en piscina de ${(solo || '').replace('m', ' m')} en esta prueba.</p>`}
     ${rows.length > 1 ? evoChart(rows, s, pool === '25m' ? entrenosDe(s, e.e) : null, obj) : rows.length ? '<p class="empty">Con dos marcas en esta prueba se verá su evolución.</p>' : ''}
     <div class="obj-est" aria-live="polite">${est}</div>
