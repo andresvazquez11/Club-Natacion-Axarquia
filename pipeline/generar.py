@@ -129,6 +129,11 @@ def load(raw_dir):
 DIRECTO = os.environ.get('CNA_DIRECTO', os.path.join(os.path.dirname(BASE_DIR), 'directo.json'))
 
 
+def es_provisional(r):
+    """Marca del directo de la FAN que la RFEN aún no ha publicado (la crea marcas_directo)."""
+    return str(r.get('id_competicion') or '').startswith('fan') or str(r.get('competition_name') or '').rstrip().lower().endswith('(provisional)')
+
+
 def marcas_directo(rows, directo):
     """Tiempos del club en las competiciones del directo de la FAN que la RFEN aún no ha publicado → filas con la forma
     de las de la RFEN, para que entren ya en las fichas (marcas, mínimas, evolución, rankings). La competición lleva
@@ -252,6 +257,10 @@ def main():
         kp = (pid, ev, r['id_tipo_piscina'])
         if kp not in best_pool or cs < best_pool[kp][0]:
             best_pool[kp] = (cs, iso(r['date']))
+        # Una marca PROVISIONAL (del directo de la FAN, aún no en la RFEN) sale en la ficha y en la evolución, pero NO entra en los
+        # rankings ni en los puestos de España/Andalucía/Málaga: los rivales de otros clubes de esa misma jornada aún no están, el puesto no sería real.
+        if es_provisional(r):
+            continue
         cur = best.get((pid, ev))
         if cur is None or cs < cur['cs']:
             best[(pid, ev)] = {'cs': cs, 'm': r['value'], 'pts': fina(r['record_mundo'], cs),
