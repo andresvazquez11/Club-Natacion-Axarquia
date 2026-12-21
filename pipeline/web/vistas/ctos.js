@@ -174,7 +174,7 @@ function tabCtos(s, amb, ids) {
         ${kp.map(r => `<div class="kpi"><b>${secs(r.gap)} s</b><span>${r.ev} · le faltan (${r.pct.toFixed(1)}%)</span></div>`).join('')}</div>
       ${tiene ? '' : '<p class="small muted">Todavía no tiene marcas en este periodo.</p>'}
       <details class="cto-det"${abierta ? ' open' : ''}><summary>Mínimas prueba a prueba</summary><table class="rt cards"><tr><th>Prueba</th><th>Mínima y su mejor 50 m</th><th>Mínima y su mejor 25 m</th><th>Estado</th></tr>
-      ${orden.map(r => `<tr><td class="t" data-l=""><b>${r.ev}</b></td><td data-l="50 m">${cel(r, '50m')}</td><td data-l="25 m">${cel(r, '25m')}</td><td data-l="Estado">${estado(r)}</td></tr>`).join('')}</table></details></div>`;
+      ${orden.map(r => `<tr data-prueba="${esc(r.ev)}"><td class="t" data-l=""><b>${r.ev}</b></td><td data-l="50 m">${cel(r, '50m')}</td><td data-l="25 m">${cel(r, '25m')}</td><td data-l="Estado">${estado(r)}</td></tr>`).join('')}</table></details></div>`;
   };
   const intro = amb === 'es' ? 'Lo que pide la RFEN en la temporada 2026-27 (normativas oficiales).' : 'Lo que pide la FAN en la temporada 2026-27 (circulares oficiales).';
   return bloque(flag, titulo, (proximos.map(tarjeta).join('') || '<p class="empty">Ya no quedan campeonatos esta temporada.</p>') +
@@ -189,7 +189,7 @@ function objetivosCtos(s) {
     const c = ctosDe(s, amb).find(x => x.tabla && x.d2 >= hoy && (!x.ins || x.ins >= hoy)); if (!c) return;
     const F = filasCto(s, c); if (!F) return;
     const cerca = F.rows.filter(r => r.pct !== null).sort((a, b) => a.pct - b.pct)[0];
-    if (cerca) O.push([fl, `Mínima del Cto. de ${nom} en <b>${cerca.ev}</b>: le faltan <b>${secs(cerca.gap)} s</b> (${cerca.pool === '50m' ? '50 m' : '25 m'})`, Math.max(4, 100 - cerca.pct * 5), sub]);
+    if (cerca) O.push([fl, `Mínima del Cto. de ${nom} en <b>${cerca.ev}</b>: le faltan <b>${secs(cerca.gap)} s</b> (${cerca.pool === '50m' ? '50 m' : '25 m'})`, Math.max(4, 100 - cerca.pct * 5), sub + '?ev=' + encodeURIComponent(cerca.ev)]);
     else if (F.ok) O.push([fl, `Ya tiene <b>${F.ok}</b> mínima${F.ok > 1 ? 's' : ''} del Cto. de ${nom}`, 100, sub]);
   });
   return O;

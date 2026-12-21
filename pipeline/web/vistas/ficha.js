@@ -66,13 +66,13 @@ function objetivos(s) {
   const O = [];
   if (s.cat === 'ALE') {
     const mn = minimasDe(s), pend = mn.rows.filter(r => r.bestp !== null && r.bestp > 0).sort((a, b) => a.bestp - b.bestp);
-    if (pend[0]) O.push([FLAG_ES, `Mínima del Cto. de España en <b>${pend[0].ev}</b>: le faltan <b>${secs(pend[0].bestd)} s</b> (${pend[0].bestpl})`, Math.max(4, 100 - pend[0].bestp * 5), 'espana']);
+    if (pend[0]) O.push([FLAG_ES, `Mínima del Cto. de España en <b>${pend[0].ev}</b>: le faltan <b>${secs(pend[0].bestd)} s</b> (${pend[0].bestpl})`, Math.max(4, 100 - pend[0].bestp * 5), 'espana?ev=' + encodeURIComponent(pend[0].ev)]);
     if (mn.ok) O.push(['meta', `Ya tiene <b>${mn.ok}</b> mínima${mn.ok > 1 ? 's' : ''} del Cto. de España`, 100, 'espana']);
   }
   // mínimas del próximo Campeonato de Andalucía con tabla (circular FAN): la más cercana y las que ya tiene
   if (s.cat === 'ALE' && s.ev.length) { const hoyA = new Date().toISOString().slice(0, 10), cA = ctosDe(s, 'an').find(x => x.tabla === 'fan' && x.d2 >= hoyA), FA = cA && filasCto(s, cA);
     if (FA) { const pa = FA.rows.filter(r => r.nivel === null && r.pct !== null).sort((a, b) => a.pct - b.pct)[0];
-      if (pa) O.push([FLAG_AN, `Mínima del Cto. de Andalucía en <b>${pa.ev}</b>: le faltan <b>${secs(pa.gap)} s</b> (${pa.pool.replace('m', ' m')}, mínima ${pa.objN})`, Math.max(4, 100 - pa.pct * 5), 'andalucia']);
+      if (pa) O.push([FLAG_AN, `Mínima del Cto. de Andalucía en <b>${pa.ev}</b>: le faltan <b>${secs(pa.gap)} s</b> (${pa.pool.replace('m', ' m')}, mínima ${pa.objN})`, Math.max(4, 100 - pa.pct * 5), 'andalucia?ev=' + encodeURIComponent(pa.ev)]);
       if (FA.ok) O.push(['meta', `Ya tiene <b>${FA.ok}</b> mínima${FA.ok > 1 ? 's' : ''} del Cto. de Andalucía${FA.okA ? ` (${FA.okA} con la A)` : ''}`, 100, 'andalucia']); } }
   // rival a superar: el que va justo delante en Málaga (o en Andalucía si ya es el primero de Málaga) con menor diferencia
   let riv = null;
@@ -392,17 +392,24 @@ function pintarAndaluciaResumen(app, s) {
   const host = app.querySelector('#res-an'); if (!host || !s.ev.length) return;
   const hoy = new Date().toISOString().slice(0, 10), cMin = ctosDe(s, 'an').find(x => x.tabla === 'fan' && x.d2 >= hoy), enlace = fichaHref(s, 'andalucia');
   const filaMin = () => { const F = cMin && filasCto(s, cMin); if (!F) return '';
-    return `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${F.ok}/${F.rows.length}</b> mínimas para el ${esc(cMin.nombre)}${F.okA ? ` · ${F.okA} con la A` : ''}<span class="tiny muted" style="display:block">${F.ok ? '' : 'Todavía ninguna. '}Marcas válidas desde el ${dfmt(cMin.desde)}</span></span><span class="dcha">›</span></a>`; };
+    const con = F.rows.filter(r => r.nivel !== null).sort((a, b) => a.nivel < b.nivel ? -1 : 1), cerca = F.rows.filter(r => r.nivel === null && r.pct !== null).sort((a, b) => a.pct - b.pct)[0];
+    const lk = r => `<a class="chip" href="${fichaHref(s, 'andalucia')}?ev=${encodeURIComponent(r.ev)}">${esc(r.ev)} · ${r.nivel}</a>`;
+    return `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${F.ok}/${F.rows.length}</b> mínimas para el ${esc(cMin.nombre)}${F.okA ? ` · ${F.okA} con la A` : ''}<span class="tiny muted" style="display:block">Marcas válidas desde el ${dfmt(cMin.desde)}${F.ok ? '' : ' · todavía ninguna'}</span></span><span class="dcha">›</span></a>`
+      + (con.length ? `<div class="an-pruebas"><span class="tiny muted">Pruebas con mínima:</span> ${con.map(lk).join(' ')}</div>` : '')
+      + (cerca ? `<div class="an-pruebas"><span class="tiny muted">La más cercana:</span> <a class="chip" href="${fichaHref(s, 'andalucia')}?ev=${encodeURIComponent(cerca.ev)}">${esc(cerca.ev)} · le faltan ${secs(cerca.gap)} s</a></div>` : ''); };
   const pinta = filas => { const h = filas.filter(Boolean).join(''); if (h && host.isConnected) host.innerHTML = `<div class="card"><div class="h">${FLAG_AN}Campeonato de Andalucía</div><div class="lista">${h}</div></div>`; };
   const soloMin = filaMin();
   if (s.cat !== 'ALE') { pinta([soloMin]); return; }
   cargarHistorial().then(async H => {
     const filas = [];
     for (const C of Object.values(H.clasif || {})) { const A = C.amb[`${s.g}|${s.y}`]; if (!A) continue;
-      const FAN = await marcasFanClasif(s, C.pruebas, C.desde), {me, falta, dentro} = clasifMe(C, A, FAN, s);
+      const FAN = await marcasFanClasif(s, C.pruebas, C.desde), {me, prov, falta, dentro} = clasifMe(C, A, FAN, s);
+      const sinM = me ? C.pruebas.filter((e, i) => !me.ev[i]) : [], provP = C.pruebas.filter((e, i) => prov[i]);
       filas.push(!me ? `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b><span class="tiny muted" style="display:block">Todavía sin marcas válidas en estas pruebas desde el ${dfmt(C.desde)}</span></span><span class="dcha">›</span></a>`
-        : `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b>: ${me.prov ? 'puesto por recalcular' : `<b>${me.pos}º de ${A.n}</b> andaluces nacidos en ${s.y}`} · <b class="${dentro ? 'good' : 'bad'}">${dentro ? '✓ Dentro' : 'Fuera'}</b>
-          <span class="tiny muted" style="display:block">Corte: ${C.corte}º${A.corte !== null ? ` (${A.corte} pts)` : ''} · ${dentro ? (A.corte !== null && !me.prov ? `margen ${me.pts - A.corte} pts` : 'entra') : `le faltan ${falta} pts`} · ${me.pts} pts</span></span><span class="dcha">›</span></a>`); }
+        : `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b>: ${me.prov ? 'puesto por recalcular (sus marcas nuevas de la FAN aún no están en la RFEN)' : `<b>${me.pos}º de ${A.n}</b> andaluces nacidos en ${s.y}`} · <b class="${dentro ? 'good' : 'bad'}">${dentro ? '✓ Dentro' : 'Fuera'}</b>
+          <span class="tiny muted" style="display:block">Corte: ${C.corte}º${A.corte !== null ? ` (${A.corte} pts)` : ''} · ${dentro ? (A.corte !== null && !me.prov ? `margen ${me.pts - A.corte} pts` : 'entra') : `le faltan ${falta} pts`} · ${me.pts} pts</span></span><span class="dcha">›</span></a>`
+        + (provP.length ? `<div class="an-pruebas"><span class="tiny muted">Marca provisional de la FAN:</span> ${provP.map(e => `<span class="chip">${esc(e)}</span>`).join(' ')}</div>` : '')
+        + (sinM.length ? `<div class="an-pruebas"><span class="tiny muted">Le falta marca válida (suma 0):</span> ${sinM.map(e => `<span class="chip">${esc(e)}</span>`).join(' ')}</div>` : '')); }
     filas.push(soloMin); pinta(filas);
   }).catch(() => pinta([soloMin]));
 }
@@ -552,7 +559,7 @@ function tabMinimas(s) {
     <div class="kpis" style="margin-bottom:12px"><div class="kpi hl"><b>${mn.ok}/${mn.rows.length}</b><span>mínimas conseguidas</span></div>
       ${mn.rows.filter(r => r.bestp !== null).sort((a, b) => a.bestp - b.bestp).slice(0, 3).map(r => `<div class="kpi"><b>${r.bestd <= 0 ? '✓' : secs(r.bestd) + ' s'}</b><span>${r.ev} · ${r.bestd <= 0 ? 'conseguida' : `le faltan (${r.bestp.toFixed(1)}%, ${r.bestpl})`}</span></div>`).join('')}</div>
     <table class="rt cards"><tr><th>Prueba</th><th class="num">Mínima 50 m (${mn.age} años)</th><th class="num">Su mejor 50 m</th><th class="num">Mínima 25 m (${mn.age} años)</th><th class="num">Su mejor 25 m</th><th>Estado</th></tr>
-    ${[...mn.rows].sort((a, b) => (a.bestp === null) - (b.bestp === null) || (a.bestp - b.bestp)).map(r => `<tr>
+    ${[...mn.rows].sort((a, b) => (a.bestp === null) - (b.bestp === null) || (a.bestp - b.bestp)).map(r => `<tr data-prueba="${esc(r.ev)}">
       <td class="t" data-l=""><b>${r.ev}</b></td>
       <td class="num" data-l="Mínima 50 m (${mn.age} años)"><b>${fmt(r.pools['50m'].min)}</b>${s.cy === 1 ? `<div class="tiny muted">el año que viene (13 años): ${fmt(r.pools['50m'].min13)}</div>` : ''}</td>${celda(r.pools['50m'], '50 m', r.ev)}
       <td class="num" data-l="Mínima 25 m (${mn.age} años)"><b>${fmt(r.pools['25m'].min)}</b>${s.cy === 1 ? `<div class="tiny muted">el año que viene (13 años): ${fmt(r.pools['25m'].min13)}</div>` : ''}</td>${celda(r.pools['25m'], '25 m', r.ev)}
@@ -961,6 +968,12 @@ function volverSubHTML(s, sub, p) {
 }
 
 /* Sub-pantallas de los accesos: «‹ Volver», título y el contenido de cada una */
+/* Al llegar desde un objetivo o la tarjeta del resumen: abre la tabla y marca la fila de esa prueba */
+function resaltarPrueba(app, ev) {
+  const fila = [...app.querySelectorAll('[data-prueba]')].find(x => x.dataset.prueba === ev); if (!fila) return;
+  for (let d = fila.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+  fila.classList.add('resalta'); setTimeout(() => fila.scrollIntoView({block: 'center', behavior: 'smooth'}), 150);
+}
 function vistaSub(app, s, sub, p) {
   const sk = s.cat ? (p.sk || 'y') : 'y';
   const href = q => fichaHref(s, sub) + (q ? '?' + q : '');
@@ -1000,6 +1013,7 @@ function vistaSub(app, s, sub, p) {
     if (sub === 'evolucion') { pintarHistorial(s, 'historial', p, keep); pintarAnalisis(s); }
     if (sub === 'ranking') pintarHistorial(s, 'ranking', Object.assign({}, p, {rev}), keep);
     if (sub === 'andalucia' && s.cat === 'ALE') pintarClasif(s);
+    if ((sub === 'andalucia' || sub === 'espana') && p.ev) resaltarPrueba(app, p.ev);
   }
   app.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => { location.hash = el.dataset.goto; });
   app.querySelectorAll('[data-ver-todo]').forEach(b => b.onclick = () => { const c = b.parentElement;
