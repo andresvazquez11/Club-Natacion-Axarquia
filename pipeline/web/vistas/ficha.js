@@ -799,7 +799,7 @@ function famUltimaResumen(s) {
   return `<div class="card" id="res-ultima" data-ult-fecha="${esc(u.fecha || u.desde || '')}"><div class="h">${ico('carriles')}Su última competición</div>
       <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div><p class="small" style="margin:8px 2px" data-ult-frase>${esc(famFraseJornada(u))}</p>
       <div class="fam-minis" data-ult-minis>${u.filas.map(f => `<span class="fam-mini"><b>${esc(f.e)}</b> ${fmt(f.t)}${f.pb ? ' <i class="good">★</i>' : ''}</span>`).join('')}</div>
-      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver resultados y foto finish ›</a></div>
+      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver los resultados de la competición ›</a></div>
       ${extrasFicha("ultima")}</div>`;
 }
 /* Pestañas de la ficha, siempre arriba: Resumen + los accesos de este nadador (antes eran botones pequeños a mitad de página) */
