@@ -798,3 +798,11 @@ ATIENZA CUENCA, Arturo 15 Universidad De Granada 10:26.46 -
         self.assertEqual(len(parc), 16)
         self.assertEqual(parc, sorted(parc))
         self.assertEqual((parc[0], parc[3], parc[-1]), (3741, 15746, 62646))
+
+
+class TestMarcaProvisionalSinRanking(unittest.TestCase):
+    def test_es_provisional(self):
+        import generar as G
+        self.assertTrue(G.es_provisional({'id_competicion': 'fan3144', 'competition_name': 'x'}))
+        self.assertTrue(G.es_provisional({'competition_name': '3ª Jornada Liga Alevín (provisional)'}))
+        self.assertFalse(G.es_provisional({'id_competicion': 3144, 'competition_name': 'Liga'}))
