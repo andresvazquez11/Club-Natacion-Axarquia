@@ -395,7 +395,8 @@ function pintarAndaluciaResumen(app, s) {
     const con = F.rows.filter(r => r.nivel !== null).sort((a, b) => a.nivel < b.nivel ? -1 : 1), cerca = F.rows.filter(r => r.nivel === null && r.pct !== null).sort((a, b) => a.pct - b.pct)[0];
     const lk = (r, x) => `<a href="${fichaHref(s, 'andalucia')}?ev=${encodeURIComponent(r.ev)}">${esc(r.ev)}${x}</a>`;
     return `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${F.ok}/${F.rows.length}</b> mínimas para el ${esc(cMin.nombre)}${F.okA ? ` · ${F.okA} con la A` : ''}<span class="tiny muted" style="display:block">Marcas válidas desde el ${dfmt(cMin.desde)}${F.ok ? '' : ' · todavía ninguna'}</span></span><span class="dcha">›</span></a>`
-      + (con.length || cerca ? `<p class="an-linea">${con.length ? `Con mínima: ${con.map(r => lk(r, ' (' + r.nivel + ')')).join(', ')}` : ''}${con.length && cerca ? ' · ' : ''}${cerca ? `Más cerca: ${lk(cerca, ' (−' + secs(cerca.gap) + ' s)')}` : ''}</p>` : ''); };
+      + (con.length ? `<p class="an-linea"><b>Con mínima:</b> ${con.map(r => lk(r, ' (' + r.nivel + ')')).join(', ')}</p>` : '')
+      + (cerca ? `<p class="an-linea"><b>Más cerca:</b> ${lk(cerca, ' (le faltan ' + secs(cerca.gap) + ' s)')}</p>` : ''); };
   const pinta = filas => { const h = filas.filter(Boolean).join(''); if (h && host.isConnected) host.innerHTML = `<div class="card"><div class="h">${FLAG_AN}Campeonato de Andalucía</div><div class="lista">${h}</div></div>`; };
   const soloMin = filaMin();
   if (s.cat !== 'ALE') { pinta([soloMin]); return; }
@@ -407,7 +408,8 @@ function pintarAndaluciaResumen(app, s) {
       filas.push(!me ? `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b><span class="tiny muted" style="display:block">Todavía sin marcas válidas en estas pruebas desde el ${dfmt(C.desde)}</span></span><span class="dcha">›</span></a>`
         : `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b>: ${me.prov ? 'puesto por recalcular (sus marcas nuevas de la FAN aún no están en la RFEN)' : `<b>${me.pos}º de ${A.n}</b> andaluces nacidos en ${s.y}`} · <b class="${dentro ? 'good' : 'bad'}">${dentro ? '✓ Dentro' : 'Fuera'}</b>
           <span class="tiny muted" style="display:block">Corte: ${C.corte}º${A.corte !== null ? ` (${A.corte} pts)` : ''} · ${dentro ? (A.corte !== null && !me.prov ? `margen ${me.pts - A.corte} pts` : 'entra') : `le faltan ${falta} pts`} · ${me.pts} pts</span></span><span class="dcha">›</span></a>`
-        + (provP.length || sinM.length ? `<p class="an-linea">${provP.length ? `Provisional (FAN): ${provP.map(esc).join(', ')}` : ''}${provP.length && sinM.length ? ' · ' : ''}${sinM.length ? `Sin marca válida (suma 0): ${sinM.map(esc).join(', ')}` : ''}</p>` : '')); }
+        + (provP.length ? `<p class="an-linea"><b>Marca provisional de la FAN:</b> ${provP.map(esc).join(', ')}</p>` : '')
+        + (sinM.length ? `<p class="an-linea"><b>Sin marca válida (suma 0 puntos):</b> ${sinM.map(esc).join(', ')}</p>` : '')); }
     filas.push(soloMin); pinta(filas);
   }).catch(() => pinta([soloMin]));
 }

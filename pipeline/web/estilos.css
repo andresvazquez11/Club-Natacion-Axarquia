@@ -2159,3 +2159,4 @@ a.hc-ficha{text-decoration:none;color:inherit}
 .hc-b > small{height:14px;line-height:14px}.hc-b > em{height:14px;min-height:14px;line-height:14px;white-space:nowrap;color:#e0a400;font-size:.68rem}.hc-g-t i.oro{background:#e0a400;border-radius:50%}.hc-b > b{height:14px;line-height:14px;white-space:nowrap}
 .an-pruebas{padding:2px 12px 8px 42px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.an-pruebas .chip{text-decoration:none}tr.resalta>td{background:rgba(255,212,0,.18);animation:resalta 2.4s ease-out 1}@keyframes resalta{0%{background:rgba(255,212,0,.5)}100%{background:rgba(255,212,0,.18)}}
 .an-linea{margin:0;padding:0 12px 8px 42px;font-size:.7rem;line-height:1.35;color:var(--ink2)}.an-linea a{color:var(--link);text-decoration:none;font-weight:700}
+.an-linea b{color:var(--ink);font-weight:800}.an-linea+.an-linea{padding-top:0;margin-top:-4px}
