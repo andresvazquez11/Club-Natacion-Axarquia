@@ -2,7 +2,7 @@
    El equipo se monta aquí, en el navegador, con las marcas de cada ficha y los resultados provisionales de la FAN: cambia en cuanto se
    carga una competición. Python (relevos.py) solo deja los totales de los demás clubes, con estos mismos dos criterios:
      act  la mejor marca de ESTA temporada; si aún no ha nadado esa prueba, la mejor de los últimos 14 meses (sale señalada)
-     14m  la mejor marca de los últimos 14 meses (regla «suma de tiempos» para inscribir) */
+     14m  la mejor marca de los últimos 14 meses (regla «suma de tiempos» para inscribir). Es el modo predeterminado en toda la web */
 const REL = DATA.relevos || {cats: []};
 const REL_EST = ['Espalda', 'Braza', 'Mariposa', 'Libre'];
 let REL_PROV = new Map(), REL_PROV_T = 0, REL_MEMO = new Map();   // provisionales: id → [[prueba, cs, piscina, fecha, competición]]
@@ -92,7 +92,7 @@ function relCand(c, r, pl, modo) {
 }
 /* Por qué el más rápido en un estilo nada otro (solo relevos de estilos con equipo completo):
    [{s, t: su total en ese estilo, ev, va: el estilo que nada, mas: centésimas que perdería el equipo si nadara ev; null = no habría equipo}] */
-function relPorque(c, r, pl = 'mix', modo = 'act') {
+function relPorque(c, r, pl = 'mix', modo = '14m') {
   const P = relCalc(c, r, pl, modo); if (r.tipo !== 'E' || !P.tot) return [];
   const {patas, cand} = relCand(c, r, pl, modo), out = [];
   P.eq.forEach((x, i) => { const g = SW[String(x[0])].g, a = cand[x[2] + '|' + g][0], va = a && P.eq.find(y => y[0] === a.s.id);
@@ -102,7 +102,7 @@ function relPorque(c, r, pl = 'mix', modo = 'act') {
   return out;
 }
 /* Un relevo de una categoría: {tot, tot25, eq, falta, lv, min}. eq = [id, nombre, prueba, total, fecha, marca, piscina, equivalente en 25 m, ¿de antes?, ¿provisional?] */
-function relCalc(c, r, pl = 'mix', modo = 'act') {
+function relCalc(c, r, pl = 'mix', modo = '14m') {
   const k = [c.key, relId(r), pl, modo].join('|'); if (REL_MEMO.has(k)) return REL_MEMO.get(k);
   const {patas, cand, S} = relCand(c, r, pl, modo);
   let mejor = null; patas.forEach(pata => { const x = relResolver(pata, cand, [0, 1, 2, 3], new Set()); if (x && (!mejor || x.tot < mejor.tot)) mejor = Object.assign(x, {pata}); });

@@ -142,7 +142,7 @@ function relAlDia(app) {
 }
 function clubRelevos(app, p, c, cats, head) {
   const R = REL.cats.find(x => x.key === c.key);
-  const pl = ['50m', '25m'].includes(p.pl) ? p.pl : 'mix', lv = ['ma', 'an', 'es'].includes(p.lv) ? p.lv : 'an', modo = p.m === '14m' ? '14m' : 'act';
+  const pl = ['50m', '25m'].includes(p.pl) ? p.pl : 'mix', lv = ['ma', 'an', 'es'].includes(p.lv) ? p.lv : 'an', modo = p.m === 'act' ? 'act' : '14m';
   const gs = ['M', 'F', 'X'].includes(p.gs) ? p.gs : 'all';
   const go = o => { const q = Object.assign({pl, lv, gs, m: modo}, o); location.hash = `#club/${o.cat || c.key}/relevos?pl=${q.pl}&lv=${q.lv}&gs=${q.gs}&m=${q.m}${p.r && !o.cat ? '&r=' + p.r : ''}`; };
   const grupo = (g, t) => { if (gs !== 'all' && gs !== g) return '';
@@ -155,13 +155,13 @@ function clubRelevos(app, p, c, cats, head) {
         <div class="grid g2">${otros.map(r => relCard(c, r, pl, lv, modo)).join('')}</div></details>` : ''}`; };
   const n = g => R ? R.rel.filter(r => (g === 'all' || r.g === g) && r.of).length : 0;
   app.innerHTML = `${head}
-    <div class="note">${modo === 'act' ? `<b>Quién nadaría hoy cada relevo</b>, con la mejor marca de <b>esta temporada</b> de cada nadador. Si alguien aún no ha nadado esa prueba esta temporada, cuenta la de la anterior y se avisa. Se rehace solo con cada competición, también con resultados provisionales.` : `Con la mejor marca de cada nadador en los <b>últimos 14 meses</b> (desde el ${dfmt(REL.desde)}): es la regla «suma de tiempos» con la que se inscriben los relevos.`}
+    <div class="note">${modo === 'act' ? `<b>Quién nadaría hoy cada relevo</b>, con la mejor marca de <b>esta temporada</b> de cada nadador. Si alguien aún no ha nadado esa prueba esta temporada, cuenta la de la anterior y se avisa. Se rehace solo con cada competición, también con resultados provisionales.` : `Con la mejor marca de cada nadador en los <b>últimos 14 meses</b> (desde el ${dfmt(REL.desde)}): es la que vale para inscribir el relevo. Se rehace solo con cada competición, también con resultados provisionales.`}
       <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Más información</summary>El puesto se calcula haciendo lo mismo con todos los clubes; los resultados provisionales solo se suman a los nuestros hasta que la RFEN los publica. La RFEN no publica un ranking de relevos de clubes. Para inscribir un relevo en los Campeonatos de Andalucía de invierno se usa la suma de las marcas individuales de los 4 relevistas (circular FAN NAT.01/26).
         Con <b>«25 y 50 m juntas»</b> cada marca se convierte a la otra piscina sumando o restando los segundos de la tabla de la RFEN, así se elige a los mejores aunque hayan nadado en piscinas distintas; es orientativo, para inscribir cuenta la marca real.
         ${R && R.fuente ? `Mínimas: ${R.fuente}${c.key === 'INF' ? '; las de 2027 aún no se han publicado' : ''}.` : ''}</details></div>
     <div class="flt"><span class="flt-l">Categoría</span>${chipsHTML('cat', cats.map(x => [x.key, `${x.label} <span class="n">${catYrs(x)}</span>`]), c.key)}</div>
     <div class="flt"><span class="flt-l">Relevos</span>${chipsHTML('gs', [['all', 'Todos', n('all')], ['M', 'Masculino', n('M')], ['F', 'Femenino', n('F')], ['X', 'Mixtos', n('X')]], gs)}</div>
-    <div class="flt"><span class="flt-l">Marcas</span><div class="seg" data-rmo><button data-v="act" class="${modo === 'act' ? 'on' : ''}">Las de ahora</button><button data-v="14m" class="${modo === '14m' ? 'on' : ''}">Mejor en 14 meses</button></div></div>
+    <div class="flt"><span class="flt-l">Marcas</span><div class="seg" data-rmo><button data-v="14m" class="${modo === '14m' ? 'on' : ''}">Mejor en 14 meses</button><button data-v="act" class="${modo === 'act' ? 'on' : ''}">Las de ahora</button></div></div>
     <div class="flt"><span class="flt-l">Piscina</span><div class="seg" data-rpl><button data-v="mix" class="${pl === 'mix' ? 'on' : ''}">25 y 50 m juntas</button><button data-v="50m" class="${pl === '50m' ? 'on' : ''}">Solo 50 m</button><button data-v="25m" class="${pl === '25m' ? 'on' : ''}">Solo 25 m</button></div></div>
     <div class="flt"><span class="flt-l">Comparar con los clubes de</span><div class="seg" data-rlv2>${LV.map(([k, l]) => `<button data-v="${k}" class="${k === lv ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Cada relevista con su marca real y su piscina; el tiempo del equipo, en su equivalente en 50 m y en 25 m.</p>' : ''}
