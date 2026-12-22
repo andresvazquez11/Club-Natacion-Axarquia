@@ -904,7 +904,7 @@ function dirSuscripcionHTML(cat) {
 /* Botón «Mi vídeo de la carrera» (página video-carrera/): en las competiciones de esta temporada que ya tienen carreras (en curso, terminadas o con resultados) */
 function dirBtnVideo(c) {
   const hay = c.estado === 'en_curso' || c.estado === 'terminada' || c.archivo || (c.lenex && (c.lenex.pruebas || []).some(p => (p.filas || []).some(f => f.t && f.serie && f.calle)));
-  return String(c.desde || '') >= '2026-09-01' && hay ? `<a class="btn ghost" href="video-carrera/?c=${Number(c.id)}" style="margin-top:8px">Mi vídeo de la carrera · foto finish con tu vídeo</a>` : '';
+  return String(c.desde || '') >= '2026-09-01' && hay ? `<a class="btn ghost" href="video-carrera/?c=${Number(c.id)}" style="margin-top:8px">${ico('crono')}Foto finish con tu vídeo</a>` : '';
 }
 function dirAccionesComp(c) {
   const lugar = [c.instalacion, lugarC(c) || c.lugar].filter((x, i, A) => x && A.indexOf(x) === i).join(', ');
@@ -1214,14 +1214,14 @@ function dirDetalle(c, f) {
     if (!p.filas.length) {      // final del horario sin lista todavía: solo la hora y el aviso (se rellena sola cuando la FAN la publica)
       const pre = c.lenex.pruebas.find(q => q !== p && q.num === p.num && q.sexo === p.sexo && q.fecha === p.fecha), hechas = pre && pre.filas.length && pre.filas.every(x => x.t || x.estado);
       return `<div class="card dir-p dir-p-pendiente dir-p-hueco" data-pid="${esc(String(p.id || p.num))}"><div class="dir-hora">${dirHoraTxt(p, 'hora')}</div>
-        <div class="dir-p-txt">${dirNombrePrueba(p)}<div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${hechas ? 'se publicará la lista de la final en cuanto la FAN la saque' : 'se nada cuando acaben las eliminatorias'}</div>${quien}</div></div>`;
+        <div class="dir-p-txt">${dirNombrePrueba(p)}<div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${/^\d+$/.test(p.sesion) ? 'sesión ' : ''}${esc(p.sesion)}` : ''} · ${hechas ? 'se publicará la lista de la final en cuanto la FAN la saque' : 'se nada cuando acaben las eliminatorias'}</div>${quien}</div></div>`;
     }
     DIR_CUERPOS.set(String(p.id || p.num), cuerpoDe(p, m, vivo));
     const mia = (f.miosIds || []).some(id => p.filas.some(x => dirEsDe(x, id)));      // prueba de un nadador seguido: destacada, sin ocultar las demás
     return `<details class="card dir-p dir-p-${m.estado}${mia ? ' dir-p-mia' : ''}${club.length ? ' dir-p-club' : ''}" data-pid="${esc(String(p.id || p.num))}" data-car-clave="${esc(`${p.sesion || ''}|${p.num}`)}">
       <summary><div class="dir-hora">${dirHoraTxt(p, varios && p.fecha && !dia ? dfmt(p.fecha) : 'hora')}${club.length ? '<img class="dir-logo" src="logo_cna.png" alt="Nada el club" title="Nada el club">' : ''}</div>
         <div class="dir-p-txt">${dirNombrePrueba(p)}
-          <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${quien}</div>
+          <div class="tiny muted">Prueba ${p.num}${p.sesion ? ` · ${/^\d+$/.test(p.sesion) ? 'sesión ' : ''}${esc(p.sesion)}` : ''} · ${p.filas.length} nadadores ${est}</div>${quien}</div>
         <span class="dir-chev" aria-hidden="true">›</span></summary>
       <div class="dir-cuerpo" data-cuerpo="${esc(String(p.id || p.num))}"></div>
     </details>`;
@@ -1262,7 +1262,7 @@ function dirDetalle(c, f) {
     ${sesionesHTML}
     ${dirSelector(c, '')}
     ${(lista => lista)(`
-    <div class="h">Toda la competición</div>
+    <div class="h dir-toda">Toda la competición</div>
     <div class="card dir-dias">${dias.length > 1 ? chips('ddia', dias.map(d => [d, diaTxt(d)]), dia) : ''}
       <div class="dir-barra"><span class="tiny muted">${delDia.length} de ${L.pruebas.length} pruebas${dia ? ' · ' + diaTxt(dia) : ''}</span>
         <button type="button" class="chip peq${hayFiltro ? ' on' : ''}" data-panel="dir-p-filtros">Filtrar${hayFiltro ? ' •' : ''}</button>
@@ -1358,7 +1358,7 @@ function vistaDirecto(app, p) {
       else if (g === undefined && typeof carCompeticion === 'function') { DIR_ARCH.set(id, null);
         carCompeticion(id).then(a => { if (!a) return; DIR_ARCH.set(id, {titulo: a.titulo, fecha: a.fecha, lenex: carComoLenex(a)}); if (app.isConnected && location.hash.includes('c=' + id)) render(d, true); }); }
     }
-    const pie = `<p class="tiny muted" style="margin-top:12px">Datos de la Federación Andaluza (calendario y web de cada competición). Actualizado ${esc((d.actualizado || '').replace('T', ' a las '))}.${dirEnCurso(d) ? (DIR_PROXY ? ' Competición en curso: los resultados se leen al momento y la pantalla se refresca sola cada 20 segundos.' : ' Se refresca solo cada minuto; los resultados llegan con unos minutos de retraso.') : ''}</p>`;
+    const pie = `<p class="tiny muted" style="margin-top:12px">Datos de la Federación Andaluza (calendario y web de cada competición). Actualizado el ${dfmt(String(d.actualizado || '').slice(0, 10))} a las ${esc(String(d.actualizado || '').slice(11, 16))}.${dirEnCurso(d) ? (DIR_PROXY ? ' Competición en curso: los resultados se leen al momento y la pantalla se refresca sola cada 20 segundos.' : ' Se refresca solo cada minuto; los resultados llegan con unos minutos de retraso.') : ''}</p>`;
     if (c && c.lenex && /^\d{3,12}$/.test(p.n || '')) {
       dirRecordarUltimo(p.n);
       host.innerHTML = dirSeguirHTML(c, String(p.n)) + pie; dirTarjetasFirmar(host, c);

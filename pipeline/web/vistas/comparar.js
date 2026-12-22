@@ -9,7 +9,7 @@ function cargarComparar() {
   if (COMP) return Promise.resolve(COMP);
   return fetch('comparar.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => (COMP = d));
 }
-const CMP_COL = ['#ffd60a', '#ffffff', '#ff9fd0', '#52ffb8'];
+const CMP_COL = ['var(--cmp1)', 'var(--cmp2)', 'var(--cmp3)', 'var(--cmp4)'];
 const CMP_DASH = ['', '6 4', '2 4', '10 4 2 4'];
 const CMP_TEMPS = ['1011', '1112', '1213', '1314', '1415', '1516', '1617', '1718', '1819', '1920', '2021', '2122', '2223', '2324', '2425', '2526', '2627'];
 const sinAcentos = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -27,7 +27,7 @@ function cmpMarca(x, y, i, r = 5) {   // forma distinta para cada nadador
    interruptor para quitar o poner su línea. Solo se escribe el último tiempo de cada uno, con su nombre. */
 function cmpChart(xs, series) {
   const movil = window.innerWidth < 600;
-  const W = Math.max(movil ? 400 : 860, xs.length * 82), H = movil ? 280 : 300, P = {l: 52, r: movil ? 122 : 180, t: 18, b: 36};
+  const W = Math.max(movil ? 400 : 860, xs.length * 82), H = movil ? 280 : 300, P = {l: 52, r: movil ? 84 : 180, t: 18, b: 36};
   const vals = series.flatMap(s => s.v.filter(v => v));
   if (!vals.length) return '';
   const mn = Math.min(...vals), mx = Math.max(...vals), pad = Math.max((mx - mn) * 0.12, 30), lo = mn - pad, hi = mx + pad;
@@ -35,8 +35,8 @@ function cmpChart(xs, series) {
   const Y = c => P.t + (hi - c) / (hi - lo) * (H - P.t - P.b);
   let g = '';
   for (let k = 0; k <= 4; k++) { const c = lo + (hi - lo) * k / 4, y = Y(c);
-    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.12)"/><text x="${P.l - 6}" y="${y + 4}" fill="rgba(202,240,248,.85)" font-size="11" text-anchor="end">${fmt(Math.round(c))}</text>`; }
-  xs.forEach((x, i) => { g += `<text x="${X(i)}" y="${H - P.b + 18}" fill="rgba(202,240,248,.9)" font-size="11" text-anchor="middle">${x}</text>`; });
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="var(--ln)"/><text x="${P.l - 6}" y="${y + 4}" fill="var(--ink2)" font-size="12" text-anchor="end">${fmt(Math.round(c))}</text>`; }
+  xs.forEach((x, i) => { g += `<text x="${X(i)}" y="${H - P.b + 18}" fill="var(--ink2)" font-size="12" text-anchor="middle">${x}</text>`; });
   // columnas: al pasar el dedo, todos los tiempos de ese punto ordenados y la diferencia con el más rápido
   const ancho = xs.length > 1 ? (W - P.l - P.r) / (xs.length - 1) : W - P.l - P.r;
   xs.forEach((x, i) => {
@@ -49,17 +49,17 @@ function cmpChart(xs, series) {
     const pts = s.v.map((v, i) => v ? [X(i), Y(v), v, i] : null).filter(Boolean);
     let h = '';
     if (pts.length > 1) h += `<polyline fill="none" stroke="${CMP_COL[s.i]}" stroke-width="2.5" stroke-dasharray="${CMP_DASH[s.i]}" stroke-linejoin="round" class="g-cmp-l" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
-    pts.forEach(p => { h += `<g fill="${CMP_COL[s.i]}" stroke="#023e8a" stroke-width="1.5" style="pointer-events:none">${cmpMarca(p[0], p[1], s.i)}</g>`; });
+    pts.forEach(p => { h += `<g fill="${CMP_COL[s.i]}" stroke="var(--surf)" stroke-width="1.5" style="pointer-events:none">${cmpMarca(p[0], p[1], s.i)}</g>`; });
     g += `<g class="g-capa-c${s.i}">${h}</g>`;
     const u = pts[pts.length - 1];
-    if (u) etiquetas.push({x: u[0], y: u[1], i: s.i, txt: `${corto(s.nm)} ${fmt(u[2])}`});
+    if (u) etiquetas.push({x: u[0], y: u[1], i: s.i, txt: movil ? fmt(u[2]) : `${corto(s.nm)} ${fmt(u[2])}`});
   });
   // nombres al final de cada línea sin que se monten (separación mínima de 15 px)
   etiquetas.sort((a, b) => a.y - b.y);
   etiquetas.forEach((e, k) => { e.ly = k ? Math.max(e.y, etiquetas[k - 1].ly + 15) : e.y; });
   etiquetas.forEach(e => {
     g += `<g class="g-capa-c${e.i}">${Math.abs(e.ly - e.y) > 2 ? `<line x1="${e.x + 6}" y1="${e.y}" x2="${e.x + 12}" y2="${e.ly}" stroke="${CMP_COL[e.i]}" stroke-width="1"/>` : ''}`
-      + `<g fill="${CMP_COL[e.i]}">${cmpMarca(e.x + 18, e.ly, e.i, 4)}</g><text x="${e.x + 26}" y="${e.ly + 4}" fill="#fff" font-size="11.5" font-weight="700">${e.txt}</text></g>`;
+      + `<g fill="${CMP_COL[e.i]}">${cmpMarca(e.x + 18, e.ly, e.i, 4)}</g><text x="${e.x + 26}" y="${e.ly + 4}" fill="var(--ink)" font-size="12" font-weight="700">${e.txt}</text></g>`;
   });
   return `<div class="ent-graf"><svg data-recorrido="${xs.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Comparación de marcas">${g}</svg>
     ${series.length > 1 ? `<div class="ent-leyenda g-cmp-ley">${series.map(s => `<label class="ent-sw"><input type="checkbox" data-g-capa="c${s.i}" checked><i class="ent-pt" style="background:${CMP_COL[s.i]}"></i>${esc(corto(s.nm))}</label>`).join('')}</div>` : ''}</div>`;
@@ -96,9 +96,9 @@ function pintarComparar(C, ids, p) {
 
   // ── selección
   const sel = ids.map((id, i) => { const [n, cl, g, y] = C.d[id];
-    return `<span class="chip on" style="background:${CMP_COL[i]};border-color:${CMP_COL[i]};color:#03045e">
-      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><g fill="#03045e">${cmpMarca(7, 7, i, 5)}</g></svg>
-      ${esc(n)} <span class="n">${y} ${SEXO[g]} · ${club(cl)}</span><button data-quitar="${id}" title="Quitar" style="margin-left:4px;font-weight:900">✕</button></span>`; }).join('');
+    return `<span class="chip on" style="background:${CMP_COL[i]};border-color:${CMP_COL[i]};color:var(--cmp-ink)">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><g fill="var(--cmp-ink)">${cmpMarca(7, 7, i, 5)}</g></svg>
+      ${esc(n)} <span class="n">${y} ${SEXO[g]} · ${club(cl)}</span><button data-quitar="${id}" title="Quitar" aria-label="Quitar" class="cmp-x">✕</button></span>`; }).join('');
   let sugeridos = [];
   if (ids.length && ids.length < 4) {      // referentes: los mejores de su año (y del año anterior) en su mejor prueba
     const mp = mejorPrueba(ids[0]);
@@ -180,7 +180,7 @@ function cmpCuerpo(C, ids, p) {
   pools.forEach(pl => {
     const series = ids.map((id, i) => ({nm: nom(id), i, v: xs.map((_, k) => valor(id, k, pl))}));
     if (!series.some(s => s.v.filter(Boolean).length)) return;
-    const tit = pl ? `piscina de ${pl}` : `todo convertido a ${piscDestino()}`;
+    const tit = pl ? `piscina de ${pl}` : `25 y 50 m juntas, en tiempos de ${piscDestino().replace('m', ' m')}`;
     graf += `<div class="card" style="margin-bottom:12px"><h3>${ev} · ${tit} <span class="muted small">· ${modo === 'temp' ? 'mejor marca de cada temporada' : 'mejor marca a cada edad'}</span></h3>${cmpChart(xs, series)}
       <p class="tiny" style="color:var(--ink2)">Abajo = más rápido. ${ids.map((id, i) => `<span style="white-space:nowrap"><b style="color:${CMP_COL[i]}">${['●', '■', '▲', '◆'][i]}</b> ${corto(nom(id))}</span>`).join(' · ')}</p></div>`;
     // tabla: filas = temporadas/edades, columnas = nadadores; mejor de cada fila en amarillo y diferencia con el primero

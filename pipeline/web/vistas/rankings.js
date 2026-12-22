@@ -16,8 +16,9 @@ function vistaRankings(app, p) {
   const g = p.g || (BEN ? BEN.g : 'M');
   const ambitos = [...new Set(RK_KEYS.filter(k => k[0] === g).map(k => k[1]))]
     .sort((a, b) => (isNaN(a) - isNaN(b)) || (isNaN(a) ? 0 : b - a));
+  const nuestros = y => DATA.swimmers.filter(s => s.g === g && String(s.y) === y).length;
   const cats = ambitos.filter(a => isNaN(a)), years = ambitos.filter(a => !isNaN(a)).sort();
-  const sc = ambitos.includes(p.sc) ? p.sc : (BEN && BEN.g === g ? String(BEN.y) : years[years.length - 1]);
+  const sc = ambitos.includes(p.sc) ? p.sc : (BEN && BEN.g === g ? String(BEN.y) : [...years].sort((a, b) => nuestros(b) - nuestros(a))[0]);
   const pruebas = RK_KEYS.filter(k => k[0] === g && k[1] === sc).map(k => k[2]);
   const ev = pruebas.includes(p.ev) ? p.ev : pruebas[0];
   const lv = p.lv || 'an';

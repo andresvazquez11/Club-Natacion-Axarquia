@@ -120,7 +120,7 @@ function histTotal(s, T, ts, p) {
       if (!cands.length) return null; const b = cands.reduce((a, c) => c[0] < a[0] ? c : a);
       const real=(T[t].m||[]).find(x=>x[1]===ev&&x[3]===b[1]&&x[2]===b[2]);
       return [real?.[0]||e.date, b[0], to, real?.[4]||'Temporada ' + tLbl(t) + (b[1] !== to ? ` (original ${fmt(b[2])} en ${b[1]})` : ''), '', 0, 0, 0, 0, [], {ev,t:b[2],pool:b[1]}]; }).filter(Boolean);
-    if (rows.length > 1) graf = `<div class="card" style="margin-bottom:12px"><h3>${ev} · todo convertido a ${to} <span class="muted small">· mejor marca de cada temporada</span></h3>${evoChart(rows.sort((a, b) => a[0] < b[0] ? -1 : 1),s)}</div>`;
+    if (rows.length > 1) graf = `<div class="card" style="margin-bottom:12px"><h3>${ev} · 25 y 50 m juntas, en tiempos de ${to.replace('m', ' m')} <span class="muted small">· mejor marca de cada temporada</span></h3>${evoChart(rows.sort((a, b) => a[0] < b[0] ? -1 : 1),s)}</div>`;
   } else ['25m', '50m'].filter(pl => !piscSolo() || pl === piscSolo()).forEach(pl => {
     // cada punto: la marca real (fecha y competición) para poder abrir esa competición
     const rows = filas.filter(([, e]) => e.pl[pl]).map(([t, e]) => { const m = (T[t].m || []).find(x => x[1] === ev && x[3] === pl && x[2] === e.pl[pl]);

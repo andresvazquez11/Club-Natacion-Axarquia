@@ -49,9 +49,9 @@ const PANEL = (() => {
     return {v: j, base, mez, todo, src, fan: f, med: pr(.5), bue: pr(.2), tip: tp ? [paso(tp[0], src), ...tp.slice(1)] : null, eqSrc: src !== base, paso, tag: todo && mez ? '<i class="p-pis-t">25 y 50 m juntas</i>' : pTag(base)};
   }
   const otra = PNL.otra, real = o => o ? ` <span class="p-eq">(calculado: hizo ${fmt(o.cs)} en ${pc(o.pool)}${o.pool === '50m' ? ` − ${segPiscinas(S.s.g, S.ev).toFixed(2)} s` : ''})</span>` : '', ap = o => o ? '≈\u00a0' : '';
-  const notaMez = V => V.mez ? ` Punto hueco: la nadó en 50 m y aquí se le restan ${segPiscinas(S.s.g, S.ev).toFixed(2)} s para pasarla a 25 m.` : '';
+  const notaMez = V => V.mez ? ` Punto hueco: la nadó en 50 m y aquí se le restan ${segPiscinas(S.s.g, S.ev).toFixed(2)} s para pasarla a 25 m. Para ver solo las reales, elige 25 m o 50 m arriba.` : '';
   /* desplegable con la cuenta, usando su última marca de 50 m en esa prueba */
-  const comoConv = V => { const c = V.mez && V.v.evs[S.ev].filter(m => m[7]).pop(); return c ? `<details class="p-conv"><summary>Cómo se convierte el tiempo</summary>${convNota(S.s.g, S.ev, c[7].cs)}<p class="p-nota">Para ver solo las marcas reales, elige 25 m o 50 m arriba.</p></details>` : ''; };
+  const comoConv = V => { const c = V.mez && V.v.evs[S.ev].filter(m => m[7]).pop(); return c ? `<div class="p-conv">${convNota(S.s.g, S.ev, c[7].cs)}</div>` : ''; };
   /* Línea que se mueve con el dedo o el ratón y salta al punto más cercano: xs = posiciones, en(i) = escribir lo que hay en ese punto */
   function deslizar(g, xs, i0, y0, y1, en) {
     const sv = g.firstElementChild, W = sv.viewBox.baseVal.width, NS = 'http://www.w3.org/2000/svg', cur = document.createElementNS(NS, 'line'), zo = document.createElementNS(NS, 'rect'); let act = -1;

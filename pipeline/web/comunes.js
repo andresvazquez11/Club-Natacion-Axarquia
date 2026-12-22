@@ -442,9 +442,9 @@ function convTabla(g, ev) {
    Con prueba y marca de 50 m, el ejemplo es la del propio nadador. */
 function convNota(g, ev, cs50) {
   const suya = cs50 && segPiscinas(g, ev) !== null, G = suya ? g : 'M', E = suya ? ev : '100 Libre';
-  return `<div class="tiny muted conv-nota"><p><span class="conv-tit">${ico('historia')} <b>Cómo se convierte el tiempo.</b> </span>En 25 m hay más virajes y se nada más rápido. Para comparar, a lo nadado en 50 m se le <b>restan</b> unos segundos fijos según la prueba (y se <b>suman</b> para pasar de 25 a 50 m).</p>
+  return `<details class="tiny muted conv-nota"><summary>Cómo se convierte el tiempo entre piscinas</summary><p>En 25 m hay más virajes y se nada más rápido. Para comparar, a lo nadado en 50 m se le <b>restan</b> unos segundos fijos según la prueba (y se <b>suman</b> para pasar de 25 a 50 m).</p>
     <p>${suya ? 'Su caso' : 'Ejemplo'}, ${E}${suya ? '' : ' de chicos'}: ${convCuenta(G, E, suya ? cs50 : 7400)}.</p>
-    <p>Los segundos son los de la tabla de conversión de la RFEN (normas 2022-23). Los tiempos calculados llevan «≈» y son orientativos: para mínimas, récords y rankings oficiales cuenta la marca real en su piscina.</p>${convTabla(G, suya ? ev : null)}</div>`;
+    <p>Los segundos son los de la tabla de conversión de la RFEN (normas 2022-23). Los tiempos calculados llevan «≈» y son orientativos: para mínimas, récords y rankings oficiales cuenta la marca real en su piscina.</p>${convTabla(G, suya ? ev : null)}</details>`;
 }
 /* Edad federativa: año en que TERMINA la temporada − año de nacimiento. La temporada va de octubre a septiembre,
    así que una marca de octubre de 2026 es de la 26-27 y cuenta con la edad de 2027 (Benicio, 2015 → 12 años). */

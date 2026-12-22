@@ -110,7 +110,7 @@ const LENGUAJE_FAMILIAS = [
   [/\b([IVXLCDM][ivxlcdm]{1,6})(?= (?:Campeonato|Trofeo|Copa|Memorial|Torneo|Open|Liga|Desafio|Desafío|Jornada)\b)/g, (m, r) => !/^(Mix|Mil|Mid|Dim|Mi|Di|Li|Vi)$/i.test(r) && /^(?=[IVXLCDM])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(r.toUpperCase()) ? r.toUpperCase() : m],
   [/\bAndalucia\b/g, 'Andalucía'], [/\bPrebenjamin\b/g, 'Prebenjamín'], [/\bAlevin\b/g, 'Alevín'], [/\bMalaga\b/g, 'Málaga'], [/\bCordoba\b/g, 'Córdoba'], [/\bNatacion\b/g, 'Natación'],
   [/(?<=Prebenjam[ií]n-|Andalucía |Andalucia )Benjamin\b(?=[ -]|$)/g, 'Benjamín'],
-  [/Frente a su inscripción/g, 'Respecto a su inscripción'], [/\bTodas juntas\b/g, 'Todas (equivalente en 25 m)'], [/\bparciales\b/g, 'tiempos por tramo'], [/\bParciales\b/g, 'Tiempos por tramo'],
+  [/Frente a su inscripción/g, 'Respecto a su inscripción'], [/\bTodas juntas\b/g, '25 y 50 m juntas'], [/\bparciales\b/g, 'tiempos por tramo'], [/\bParciales\b/g, 'Tiempos por tramo'],
 ];
 const lenguajeTexto = t => LENGUAJE_FAMILIAS.reduce((x, [a, b]) => x.replace(a, b), t);
 function lenguajeAplicar(raiz) {

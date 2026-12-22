@@ -47,7 +47,7 @@ html .btn,.fbar-c,.fbar-ok,.chip-btn{border-radius:10px}
 @media (max-width:899px){
   .nav{backdrop-filter:none;-webkit-backdrop-filter:none}
   .ficha-tabs{position:static;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  html .ficha-tabs a{flex-direction:column;justify-content:center;gap:3px;min-height:52px;padding:6px 2px;font-size:11px;letter-spacing:-.02em;line-height:1.1}
+  html .ficha-tabs a{flex-direction:column;justify-content:center;gap:3px;min-height:52px;padding:6px 2px;font-size:12px;letter-spacing:-.02em;line-height:1.1}
   .ficha-tabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   html .ficha-tabs.club-indice{display:none}
 }
@@ -165,7 +165,7 @@ html .btn,.fbar-c,.fbar-ok,.chip-btn{border-radius:10px}
 .p-calor{display:grid;grid-template-columns:118px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:stretch}.p-calor .c{text-align:center;color:var(--p-tx3);font-size:13px;padding-bottom:4px}
 .pnl .p-calor button,.p-calor .v{min-height:38px;border-radius:6px;text-align:center;font-weight:700}.p-calor .v{background:var(--p-sup2);opacity:.5}.p-calor button.on{outline:2px solid var(--p-yo);outline-offset:1px}
 .q1{background:color-mix(in srgb,var(--p-banda) 16%,var(--p-sup))}.q2{background:color-mix(in srgb,var(--p-banda) 34%,var(--p-sup))}.q3{background:color-mix(in srgb,var(--p-banda) 54%,var(--p-sup))}.q4{background:color-mix(in srgb,var(--p-banda) 78%,var(--p-sup))}.q5{background:var(--p-yo)}
-html.acuatico .p-calor .q4,html.acuatico .p-calor .q5{color:#05243f}html.clara .p-calor .q4,html.clara .p-calor .q5{color:#fff}.p-ley i[class^="q"]{border:1px solid var(--p-via)}
+html.acuatico .p-calor .q4,html.acuatico .p-calor .q5{color:#05243f}html.clara .p-calor .q4{color:#0a2a3f}html.clara .p-calor .q5{color:#fff}.p-ley i[class^="q"]{border:1px solid var(--p-via)}
 .p-agenda > div{display:flex;gap:16px;align-items:center;padding:11px 0;border-bottom:1px solid var(--ln)}.p-agenda time{width:46px;text-align:center;color:var(--p-tx2);font-size:13px;line-height:1.15}.p-agenda time b{display:block;font-size:22px;color:var(--p-tx)}.p-agenda p b{display:block}.p-agenda p span{color:var(--p-tx2);font-size:13px}
 .p-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 /* rankings y competiciones */
@@ -188,7 +188,7 @@ html.acuatico .p-calor .q4,html.acuatico .p-calor .q5{color:#05243f}html.clara .
   .p-chu{grid-template-columns:1.35fr 1fr 1fr 1fr;gap:6px;padding:12px 2px;font-size:13.5px}.p-chu b{font-size:15px}.p-chu-h{font-size:12px;line-height:1.25}
   .p-cam li{grid-template-columns:50px 1fr auto;gap:0 24px;padding:10px 0}.p-cam li:before{left:57px}.p-cam li:after{left:52px}.p-cam time{font-size:12.5px}
   .p-salto{gap:8px}.p-salto b{font-size:19px}.p-salto span{font-size:12px}
-  .p-calor{grid-template-columns:100px repeat(var(--n),minmax(0,1fr));gap:2px;font-size:12.5px}.p-calor .n{gap:6px}.p-calor .c{font-size:11px}
+  .p-calor{grid-template-columns:100px repeat(var(--n),minmax(0,1fr));gap:2px;font-size:12.5px}.p-calor .n{gap:6px}.p-calor .c{font-size:12px}
   .p-mini{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:calc(-1 * var(--gut));padding-inline:var(--gut);scroll-padding:var(--gut)}.p-mini .p-caja{flex:0 0 270px;scroll-snap-align:start}
 }
 .mas-ficha-t{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0 0 14px}.mas-ficha .resumen{margin-top:12px}@media (max-width:699px){.mas-ficha-t{font-size:22px}}
@@ -235,4 +235,66 @@ html.clara .glos-h{color:var(--ink2);border-color:var(--surf-bd)}
 /* cómo se convierte el tiempo entre piscinas */
 .conv-nota{margin-top:10px;max-width:88ch}.conv-nota p{margin:0 0 6px}.conv-tab summary,.p-conv summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;display:list-item;align-content:center}.conv-tab table{max-width:360px;margin-top:4px}
 .p-conv{margin-top:4px;font-size:13px;color:var(--p-tx2)}.p-conv .conv-nota{margin-top:0}
-.conv-tit svg{display:inline-block;vertical-align:-3px}.p-conv .conv-tit{display:none}
+
+
+/* ── páginas interiores: el mismo aspecto que el panel ── */
+/* cabecera sin caja y aire entre bloques */
+html .sub-cab,html.acuatico .sub-cab,html.clara .sub-cab{background:none;border:0;padding:4px 0 2px;margin:8px 0 10px}
+html .sub-cab h1{font-size:28px;letter-spacing:-.02em}
+#dir-host .volver{margin:0 0 10px}.dir-toda{margin-top:22px}
+/* cifras: sin arcoíris; el color queda para lo bueno y lo que falta */
+html .kpis>.kpi,html.clara .kpis>.kpi,html .kpi.kc,html .kpi.cto{border:1px solid var(--surf-bd);background:var(--surf);padding:14px}
+html .card .kpis>.kpi,html #modal .kpis>.kpi{background:var(--inset);border-color:transparent}
+html .kpis>.kpi b,html .kpi.kc b{color:var(--ink);font-size:1.6rem}
+html .kpis>.kpi b.good,html .kpi b .good{color:var(--good)}html .kpis>.kpi b.bad,html .kpi b .bad{color:var(--bad)}html .kpis>.kpi b.sun{color:var(--p-am)}
+.kpi b span,.kpi span span{display:inline;font-size:inherit;margin:0}
+.kpis.k5>.kpi:last-child:nth-child(odd){grid-column:auto}
+@media (max-width:760px){.kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}}
+/* barras: azul del panel en vez de blanco */
+.bars .bf{background:var(--p-banda)}
+/* nadadores del club */
+html .sw-g{font-size:13px;color:var(--ink2);white-space:nowrap}
+.sw .sw-lv{margin:8px 0}.sw .tags{min-width:0}.sw .tags>*{max-width:100%;white-space:normal}
+/* relevos */
+.rel-po{width:58px;white-space:nowrap}
+@media (max-width:760px){.rel-tot2{align-items:flex-start;margin-top:4px}.rel .cmp-l .tiny{white-space:nowrap}}
+/* resultados: puesto bajo la piscina y foto finish discreto */
+.fam-pu{display:block;margin-top:2px}html .fam-l small .fam-pu b{display:inline;font-size:inherit;color:var(--ink)}
+html .fam-acc .chip-btn,html .car-pill{background:var(--inset);color:var(--link);border:1px solid var(--surf-bd);font-weight:700}
+html .car-pill{min-height:36px;padding:0 12px}
+h4.cc-t{display:block;font-size:15px}
+/* mínimas y puntos en el móvil: dos columnas en vez de una lista larguísima */
+@media (max-width:760px){
+  table.rt.cards.min-t tr:not(:first-child){display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+  table.rt.cards.min-t td{text-align:left;padding:2px 0}table.rt.cards.min-t td::before{float:none;display:block;margin:0;line-height:1.5}
+  table.rt.cards.min-t td.t,table.rt.cards.min-t td:last-child{grid-column:1/-1}
+  .card table.rt.cards.pts-t tr:not(:first-child){display:flex;flex-wrap:wrap;justify-content:space-between;background:none;border-radius:0;padding:8px 0;margin:0;border:0;border-top:1px solid var(--ln)}
+  table.rt.cards.pts-t td{width:auto}table.rt.cards.pts-t td:last-child{width:100%;text-align:left;padding:0}table.rt.cards.pts-t td:last-child:empty{display:none}
+}
+/* botones de cada competición en una línea */
+.dir-prox-acc .btn{flex:1 1 0;padding-left:8px;padding-right:8px;font-size:14px;min-width:0}
+/* zonas de toque */
+#app details>summary{min-height:40px;align-content:center}#app .chip.peq{min-height:36px}.sw-l{display:inline-block;padding:4px 0}
+.conv-nota>summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--link);display:list-item}
+/* casillas intermedias del mapa de puestos: número legible */
+html.acuatico .p-calor .q3{color:#fff}
+
+html .hd,html.acuatico .hd,html.clara .hd{background:none;border:0;padding:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html h2.st,html.acuatico h2.st,html.clara h2.st{background:none;border:0;padding:0;font-size:18px;font-weight:700;color:var(--ink);backdrop-filter:none;-webkit-backdrop-filter:none;display:block}
+html h2.st>.ico{display:none}html h2.st .small{font-size:13px;font-weight:400}
+html .flt-l{background:none;padding:0;border:0}
+@media (max-width:760px){.kpis.k5>.kpi:last-child:nth-child(odd){grid-column:1/-1}
+  .seg[data-pisc]{flex-wrap:nowrap}.seg[data-pisc] button{padding:0 10px;font-size:13px;white-space:nowrap}
+  html .ctabs{display:flex}html .ctabs a{flex:1 1 auto;padding-left:6px;padding-right:6px;justify-content:center}}
+.rel .num .tiny{white-space:nowrap}.meter i{background:var(--p-banda)!important}
+#dir-host>.btn.ghost,.dir-clubes{margin-bottom:10px}.dir-clubes{margin-top:10px!important}
+.h .h-n{white-space:nowrap}
+.hist-num{paint-order:stroke;stroke:var(--surf);stroke-width:4px;stroke-linejoin:round}
+.cal-n,.cal-lug,.cal-s{letter-spacing:-.02em}
+html.clara .dir-mas>summary{color:var(--link)}
+html.clara .cc-d b.ok,html.clara .cc-n .ok,html.clara .cc-pu .ok{color:var(--good)}html.clara .cc-d b.lento{color:#a14c08}
+html.clara .ana-n{color:#8c5f00}html.clara .cal-prox-f{color:#0a2a3f}
+.cmp-x{min-width:40px;min-height:40px;margin:-8px -10px -8px 0;font-weight:900}
+html{--cmp1:#ffd60a;--cmp2:#fff;--cmp3:#ff9fd0;--cmp4:#52ffb8;--cmp-ink:#03045e}
+html.clara{--cmp1:#1f5fd0;--cmp2:#c8500a;--cmp3:#8a3fb8;--cmp4:#0a7a4c;--cmp-ink:#fff}
+.chip.on .n,.chip.on .cmp-x{color:inherit}

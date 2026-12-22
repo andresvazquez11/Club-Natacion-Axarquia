@@ -21,17 +21,17 @@ function swCard(s, k) {
 }
 
 /* Club → tres pestañas: Nadadores · Relevos · Récords (#club/ALE, #club/ALE/relevos, #club/ALE/records) */
-const CLUB_TABS = [['nadadores', 'Nadadores'], ['relevos', 'Relevos'], ['records', 'Ranking histórico'], ['historia', 'Historia']];
+const CLUB_TABS = [['nadadores', 'Nadadores'], ['relevos', 'Relevos'], ['records', 'Histórico'], ['historia', 'Temporadas']];
 function vistaClub(app, p) {
   if (!p.cat && !p.tab) return clubInicio(app);
   const tab = CLUB_TABS.find(t => t[0] === p.tab) ? p.tab : 'nadadores';
   const cats = tab === 'relevos' ? DATA.cats.filter(c => REL.cats.find(r => r.key === c.key)) : DATA.cats;
   const c = cats.find(x => x.key === p.cat) || cats.find(x => x.key === (BEN && BEN.cat)) || cats.find(x => x.key === 'ALE') || cats[0];
   const tabsHTML = `<nav class="tabs ctabs">${CLUB_TABS.map(([k, l]) => `<a href="#club/${c.key}${k === 'nadadores' ? '' : '/' + k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
-  const cabe = {nadadores: ['Club', 'Todos los nadadores del club por categoría. Los puestos son siempre <b>entre los de su mismo sexo y año</b>.'],
+  const cabe = {nadadores: ['Nadadores', 'Todos los nadadores del club por categoría. Los puestos son siempre <b>entre los de su mismo sexo y año</b>.'],
     relevos: ['Relevos', 'Los mejores relevos que podría formar el club en cada categoría y en qué puesto quedarían frente a los demás clubes.'],
     records: ['Ranking histórico del club', 'Quién ha sido el más rápido del club en cada prueba, por categoría de edad y piscina (25 m, 50 m o las dos juntas convertidas).'],
-    historia: ['Historia del club', 'Cómo le ha ido al club temporada a temporada desde la 13-14: nadadores, resultados, categorías y nadadores destacados.']}[tab];
+    historia: ['El club, temporada a temporada', 'Cómo le ha ido desde la 13-14: nadadores, resultados, categorías y nadadores destacados.']}[tab];
   // al llegar desde «Sus relevos» de una ficha, un único «Volver» a esa ficha; si no, a Club
   const desdeFicha = tab === 'relevos' && p.r && /^#(mi|nadador)\b/.test(hashAnterior || '');
   const atras = desdeFicha ? `<a class="volver" href="${esc(hashAnterior)}">${ico('flecha-atras')}Volver a su ficha</a>`
@@ -104,9 +104,9 @@ function relCard(r, pl, lv) {
   const minTxt = !P.min ? '' : !completo ? `Mínima Cto. de España (suma): ${mix ? `<b>${fmt(P.min['50m'])}</b> (50 m) · <b>${fmt(P.min['25m'])}</b> (25 m)` : `<b>${fmt(P.min)}</b>`}`
     : mix ? `Mínima Cto. de España (suma) · ${minUna(P.min['50m'], P.tot, '50 m')}${P.tot25 ? ' · ' + minUna(P.min['25m'], P.tot25, '25 m') : ''}`
     : `Mínima Cto. de España (suma) · ${minUna(P.min, P.tot, pl.replace('m', ' m'))}`;
-  const eq = P.eq.map((x, k) => `<tr><td class="small muted" style="width:64px">${r.tipo === 'E' ? strokeOf(x[2]) : 'Posta ' + (k + 1)}</td>
+  const eq = P.eq.map((x, k) => `<tr><td class="small muted rel-po">${r.tipo === 'E' ? strokeOf(x[2]) : 'Posta ' + (k + 1)}</td>
       <td>${nadLink(x[0], x[1])}<div class="${SW[String(x[0])] ? 'cmp-l' : ''}" ${SW[String(x[0])] ? cmpAttr(SW[String(x[0])], x[4], '', x[2]) : ''}>${dtag(x[4])}${SW[String(x[0])] ? ' <span class="tiny sun">ver competición ›</span>' : ''}</div></td>
-      ${mix ? `<td class="num"><b>${fmt(x[5])}</b> <span class="of">${x[6]}</span><div class="tiny muted">≈ ${fmt(x[3])} en 50 · ${x[7] ? fmt(x[7]) : '—'} en 25</div></td>`
+      ${mix ? `<td class="num"><b>${fmt(x[5])}</b> <span class="of">${x[6]}</span><div class="tiny muted">${x[6] === '50m' ? (x[7] ? `≈ ${fmt(x[7])} en 25 m` : '') : `≈ ${fmt(x[3])} en 50 m`}</div></td>`
             : `<td class="num"><b>${fmt(x[3])}</b></td>`}</tr>`).join('');
   const falta = P.falta.length ? `<details class="rel-det"><summary>Quién puede entrar <span class="of">(${P.falta.length})</span></summary>
       <table class="rt" style="margin-top:6px">${P.falta.map(f => { const s = SW[String(f[0])];
@@ -247,21 +247,21 @@ const CAT_NOM_PL = {PRE: 'prebenjamines', BEN: 'benjamines', ALE: 'alevines', IN
 const CAT_TXT = {PRE: 'Prebenjamín', BEN: 'Benjamín', ALE: 'Alevín', INF: 'Infantil', JUN: 'Junior', ABS: 'Absoluto'};
 /* gráfico de una serie por temporada: valores, etiqueta de cada punto, mejor temporada resaltada; invertir = 1º arriba */
 function serieHist(H, val, {invertir = false, sufijo = ''} = {}) {
-  const movil = window.innerWidth < 600, W = Math.max(movil ? 400 : 560, H.length * 82), Hh = 190, P = {l: 10, r: 10, t: 24, b: 30};
+  const movil = window.innerWidth < 600, W = movil ? 400 : Math.max(560, H.length * 82), Hh = 190, P = {l: 10, r: 10, t: 24, b: 30};
   const v = H.map(val), ok = v.filter(x => x !== null && x !== undefined);
   if (!ok.length) return '';
   const mn = Math.min(...ok), mx = Math.max(...ok), rg = (mx - mn) || 1;
   const X = i => P.l + 16 + i * (W - P.l - P.r - 32) / Math.max(1, H.length - 1);
   const Y = x => invertir ? P.t + (x - mn) / rg * (Hh - P.t - P.b) : Hh - P.b - (x - mn) / rg * (Hh - P.t - P.b);
   let g = '', pts = [];
-  H.forEach((h, i) => { const x = v[i]; g += `<text x="${X(i)}" y="${Hh - 10}" fill="rgba(202,240,248,.8)" font-size="${movil ? 9 : 10}" text-anchor="middle">${h.t.slice(0, 2)}-${h.t.slice(2)}</text>`;
+  H.forEach((h, i) => { const x = v[i]; if (!movil || (H.length - 1 - i) % 3 === 0) g += `<text x="${X(i)}" y="${Hh - 10}" fill="rgba(202,240,248,.8)" font-size="${movil ? 12 : 11}" text-anchor="middle">${h.t.slice(0, 2)}-${h.t.slice(2)}</text>`;
     if (x === null || x === undefined) return; pts.push(`${X(i)},${Y(x)}`); });
   g += `<polyline fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" points="${pts.join(' ')}"/>`;
   H.forEach((h, i) => { const x = v[i]; if (x === null || x === undefined) return;
     const top = invertir ? x === mn : x === mx;
     g += `<g data-ht="${h.t}" style="cursor:pointer"><title>${h.t.slice(0, 2)}-${h.t.slice(2)}: ${x}${sufijo}</title><circle cx="${X(i)}" cy="${Y(x)}" r="12" class="tip-hit"/>
       <circle cx="${X(i)}" cy="${Y(x)}" r="${top ? 5.5 : 3.8}" fill="${top ? '#ffd60a' : h.curso ? 'rgba(255,255,255,.5)' : '#fff'}" stroke="#023e8a" stroke-width="1.5"/>
-      <text x="${X(i)}" y="${Y(x) - 9}" fill="${top ? '#ffd60a' : '#fff'}" font-size="${movil ? 10 : 11}" font-weight="800" text-anchor="middle">${x}${sufijo}</text></g>`; });
+      <text x="${X(i)}" y="${Y(x) - 9}" fill="${top ? '#ffd60a' : '#fff'}" font-size="${movil ? 12 : 11}" font-weight="800" text-anchor="middle" class="hist-num">${!movil || top || (H.length - 1 - i) % 3 === 0 && Math.abs(v.indexOf(invertir ? mn : mx) - i) > 1 ? x + sufijo : ''}</text></g>`; });
   return `<svg data-recorrido="${H.length}" class="chart" viewBox="0 0 ${W} ${Hh}" role="img">${g}</svg>`;
 }
 function clubHistoria(app, p, head) {
@@ -462,7 +462,7 @@ function clubInicio(app) {
   const filaNueva = ([s, e]) => `<tr class="click" data-evo="${s.id}|${e.e}"><td><b>${corto(s.n)}</b><div class="tiny muted">${franja(e.e)}${e.e}</div></td><td class="num"><b>${fmt(e.cs)}</b></td><td class="num">${dtag(e.date)}</td></tr>`;
   const cat = (DATA.cats.find(x => x.key === (BEN && BEN.cat)) || DATA.cats.find(x => x.key === 'ALE') || DATA.cats[0]).key;
   const accesos = [['Nadadores', 'grupo', `#club/${cat}`, 'Cada nadador por categoría, con sus marcas y puestos'], ['Relevos', 'relevo', `#club/${cat}/relevos`, 'Equipos de relevos y sus mejores tiempos'],
-    ['Ranking histórico', 'medalla', `#club/${cat}/records`, 'Los más rápidos del club en cada prueba'], ['Historia', 'historia', `#club/${cat}/historia`, 'Cómo ha crecido el club temporada a temporada'],
+    ['Ranking histórico', 'medalla', `#club/${cat}/records`, 'Los más rápidos del club en cada prueba'], ['Temporadas', 'tendencia', `#club/${cat}/historia`, 'Cómo ha crecido el club temporada a temporada'],
     ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España'], ['La historia del CNA', 'historia', '#historia', 'Lectura: hitos, récords que resisten y leyendas del club']]
     .map(([l, i, h, d]) => `<a class="acc" href="${h}">${ico(i)}<span class="acc-t"><b>${l}</b><small>${d}</small></span></a>`).join('');
   const catBars = DATA.cats.map(c => {

@@ -59,7 +59,7 @@ function phHTML(s, c, p, f) {
     ${phTendencia(H, t) ? `<p class="small" style="margin:6px 2px">${phTendencia(H, t)}</p>` : ''}
     ${grafica}
     ${H.rows.length > 1 ? `<details class="dir-mas"><summary>Todos sus tiempos de ${nombre} (${H.n})</summary><div class="tw">${tablaMarcas(H.rows, eq, H.pool, s)}</div></details>` : ''}
-    <p class="tiny muted" style="margin-top:4px">Solo marcas en piscina de ${pool} (25 y 50 m no se comparan).${H.otraPiscina ? ' Sus marcas en la otra piscina están en su ficha.' : ''} <a href="${fichaHref(s, 'evolucion')}?hev=${encodeURIComponent(p.nombre)}">Ver toda su evolución ›</a></p>
+    <p class="tiny muted" style="margin-top:4px">Solo marcas en piscina de ${pool} (para verlas junto a las de la otra piscina, abre su evolución). <a href="${fichaHref(s, 'evolucion')}?hev=${encodeURIComponent(p.nombre)}">Ver toda su evolución ›</a></p>
   </details>`;
 }
 

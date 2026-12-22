@@ -367,7 +367,7 @@ function famFraseJornada(c) {
   const F = c.filas, n = F.length, pb = F.filter(f => f.pb), otras = F.filter(f => !f.pb && !f.primera && f.dif > 0).map(f => f.dif);
   const pr = `${n} prueba${n === 1 ? '' : 's'}`;
   const prim = F.filter(f => f.primera).length;
-  const mejores = pb.length ? `${pb.length} mejor${pb.length === 1 ? '' : 'es'} marca${pb.length === 1 ? '' : 's'}` : prim === n ? (n === 1 ? 'primera marca disponible en esa prueba y piscina' : 'sin marca previa disponible en la misma longitud de piscina') : prim ? `${prim} sin referencia previa en esa piscina, ninguna mejor marca` : 'ninguna mejor marca esta vez';
+  const mejores = pb.length ? `${pb.length} mejor${pb.length === 1 ? '' : 'es'} marca${pb.length === 1 ? '' : 's'}` : prim === n ? (n === 1 ? 'primera marca disponible en esa prueba y piscina' : 'sin marca previa en esa piscina') : prim ? `${prim} sin referencia previa en esa piscina, ninguna mejor marca` : 'ninguna mejor marca esta vez';
   let resto = '';
   if (otras.length) { const a = Math.min(...otras), b = Math.max(...otras); resto = otras.length === 1 ? `, a ${famEs(famSeg(a))} s de su mejor` : `${pb.length ? ' y las demás' : ','} a entre ${famEs(famSeg(a))} y ${famEs(famSeg(b))} s de sus mejores`; }
   return `${pr}, ${mejores}${resto}.`;
@@ -504,7 +504,7 @@ function primeraVisitaHTML() {
       <ul><li><b>Tiempo:</b> cuanto más bajo, mejor. Una marca nueva más baja es una mejora.</li>
       <li><b>★</b> marca la mejor marca personal en esa prueba y piscina.</li>
       <li><b>Puesto:</b> «14º de 19» es el puesto oficial de la competición; «5º de 7 en su año» es solo entre los nacidos en su mismo año.</li>
-      <li><b>Piscina de 25 o de 50 m:</b> no se comparan entre sí.</li></ul></div>
+      <li><b>Piscina de 25 o de 50 m:</b> en la de 25 se nada más rápido. Un tiempo con «≈» está pasado de una piscina a otra; el real está siempre al lado.</li></ul></div>
     <button type="button" class="ent-x-link" data-primera-ok>Entendido, no volver a mostrar</button></div>`;
 }
 
