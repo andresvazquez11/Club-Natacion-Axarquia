@@ -5,7 +5,7 @@
 
 const TJ = {ancho: 1080, fondo: ['#0f3a6b', '#071a33'], oro: '#f2c94c', texto: '#ffffff', suave: '#9db6d6', linea: 'rgba(255,255,255,.12)'};
 const tjFuente = (peso, px) => `${peso} ${px}px -apple-system, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-const tjCorto = n => { const w = String(n || '').split(/\s+/).filter(Boolean), i = w.findIndex((t, k) => k > 0 && !/^(de|del|la|las|los|y)$/i.test(t)); return i > 0 ? w[0] + ' ' + w[i] : w[0] || ''; };   // nombre + primer apellido (sin partículas)
+const tjCorto = n => { const w = tildar(n || '').split(/\s+/).filter(Boolean), i = w.findIndex((t, k) => k > 0 && !/^(de|del|la|las|los|y)$/i.test(t)); return i > 0 ? w[0] + ' ' + w[i] : w[0] || ''; };   // nombre + primer apellido (sin partículas)
 const tjClub = n => String(n || '').replace(/^(C\.?\s?N\.?|C\.?D\.?N\.?|Club (Natacion|Natación))(?=\s)\s*/i, '').trim() || String(n || '');
 
 function tjLienzo(alto) {

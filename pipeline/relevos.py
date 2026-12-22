@@ -1,18 +1,23 @@
 """Relevos teóricos del club por categoría (regla «suma de tiempos» de la RFEN y la FAN).
 
-Cada equipo = suma de las mejores marcas individuales de 4 relevistas en los últimos 14 meses
-(25 m y 50 m por separado). Se calcula el mejor equipo posible de TODOS los clubes para saber en
-qué puesto quedaría el del club en Málaga, Andalucía y España, y qué le falta a cada nadador del
-club para entrar en cada relevo.
+Aquí solo se calcula el mejor equipo posible de LOS DEMÁS clubes, para saber en qué puesto quedaría el nuestro en
+Málaga, Andalucía y España. El equipo del CNA lo monta el navegador (web/relevos-calc.js) con las marcas de cada ficha
+y los resultados provisionales de la FAN: así cambia en cuanto se carga una competición, sin esperar a esta generación.
+
+Dos criterios, los mismos en los dos sitios:
+  act  la mejor marca de ESTA temporada de cada nadador; si aún no ha nadado esa prueba, la mejor de los últimos 14 meses
+  14m  la mejor marca de los últimos 14 meses (regla «suma de tiempos» para inscribir)
 """
+import unicodedata
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 from itertools import combinations
 
 import piscinas as PI
 
 VENTANA_DIAS = 426          # 14 meses (circular FAN NAT.01/26: marcas válidas desde 14 meses antes)
 POOLS = ('50m', '25m')
+MODOS = ('act', '14m')
 EST = ['Espalda', 'Braza', 'Mariposa', 'Libre']     # orden oficial del relevo de estilos
 
 # Pruebas de relevos de cada categoría 26-27 (programas FAN NAT.09/10/13/14/16/17-26 y RFEN 26-406/407)
@@ -93,161 +98,96 @@ def _resolver(patas, cand):
     return mejor[0]
 
 
-def _resolver_forzado(patas, cand, k, pid):
-    """Mejor total de las otras 3 postas con pid obligado en la posta k (sin contar su tiempo)."""
-    best = None
-    otros = [i for i in range(4) if i != k]
-
-    def rec(j, usados, tot):
-        nonlocal best
-        if best is not None and tot >= best:
-            return
-        if j == 3:
-            best = tot
-            return
-        for cs, p in [x for x in cand.get(patas[otros[j]], []) if x[1] not in usados][:TOPK]:
-            rec(j + 1, usados | {p}, tot + cs)
-    rec(0, frozenset([pid]), 0)
-    return best
+def clave_nombre(n):
+    return ' '.join(sorted(unicodedata.normalize('NFD', str(n)).encode('ascii', 'ignore').decode().lower().split()))
 
 
-def calcular(marcas, info, club_ids, cats, hoy, es_club):
-    """marcas: {(g, año, prueba): [(fecha, cs, pid, temporada, piscina, pts)]} · info: pid → (andaluz, malagueño, nombre, club).
-    club_ids: {pid: (g, año)} del club · cats: [(clave, etiqueta, años)] · es_club(nombre_club) → bool.
-    Modo «mix» (25 y 50 m juntas): todo convertido a 50 m con la tabla de la RFEN (piscinas.py)."""
-    desde = hoy - timedelta(days=VENTANA_DIAS)
-    mejor = {}                                   # (pid, prueba, piscina) → (cs, fecha)
+def inicio_temporada(hoy):
+    return date(hoy.year if hoy.month >= 9 else hoy.year - 1, 9, 1)
+
+
+def mejores(marcas, desde, temp, modo):
+    """{(pid, prueba, piscina)} → centésimas, con piscina 25m, 50m y mix (la mejor de las dos, convertida a 50 m)."""
+    mejor = {}
     for (g, y, ev), M in marcas.items():
         for d, cs, pid, t, pl, pts in M:
             if d < desde or pl not in POOLS:
                 continue
-            k = (pid, ev, pl)
-            if k not in mejor or cs < mejor[k][0]:
-                mejor[k] = (cs, d)
-    sexo_anyo = {}
-    for (g, y, ev), M in marcas.items():
-        for d, cs, pid, t, pl, pts in M:
-            sexo_anyo[pid] = (g, y)
+            nueva = modo == 'act' and d >= temp           # las de esta temporada mandan sobre cualquier otra anterior
+            for p2, c in ((pl, cs), ('mix', PI.pasar(cs, pl, '50m', g, ev))):
+                if c is None:
+                    continue
+                k = (pid, ev, p2)
+                v = (0 if nueva else 1, c)
+                if k not in mejor or v < mejor[k]:
+                    mejor[k] = v
+    return {k: v[1] for k, v in mejor.items()}
 
-    conv = PI.pasar
-    # modo «mix»: mejor marca de cada nadador y prueba en cualquier piscina, convertida a 50 m → (cs50, fecha, cs original, piscina)
-    for (pid, ev, pl), (cs, d) in list(mejor.items()):
-        if pid not in sexo_anyo: continue
-        c50 = conv(cs, pl, '50m', sexo_anyo[pid][0], ev)
-        if c50 is None: continue
-        k = (pid, ev, 'mix')
-        if k not in mejor or c50 < mejor[k][0]:
-            mejor[k] = (c50, d, cs, pl)
-    # club de cada nadador y nivel del club (por mayoría de sus nadadores)
-    def cclave(pid):
-        c = info.get(pid, (0, 0, '', ''))[3]
-        return 'AXARQ' if es_club(c) else c
+
+def calcular(marcas, info, cats, hoy, es_club):
+    """marcas: {(g, año, prueba): [(fecha, cs, pid, temporada, piscina, pts)]} · info: pid → (andaluz, malagueño, nombre, club)
+    cats: [(clave, etiqueta, años)] · es_club(nombre_club) → bool (el nuestro no entra: lo calcula la web).
+    rv[modo][piscina] = {'t': totales de los rivales, 'n': nombres}: 't' va de menor a mayor, cada número es
+    (diferencia con el anterior)·4 + 1 si es andaluz + 2 si es malagueño; 'n' = [puesto en t, índice en «clubes», …] de los que salen en algún top 10."""
+    desde, temp = hoy - timedelta(days=VENTANA_DIAS), inicio_temporada(hoy)
+    sexo_anyo = {pid: (g, y) for (g, y, ev), M in marcas.items() for d, cs, pid, *_ in M}
     votos = defaultdict(lambda: [0, 0, 0])
-    nom_club = {}
-    for pid, v in info.items():
-        k = cclave(pid)
-        votos[k][0] += 1; votos[k][1] += 1 if v[0] else 0; votos[k][2] += 1 if v[1] else 0
-        nom_club.setdefault(k, v[3])
-    nivel = {k: {'es': True, 'an': v[1] * 2 > v[0], 'ma': v[2] * 2 > v[0]} for k, v in votos.items()}
+    for v in info.values():
+        votos[v[3]][0] += 1; votos[v[3]][1] += bool(v[0]); votos[v[3]][2] += bool(v[1])
+    bits = {k: (1 if v[1] * 2 > v[0] else 0) + (2 if v[2] * 2 > v[0] else 0) for k, v in votos.items()}
+    clubes, idx = [], {}
+    persona, uno = {}, {}                      # la RFEN a veces da dos códigos a la misma persona: cuenta una sola vez en su club
+    for pid, (g, y) in sexo_anyo.items():
+        v = info.get(pid)
+        if v:
+            uno[pid] = persona.setdefault((clave_nombre(v[2]), g, y, v[3]), pid)
+    por_modo = {}
+    for modo in MODOS:                          # {(prueba, piscina, sexo, año)} → [(cs, pid, club)]
+        d = defaultdict(list)
+        for (pid, ev, pl), cs in mejores(marcas, desde, temp, modo).items():
+            club = info.get(pid, (0, 0, '', ''))[3]
+            if club and not es_club(club):
+                d[(ev, pl) + sexo_anyo[pid]].append((cs, uno[pid], club))
+        por_modo[modo] = d
+
+    def rivales(variantes, yrs, modo, pl):
+        cand = defaultdict(lambda: defaultdict(list))
+        for ev, g in {x for pat in variantes for x in pat}:
+            for y in yrs:
+                for cs, pid, club in por_modo[modo].get((ev, pl, g, y), ()):
+                    cand[club][(ev, g)].append((cs, pid))
+        eq = []
+        for club, c in cand.items():
+            for v in c.values():
+                v.sort()
+            tot = [r[0] for r in (_resolver(pat, c) for pat in variantes) if r]
+            if tot:
+                eq.append((min(tot), club))
+        eq.sort()
+        t, n, ant, van = [], [], 0, [0, 0, 0]
+        for k, (tot, club) in enumerate(eq):
+            b = bits.get(club, 0)
+            t.append((tot - ant) * 4 + b); ant = tot
+            niveles = [True, b & 1, b & 2]
+            if any(x and van[j] < 10 for j, x in enumerate(niveles)):
+                if club not in idx:
+                    idx[club] = len(clubes); clubes.append(club)
+                n += [k, idx[club]]
+            for j, x in enumerate(niveles):
+                van[j] += 1 if x else 0
+        return {'t': t, 'n': n}
+
     out = []
     for ck, lbl, yrs in cats:
         if ck not in RELEVOS:
             continue
         rel_out = []
         for nombre, tipo, dist in RELEVOS[ck]:
-            sexos = ['X'] if 'mixto' in nombre else ['M', 'F']
-            for sx in sexos:
+            for sx in (['X'] if 'mixto' in nombre else ['M', 'F']):
                 variantes = _patas(tipo, dist, sx)
-                por_piscina = {}
-                for pl in ('mix',) + POOLS:
-                    # candidatos por club y posta
-                    cand_club = defaultdict(lambda: defaultdict(list))
-                    pruebas = {ev for pat in variantes for ev, _ in pat}
-                    for (pid, ev, p2), (cs, d, *_) in mejor.items():
-                        if p2 != pl or ev not in pruebas or pid not in sexo_anyo:
-                            continue
-                        g, y = sexo_anyo[pid]
-                        if y not in yrs:
-                            continue
-                        cand_club[cclave(pid)][(ev, g)].append((cs, pid))
-                    equipos = []
-                    for club, cand in cand_club.items():
-                        for v in cand.values():
-                            v.sort()
-                        res = None
-                        for pat in variantes:
-                            r = _resolver(pat, cand)
-                            if r and (res is None or r[0] < res[0][0]):
-                                res = (r, pat)
-                        if res:
-                            equipos.append((res[0][0], club, res))
-                    equipos.sort(key=lambda x: x[0])
-                    mio = next((e for e in equipos if e[1] == 'AXARQ'), None)
-                    niveles = {}
-                    for lv in ('ma', 'an', 'es'):
-                        ll = [e for e in equipos if nivel.get(e[1], {}).get(lv)]
-                        pos = next((k for k, e in enumerate(ll) if e[1] == 'AXARQ'), None)
-                        filas = [[k + 1, nom_club.get(e[1], e[1]), e[0], 1 if e[1] == 'AXARQ' else 0]
-                                 for k, e in enumerate(ll) if k < 10 or e[1] == 'AXARQ']
-                        niveles[lv] = {'pos': pos + 1 if pos is not None else None, 't': len(ll), 'rows': filas}
-                    cand = cand_club.get('AXARQ', {})
-                    equipo, faltan = [], []
-
-                    def fila_eq(pid, ev, cs, pl=pl):
-                        m = mejor[(pid, ev, pl)]
-                        f = [pid, info[pid][2], ev, cs, m[1].isoformat()]
-                        if pl == 'mix':      # marca original, su piscina y el equivalente en 25 m
-                            f += [m[2], m[3], conv(cs, '50m', '25m', sexo_anyo[pid][0], ev)]
-                        return f
-                    if mio:
-                        (tot, eq), pat = mio[2]
-                        equipo = [fila_eq(pid, pat[k][0], cs) for k, (pid, cs) in enumerate(eq)]
-                    else:   # equipo incompleto: los que hay (mejor posta de cada uno, sin repetir)
-                        usados = set()
-                        for k in range(4):
-                            pat = variantes[0]
-                            for cs, pid in cand.get(pat[k], []):
-                                if pid not in usados:
-                                    usados.add(pid)
-                                    equipo.append(fila_eq(pid, pat[k][0], cs))
-                                    break
-                    # qué le falta a cada nadador del club de esa categoría y sexo
-                    en_equipo = {x[0] for x in equipo}
-                    for pid, (g, y) in club_ids.items():
-                        if y not in yrs or (sx != 'X' and g != sx) or pid in en_equipo:
-                            continue
-                        opciones = []
-                        for pat in variantes:
-                            for k, (ev, gs) in enumerate(pat):
-                                if gs != g:
-                                    continue
-                                suyo = mejor.get((pid, ev, pl), (None,))[0]
-                                if mio:
-                                    resto = _resolver_forzado(pat, cand, k, pid)
-                                    if resto is None:
-                                        continue
-                                    need = mio[0] - resto        # con menos que esto, el equipo con él es mejor
-                                else:
-                                    need = None                  # equipo incompleto: entra con cualquier marca
-                                gap = (suyo - need) if (suyo is not None and need is not None) else None
-                                opciones.append((gap if gap is not None else (0 if need is None and suyo else 10 ** 7), ev, suyo, need, gap))
-                        if not opciones:
-                            continue
-                        opciones.sort(key=lambda o: o[0])
-                        _, ev, suyo, need, gap = opciones[0]
-                        f = [pid, ev, suyo, need, gap]
-                        if pl == 'mix' and (pid, ev, 'mix') in mejor:
-                            f += [mejor[(pid, ev, 'mix')][2], mejor[(pid, ev, 'mix')][3]]
-                        faltan.append(f)
-                    faltan.sort(key=lambda f: (f[4] is None, f[4] if f[4] is not None else 0, f[2] is None))
-                    mins = MINIMAS.get((ck, nombre, sx), {})
-                    por_piscina[pl] = {'tot': mio[0] if mio else None, 'eq': equipo, 'lv': niveles, 'falta': faltan[:12],
-                                       'min': mins.get(pl) if pl != 'mix' else (mins or None)}
-                    if pl == 'mix' and mio:
-                        t25 = [x[7] for x in equipo]
-                        por_piscina[pl]['tot25'] = sum(t25) if None not in t25 else None
-                rel_out.append({'n': nombre, 'g': sx, 'd': dist, 'tipo': tipo, 'p': por_piscina,
+                rel_out.append({'n': nombre, 'g': sx, 'd': dist, 'tipo': tipo, 'min': MINIMAS.get((ck, nombre, sx)),
+                                'rv': {m: {pl: rivales(variantes, yrs, m, pl) for pl in ('mix',) + POOLS} for m in MODOS},
                                 'of': sx != 'X' or (ck, nombre) in MIXTOS_OFICIALES,
                                 'cto': CTO_SEXO.get(ck) if sx != 'X' else MIXTOS_OFICIALES.get((ck, nombre))})
         out.append({'key': ck, 'label': lbl, 'yrs': list(yrs), 'rel': rel_out, 'fuente': MIN_FUENTE.get(ck)})
-    return {'desde': desde.isoformat(), 'cats': out}
+    return {'desde': desde.isoformat(), 'temp': temp.isoformat(), 'clubes': clubes, 'cats': out}

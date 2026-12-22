@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
 const SWS = [{ id: 1, n: 'BEN UNO', benicio: true, g: 'M', y: 2015, ev: [] }, { id: 2, n: 'OTRO CLUB', g: 'M', y: 2015, ev: [] }];
-const ctx = cargar(['comunes.js', 'vistas/rankings.js'],
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'vistas/rankings.js'],
   { swimmers: SWS, cats: [], lists: {}, relevos: { cats: [] } });
 evalIn(ctx, `SW['1'].benicio = true;`);
 const html = (expr, ...a) => { ctx.__a = a; return evalIn(ctx, `${expr}(...__a)`); };

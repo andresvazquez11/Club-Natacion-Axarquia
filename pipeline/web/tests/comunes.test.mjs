@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
 const DATA = { swimmers: [], cats: [], lists: {} };
-const nuevo = opts => cargar(['comunes.js', 'iconos.js'], structuredClone(DATA), opts);
+const nuevo = opts => cargar(['comunes.js', 'relevos-calc.js', 'iconos.js'], structuredClone(DATA), opts);
 
 test('estiloDe distingue el estilo por el nombre de la prueba', () => {
   const c = nuevo();
@@ -75,14 +75,14 @@ test('fichaHref: #mi/<sub> para el elegido y #nadador/<id>/<sub> para el resto; 
 test('SW no tiene prototipo y idEstrella ignora ids que no son nadadores', () => {
   const D = { swimmers: [{ id: 5, n: 'Ana', cat: 'ALE', ev: [] }], cats: [], lists: {} };
   const ls = new Map([['cna_estrella', 'constructor']]);
-  const c = cargar(['comunes.js', 'iconos.js'], structuredClone(D), { ls });
+  const c = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js'], structuredClone(D), { ls });
   assert.equal(evalIn(c, 'Object.getPrototypeOf(SW)'), null);
   assert.equal(evalIn(c, "'constructor' in SW"), false);
   assert.equal(evalIn(c, 'BEN_ID'), null);
   assert.equal(ls.has('cna_estrella'), false);              // el valor guardado malo se descarta
   const ls2 = new Map([['cna_estrella', '5']]);
-  assert.equal(evalIn(cargar(['comunes.js', 'iconos.js'], structuredClone(D), { ls: ls2 }), 'BEN_ID'), '5');
-  const c3 = cargar(['comunes.js', 'iconos.js'], structuredClone(D));
+  assert.equal(evalIn(cargar(['comunes.js', 'relevos-calc.js', 'iconos.js'], structuredClone(D), { ls: ls2 }), 'BEN_ID'), '5');
+  const c3 = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js'], structuredClone(D));
   c3.location.search = '?nadador=__proto__';
   assert.equal(evalIn(c3, 'idEstrella()'), null);
 });

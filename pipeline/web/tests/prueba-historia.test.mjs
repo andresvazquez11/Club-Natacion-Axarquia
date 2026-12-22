@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
-const ctx = cargar(['comunes.js', 'iconos.js', 'graficos.js', 'vistas/prueba-historia.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } });
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'graficos.js', 'vistas/prueba-historia.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } });
 const ev = (expr, ...args) => { ctx.__a = args; return JSON.parse(evalIn(ctx, `JSON.stringify(${expr}(...__a))`)); };
 // [fecha, cs, piscina, competición, lugar, pts, puesto, de, parcial, otros, crono]
 const h = (f, t, pool = '25m') => [f, t, pool, 'Comp ' + f, 'X', 300, 3, 20, 0, null, 'E'];

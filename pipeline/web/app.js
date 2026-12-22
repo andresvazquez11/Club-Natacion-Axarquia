@@ -112,7 +112,7 @@ const LENGUAJE_FAMILIAS = [
   [/(?<=Prebenjam[ií]n-|Andalucía |Andalucia )Benjamin\b(?=[ -]|$)/g, 'Benjamín'],
   [/Frente a su inscripción/g, 'Respecto a su inscripción'], [/\bTodas juntas\b/g, '25 y 50 m juntas'], [/\bparciales\b/g, 'tiempos por tramo'], [/\bParciales\b/g, 'Tiempos por tramo'],
 ];
-const lenguajeTexto = t => LENGUAJE_FAMILIAS.reduce((x, [a, b]) => x.replace(a, b), t);
+const lenguajeTexto = t => LENGUAJE_FAMILIAS.reduce((x, [a, b]) => x.replace(a, b), typeof tildar === 'function' ? tildar(t) : t);
 function lenguajeAplicar(raiz) {
   if (!raiz) return;      // el lenguaje sencillo («puntos», «tiempos por tramo»…) vale para todos
   const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {acceptNode: n => /[A-Za-zÁÉÍÓÚáéíóú]/.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT});
@@ -120,7 +120,10 @@ function lenguajeAplicar(raiz) {
   L.forEach(n => { const v = lenguajeTexto(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
 }
 function lenguajeFamilias() {
-  const app = document.getElementById('app'); if (!app || typeof MutationObserver === 'undefined') return;
+  if (typeof MutationObserver === 'undefined') return;
+  ['app', 'modal'].forEach(id => { const el = document.getElementById(id); if (el) lenguajeVigilar(el); });
+}
+function lenguajeVigilar(app) {
   let pendiente = false, rondas = 0, t0 = 0;
   new MutationObserver(() => { if (pendiente) return; pendiente = true; Promise.resolve().then(() => { pendiente = false;
     // cortafuegos: si dos retoques se deshacen el uno al otro, esto se repetiría sin parar y colgaría la página; tras 40 vueltas seguidas en 2 s se deja de insistir

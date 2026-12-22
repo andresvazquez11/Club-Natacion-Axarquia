@@ -556,7 +556,7 @@ def main():
     import relevos as RV
     club = {s['id']: (s['g'], s['y']) for s in swimmers}
     marcas, minfo = H.unir_marcas(H.cargar_marcas(MARCAS_2526), H.preparar_marcas({'2627': rows_new}, club))
-    relevos = RV.calcular(marcas, minfo, club, _CATS, date.today(), lambda c: CLUB_MATCH in c.upper())
+    relevos = RV.calcular(marcas, minfo, _CATS, date.today(), lambda c: CLUB_MATCH in c.upper())
     movimientos = escribir_historial(swimmers, rows_new, marcas, minfo)
     escribir_rankings_cronometro(marcas, minfo, swimmers)
     ruta_edades = os.path.join(BASE_DIR, 'edades_base.json.gz')
@@ -659,7 +659,7 @@ def escribir_rankings_cronometro(marcas, info, swimmers):
     print(f'Cronómetro: rankings para el modo competición → {ruta} ({os.path.getsize(ruta) / 1e3:.0f} KB)')
 
 
-JS_ORDEN = ['piscinas.js', 'comunes.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/panel-calculo.js', 'vistas/panel.js', 'vistas/club.js', 'vistas/campeonatos.js',
+JS_ORDEN = ['piscinas.js', 'tildes.js', 'comunes.js', 'relevos-calc.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/panel-calculo.js', 'vistas/panel.js', 'vistas/club.js', 'vistas/campeonatos.js',
             'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'vistas/espacio.js', 'vistas/lecturas.js', 'vistas/historia-club.js', 'app.js']
 
 

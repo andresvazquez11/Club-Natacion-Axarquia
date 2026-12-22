@@ -5,7 +5,7 @@ import { cargar, evalIn } from './cargar.mjs';
 const nad = (id, n, g, y, cs, pool = '25m') => ({ id, n, g, y, ev: [{ e: '50 Braza', cs, pool, h: [], rk: {}, pts: 0 }] });
 const A = nad(1, 'Ana', 'F', 2014, 3842), B = nad(2, 'Bea', 'F', 2014, 3800), C = nad(3, 'Cris', 'F', 2014, 3000, '50m'),
   D = nad(4, 'Dani', 'M', 2014, 3500), E = nad(5, 'Eva', 'F', 2013, 3700);
-const ctx = cargar(['comunes.js', 'vistas/accesos.js'], {
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'vistas/accesos.js'], {
   swimmers: [A, B, C, D, E], cats: [], lists: {},
   clh: { 'F|E12|50 Braza': [['9', 3600, 3600, '50m'], ['5', 3750, 3700, '25m'], ['1', 3892, 3842, '25m'], ['8', 4040, 3990, '25m']] },
   cln: { '9': 'Lola Pérez' } });

@@ -184,7 +184,7 @@ function irAElemento(el, suave = true) {
 }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const club = c => esc(String(c).replace(/^C\.?\s?D\.?\s?N\.?\s?|^C\.?\s?N\.?\s?|^CLUB NATACION /i, '').trim()).slice(0, 26);
-const corto = n => esc(String(n).split(' ').slice(0, 2).join(' '));
+const corto = n => { const p = String(n).split(' '); let i = 1; while (i < p.length - 1 && /^(de|del|la|las|los|van|von|der)$/i.test(p[i])) i++; return esc(p.slice(0, i + 1).join(' ')); };   // nombre y primer apellido, con sus partículas («Martín de las Nieves»)
 const posB = (p, t) => `<span class="pos ${p == 1 ? 'p1' : p == 2 ? 'p2' : p == 3 ? 'p3' : p <= 10 ? 'p10' : ''}">${p}º</span>${t ? `<span class="of">/${t}</span>` : ''}`;
 const dfmt = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4) : '—';
 const dcls = d => !d ? '' : d >= SEASON_NEW ? 'new' : d < '2026-01-01' ? 'old' : '';
@@ -405,17 +405,16 @@ function cierreBuscadores() {   // una sola vez, aunque se monten varios buscado
 }
 
 /* Relevos de un nadador: titular (T), en un equipo aún incompleto (I) o lo que le falta para entrar (F) */
-const REL = DATA.relevos || {cats: []};
 function relevosDe(s, pools = ['mix']) {
   const c = REL.cats.find(x => x.key === s.cat); if (!c) return [];
-  const out = [];
+  const out = [], yo = relPrincipal(s).id;
   c.rel.forEach(r => {
     if ((r.g !== 'X' && r.g !== s.g) || !r.of) return;   // solo relevos oficiales (de los Campeonatos de Andalucía y de España)
     pools.forEach(pl => {
-      const P = r.p[pl]; if (!P) return;
-      const t = P.eq.find(x => x[0] === s.id);
+      const P = relCalc(c, r, pl);
+      const t = P.eq.find(x => x[0] === yo);
       if (t) out.push({r, pl, P, rol: P.tot ? 'T' : 'I', leg: t[2], cs: t[3]});
-      else { const f = P.falta.find(x => x[0] === s.id); if (f) out.push({r, pl, P, rol: 'F', leg: f[1], cs: f[2], need: f[3], gap: f[4]}); }
+      else { const f = P.falta.find(x => x[0] === yo); if (f) out.push({r, pl, P, rol: 'F', leg: f[1], cs: f[2], need: f[3], gap: f[4]}); }
     });
   });
   return out;

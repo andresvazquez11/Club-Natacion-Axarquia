@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
 const DATA = { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } };
-const ctx = cargar(['comunes.js', 'iconos.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/directo.js'], structuredClone(DATA));
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/directo.js'], structuredClone(DATA));
 const cats = t => { ctx.__t = t; return evalIn(ctx, '[...(dirCatsDe(__t) || [])].sort().join(",")'); };
 const corto = t => { ctx.__t = t; return evalIn(ctx, 'dirNombreCorto(__t)'); };
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
 const DATA = { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } };
-const ctx = cargar(['comunes.js', 'iconos.js', 'graficos.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/directo.js'], structuredClone(DATA));
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'graficos.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/directo.js'], structuredClone(DATA));
 const ev = (expr, ...args) => { ctx.__a = args; return JSON.parse(evalIn(ctx, `JSON.stringify(${expr}(...__a))`)); };
 
 test('gParcCarrera: de acumulados a cada tramo; tramos según la distancia', () => {
@@ -49,7 +49,7 @@ test('última competición: mejores marcas frente a su marca previa, puesto en s
 });
 
 test('calles: el cronómetro las guarda en cada tiempo (calle y salida) y la web enseña cómo estaban en cada serie', () => {
-  const c = cargar(['comunes.js', 'iconos.js', 'graficos.js', 'vistas/accesos.js', 'vistas/entrenamientos.js'], structuredClone(DATA));
+  const c = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'graficos.js', 'vistas/accesos.js', 'vistas/entrenamientos.js'], structuredClone(DATA));
   const DIA = Date.UTC(2026, 9, 20, 9);
   const D = { sesiones: [{ id: 's1', fecha: DIA, coach: 'Ana', estilo: 'libre', dist: 50 }], nadadores: [{ id: 'a', n: 'Ana' }, { id: 'b', n: 'Bea' }, { id: 'c', n: 'Cris' }],
     grupos: [{ id: 'g1', nombre: 'Calle 2' }, { id: 'g2', nombre: 'Calle 10' }, { id: 'g3', nombre: 'Calle 1' }],

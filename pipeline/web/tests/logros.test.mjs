@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
-const ctx = cargar(['comunes.js', 'iconos.js', 'graficos.js', 'vistas/accesos.js', 'vistas/ficha.js'],
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'graficos.js', 'vistas/accesos.js', 'vistas/ficha.js'],
   { swimmers: [], cats: [], lists: {}, destacados: [] });
 const logros = s => { ctx.__s = s; return evalIn(ctx, 'logrosHTML(__s)'); };
 const nada = { id: 1, ev: [

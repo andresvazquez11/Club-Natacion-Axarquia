@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
 const DATA = { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } };
-const ARCH = ['comunes.js', 'iconos.js', 'graficos.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js', 'vistas/entrenamientos.js'];
+const ARCH = ['comunes.js', 'relevos-calc.js', 'iconos.js', 'graficos.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js', 'vistas/entrenamientos.js'];
 const ctx = cargar(ARCH, structuredClone(DATA));
 const ev = (expr, ...args) => { ctx.__a = args; return JSON.parse(evalIn(ctx, `JSON.stringify(${expr}(...__a))`)); };
 
@@ -69,7 +69,7 @@ test('accesosDe: Entrenamientos solo en móviles donde entró un entrenador', ()
 });
 
 test('rutas: #entrenamientos es una sección y entrenos una pantalla de la ficha', () => {
-  const c = cargar(['comunes.js', 'iconos.js', 'app.js'], structuredClone(DATA));
+  const c = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'app.js'], structuredClone(DATA));
   c.__s = { '7': { id: 7, cat: 'BEN' } };
   const r = h => { c.__h = h; return evalIn(c, 'resolverRuta(__h, null, __s)'); };
   assert.equal(r('#entrenamientos?cat=ALE').sec, 'entrenamientos');

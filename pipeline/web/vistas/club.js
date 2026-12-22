@@ -96,8 +96,8 @@ function clubNadadores(app, p, c, head) {
 /* ── Relevos ──
    pl = 'mix' (25 y 50 m juntas, predeterminado: todo convertido a 50 m con la tabla de la RFEN),
    '50m' o '25m' (solo marcas de esa piscina). En 'mix' cada relevista lleva [.., marca original, su piscina, equivalente en 25 m]. */
-function relCard(r, pl, lv) {
-  const P = r.p[pl], L = P.lv[lv], completo = !!P.tot, mix = pl === 'mix';
+function relCard(c, r, pl, lv, modo) {
+  const P = relCalc(c, r, pl, modo), L = P.lv[lv], completo = !!P.tot, mix = pl === 'mix';
   const nadLink = (pid, n) => SW[String(pid)] ? `<a class="sw-l ${SW[String(pid)].benicio ? 'sun' : ''}" href="${fichaHref(SW[String(pid)])}">${SW[String(pid)].benicio ? '★ ' : ''}${esc(n)}</a>` : esc(n);
   const posTxt = LV.map(([k, l]) => P.lv[k].pos ? `<span class="rel-pos"><small class="lv-${k}">${l}</small>${posB(P.lv[k].pos, P.lv[k].t)}</span>` : '').join('');
   const minUna = (m, t, lbl) => t <= m ? `<span class="good"><b>✓</b> ${lbl}: ${fmt(m)}</span>` : `${lbl}: <b>${fmt(m)}</b> · le faltan <b class="bad">${secs(t - m)} s</b>`;
@@ -105,7 +105,7 @@ function relCard(r, pl, lv) {
     : mix ? `Mínima Cto. de España (suma) · ${minUna(P.min['50m'], P.tot, '50 m')}${P.tot25 ? ' · ' + minUna(P.min['25m'], P.tot25, '25 m') : ''}`
     : `Mínima Cto. de España (suma) · ${minUna(P.min, P.tot, pl.replace('m', ' m'))}`;
   const eq = P.eq.map((x, k) => `<tr><td class="small muted rel-po">${r.tipo === 'E' ? strokeOf(x[2]) : 'Posta ' + (k + 1)}</td>
-      <td>${nadLink(x[0], x[1])}<div class="${SW[String(x[0])] ? 'cmp-l' : ''}" ${SW[String(x[0])] ? cmpAttr(SW[String(x[0])], x[4], '', x[2]) : ''}>${dtag(x[4])}${SW[String(x[0])] ? ' <span class="tiny sun">ver competición ›</span>' : ''}</div></td>
+      <td>${nadLink(x[0], x[1])}<div class="${SW[String(x[0])] && !x[9] ? 'cmp-l' : ''}" ${SW[String(x[0])] && !x[9] ? cmpAttr(SW[String(x[0])], x[4], '', x[2]) : ''}>${dtag(x[4])}${SW[String(x[0])] && !x[9] ? ' <span class="tiny sun">ver competición ›</span>' : ''}</div>${x[9] ? '<span class="rel-m">provisional</span>' : x[8] && modo === 'act' ? '<span class="rel-m">sin nadarla esta temporada</span>' : ''}</td>
       ${mix ? `<td class="num"><b>${fmt(x[5])}</b> <span class="of">${x[6]}</span><div class="tiny muted">${x[6] === '50m' ? (x[7] ? `≈ ${fmt(x[7])} en 25 m` : '') : `≈ ${fmt(x[3])} en 50 m`}</div></td>`
             : `<td class="num"><b>${fmt(x[3])}</b></td>`}</tr>`).join('');
   const falta = P.falta.length ? `<details class="rel-det"><summary>Quién puede entrar <span class="of">(${P.falta.length})</span></summary>
@@ -128,27 +128,33 @@ function relCard(r, pl, lv) {
     ${completo ? clubes : ''}${falta}</div>`;
 }
 
+/* Lee los resultados provisionales y, si cambia algo, rehace la página sin moverla */
+function relAlDia(app) {
+  const h = location.hash, marca = app.firstElementChild;
+  relCargarProv().then(si => { if (!si || location.hash !== h || app.firstElementChild !== marca) return; const y = window.scrollY; route(); window.scrollTo(0, y); });
+}
 function clubRelevos(app, p, c, cats, head) {
   const R = REL.cats.find(x => x.key === c.key);
-  const pl = ['50m', '25m'].includes(p.pl) ? p.pl : 'mix', lv = ['ma', 'an', 'es'].includes(p.lv) ? p.lv : 'an';
+  const pl = ['50m', '25m'].includes(p.pl) ? p.pl : 'mix', lv = ['ma', 'an', 'es'].includes(p.lv) ? p.lv : 'an', modo = p.m === '14m' ? '14m' : 'act';
   const gs = ['M', 'F', 'X'].includes(p.gs) ? p.gs : 'all';
-  const go = o => { const q = Object.assign({pl, lv, gs}, o); location.hash = `#club/${o.cat || c.key}/relevos?pl=${q.pl}&lv=${q.lv}&gs=${q.gs}${p.r && !o.cat ? '&r=' + p.r : ''}`; };
+  const go = o => { const q = Object.assign({pl, lv, gs, m: modo}, o); location.hash = `#club/${o.cat || c.key}/relevos?pl=${q.pl}&lv=${q.lv}&gs=${q.gs}&m=${q.m}${p.r && !o.cat ? '&r=' + p.r : ''}`; };
   const grupo = (g, t) => { if (gs !== 'all' && gs !== g) return '';
     const rs = R.rel.filter(r => r.g === g && r.of), otros = R.rel.filter(r => r.g === g && !r.of);
     if (!rs.length && !otros.length) return '';
-    return `<h2 class="st">${t}</h2>${rs.length ? `<div class="grid g2">${rs.map(r => relCard(r, pl, lv)).join('')}</div>`
+    return `<h2 class="st">${t}</h2>${rs.length ? `<div class="grid g2">${rs.map(r => relCard(c, r, pl, lv, modo)).join('')}</div>`
         : `<p class="small muted">${g === 'X' ? `En ${esc(c.label.toLowerCase())} no hay relevos mixtos en los Campeonatos de Andalucía ni de España.` : ''}</p>`}
       ${otros.length ? `<details class="card rel-otros" style="margin-top:10px" ${p.r && otros.some(r => relId(r) === p.r) ? 'open' : ''}><summary class="sun" style="cursor:pointer;font-weight:800">Otros mixtos · trofeos y ligas <span class="of">(${otros.length})</span></summary>
         <p class="tiny muted" style="margin:6px 0 10px">No están en los Campeonatos de Andalucía ni de España, pero se nadan en trofeos, ligas y el Campeonato de Andalucía de Clubes.</p>
-        <div class="grid g2">${otros.map(r => relCard(r, pl, lv)).join('')}</div></details>` : ''}`; };
+        <div class="grid g2">${otros.map(r => relCard(c, r, pl, lv, modo)).join('')}</div></details>` : ''}`; };
   const n = g => R ? R.rel.filter(r => (g === 'all' || r.g === g) && r.of).length : 0;
   app.innerHTML = `${head}
-    <div class="note"><b>Relevo teórico</b>: suma de las mejores marcas de 4 nadadores del club en los <b>últimos 14 meses</b> (desde el ${dfmt(REL.desde)}), como en la regla «suma de tiempos» de la RFEN y la FAN. El puesto se calcula haciendo lo mismo con todos los clubes.
-      <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Más información</summary>La RFEN no publica un ranking de relevos de clubes. Para inscribir un relevo en los Campeonatos de Andalucía de invierno se usa la suma de las marcas individuales de los 4 relevistas (circular FAN NAT.01/26).
+    <div class="note">${modo === 'act' ? `<b>Quién nadaría hoy cada relevo</b>, con la mejor marca de <b>esta temporada</b> de cada nadador. Si alguien aún no ha nadado esa prueba esta temporada, cuenta la de la anterior y se avisa. Se rehace solo con cada competición, también con resultados provisionales.` : `Con la mejor marca de cada nadador en los <b>últimos 14 meses</b> (desde el ${dfmt(REL.desde)}): es la regla «suma de tiempos» con la que se inscriben los relevos.`}
+      <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Más información</summary>El puesto se calcula haciendo lo mismo con todos los clubes; los resultados provisionales solo se suman a los nuestros hasta que la RFEN los publica. La RFEN no publica un ranking de relevos de clubes. Para inscribir un relevo en los Campeonatos de Andalucía de invierno se usa la suma de las marcas individuales de los 4 relevistas (circular FAN NAT.01/26).
         Con <b>«25 y 50 m juntas»</b> cada marca se convierte a la otra piscina sumando o restando los segundos de la tabla de la RFEN, así se elige a los mejores aunque hayan nadado en piscinas distintas; es orientativo, para inscribir cuenta la marca real.
         ${R && R.fuente ? `Mínimas: ${R.fuente}${c.key === 'INF' ? '; las de 2027 aún no se han publicado' : ''}.` : ''}</details></div>
     <div class="flt"><span class="flt-l">Categoría</span>${chipsHTML('cat', cats.map(x => [x.key, `${x.label} <span class="n">${catYrs(x)}</span>`]), c.key)}</div>
     <div class="flt"><span class="flt-l">Relevos</span>${chipsHTML('gs', [['all', 'Todos', n('all')], ['M', 'Masculino', n('M')], ['F', 'Femenino', n('F')], ['X', 'Mixtos', n('X')]], gs)}</div>
+    <div class="flt"><span class="flt-l">Marcas</span><div class="seg" data-rmo><button data-v="act" class="${modo === 'act' ? 'on' : ''}">Las de ahora</button><button data-v="14m" class="${modo === '14m' ? 'on' : ''}">Mejor en 14 meses</button></div></div>
     <div class="flt"><span class="flt-l">Piscina</span><div class="seg" data-rpl><button data-v="mix" class="${pl === 'mix' ? 'on' : ''}">25 y 50 m juntas</button><button data-v="50m" class="${pl === '50m' ? 'on' : ''}">Solo 50 m</button><button data-v="25m" class="${pl === '25m' ? 'on' : ''}">Solo 25 m</button></div></div>
     <div class="flt"><span class="flt-l">Comparar con los clubes de</span><div class="seg" data-rlv2>${LV.map(([k, l]) => `<button data-v="${k}" class="${k === lv ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Cada relevista con su marca real y su piscina; el tiempo del equipo, en su equivalente en 50 m y en 25 m.</p>' : ''}
@@ -160,6 +166,8 @@ function clubRelevos(app, p, c, cats, head) {
     setTimeout(() => irAElemento(foco, false), 0); }
   onChips(app, 'cat', v => go({cat: v}));
   onChips(app, 'gs', v => go({gs: v}));
+  app.querySelectorAll('[data-rmo] button').forEach(b => b.onclick = () => go({m: b.dataset.v}));
+  relAlDia(app);
   app.querySelectorAll('[data-rpl] button').forEach(b => b.onclick = () => go({pl: b.dataset.v}));
   app.querySelectorAll('[data-rlv2] button').forEach(b => b.onclick = () => go({lv: b.dataset.v}));
 }
@@ -465,10 +473,6 @@ function clubInicio(app) {
     ['Ranking histórico', 'medalla', `#club/${cat}/records`, 'Los más rápidos del club en cada prueba'], ['Temporadas', 'tendencia', `#club/${cat}/historia`, 'Cómo ha crecido el club temporada a temporada'],
     ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España'], ['La historia del CNA', 'historia', '#historia', 'Lectura: hitos, récords que resisten y leyendas del club']]
     .map(([l, i, h, d]) => `<a class="acc" href="${h}">${ico(i)}<span class="acc-t"><b>${l}</b><small>${d}</small></span></a>`).join('');
-  const catBars = DATA.cats.map(c => {
-    const m = c.ids.filter(id => SW[String(id)].g === 'M').length;
-    return [`${c.label} <span class="of">${catYrs(c)}</span>`, c.ids.length, `${c.ids.length} <span class="of">${m} chicos · ${c.ids.length - m} chicas</span>`, `data-go="#club/${c.key}"`];
-  });
   // tendencia de cada número en las temporadas cerradas (historia del club): minigráfica y media de las 5 últimas
   const temps = (DATA.historia || []).filter(h => !h.curso);
   const serie = f => temps.map(h => [`Temporada ${tLbl(h.t)}`, f(h)]);
@@ -486,8 +490,6 @@ function clubInicio(app) {
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
     <div class="accesos dos club-acc">${accesos}</div>
     <div data-ana-club-home></div>
-    <div data-panel-club></div>
-    <div data-dato-semana></div>
     <div class="card lu" id="club-ult" style="margin-top:12px"><div class="h">${ico('historia')}Lo último</div>
       ${gTabs('lu', [['sem', 'Esta semana'], ['comp', 'Última competición'], ['marcas', 'Marcas 26-27']], 'sem')}
       <div data-lu-p="sem">${estaSemanaCard()}</div>
@@ -497,18 +499,19 @@ function clubInicio(app) {
           ${nuevas.length > 8 ? `<details class="dir-mas"><summary>Ver las ${nuevas.length - 8} restantes</summary><table class="rt">${nuevas.slice(8).map(filaNueva).join('')}</table></details>` : ''}`
           : '<p class="vacio">Ningún nadador del club ha mejorado todavía su marca en la 26-27. Aparecerán aquí en cuanto empiece la temporada.</p>'}</div>
     </div>
-    <p class="tiny muted" style="text-align:center;margin-top:10px">¿Eres entrenador o entrenadora? <a href="#entrenamientos" data-entrenador>Abrir el modo entrenador</a></p>
-    ${`
-    <div class="card" id="club-cats" style="margin-top:12px"><div class="h">${ico('grupo')}Nadadores por categoría <span class="h-n">· pulsa para entrar</span></div>${barsHTML(catBars)}</div>
-
+    <div data-panel-club style="margin-top:20px"></div>
+    <div class="mas-ficha p-pleg" id="mas-club" data-corto="Últimos top-10 y comparación con otros clubes"><h2 class="mas-ficha-t">El club en competición</h2>
     <div class="card" id="club-ctos" style="margin-top:12px"><div class="bar-row" style="margin:0 0 6px"><div class="h" style="margin:0">${ico('copa')}Últimos top-10 en campeonatos</div><a class="small sun" href="#campeonatos">Ver todos ›</a></div>
       ${recientes.length ? `<table class="rt">${recientes.map(x => `<tr class="click ${SW[String(x.id)].benicio ? 'me' : ''}" ${cmpAttr(SW[String(x.id)], x.date, x.comp, x.ev)}>
         <td>${posB(x.pos)}</td><td><b>${corto(x.n)}</b><div class="tiny muted">${franja(x.ev)}${x.ev} · ${nivelHTML(x.lv)} ${x.lv === 'es' ? 'Cto. España' : 'Cto. Andalucía'}</div></td><td class="num">${dtag(x.date)}</td></tr>`).join('')}</table>`
         : '<p class="vacio">Todavía no hay top-10 en campeonatos.</p>'}</div>
 
     <div id="club-clubes" style="margin-top:12px">${cmpCard('', '', 'El club frente a los demás clubes', 'Todos los clubes con nadadores de prebenjamín a absoluto en el ranking RFEN, ordenados por cuántas veces meten a un nadador entre los 8 mejores de su año en cada prueba.')}</div>
-
-    <p class="foot">Fuente: ranking RFEN, temporadas 25-26 y 26-27 (todas las piscinas, sin tiempos parciales). Andalucía = clubes de las 8 provincias andaluzas · Málaga = clubes de la provincia · Puntos World Aquatics = 1000×(récord/marca)³.</p>`}`;
+    </div>
+    <div data-dato-semana></div>
+    <p class="tiny muted" style="text-align:center;margin-top:10px">¿Eres entrenador o entrenadora? <a href="#entrenamientos" data-entrenador>Abrir el modo entrenador</a></p>
+    ${`
+    <p class="foot">Fuente: ranking RFEN, temporadas 25-26 y 26-27 (todas las piscinas, sin contar los tiempos de paso). Andalucía = clubes de las 8 provincias andaluzas · Málaga = clubes de la provincia · Puntos World Aquatics = 1000×(récord/marca)³.</p>`}`;
 
   PANEL.club(app.querySelector('[data-panel-club]'));
   bindBuscador('q-club'); if (document.getElementById('q-primera')) bindBuscador('q-primera');

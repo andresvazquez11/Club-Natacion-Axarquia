@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
-const ctx = cargar(['comunes.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [], desde: '2025-01-01' } });
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [], desde: '2025-01-01' } });
 const ev = (expr, ...args) => { ctx.__a = args; return JSON.parse(evalIn(ctx, `JSON.stringify(${expr}(...__a))`)); };
 const nad = (cat, y, g = 'M', evs = []) => ({ id: 1, cat, catl: cat, y, g, ev: evs });
 

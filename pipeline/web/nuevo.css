@@ -298,3 +298,20 @@ html.clara .ana-n{color:#8c5f00}html.clara .cal-prox-f{color:#0a2a3f}
 html{--cmp1:#ffd60a;--cmp2:#fff;--cmp3:#ff9fd0;--cmp4:#52ffb8;--cmp-ink:#03045e}
 html.clara{--cmp1:#1f5fd0;--cmp2:#c8500a;--cmp3:#8a3fb8;--cmp4:#0a7a4c;--cmp-ink:#fff}
 .chip.on .n,.chip.on .cmp-x{color:inherit}
+.rel-m{display:inline-block;margin-top:2px;font-size:12px;color:var(--ink2);background:var(--inset);border-radius:6px;padding:1px 7px}
+
+/* ── Apartados plegables: solo en el móvil; en el ordenador, siempre abiertos ── */
+.pl-b{all:unset;display:block;box-sizing:border-box}.pl-b small{display:none}
+@media (min-width:700px){.pl-b{pointer-events:none}.mas-ficha{margin-top:20px}}
+@media (max-width:699px){
+  .p-pleg > :is(h2,h3){margin:0}.p-pleg:not(.ab) > *:not(h2,h3){display:none!important}
+  .pl-b{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;width:100%;cursor:pointer;min-height:48px;padding:13px 14px;-webkit-tap-highlight-color:transparent}
+  .pl-b small{display:block;grid-column:1;font-size:13px;font-weight:400;letter-spacing:0;line-height:1.35;color:var(--ink2);margin-top:2px}
+  .pl-b::after{content:'';grid-column:2;grid-row:1/span 2;width:9px;height:9px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 5px 0;transition:transform .2s}
+  .ab > :is(h2,h3) .pl-b::after{transform:rotate(225deg);margin:5px 4px 0 0}
+  .pl-b:focus-visible{outline:3px solid var(--link);outline-offset:-3px;border-radius:14px}
+  .p-pleg > h2 .pl-b{font-size:17px;border:1px solid var(--surf-bd);border-radius:14px;background:var(--p-pleg,var(--surf))}
+  .p-pleg.ab > h2{margin-bottom:14px}.p-caja.p-pleg{padding:0}.p-caja.p-pleg.ab{padding:0 14px 15px}.p-caja.p-pleg.ab .pl-b{padding-left:0;padding-right:0}
+  .pnl section.p-pleg:not(.ab),.mas-ficha.p-pleg{margin-bottom:10px}.pnl section.p-pleg.ab{margin-bottom:28px}.pnl #p-edad:not(.ab){margin-bottom:30px}.p-club section:has(> .p-g > #p-camino){margin-bottom:10px}.p-club .p-g:has(> #p-camino){gap:10px}
+}
+@media (prefers-reduced-motion:reduce){.pl-b::after{transition:none}}

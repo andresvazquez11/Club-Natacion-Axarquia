@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
-const ctx = cargar(['comunes.js', 'iconos.js', 'vistas/familias.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } });
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'vistas/familias.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } });
 // h: [fecha, cs, piscina, competición, lugar, pts, puesto, de, parcial]
 const nadador = ev => ({ n: 'Benicio Vazquez Altamirano', g: 'M', ev });
 const calido = (s, c) => { ctx.__s = s; ctx.__c = c; return evalIn(ctx, 'famResumenCalido(__s, __c)'); };

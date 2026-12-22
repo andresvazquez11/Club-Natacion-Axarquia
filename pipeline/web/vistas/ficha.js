@@ -434,7 +434,7 @@ function tabRankingFicha(s, sk, ev) {
       : ` · a ${secs(r[2])} s del líder · delante: ${esc(a[0])} (${club(a[1])}) a ${secs(e.cs - a[3])} s`}</li>`; }).join('');
   return `<div class="card"><div class="bar-row"><p class="small muted">Comparando con: <b>${scopeLbl(s, sk)}</b></p>${segScope(s, sk)}</div>
     ${pruebaSel('rev', s.ev.map(x => x.e), e.e, Object.fromEntries(s.ev.map(x => [x.e, x.rk[sk] && x.rk[sk].es ? x.rk[sk].es[0] + 'º' : ''])))}</div>
-    ${bloque('diana', `Dónde está hoy en ${e.e} <span class="h-n">${e.pool} · ${fmt(e.cs)}</span>`, `<ul class="ins">${txt}</ul>`)}
+    ${bloque('diana', `Su puesto en ${e.e} <span class="h-n">${e.pool} · ${fmt(e.cs)}</span>`, `<ul class="ins">${txt}</ul><p class="tiny muted" style="margin-top:8px">Cuenta la mejor marca de cada nadador entre la temporada pasada y esta. El puesto <b>solo de esta temporada</b> está más abajo, semana a semana, y en su resumen.</p>`)}
     <details class="card rel-det"><summary>${ico('meta')}Ver los 10 primeros de Málaga, Andalucía y España</summary>
       <div class="grid g3" style="margin-top:10px">${LV.map(([lv, l]) => rivalLista(s, e, sk, lv, l)).join('')}</div></details>
     ${bloque('tendencia', `Su puesto semana a semana <span class="h-n">entre ${sk === 'c' && s.cat ? esc(s.catl) + ' completa' : 'los nacidos en ' + s.y}</span>`, '<div id="hist-host"><p class="empty">Cargando el ranking semanal…</p></div>')}`;
@@ -457,7 +457,7 @@ function subRelevos(s) {
       <span><b>${x.r.n}</b><span class="rel-e">${estado}</span></span>
       <span class="dcha">${x.P.tot ? `≈ ${fmt(x.P.tot)}<small class="of">${x.P.lv.an.pos ? x.P.lv.an.pos + 'º de Andalucía' : '50 m'}</small>` : '<small class="of">incompleto</small>'}</span></a>`;
   };
-  const intro = `Relevo teórico con las mejores marcas de los últimos 14 meses (regla «suma de tiempos»), con 25 y 50 m juntas: cada marca se convierte a su equivalente en la otra piscina para elegir a los mejores. <a class="sun" href="#club/${s.cat}/relevos">Ver todos los relevos de ${esc(s.catl)} ›</a>`;
+  const intro = `Quién nadaría hoy cada relevo, con las marcas de esta temporada (o la de la anterior si aún no ha nadado esa prueba) y las piscinas de 25 y 50 m juntas. <a class="sun" href="#club/${s.cat}/relevos">Ver todos los relevos de ${esc(s.catl)} ›</a>`;
   return bloque('relevo', `Relevos de ${esc(s.catl)}`,
     rd.length ? `<div class="lista">${rd.map(fila).join('')}</div><p class="tiny muted" style="margin-top:8px">Pulsa un relevo para ver el equipo completo, sus marcas y quién más puede entrar.</p>`
       : `<p class="vacio">Ahora mismo ${nombreCorto(s)} no está entre los candidatos de los relevos de ${esc(s.catl)} (le falta marca en las pruebas de relevos o hay compañeros más rápidos).</p>`, intro) + notaConv();
@@ -854,7 +854,7 @@ function resumenHTML(s, cat) {
     ${familiaHTML(s)}
     <div id="res-hoy"></div>
     <div data-panel></div>
-    <div class="mas-ficha"><h2 class="mas-ficha-t">Más de su temporada</h2>
+    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios, insignias y avisos"><h2 class="mas-ficha-t">Más de su temporada</h2>
     <div id="res-prox-top"></div>
     <div class="resumen">
     <div id="res-ult"></div>
@@ -989,6 +989,7 @@ function vistaSub(app, s, sub, p) {
   app.querySelectorAll('[data-sk] button').forEach(b => b.onclick = () => keep({sk: b.dataset.v}));
   onChips(app, 'rev', v => keep({rev: v}));
   app.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => keep({ev: p.ev === b.dataset.pr ? '' : b.dataset.pr}));
+  if (sub === 'relevos') relAlDia(app);
   if (sub === 'entrenos') pintarEntrenosNadador(app, s, p);
   if (sub === 'marcas') prepararFilas(app,s,p);
   if (sub === 'resultados') { pintarOficial(app, s); famAsociarCompeticiones(app, s); }

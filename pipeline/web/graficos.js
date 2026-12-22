@@ -9,7 +9,7 @@ let G_TIP = null;
 function tipMostrar(el) {
   if (!G_TIP) { G_TIP = document.createElement('div'); G_TIP.className = 'ent-tip'; G_TIP.setAttribute('role', 'tooltip'); document.body.appendChild(G_TIP); }
   G_TIP.textContent = '';
-  el.dataset.tip.split('\n').forEach((l, i) => { const d = document.createElement(i ? 'div' : 'b'); d.textContent = l; G_TIP.appendChild(d); });
+  el.dataset.tip.split('\n').forEach((l, i) => { const d = document.createElement(i ? 'div' : 'b'); d.textContent = typeof lenguajeTexto === 'function' ? lenguajeTexto(l) : l; G_TIP.appendChild(d); });
   const r = el.getBoundingClientRect();
   G_TIP.style.display = 'block';
   const w = G_TIP.offsetWidth, arriba = r.top - G_TIP.offsetHeight - 6;
