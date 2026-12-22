@@ -188,6 +188,47 @@ def marcas_directo(rows, directo):
     return nuevas
 
 
+NIVELES = {'es': lambda i: True, 'an': lambda i: i['and'], 'ma': lambda i: i['mal']}
+
+
+def listas_ranking(marcas, info, ambitos, top=TOP_N):
+    """Listas de la página Rankings: {'sexo|año o categoría|prueba': {nivel: filas, 't'+nivel: total}}.
+    marcas = {(pid, prueba): {cs, pts, date, pool}}: la marca con la que cuenta cada nadador. Salen los `top` primeros y todos los del club."""
+    por = defaultdict(list)
+    for (pid, ev), b in marcas.items():
+        i = info[pid]
+        for sc in {str(i['y']), cat_of(i['g'], i['y'])[0] or 'ABS', 'ABS'}:
+            if f"{i['g']}|{sc}" in ambitos:
+                por[(f"{i['g']}|{sc}", ev)].append((b['cs'], pid))
+    listas = {}
+    for scope in sorted(ambitos):
+        for ev in PRUEBA_ORDER:
+            todos = sorted(por.get((scope, ev), []))
+            if not todos:
+                continue
+            obj = {}
+            for lv, entra in NIVELES.items():
+                ll = [(cs, pid) for cs, pid in todos if entra(info[pid])]
+                filas = []
+                for pos, (cs, pid) in enumerate(ll, 1):
+                    i, b = info[pid], marcas[(pid, ev)]
+                    if pos <= top or i['ax']:
+                        filas.append([i['n'], i['c'], i['p'], cs, b['pts'], pos, i['y'], 1 if i['ax'] else 0, b['date'], b['pool'], pid if i['ax'] else 0])
+                obj[lv], obj['t' + lv] = filas, len(ll)
+            listas[f'{scope}|{ev}'] = obj
+    return listas
+
+
+def escribir_rankings_piscina(best_rk_pool, info, ambitos):
+    """rankings_25m.json y rankings_50m.json: los mismos rankings con las marcas de una sola piscina (se cargan solo al elegirla)."""
+    for pool in ('25m', '50m'):
+        ls = listas_ranking({(pid, ev): b for (pid, ev, pl), b in best_rk_pool.items() if pl == pool}, info, ambitos)
+        ruta = os.path.join(os.path.dirname(os.path.abspath(HIST_OUT)), f'rankings_{pool}.json')
+        with open(ruta, 'w', encoding='utf-8') as f:
+            f.write(datos_web({'lists': ls, 'swimmers': []}))
+        print(f'Ranking de {pool}: {len(ls)} listas · {os.path.getsize(ruta) / 1e6:.1f} MB → {ruta}')
+
+
 def main():
     rows = [dict(r, _ss='25-26') for r in load(RAW_DIR)]
     rows_new = [dict(r, _ss='26-27') for r in load(RAW_NEW)] if os.path.exists(RAW_NEW) else []
@@ -229,6 +270,7 @@ def main():
     # ── Mejor marca por nadador+prueba e historial ─────────────────────────────
     best, hist, info, crono = {}, defaultdict(list), {}, {}
     best_pool = {}   # (pid, prueba, piscina) -> (cs, fecha)
+    best_rk_pool = {}   # lo mismo sin las provisionales, con puntos: para los rankings de una sola piscina
     records = {}     # récord del mundo por sexo, prueba y piscina (para convertir marcas entre 25 y 50 m)
     for r in rows:
         if not r.get('valor_original') or not r.get('profile_id'):
@@ -262,6 +304,8 @@ def main():
         # rankings ni en los puestos de España/Andalucía/Málaga: los rivales de otros clubes de esa misma jornada aún no están, el puesto no sería real.
         if es_provisional(r):
             continue
+        if kp[2] in ('25m', '50m') and (kp not in best_rk_pool or cs < best_rk_pool[kp]['cs']):
+            best_rk_pool[kp] = {'cs': cs, 'pts': fina(r['record_mundo'], cs), 'pool': kp[2], 'date': iso(r['date'])}
         cur = best.get((pid, ev))
         if cur is None or cs < cur['cs']:
             best[(pid, ev)] = {'cs': cs, 'm': r['value'], 'pts': fina(r['record_mundo'], cs),
@@ -284,7 +328,7 @@ def main():
         for ev in sc:
             sc[ev].sort()
 
-    LEVELS = {'es': lambda i: True, 'an': lambda i: i['and'], 'ma': lambda i: i['mal']}
+    LEVELS = NIVELES
 
     def level_list(scope, ev, lv):
         return [(cs, pid) for cs, pid in scopes[scope][ev] if LEVELS[lv](info[pid])]
@@ -305,21 +349,8 @@ def main():
         club_scopes.add(f"{i['g']}|ABS")   # ranking Absoluto (todas las edades), disponible para todos
 
     # ── Listas de cada prueba y nivel (solo ámbitos con nadadores del club) ──
-    lists = {}
-    for scope in sorted(club_scopes):
-        for ev in PRUEBA_ORDER:
-            if ev not in scopes[scope]:
-                continue
-            ev_cur[0] = ev
-            obj = {}
-            for lv in LEVELS:
-                ll = level_list(scope, ev, lv)
-                out = [entry(k + 1, cs, pid) for k, (cs, pid) in enumerate(ll) if k < TOP_N]
-                out += [entry(k + 1, cs, pid) for k, (cs, pid) in enumerate(ll)
-                        if k >= TOP_N and info[pid]['ax']]
-                obj[lv] = out
-                obj['t' + lv] = len(ll)
-            lists[f'{scope}|{ev}'] = obj
+    lists = listas_ranking(best, info, club_scopes)
+    escribir_rankings_piscina(best_rk_pool, info, club_scopes)
 
     # ── Ficha de cada nadador del club ────────────────────────────────────────
     swimmers = []

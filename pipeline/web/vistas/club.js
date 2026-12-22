@@ -30,7 +30,7 @@ function vistaClub(app, p) {
   const tabsHTML = `<nav class="tabs ctabs">${CLUB_TABS.map(([k, l]) => `<a href="#club/${c.key}${k === 'nadadores' ? '' : '/' + k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
   const cabe = {nadadores: ['Nadadores', 'Todos los nadadores del club por categoría. Los puestos son siempre <b>entre los de su mismo sexo y año</b>.'],
     relevos: ['Relevos', 'Los mejores relevos que podría formar el club en cada categoría y en qué puesto quedarían frente a los demás clubes.'],
-    records: ['Ranking histórico del club', 'Quién ha sido el más rápido del club en cada prueba, por categoría de edad y piscina (25 m, 50 m o las dos juntas convertidas).'],
+    records: ['Ranking histórico del club', 'Solo nadadores del club, desde 2013: los más rápidos de cada prueba con la edad que tenían entonces. Para verlos frente a los de Málaga, Andalucía y España, ve a <a href="#rankings">Rankings</a>.'],
     historia: ['El club, temporada a temporada', 'Cómo le ha ido desde la 13-14: nadadores, resultados, categorías y nadadores destacados.']}[tab];
   // al llegar desde «Sus relevos» de una ficha, un único «Volver» a esa ficha; si no, a Club
   const desdeFicha = tab === 'relevos' && p.r && /^#(mi|nadador)\b/.test(hashAnterior || '');
