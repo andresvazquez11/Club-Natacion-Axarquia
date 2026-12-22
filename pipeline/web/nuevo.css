@@ -171,7 +171,7 @@ html.acuatico .p-calor .q4,html.acuatico .p-calor .q5{color:#05243f}html.clara .
 .p-agenda > div{display:flex;gap:16px;align-items:center;padding:11px 0;border-bottom:1px solid var(--ln)}.p-agenda time{width:46px;text-align:center;color:var(--p-tx2);font-size:13px;line-height:1.15}.p-agenda time b{display:block;font-size:22px;color:var(--p-tx)}.p-agenda p b{display:block}.p-agenda p span{color:var(--p-tx2);font-size:13px}
 .p-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 /* rankings y competiciones */
-.p-tira{padding:14px 6px 0}.p-tira .p-via{margin-top:0}.p-tira a{position:absolute;width:16px;height:16px;margin-left:-8px;top:calc(-1px + var(--k) * 17px);border-radius:50%;background:var(--p-banda);border:2px solid var(--p-sup)}.p-tira a.yo{background:var(--p-yo);z-index:2}
+.p-tira{padding:14px 6px 0}.p-tira .p-via{margin-top:0}.p-tira button{appearance:none;padding:0;cursor:pointer;position:absolute;width:16px;height:16px;margin-left:-8px;top:calc(-1px + var(--k) * 17px);border-radius:50%;background:var(--p-banda);border:2px solid var(--p-sup)}.p-tira button:after{content:"";position:absolute;inset:-8px -6px}.p-tira button.on{outline:3px solid var(--p-tx);z-index:3}.p-tira button.yo{background:var(--p-yo);z-index:2}
 .p-ejes2{display:flex;justify-content:space-between;color:var(--p-tx3);font-size:12px;padding-top:calc(6px + var(--k) * 17px)}
 .main > .pnl:not([id]) .p-caja{margin-bottom:12px}
 @media (hover:hover){.p-pr:not(.on):hover,.p-pos:hover,.p-fila:hover,.p-meta:hover,.p-car:hover,.p-ti:hover,button.p-chu:hover{background:var(--p-sup2)}.p-nad:hover{stroke:var(--p-tx)}}
@@ -358,3 +358,12 @@ html .hc-hero{background:linear-gradient(100deg,rgba(3,34,63,.93),rgba(5,54,95,.
 .primera .como-se-lee{background:none;padding:2px 0;margin:6px 0 2px}
 @media (max-width:699px){.en-rel{padding:12px}.en-rel p{font-size:14.5px;margin-bottom:8px}.en-rel p small{font-size:12.5px}.en-rel a{padding:7px 11px}}
 .hc-hero .hc-olas,.hc-hero::before,.hc-hero::after{display:none!important}html.acuatico .sub-cab p,html.acuatico .sub-cab .ante{color:#dcedf8}
+
+/* Los nuestros en un ranking: nombres siempre a la vista bajo la línea */
+.p-nu{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--ln)}
+.p-nu a{display:grid;grid-template-columns:3.2em 1fr auto;gap:8px;align-items:center;min-height:42px;padding:4px 6px;border-bottom:1px solid var(--ln);color:var(--p-tx);text-decoration:none;font-size:15px;font-variant-numeric:tabular-nums}
+.p-nu b{color:var(--p-tx2)}.p-nu em{font-style:normal;font-weight:700}.p-nu a.yo b,.p-nu a.yo span{color:var(--p-am);font-weight:700}.p-nu a.on{background:var(--p-sel);color:#fff;border-radius:8px}.p-nu a.on :is(b,span,em){color:#fff}
+.p-nu-mas summary{cursor:pointer;min-height:42px;display:flex;align-items:center;color:var(--link);font-weight:600}.p-nu-mas .p-nu{margin:0}
+@media (min-width:900px){.p-nuestros>.p-nu{columns:2;column-gap:28px}.p-nu li{break-inside:avoid}}
+/* Pestañas de sección: no se quedan flotando sobre el contenido al bajar */
+.tabs{position:static}

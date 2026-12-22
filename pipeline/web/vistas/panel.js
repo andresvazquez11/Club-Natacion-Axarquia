@@ -335,10 +335,16 @@ const PANEL = (() => {
     return `<div class="p-caja"><h3>${t}</h3><p class="p-sub">${u ? `<b>${f(u)}</b> en la ${nomT(u.t)}` : ''}</p>${svg(W, H, t + ' por temporada', L.map((h, i) => { const a = v[i] / m * 86; return `<g data-tip="${nomT(h.t)}${h.curso ? ' (en curso)' : ''}: ${v[i]}"><rect x="${i * p}" y="0" width="${p}" height="${H}" fill="transparent"/><rect x="${i * p + 2}" y="${104 - a}" width="${p - 4}" height="${Math.max(1, a)}" rx="3" fill="var(--p-banda)" opacity="${h.curso ? .4 : 1}" ${h.curso ? 'stroke="var(--p-banda)" stroke-dasharray="3 2"' : ''}/>${i === mx ? `<text class="f" x="${i * p + p / 2}" y="${98 - a}" text-anchor="middle">${v[i]}</text>` : ''}${i % 3 === 0 || i === L.length - 1 && i % 3 === 0 ? `<text x="${i * p + p / 2}" y="122" text-anchor="middle">${nomT(h.t)}</text>` : ''}</g>`; }).join(''), 'style="width:100%;height:auto"')}</div>`;
   }
 
-  /* ═══ Rankings: los nuestros en ese ranking, de primero a último ═══ */
+  /* ═══ Rankings: los nuestros en ese ranking, de primero a último ═══
+     Los nombres están siempre a la vista; tocar un punto resalta su línea (no abre la ficha: eso lo hace el nombre). */
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-pu]'); if (!b) return; const c = b.closest('.p-nuestros'), f = c.querySelector(`[data-nu="${b.dataset.pu}"]`), d = f && f.closest('details'); if (!f) return;
+    if (d) d.open = true; c.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); f.classList.add('on');
+  });
   function tira(filasR, total, donde) {
-    const N = filasR.filter(x => x[7] && SW[String(x[10])]); if (!N.length || total < 3) return ''; const u = [];
-    return `<div class="pnl"><div class="p-caja"><h3>${N.length === 1 ? 'El nuestro' : `Los ${N.length} nuestros`} en ${donde}</h3><div class="p-tira"><div class="p-via">${N.map(x => { const q = (x[5] - 1) / (total - 1) * 100; let k = 0; while (u.some(o => o[1] === k && Math.abs(o[0] - q) < 5)) k++; u.push([q, k]); const mio = BEN && String(x[10]) === String(BEN.id); return `<a href="${fichaHref(SW[String(x[10])])}" class="${mio ? 'yo' : ''}" style="left:${q}%;--k:${k}" data-tip="${esc(x[0])}\n${x[5]}º de ${total}: ${fmt(x[3])}" aria-label="${esc(x[0])}, ${x[5]}º"></a>`; }).join('')}</div><div class="p-ejes2" style="--k:${Math.max(...u.map(o => o[1]))}"><span>1º</span><span>${Math.round(total / 2)}º</span><span>${total}º</span></div></div></div></div>`;
+    const N = filasR.filter(x => x[7] && SW[String(x[10])]); if (!N.length || total < 3) return ''; const u = [], mio = x => BEN && String(x[10]) === String(BEN.id) ? 'yo' : '';
+    const fila = x => `<li><a href="${fichaHref(SW[String(x[10])])}" class="${mio(x)}" data-nu="${x[10]}"><b>${x[5]}º</b><span>${esc(x[0])}</span><em>${fmt(x[3])}</em></a></li>`, V = N.slice(0, 10), R = N.slice(10);
+    return `<div class="pnl"><div class="p-caja p-nuestros"><h3>${N.length === 1 ? 'El nuestro' : `Los ${N.length} nuestros`} en ${donde}</h3><div class="p-tira"><div class="p-via">${N.map(x => { const q = (x[5] - 1) / (total - 1) * 100; let k = 0; while (u.some(o => o[1] === k && Math.abs(o[0] - q) < 5)) k++; u.push([q, k]); return `<button type="button" class="${mio(x)}" data-pu="${x[10]}" style="left:${q}%;--k:${k}" data-tip="${esc(x[0])}\n${x[5]}º de ${total}: ${fmt(x[3])}" aria-label="${esc(x[0])}, ${x[5]}º"></button>`; }).join('')}</div><div class="p-ejes2" style="--k:${Math.max(...u.map(o => o[1]))}"><span>1º</span><span>${Math.round(total / 2)}º</span><span>${total}º</span></div></div><ul class="p-nu">${V.map(fila).join('')}</ul>${R.length ? `<details class="p-nu-mas"><summary>Ver los otros ${R.length}</summary><ul class="p-nu">${R.map(fila).join('')}</ul></details>` : ''}</div></div>`;
   }
 
   /* ═══ Competiciones: la temporada en una línea ═══ */
