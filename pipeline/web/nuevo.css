@@ -315,3 +315,13 @@ html.clara{--cmp1:#1f5fd0;--cmp2:#c8500a;--cmp3:#8a3fb8;--cmp4:#0a7a4c;--cmp-ink
   .pnl section.p-pleg:not(.ab),.mas-ficha.p-pleg{margin-bottom:10px}.pnl section.p-pleg.ab{margin-bottom:28px}.pnl #p-edad:not(.ab){margin-bottom:30px}.p-club section:has(> .p-g > #p-camino){margin-bottom:10px}.p-club .p-g:has(> #p-camino){gap:10px}
 }
 @media (prefers-reduced-motion:reduce){.pl-b::after{transition:none}}
+
+/* ── Ficha: en qué relevos entraría ── */
+.en-rel{margin:12px 0;padding:13px 14px;border:1px solid var(--surf-bd);border-radius:14px;background:var(--p-sup)}
+.en-rel p{display:flex;gap:10px;margin:0 0 10px;font-size:15px;line-height:1.35;color:var(--ink)}.en-rel p .ico{flex:none;width:20px;height:20px;color:var(--link)}
+.en-rel p small{display:block;margin-top:3px;font-size:13px;color:var(--ink2)}
+.en-rel div{display:flex;flex-wrap:wrap;gap:8px}.en-rel div + p{margin-top:16px}.en-rel p.en-rel-c{display:block;margin:12px 0 0;font-size:14px;color:var(--ink2)}
+.en-rel a{flex:0 1 auto;padding:8px 12px;border-radius:10px;background:var(--p-sup2);color:var(--ink);text-decoration:none;line-height:1.3}
+.en-rel a b{display:block;font-size:14px}.en-rel a small{font-size:12.5px;color:var(--ink2)}
+@media (hover:hover){.en-rel a:hover b{color:var(--link)}}.en-rel a:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+@media (max-width:699px){.en-rel div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}

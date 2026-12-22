@@ -46,3 +46,12 @@ test('una persona con dos códigos RFEN cuenta una sola vez, con las marcas de l
   assert.ok(a.eq.some(x => x[0] === 9) && !a.eq.some(x => x[0] === 2));
   assert.equal(evalIn(c, "relJuntarProv([{piscina: '25m', fecha: '2026-10-24', pruebas: [{nombre: '100 Libre', filas: [['9', 6800]]}]}]).size"), 0);
 });
+test('ficha: avisa del equipo de hoy, del de 14 meses y calla si no está en ninguno', () => {
+  // el nadador 6 entra por su 6400 de mayo; hoy no, porque esta temporada ha nadado en 7500
+  const D = datos([...S, nad(6, [h('2026-05-01', 6400), h('2026-10-24', 7500)]), nad(7, [h('2026-10-24', 9000)])].map(s => ({ ...s, catl: 'Alevín' })));
+  const c = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js', 'vistas/familias.js', 'vistas/ficha.js'], D);
+  const html = id => evalIn(c, `enRelevosHTML(SW['${id}'])`);
+  assert.match(html(2), /Hoy entraría en el equipo de un relevo/); assert.match(html(2), /m=act&r=M-4x100-Libre/);
+  assert.match(html(6), /Entraría en el equipo de un relevo/); assert.match(html(6), /m=14m/); assert.ok(!/Hoy entraría/.test(html(6)));
+  assert.equal(html(7), '');
+});

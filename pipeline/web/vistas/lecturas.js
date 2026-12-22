@@ -431,7 +431,7 @@ function tramosDePrueba(host,s,ev,solo=piscSolo()){
   function historia(l){
    const b=l.at(-1),a=l.at(-2),paso=b.paso;
    const titulo=`<div class="tr-cab">${ico('crono')} ${esc(ev)} ${etiquetaPiscina(b.pool)}</div>`;
-   if(!a)return `<section class="cna-tramos">${titulo}<p>El ${enlace(b,dfmt(b.d))} completó los últimos ${paso} m en ${enlace(b,n(b.sp.at(-1)))}. Con otra carrera con los mismos parciales podremos comparar.</p></section>`;
+   if(!a)return `<section class="cna-tramos">${titulo}<p>El ${enlace(b,dfmt(b.d))} completó los últimos ${paso} m en ${enlace(b,n(b.sp.at(-1)))}. Cuando nade otra carrera de esta prueba con tiempos por tramo, saldrá aquí su <b>carrera ideal</b>: la suma de su mejor tiempo en cada tramo.</p></section>`;
    const d=b.t-a.t,final=b.sp.at(-1)-a.sp.at(-1);
    const segundos=t=>secs(Math.abs(t)).replace('.',',')+' s';
    const titular=Math.abs(d)<=10&&final<0?'Casi el mismo tiempo, mejor final':

@@ -441,6 +441,24 @@ function tabRankingFicha(s, sk, ev) {
 }
 
 /* Sus relevos: los de su categoría en los que es titular (primero, destacados) y, en el resto, lo que le falta para entrar */
+/* Aviso en el resumen: los equipos de relevos en los que entraría, con los mismos equipos que la página de relevos.
+   hoy = con las marcas de esta temporada · insc = solo con su mejor marca de 14 meses (la regla para inscribir). Si no está en ninguno, nada. */
+function enRelevos(s) {
+  const c = REL.cats.find(x => x.key === s.cat), yo = relPrincipal(s).id, hoy = [], insc = []; if (!c) return {hoy, insc};
+  c.rel.filter(r => r.of && (r.g === 'X' || r.g === s.g)).forEach(r => {
+    const en = m => { const P = relCalc(c, r, 'mix', m); return P.tot ? P.eq.find(x => x[0] === yo) : null; }, a = en('act'), b = a || en('14m');
+    if (a) hoy.push({r, x: a}); else if (b) insc.push({r, x: b}); });
+  return {hoy, insc};
+}
+function enRelevosHTML(s) {
+  const {hoy, insc} = enRelevos(s); if (!hoy.length && !insc.length) return '';
+  const cuantos = L => L.length === 1 ? 'el equipo de un relevo' : `los equipos de ${L.length} relevos`, ant = hoy.filter(o => o.x[8]).length;
+  const chips = (L, m) => `<div>${L.map(({r, x}) => `<a href="#club/${s.cat}/relevos?pl=mix&lv=an&m=${m}&r=${relId(r)}"><b>${esc(r.n)}</b><small>nadaría ${r.tipo === 'E' ? strokeOf(x[2]).toLowerCase() : esc(x[2].split(' ')[0]) + ' m'}</small></a>`).join('')}</div>`;
+  const cerca = hoy.length ? null : relevosDe(s).filter(x => x.rol === 'F' && x.gap > 0 && x.gap <= x.cs * .02).sort((a, b) => a.gap - b.gap)[0];
+  return `<div class="en-rel">${hoy.length ? `<p>${ico('relevo')}<span><b>Hoy entraría en ${cuantos(hoy)}</b> de ${esc(s.catl)}${ant ? `<small>${ant === hoy.length ? 'Cuenta' : `En ${ant} cuenta`} su marca de la temporada pasada: aún no ha nadado esa prueba en esta.</small>` : ''}</span></p>${chips(hoy, 'act')}` : ''}
+    ${insc.length ? `<p>${hoy.length ? '<span>' : ico('relevo') + '<span>'}<b>${hoy.length ? 'Y en' : 'Entraría en'} ${cuantos(insc)}</b>${hoy.length ? '' : ' de ' + esc(s.catl)} con su mejor marca de los últimos 14 meses<small>Es la que vale para inscribir el relevo. Con lo que ha nadado esta temporada, ${s.g === 'F' ? 'hoy iría otra compañera' : 'hoy iría otro compañero'}.</small></span></p>${chips(insc, '14m')}` : ''}
+    ${cerca ? `<p class="en-rel-c">Con las marcas de hoy está a <b>${secs(cerca.gap)} s</b> de entrar en el ${esc(cerca.r.n)}.</p>` : ''}</div>`;
+}
 function subRelevos(s) {
   const c = REL.cats.find(x => x.key === s.cat);
   if (!c) return '';
@@ -853,6 +871,7 @@ function resumenHTML(s, cat) {
     ${fichaTabsHTML(s, 'resumen')}
     ${familiaHTML(s)}
     <div id="res-hoy"></div>
+    <div id="res-rel">${enRelevosHTML(s)}</div>
     <div data-panel></div>
     <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios, insignias y avisos"><h2 class="mas-ficha-t">Más de su temporada</h2>
     <div id="res-prox-top"></div>
@@ -933,6 +952,7 @@ function vistaFicha(app, s, sub, params) {
     pintarAnalisisJornada(app, s);
     pintarAnalisisResumen(app, s);
     pintarAndaluciaResumen(app, s);
+    relCargarProv().then(si => { const h = app.querySelector('#res-rel'); if (si && h && location.hash.includes(String(s.id))) h.innerHTML = enRelevosHTML(s); });   // con un resultado provisional puede entrar o salir de un equipo
   } else vistaSub(app, s, sub, paramsSub(sub, params));
   app.querySelectorAll('.badge').forEach(b => b.onclick = () => abrirInsignia(b));   // ventanita centrada: explica qué es y cómo se consigue
   if(s.ev.length && typeof lecturaFicha==='function') lecturaFicha(s,app,params);
