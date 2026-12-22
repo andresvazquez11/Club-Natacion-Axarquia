@@ -1315,7 +1315,7 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .ent-graf{background:var(--graf-fondo);border-radius:10px;padding:6px 4px;margin:4px 0}
 
 /* Glosario: botón «?» redondo en la cabecera (antes era un enlace pequeño junto al interruptor de vista) */
-.glos-h{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--sun,#ffd400);background:transparent;color:var(--sun,#ffd400);font:800 1.1rem/1 inherit;cursor:pointer;display:grid;place-items:center;padding:0}
+.glos-h{text-decoration:none;flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--sun,#ffd400);background:transparent;color:var(--sun,#ffd400);font:800 1.1rem/1 inherit;cursor:pointer;display:grid;place-items:center;padding:0}
 .glos-h:hover{background:var(--sun,#ffd400);color:#05223b}
 
 /* Pastillas de segundo nivel bajo las pestañas de la ficha (Rankings y Objetivos) */
@@ -1510,20 +1510,7 @@ body:has(.fbar.hoja.abierta){overflow:hidden}
 .dir-susc-pasos{display:grid;grid-template-columns:1fr;gap:10px;padding-bottom:12px}
 .dir-susc-pasos>div{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .dir-susc-pasos b{font-size:.78rem;color:var(--lab);text-transform:uppercase;letter-spacing:.04em}
-/* bienvenida y sin conexión */
-.bienv{position:fixed;inset:0;z-index:200;background:var(--velo);display:flex;align-items:flex-end;justify-content:center;padding:0}
-body.bienv-abierta{overflow:hidden}
-.bienv-c{width:100%;max-width:520px;background:var(--solid);border-radius:24px 24px 0 0;border-top:1px solid var(--surf-bd);padding:28px 22px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
-@media (min-width:700px){.bienv{align-items:center}.bienv-c{border-radius:24px}}
-.bienv-ico{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--sun) 20%,transparent);border:2px solid var(--sun)}
-.bienv-ico .ico{width:34px;height:34px;color:var(--hl)}
-.bienv h2{margin:6px 0 0;font-size:1.35rem}
-.bienv p{margin:0;color:var(--ink2);line-height:1.5;font-size:.95rem}
-.bienv-a{font-weight:800;color:var(--link);font-size:.9rem;min-height:44px;display:inline-flex;align-items:center}
-.bienv-pts{display:flex;gap:8px;margin:6px 0}
-.bienv-pts i{width:8px;height:8px;border-radius:50%;background:var(--ink3);opacity:.35}
-.bienv-pts i.on{background:var(--sun);opacity:1;width:22px;border-radius:99px}
-.bienv-sig{width:100%;justify-content:center;min-height:48px;font-size:1rem}
+/* sin conexión */
 .sin-red{position:fixed;left:0;right:0;top:var(--cab-h);z-index:60;background:var(--sun);color:var(--sun-ink);font-weight:800;font-size:.8rem;text-align:center;padding:6px 12px}
 body:has(#sin-red) #app{padding-top:34px}
 /* nivel 2 de la ficha: misma pastilla que la fila de arriba (icono + texto), en columnas iguales */
@@ -2554,6 +2541,20 @@ html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#
 @media (min-width:700px){.pnl section > h2:has(.pl-b){background:var(--surf);border:1px solid var(--surf-bd);border-radius:var(--r);padding:12px 16px;margin-bottom:12px;backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
   .pnl section > h2:has(.pl-b):has(+ .p-sub){border-radius:var(--r) var(--r) 0 0;border-bottom:0;padding-bottom:3px;margin-bottom:0}.pnl section > h2 .pl-b{box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
 
+/* Vídeo de presentación: ventana de la primera vez y Ayuda */
+.vid{position:relative;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#03223f;margin-inline:auto}.vid video{display:block;width:100%;height:100%;object-fit:contain;background:#03223f}
+.vid-b{position:absolute;inset:0;width:100%;border:0;cursor:pointer;font:inherit;color:#fff;background:linear-gradient(rgba(3,20,45,.05) 35%,rgba(3,20,45,.82));display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:0 12px 22px;font-weight:800;font-size:1.05rem}.vid-b[hidden]{display:none}
+.vid-b small{display:block;font-weight:600;font-size:.82rem;color:#d5e8f7;margin-top:2px}.vid-p{width:76px;height:76px;border-radius:50%;background:var(--sun,#ffd400);display:grid;place-items:center;box-shadow:0 8px 28px rgba(0,8,30,.5);position:absolute;top:50%;left:50%;translate:-50% -50%;transition:scale .18s}
+.vid-p svg{width:38px;height:38px;fill:#05223b}.vid-b:hover .vid-p{scale:1.07}.vid-b:focus-visible{outline:3px solid var(--sun,#ffd400);outline-offset:-6px;border-radius:16px}.vid-e{position:absolute;inset:auto 10px 10px;margin:0;padding:10px 12px;border-radius:10px;background:#fff;color:#7a1f00;font-size:.85rem;text-align:left}.vid:has(.vid-e:not([hidden])) .vid-b{padding-bottom:86px}
+.bienv{position:fixed;inset:0;z-index:200;background:rgba(1,8,26,.78);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));animation:bienvA .25s}@keyframes bienvA{from{opacity:0}}body.bienv-abierta{overflow:hidden}
+.bienv-c{width:100%;max-width:420px;max-height:100%;overflow:auto;background:var(--solid);border:1px solid var(--surf-bd);border-radius:22px;padding:20px 18px 16px;text-align:center}.bienv-c h2{margin:0;font-size:1.3rem;line-height:1.15;text-wrap:balance}.bienv-c p{margin:6px 0 12px;color:var(--ink2);font-size:.95rem;line-height:1.4;text-wrap:balance}.bienv-c>small{display:block;margin-top:10px;color:var(--ink2);font-size:.82rem}
+.bienv-c:focus{outline:0}.bienv-c .vid{height:min(60vh,600px);height:min(60dvh,600px);max-width:100%}.bienv-sig{width:100%;justify-content:center;min-height:48px;font-size:1rem;margin-top:14px;cursor:pointer}@media (prefers-reduced-motion:reduce){.bienv{animation:none}}
+.ay{display:grid;gap:14px}.ay h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}.ay h2{margin:0 0 10px;font-size:1.1rem}.ay-cab p{margin:4px 0 0;color:var(--ink2)}.ay-col{display:grid;gap:14px;min-width:0}.ay-vid .vid{max-width:300px}.ay section>p{margin:0 0 10px;color:var(--ink2);line-height:1.5}
+.ay-d{border-top:1px solid var(--ln)}.ay h2+.ay-d{border-top:0}.ay-d summary{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer;list-style:none;font-weight:700}.ay-d summary::-webkit-details-marker{display:none}.ay-d summary span{flex:1}.ay-d summary .ico{width:22px;height:22px;flex:none;color:var(--link)}.ay-d summary::after{content:"";width:8px;height:8px;border:solid var(--ink2);border-width:0 2px 2px 0;rotate:45deg;margin:0 6px 4px 0;transition:rotate .2s}.ay-d[open] summary::after{rotate:-135deg;margin-bottom:-4px}
+.ay-t{padding:0 0 14px 34px;line-height:1.5}.ay-t p{margin:0 0 6px;color:var(--ink2)}.ay-t b{color:var(--ink)}.ay-pasos{list-style:none;margin:0 0 8px;padding:0;counter-reset:p;display:grid;gap:9px;line-height:1.45}.ay-pasos li{counter-increment:p;display:grid;grid-template-columns:26px 1fr;gap:10px}.ay-pasos li::before{content:counter(p);width:26px;height:26px;border-radius:50%;background:var(--sun,#ffd400);color:#05223b;font-weight:800;font-size:.85rem;display:grid;place-items:center}
+.ay-ir{display:flex;align-items:center;min-height:44px;color:var(--link);font-weight:700;text-decoration:none}.ay-ir:hover{text-decoration:underline}
+@media (min-width:900px){.ay{grid-template-columns:320px minmax(0,1fr);align-items:start}.ay-cab{grid-column:1/-1}.ay-vid{position:sticky;top:calc(var(--cab-h) + 14px)}}
+
 </style>
 </head>
 <body>
@@ -2563,7 +2564,7 @@ html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#
   <a class="brand" href="#inicio"><img class="brand-logo" src="logo_cna.png" alt="CNA"><span><b>C.N. Axarquía</b><small>Temporada 26-27</small></span></a>
   <div class="cab-bus" id="cab-bus"></div>
   <a class="crono-b" id="cab-crono" href="cronometro/" hidden title="Abrir el cronómetro" aria-label="Abrir el cronómetro"><svg class="ico"><use href="#i-crono"/></svg><span>Crono</span></a>
-  <button class="glos-h" type="button" data-glosario aria-label="Glosario: qué significan los términos" title="Glosario">?</button>
+  <a class="glos-h" href="#ayuda" aria-label="Ayuda: vídeo, guía y glosario" title="Ayuda">?</a>
   <button class="modo-b" type="button" onclick="cambiarModo()" aria-label="Cambiar entre modo claro y acuático"></button>
 </header>
 <div class="shell">
@@ -2787,16 +2788,6 @@ const GLOSARIO = {
   categorias: ['Categorías 2026-27 (RFEN)', 'Prebenjamín 2018-2019 · Benjamín 2016-2017 · Alevín 2014-2015 · Infantil 2012-2013 · Júnior 2009-2011 · Sub20 2007-2008 · Absoluta: todas las edades. En los rankings de la RFEN se filtra por año de nacimiento.'],
 };
 const glos = (k, txt) => GLOSARIO[k] ? `<span role="button" tabindex="0" class="glos" data-glos="${k}" aria-label="Qué es: ${esc(txt || GLOSARIO[k][0])}">?</span>` : '';
-/* Ventana con todos los términos (botón «Glosario» junto al interruptor de vista) */
-function abrirGlosario() {
-  abrirVentana(() => {
-    const box = document.querySelector('#modal .box');
-    box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button>
-      <h1 style="font-size:1.2rem;font-weight:900">Qué significan los términos</h1>
-      <div class="glosario">${Object.values(GLOSARIO).map(([t, d]) => `<div class="glos-fila"><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}</div>`;
-    abrirModal();
-  });
-}
 const SEXO = {M: 'Masc.', F: 'Fem.'};
 const SEXO_TXT = {M: 'Masculino', F: 'Femenino'};
 /* Banderas dibujadas (no emoji: el emoji 🇪🇸 sale como «ES» en Windows y Andalucía no tiene emoji) */
@@ -3024,8 +3015,6 @@ const ORDEN_NAD_TXT = [['imp', 'Importancia'], ['pts', 'Puntos'], ['es', 'Puesto
 DATA.swimmers.forEach(s => Object.assign(s, nadImp(s)));   // se calcula una vez al cargar
 const ctoTag = s => s.ctoEs ? ` <span class="cto-es" title="Ha nadado: ${esc(s.ctoEs.join(' · '))}">${FLAG_ES} Cto. España</span>` : '';
 
-/* Manual de uso (PDF publicado junto a la página) */
-const MANUAL_URL = 'manual.pdf';
 // Firma del autor: en el pie de la barra lateral y al final de la pantalla Club
 const FIRMA = '<a class="firma-l" href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">Desarrollado por @andresvazquez11</a>';
 
@@ -12690,39 +12679,95 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
 });
 
 /* ── vistas/bienvenida.js ── */
-/* Bienvenida de la primera vez (3 diapositivas): qué hay aquí, cómo se añade al hijo o hija y cómo se activan los avisos.
-   Sale una sola vez por móvil (cna_bienvenida) y nunca encima de un aviso (enlaces a una competición o a un resultado). */
-const BIENVENIDA_LS = 'cna_bienvenida';
-const BIENVENIDA = [
-  {ic: 'barras', t: 'Todo el club en tu móvil', p: 'Marcas, resultados, rankings y las competiciones en directo de cada nadador del Club Natación Axarquía. Sin cuentas ni contraseñas.'},
-  {ic: 'nadador', t: 'Añade a tu hijo o hija', p: 'Escribe su nombre en «Buscar nadador» (arriba), entra en su ficha y pulsa para hacerlo «mi nadador». La próxima vez se abrirá directo, y puedes añadir a todos tus hijos.'},
-  {ic: 'crono', t: 'Activa los avisos', p: 'Te avisamos en el móvil cuando nade, con su resultado y con el resumen de la jornada. Para recibirlos hay que tener la web instalada como app: iPhone → Compartir → «Añadir a pantalla de inicio»; Android → menú ⋮ → «Instalar aplicación».', enlace: ['instalar-app.pdf', 'Guía de instalación paso a paso (PDF)']},
-];
-function bienvenidaVista() { try { return localStorage.getItem(BIENVENIDA_LS) === '1'; } catch (e) { return true; } }
+/* Vídeo de presentación y Ayuda.
+   - La primera vez que se abre la web en un móvil sale una ventana con el vídeo (una sola vez: cna_video), también a quien ya la usaba.
+     Nunca encima de un enlace concreto (aviso, competición, ficha compartida): solo al entrar por la portada o por «Mi nadador».
+   - #ayuda (botón «?» de la cabecera y enlace del pie): el vídeo, la guía corta, cómo instalarla y el glosario. Sustituye al manual en PDF.
+   El vídeo no se descarga hasta que se pulsa (preload="none"). Se regenera en la carpeta video-web-cna del Mac (ver docs/PENDIENTE.md). */
+const VIDEO = {src: 'video/presentacion.mp4', foto: 'video/presentacion.jpg'};
+const BIENVENIDA_LS = 'cna_video';
+const videoHTML = () => `<div class="vid"><video src="${VIDEO.src}" poster="${VIDEO.foto}" preload="none" playsinline width="720" height="1280" aria-label="Vídeo de presentación de la web, 55 segundos"></video>
+  <button type="button" class="vid-b" data-vid><span class="vid-p" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span>Ver el vídeo<small>55 segundos, con sonido</small></span></button>
+  <p class="vid-e" role="alert" hidden>No se ha podido cargar el vídeo. Comprueba la conexión y vuelve a intentarlo.</p></div>`;
+function videoEmpezar(b) {
+  const c = b.closest('.vid'), v = c.querySelector('video'), e = c.querySelector('.vid-e');
+  const reposo = () => { v.controls = false; b.hidden = false; };
+  b.hidden = true; e.hidden = true; v.controls = true;
+  v.onerror = () => { reposo(); e.hidden = false; };
+  v.onended = () => { reposo(); v.load(); };      // al acabar vuelve a la portada, con el botón para verlo otra vez
+  if (v.error) v.load();
+  const p = v.play(); if (p && p.catch) p.catch(() => { /* si falla la carga, avisa onerror; si el móvil no deja arrancarlo, quedan los controles */ });
+}
+
+/* ¿Toca enseñarla? Pura, para poder probarla */
+function bienvenidaToca(visto, hash, search) {
+  if (visto || /[?&](c|n|p|nadador|no-contar|contar)(=|&|$)/.test(search || '')) return false;
+  return /^(#(inicio|club|mi)?)?$/.test(hash || '');
+}
 function bienvenidaCerrar() {
   try { localStorage.setItem(BIENVENIDA_LS, '1'); } catch (e) { /* sin almacenamiento: se volverá a mostrar */ }
-  const b = document.getElementById('bienv'); if (b) b.remove();
-  document.body.classList.remove('bienv-abierta');
+  const b = document.getElementById('bienv'); if (!b) return;
+  const v = b.querySelector('video'); if (v) v.pause();
+  b.remove(); document.body.classList.remove('bienv-abierta');
 }
-function bienvenidaAbrir(n = 0) {
-  let b = document.getElementById('bienv');
-  if (!b) { b = document.createElement('div'); b.id = 'bienv'; b.className = 'bienv'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Bienvenida'); document.body.appendChild(b); document.body.classList.add('bienv-abierta'); }
-  const d = BIENVENIDA[n], ultima = n === BIENVENIDA.length - 1;
-  b.innerHTML = `<div class="bienv-c"><div class="bienv-ico">${ico(d.ic)}</div><h2>${d.t}</h2><p>${d.p}</p>${d.enlace ? `<a class="bienv-a" href="${d.enlace[0]}" target="_blank" rel="noopener">${d.enlace[1]} ›</a>` : ''}
-    <div class="bienv-pts">${BIENVENIDA.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>
-    <button type="button" class="btn bienv-sig" data-bv="${ultima ? 'fin' : n + 1}">${ultima ? 'Empezar' : 'Siguiente'}</button>
-    ${ultima ? '' : '<button type="button" class="ent-x-link" data-bv="fin">Saltar</button>'}</div>`;
-  const sig = b.querySelector('.bienv-sig'); if (sig) sig.focus();
+function bienvenidaAbrir() {
+  const b = document.createElement('div'); b.id = 'bienv'; b.className = 'bienv';
+  b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-labelledby', 'bienv-t');
+  b.innerHTML = `<div class="bienv-c" tabindex="-1"><h2 id="bienv-t">${BEN ? 'Novedades en la web' : 'Bienvenido a la web del club'}</h2>
+    <p>${BEN ? 'Hay muchas cosas nuevas. Este vídeo te las enseña en un minuto.' : 'Los tiempos, los puestos y la evolución de cada nadador, explicados en un minuto.'}</p>
+    ${videoHTML()}
+    <button type="button" class="btn ghost bienv-sig" data-bv="fin">Entrar en la web</button>
+    <small>Podrás volver a verlo en el botón «?» de arriba.</small></div>`;
+  document.body.appendChild(b); document.body.classList.add('bienv-abierta');
+  b.querySelector('.bienv-c').focus({preventScroll: true});
 }
 function bienvenidaIniciar() {
-  const h = location.hash || '';
-  if (bienvenidaVista() || (typeof BEN !== 'undefined' && BEN) || /[?&](c|n|p)=/.test(h) || /^#nadador\//.test(h)) return;
-  bienvenidaAbrir(0);
+  let visto = true; try { visto = localStorage.getItem(BIENVENIDA_LS) === '1'; } catch (e) { /* sin almacenamiento no se enseña: saldría siempre */ }
+  if (bienvenidaToca(visto, location.hash, location.search)) bienvenidaAbrir();
 }
 document.addEventListener('click', e => {
-  const x = e.target.closest && e.target.closest('[data-bv]'); if (!x) return;
-  if (x.dataset.bv === 'fin') bienvenidaCerrar(); else bienvenidaAbrir(+x.dataset.bv);
+  const t = e.target.closest ? e.target : null; if (!t) return;
+  const v = t.closest('[data-vid]'); if (v) { videoEmpezar(v); return; }
+  if (t.closest('[data-bv]') || t.id === 'bienv') bienvenidaCerrar();
 });
+document.addEventListener('keydown', e => {
+  const b = document.getElementById('bienv'); if (!b) return;
+  if (e.key === 'Escape') { bienvenidaCerrar(); return; }
+  if (e.key !== 'Tab') return;      // el foco no sale de la ventana
+  const f = [...b.querySelectorAll('button,video[controls]')].filter(x => !x.hidden), i = f.indexOf(document.activeElement), n = e.shiftKey ? i - 1 : i + 1;
+  if (n < 0 || n >= f.length || i < 0) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+});
+
+/* ── Ayuda ── */
+const ayPasos = L => `<ol class="ay-pasos">${L.map(x => `<li><span>${x}</span></li>`).join('')}</ol>`;
+function ayudaGuia() {
+  const ir = (h, t) => `<a class="ay-ir" href="${h}">${t} ›</a>`, suyo = (sub, t) => BEN ? ir('#mi' + (sub ? '/' + sub : ''), t) : ir('#elegir', 'Elegir a mi nadador');
+  return [
+    ['nadador', 'Encontrar a mi hijo o hija', ayPasos(['Escribe su nombre en <b>Buscar nadador</b>, arriba.', 'Pulsa su nombre y se abre su ficha.', 'Pulsa <b>Marcar como mi nadador</b>. La próxima vez la web se abrirá directamente en su ficha.'])
+      + '<p>Se guarda solo en ese móvil, sin usuarios ni contraseñas. Si tienes más hijos en el club, puedes añadirlos a todos.</p>' + ir('#elegir', BEN ? 'Añadir a otro hijo o hija' : 'Elegir a mi nadador')],
+    ['crono', 'Cómo le fue en la última competición', '<p>Está en su <b>Resumen</b>: cada tiempo comparado con su mejor marca, su carrera tramo a tramo y la jornada contada como una crónica. Las anteriores están en <b>Resultados</b>.</p>' + suyo('resultados', 'Ver sus resultados')],
+    ['tendencia', 'Si está mejorando', '<p>En su <b>Resumen</b>, elige una prueba y busca <b>De dónde viene</b>. Desliza el dedo por la gráfica: verás qué tiempo tenía ese mismo día en cada temporada. En las gráficas de tiempos, <b>más abajo es más rápido</b>.</p>' + suyo('', 'Ir a su resumen')],
+    ['barras', 'En qué puesto está', '<p>Su puesto en Málaga, Andalucía y España entre los nacidos en su mismo año. En <b>Rankings</b> está la lista completa de cada prueba.</p>' + suyo('ranking', 'Ver sus puestos')],
+    ['diana', 'Si entraría en un campeonato', '<p>En <b>Objetivos</b> están las mínimas y los puntos de los campeonatos, y lo que le falta. Los puestos cambian cada semana: «dentro» quiere decir dentro a día de hoy.</p>' + suyo('objetivos', 'Ver sus objetivos')],
+    ['copa', 'Seguir una competición en directo', '<p>En <b>Competiciones</b> ves cuándo y dónde se nada. Cuando la federación publica las series, salen su hora, su serie y su calle; mientras se nada, los resultados se actualizan solos.</p>' + ir('#directo', 'Ver las competiciones')],
+    ['balanza', 'Qué significa «≈» en un tiempo', '<p>En una piscina de 25 m se nada más rápido que en una de 50 m. Para poder comparar, la web pasa los tiempos de una a otra con la tabla de la RFEN y los marca con <b>≈</b>. Es orientativo: para mínimas y rankings cuenta el tiempo real.</p>'],
+    ['historia', 'La historia del club', '<p>Temporadas, récords y medallas del club con los datos registrados desde 2013.</p>' + ir('#historia', 'Leer la historia')],
+  ].map(([i, t, h]) => `<details class="ay-d"><summary>${ico(i)}<span>${t}</span></summary><div class="ay-t">${h}</div></details>`).join('');
+}
+function vistaAyuda(app) {
+  const av = BEN && typeof avisosEstado === 'function' && avisosEstado(BEN);
+  app.innerHTML = `<div class="ay"><header class="p-caja ay-cab"><h1>Ayuda</h1><p>Qué hay en la web y cómo se usa.</p></header>
+    <section class="p-caja ay-vid"><h2>La web, en un minuto</h2>${videoHTML()}</section>
+    <div class="ay-col">
+      <section class="p-caja"><h2>¿Qué quieres saber?</h2>${ayudaGuia()}</section>
+      <section class="p-caja"><h2>Instalarla y recibir avisos</h2>
+        <p>Con la web instalada, el móvil te avisa cuando nada, con su resultado y el resumen de la jornada.</p>
+        ${ayPasos(['<b>iPhone:</b> ábrela en Safari, pulsa Compartir y «Añadir a pantalla de inicio».<br><b>Android:</b> ábrela en Chrome, menú ⋮ y «Añadir a pantalla de inicio».', 'Ábrela desde el icono <b>CNA</b> que aparece en el móvil.', 'Activa los avisos y elige cuáles quieres.'])}
+        <a class="ay-ir" href="${av ? av.href : '#elegir'}">${av ? 'Activar los avisos' : 'Elegir a mi nadador para activar sus avisos'} ›</a><a class="ay-ir" href="instalar-app.pdf" target="_blank" rel="noopener">Guía con imágenes (PDF, 1 página) ›</a></section>
+      <section class="p-caja"><h2>Qué significa cada palabra</h2>
+        <details class="ay-d"><summary>${ico('lupa')}<span>Ver el glosario</span></summary><div class="glosario">${Object.values(GLOSARIO).map(([t, d]) => `<div class="glos-fila"><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}</div></details></section>
+    </div></div>`;
+}
 
 /* ── agua.js ── */
 /* Modo de la página: «acuatico» (predeterminado) o «clara»; se recuerda en el dispositivo (leerModo/guardarModo). */
@@ -13813,7 +13858,7 @@ function resolverRuta(hash, ben, sw) {
     if (canon !== '#' + raw) x.redirigir = canon;
     return x;
   }
-  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo', 'historia'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
+  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo', 'historia', 'ayuda'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
   if (sec0 === 'elegir') return {sec: 'elegir', sub: '', params, parts};      // «Añadir otro hijo o hija» (o elegir nadador si no hay ninguno)
   return Object.assign(ben ? resolverRuta('#mi', ben, sw) : aClub(), {redirigir: ben ? '#mi' : '#club'});
 }
@@ -13837,7 +13882,7 @@ function nombrePantalla(h, ben, sw) {
     const a = s && typeof accesosDe === 'function' ? accesosDe(s).find(x => x[0] === r.sub) : null;
     return a ? a[1] : {resultados: 'Resultados', progreso: 'Progreso'}[r.sub] || 'la pantalla anterior';
   }
-  return {club: 'Club', campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', directo: 'Competiciones', elegir: 'Elegir nadador'}[r.sec] || 'la pantalla anterior';
+  return {club: 'Club', campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', directo: 'Competiciones', elegir: 'Elegir nadador', ayuda: 'Ayuda'}[r.sec] || 'la pantalla anterior';
 }
 /* ── Contador de visitas por sección (GoatCounter) ──
    Cada pantalla se apunta como «sección», sin ids de nadador ni filtros, para ver qué partes se usan más.
@@ -13856,7 +13901,7 @@ function seccionVisita(h, ben, sw) {
     const tab = ['nadadores', 'relevos', 'records', 'historia'].includes(r.parts[2]) ? r.parts[2] : 'portada';
     return {path: `club/${tab}`, title: `Club · ${{portada: 'Portada', nadadores: 'Nadadores', relevos: 'Relevos', records: 'Récords', historia: 'Historia'}[tab]}`};
   }
-  const T = {campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', elegir: 'Elegir nadador'};
+  const T = {campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', elegir: 'Elegir nadador', ayuda: 'Ayuda'};
   return {path: r.sec, title: T[r.sec] || r.sec};
 }
 const noContar = () => { try { return localStorage.getItem('skipgc') === 't'; } catch (e) { return false; } };
@@ -13973,7 +14018,7 @@ function route() {
   document.documentElement.classList.toggle('ligero', sec === 'directo');   // en el directo, fondo quieto: menos trabajo para el móvil
   if (sec === 'club') {
     vistaClub(app, Object.assign({cat: r.parts[1], tab: r.parts[2]}, params));
-    app.insertAdjacentHTML('beforeend', `<p class="small"><a class="manual-l" href="${MANUAL_URL}" target="_blank" rel="noopener">Manual de uso</a>${entAccesoHTML()}${FIRMA}</p>`);
+    app.insertAdjacentHTML('beforeend', `<p class="small"><a class="manual-l" href="#ayuda">Ayuda y vídeo</a>${entAccesoHTML()}${FIRMA}</p>`);
   }
   else if (sec === 'campeonatos') vistaCampeonatos(app, params);
   else if (sec === 'rankings') vistaRankings(app, params);
@@ -13981,6 +14026,7 @@ function route() {
   else if (sec === 'entrenamientos') vistaEntrenamientos(app, params);
   else if (sec === 'directo') vistaDirecto(app, params);
   else if (sec === 'historia') vistaHistoriaClub(app);
+  else if (sec === 'ayuda') vistaAyuda(app);
   else if (sec === 'elegir') vistaElegir(app, params);
   else vistaFicha(app, SW[r.id], r.sub, params);
 
@@ -14012,14 +14058,13 @@ function arrancar() {
     cab.insertAdjacentHTML('beforeend', `<a class="directo-b" id="cab-directo" href="#directo?c=${encodeURIComponent(c.id)}" aria-label="Ver la competición en directo"><span class="dir-punto"></span>EN DIRECTO</a>`);
   } catch (e) {} });   // punto «en directo» en la pestaña Competiciones   // botón «Directo» en rojo si hay competición
   marcarContador();
-  document.getElementById('nav-foot').innerHTML = `<a class="manual-l" href="${MANUAL_URL}" target="_blank" rel="noopener">Manual de uso</a>${entAccesoHTML()}${actBtn(`Actualizado ${DATA.fecha}`)}<br>Datos: RFEN${FIRMA}`;
+  document.getElementById('nav-foot').innerHTML = `<a class="manual-l" href="#ayuda">Ayuda y vídeo</a>${entAccesoHTML()}${actBtn(`Actualizado ${DATA.fecha}`)}<br>Datos: RFEN${FIRMA}`;
   document.addEventListener('click', e => { if (e.target.closest('[data-actualizar]')) abrirActualizar(); });
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
     else if (e.target.classList && e.target.classList.contains('fbar') && e.target.classList.contains('hoja')) fbarAlternar(e.target.querySelector('[data-fbar-t]'));   // toque en el fondo oscuro: cierra la hoja
     const cp = e.target.closest('[data-copiar]');
     if (cp) { navigator.clipboard.writeText(cp.dataset.copiar).then(() => compartirAviso('Enlace copiado: pégalo en tu calendario.'), () => compartirAviso('No se pudo copiar: ' + cp.dataset.copiar)); return; }
-    if (e.target.closest('[data-glosario]')) abrirGlosario();
     const bt = e.target.closest('[data-temporada]'); if (bt && SW[bt.dataset.temporada]) abrirTemporada(SW[bt.dataset.temporada]);   // resumen de la temporada
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
     const an = e.target.closest('[data-ancla]'); if (an) { e.preventDefault(); const el = document.getElementById(an.dataset.ancla); if (el) irAElemento(el); }
@@ -14033,7 +14078,6 @@ function arrancar() {
     try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
   }
   sinConexionIniciar();
-  if (BEN && !ESTRELLA_ELEGIBLE) bienvenidaIniciar();
   if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
     const app = document.getElementById('app'); let pend = false, rondas = 0, t0 = 0;
     new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false;
@@ -14063,6 +14107,7 @@ function arrancar() {
     puede: () => !!anteriorNav(pilaNav) && !document.getElementById('modal').classList.contains('open') && !document.querySelector('.fbar.abierta'),
     volver: () => { location.hash = anteriorNav(pilaNav); }});
   route();
+  if (ESTRELLA_ELEGIBLE) bienvenidaIniciar();
 }
 
 /* ── Actualización manual (botón discreto) ──

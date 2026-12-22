@@ -30,7 +30,7 @@ function resolverRuta(hash, ben, sw) {
     if (canon !== '#' + raw) x.redirigir = canon;
     return x;
   }
-  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo', 'historia'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
+  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo', 'historia', 'ayuda'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
   if (sec0 === 'elegir') return {sec: 'elegir', sub: '', params, parts};      // «Añadir otro hijo o hija» (o elegir nadador si no hay ninguno)
   return Object.assign(ben ? resolverRuta('#mi', ben, sw) : aClub(), {redirigir: ben ? '#mi' : '#club'});
 }
@@ -54,7 +54,7 @@ function nombrePantalla(h, ben, sw) {
     const a = s && typeof accesosDe === 'function' ? accesosDe(s).find(x => x[0] === r.sub) : null;
     return a ? a[1] : {resultados: 'Resultados', progreso: 'Progreso'}[r.sub] || 'la pantalla anterior';
   }
-  return {club: 'Club', campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', directo: 'Competiciones', elegir: 'Elegir nadador'}[r.sec] || 'la pantalla anterior';
+  return {club: 'Club', campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', directo: 'Competiciones', elegir: 'Elegir nadador', ayuda: 'Ayuda'}[r.sec] || 'la pantalla anterior';
 }
 /* ── Contador de visitas por sección (GoatCounter) ──
    Cada pantalla se apunta como «sección», sin ids de nadador ni filtros, para ver qué partes se usan más.
@@ -73,7 +73,7 @@ function seccionVisita(h, ben, sw) {
     const tab = ['nadadores', 'relevos', 'records', 'historia'].includes(r.parts[2]) ? r.parts[2] : 'portada';
     return {path: `club/${tab}`, title: `Club · ${{portada: 'Portada', nadadores: 'Nadadores', relevos: 'Relevos', records: 'Récords', historia: 'Historia'}[tab]}`};
   }
-  const T = {campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', elegir: 'Elegir nadador'};
+  const T = {campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', elegir: 'Elegir nadador', ayuda: 'Ayuda'};
   return {path: r.sec, title: T[r.sec] || r.sec};
 }
 const noContar = () => { try { return localStorage.getItem('skipgc') === 't'; } catch (e) { return false; } };
@@ -190,7 +190,7 @@ function route() {
   document.documentElement.classList.toggle('ligero', sec === 'directo');   // en el directo, fondo quieto: menos trabajo para el móvil
   if (sec === 'club') {
     vistaClub(app, Object.assign({cat: r.parts[1], tab: r.parts[2]}, params));
-    app.insertAdjacentHTML('beforeend', `<p class="small"><a class="manual-l" href="${MANUAL_URL}" target="_blank" rel="noopener">Manual de uso</a>${entAccesoHTML()}${FIRMA}</p>`);
+    app.insertAdjacentHTML('beforeend', `<p class="small"><a class="manual-l" href="#ayuda">Ayuda y vídeo</a>${entAccesoHTML()}${FIRMA}</p>`);
   }
   else if (sec === 'campeonatos') vistaCampeonatos(app, params);
   else if (sec === 'rankings') vistaRankings(app, params);
@@ -198,6 +198,7 @@ function route() {
   else if (sec === 'entrenamientos') vistaEntrenamientos(app, params);
   else if (sec === 'directo') vistaDirecto(app, params);
   else if (sec === 'historia') vistaHistoriaClub(app);
+  else if (sec === 'ayuda') vistaAyuda(app);
   else if (sec === 'elegir') vistaElegir(app, params);
   else vistaFicha(app, SW[r.id], r.sub, params);
 
@@ -229,14 +230,13 @@ function arrancar() {
     cab.insertAdjacentHTML('beforeend', `<a class="directo-b" id="cab-directo" href="#directo?c=${encodeURIComponent(c.id)}" aria-label="Ver la competición en directo"><span class="dir-punto"></span>EN DIRECTO</a>`);
   } catch (e) {} });   // punto «en directo» en la pestaña Competiciones   // botón «Directo» en rojo si hay competición
   marcarContador();
-  document.getElementById('nav-foot').innerHTML = `<a class="manual-l" href="${MANUAL_URL}" target="_blank" rel="noopener">Manual de uso</a>${entAccesoHTML()}${actBtn(`Actualizado ${DATA.fecha}`)}<br>Datos: RFEN${FIRMA}`;
+  document.getElementById('nav-foot').innerHTML = `<a class="manual-l" href="#ayuda">Ayuda y vídeo</a>${entAccesoHTML()}${actBtn(`Actualizado ${DATA.fecha}`)}<br>Datos: RFEN${FIRMA}`;
   document.addEventListener('click', e => { if (e.target.closest('[data-actualizar]')) abrirActualizar(); });
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
     else if (e.target.classList && e.target.classList.contains('fbar') && e.target.classList.contains('hoja')) fbarAlternar(e.target.querySelector('[data-fbar-t]'));   // toque en el fondo oscuro: cierra la hoja
     const cp = e.target.closest('[data-copiar]');
     if (cp) { navigator.clipboard.writeText(cp.dataset.copiar).then(() => compartirAviso('Enlace copiado: pégalo en tu calendario.'), () => compartirAviso('No se pudo copiar: ' + cp.dataset.copiar)); return; }
-    if (e.target.closest('[data-glosario]')) abrirGlosario();
     const bt = e.target.closest('[data-temporada]'); if (bt && SW[bt.dataset.temporada]) abrirTemporada(SW[bt.dataset.temporada]);   // resumen de la temporada
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
     const an = e.target.closest('[data-ancla]'); if (an) { e.preventDefault(); const el = document.getElementById(an.dataset.ancla); if (el) irAElemento(el); }
@@ -250,7 +250,6 @@ function arrancar() {
     try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
   }
   sinConexionIniciar();
-  if (BEN && !ESTRELLA_ELEGIBLE) bienvenidaIniciar();
   if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
     const app = document.getElementById('app'); let pend = false, rondas = 0, t0 = 0;
     new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false;
@@ -280,6 +279,7 @@ function arrancar() {
     puede: () => !!anteriorNav(pilaNav) && !document.getElementById('modal').classList.contains('open') && !document.querySelector('.fbar.abierta'),
     volver: () => { location.hash = anteriorNav(pilaNav); }});
   route();
+  if (ESTRELLA_ELEGIBLE) bienvenidaIniciar();
 }
 
 /* ── Actualización manual (botón discreto) ──

@@ -27,4 +27,5 @@ La web se genera con `pipeline/generar.py` y se publica con el workflow `.github
   ni los dispositivos marcados con `club.html?no-contar` (`?contar` lo deshace). El enlace a las estadísticas
   NO está en la web: va solo en el correo de cada actualización.
   El panel solo lo ve Andrés con su contraseña.
-- **Manual** (`docs/manual/manual.html` → `manual.pdf`): al día. Se regenera con `node docs/manual/capturas.mjs <carpeta> [URL]`.
+- **Ayuda** (`#ayuda`, `pipeline/web/vistas/bienvenida.js`, 22/12/2026): vídeo, guía corta, instalación y glosario dentro de la web. **Sustituye al manual en PDF**: `manual.pdf` (del 29/11/2026) ya no se enlaza y solo se conserva para no romper enlaces antiguos; no hay que regenerarlo.
+- **Vídeo** (`video/presentacion.mp4`, 720×1280): sale una vez por móvil (`cna_video`) y queda en la Ayuda. Se rehace en el Mac, `CNA CLAUDE/video-web-cna/` (`capturas.py` → `recortar.py` → `montar.py` → render). Para volver a enseñárselo a todos, cambiar el nombre de `BIENVENIDA_LS`.

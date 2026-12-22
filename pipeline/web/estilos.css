@@ -1303,7 +1303,7 @@ html.acuatico .fbar-ok{background:#ffd400;color:#05365f;border-color:#ffd400}
 .ent-graf{background:var(--graf-fondo);border-radius:10px;padding:6px 4px;margin:4px 0}
 
 /* Glosario: botón «?» redondo en la cabecera (antes era un enlace pequeño junto al interruptor de vista) */
-.glos-h{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--sun,#ffd400);background:transparent;color:var(--sun,#ffd400);font:800 1.1rem/1 inherit;cursor:pointer;display:grid;place-items:center;padding:0}
+.glos-h{text-decoration:none;flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--sun,#ffd400);background:transparent;color:var(--sun,#ffd400);font:800 1.1rem/1 inherit;cursor:pointer;display:grid;place-items:center;padding:0}
 .glos-h:hover{background:var(--sun,#ffd400);color:#05223b}
 
 /* Pastillas de segundo nivel bajo las pestañas de la ficha (Rankings y Objetivos) */
@@ -1498,20 +1498,7 @@ body:has(.fbar.hoja.abierta){overflow:hidden}
 .dir-susc-pasos{display:grid;grid-template-columns:1fr;gap:10px;padding-bottom:12px}
 .dir-susc-pasos>div{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .dir-susc-pasos b{font-size:.78rem;color:var(--lab);text-transform:uppercase;letter-spacing:.04em}
-/* bienvenida y sin conexión */
-.bienv{position:fixed;inset:0;z-index:200;background:var(--velo);display:flex;align-items:flex-end;justify-content:center;padding:0}
-body.bienv-abierta{overflow:hidden}
-.bienv-c{width:100%;max-width:520px;background:var(--solid);border-radius:24px 24px 0 0;border-top:1px solid var(--surf-bd);padding:28px 22px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
-@media (min-width:700px){.bienv{align-items:center}.bienv-c{border-radius:24px}}
-.bienv-ico{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--sun) 20%,transparent);border:2px solid var(--sun)}
-.bienv-ico .ico{width:34px;height:34px;color:var(--hl)}
-.bienv h2{margin:6px 0 0;font-size:1.35rem}
-.bienv p{margin:0;color:var(--ink2);line-height:1.5;font-size:.95rem}
-.bienv-a{font-weight:800;color:var(--link);font-size:.9rem;min-height:44px;display:inline-flex;align-items:center}
-.bienv-pts{display:flex;gap:8px;margin:6px 0}
-.bienv-pts i{width:8px;height:8px;border-radius:50%;background:var(--ink3);opacity:.35}
-.bienv-pts i.on{background:var(--sun);opacity:1;width:22px;border-radius:99px}
-.bienv-sig{width:100%;justify-content:center;min-height:48px;font-size:1rem}
+/* sin conexión */
 .sin-red{position:fixed;left:0;right:0;top:var(--cab-h);z-index:60;background:var(--sun);color:var(--sun-ink);font-weight:800;font-size:.8rem;text-align:center;padding:6px 12px}
 body:has(#sin-red) #app{padding-top:34px}
 /* nivel 2 de la ficha: misma pastilla que la fila de arriba (icono + texto), en columnas iguales */

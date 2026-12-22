@@ -132,16 +132,6 @@ const GLOSARIO = {
   categorias: ['Categorías 2026-27 (RFEN)', 'Prebenjamín 2018-2019 · Benjamín 2016-2017 · Alevín 2014-2015 · Infantil 2012-2013 · Júnior 2009-2011 · Sub20 2007-2008 · Absoluta: todas las edades. En los rankings de la RFEN se filtra por año de nacimiento.'],
 };
 const glos = (k, txt) => GLOSARIO[k] ? `<span role="button" tabindex="0" class="glos" data-glos="${k}" aria-label="Qué es: ${esc(txt || GLOSARIO[k][0])}">?</span>` : '';
-/* Ventana con todos los términos (botón «Glosario» junto al interruptor de vista) */
-function abrirGlosario() {
-  abrirVentana(() => {
-    const box = document.querySelector('#modal .box');
-    box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button>
-      <h1 style="font-size:1.2rem;font-weight:900">Qué significan los términos</h1>
-      <div class="glosario">${Object.values(GLOSARIO).map(([t, d]) => `<div class="glos-fila"><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}</div>`;
-    abrirModal();
-  });
-}
 const SEXO = {M: 'Masc.', F: 'Fem.'};
 const SEXO_TXT = {M: 'Masculino', F: 'Femenino'};
 /* Banderas dibujadas (no emoji: el emoji 🇪🇸 sale como «ES» en Windows y Andalucía no tiene emoji) */
@@ -369,8 +359,6 @@ const ORDEN_NAD_TXT = [['imp', 'Importancia'], ['pts', 'Puntos'], ['es', 'Puesto
 DATA.swimmers.forEach(s => Object.assign(s, nadImp(s)));   // se calcula una vez al cargar
 const ctoTag = s => s.ctoEs ? ` <span class="cto-es" title="Ha nadado: ${esc(s.ctoEs.join(' · '))}">${FLAG_ES} Cto. España</span>` : '';
 
-/* Manual de uso (PDF publicado junto a la página) */
-const MANUAL_URL = 'manual.pdf';
 // Firma del autor: en el pie de la barra lateral y al final de la pantalla Club
 const FIRMA = '<a class="firma-l" href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">Desarrollado por @andresvazquez11</a>';
 
