@@ -46,11 +46,11 @@ function vistaCampeonatos(app, p) {
       <div class="kpi"><b>${tot.b}</b><span>terceros puestos${niveles.length > 1 ? `<br>${niveles.map(k => `${nivelHTML(k)} ${MD[k].tot.b}`).join(' · ')}` : ''}</span></div>
     </div>
     <div class="grid" style="grid-template-columns:minmax(0,1fr)">
-      ${niveles.length ? niveles.map(k => { const M = MD[k].lista; return `<div class="card"><div class="h">${nivelHTML(k)}Medallero · Campeonato de ${NIV[k]}</div>
+      ${niveles.length ? '<div class="grid g2 camp-med">' + niveles.map(k => { const M = MD[k].lista; return `<div class="card"><div class="h">${nivelHTML(k)}Medallero · Campeonato de ${NIV[k]}</div>
         <table class="rt med" data-med="${k}"><tr><th>Nadador</th><th class="num" title="Primeros puestos">1º</th><th class="num" title="Segundos puestos">2º</th><th class="num" title="Terceros puestos">3º</th><th class="num" title="Veces entre los 10 primeros de su año">Top 10</th></tr>
         ${M.map((m, i) => `<tr class="click ${m.s.benicio ? 'me' : ''}" data-href="${fichaHref(m.s)}" ${i >= 10 ? 'hidden' : ''}><td style="max-width:0;width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(m.s.n)}</b><div class="tiny muted">${esc(m.s.catl || '')}</div></td>
           <td class="num">${m.o || '·'}</td><td class="num">${m.p || '·'}</td><td class="num">${m.b || '·'}</td><td class="num"><b>${m.t}</b></td></tr>`).join('')}</table>
-          ${M.length > 10 ? `<p style="margin-top:10px"><button class="btn ghost" data-med-mas="${k}">Ver los ${M.length} nadadores</button></p>` : ''}</div>`; }).join('')
+          ${M.length > 10 ? `<p style="margin-top:10px"><button class="btn ghost" data-med-mas="${k}">Ver los ${M.length} nadadores</button></p>` : ''}</div>`; }).join('') + '</div>'
         : '<div class="card"><p class="empty">Sin resultados con estos filtros.</p></div>'}
       <div class="card"><div class="h">${ico('copa')}Top 10 por campeonato <span class="h-n">(${D.length} en ${grupos.length} campeonato${grupos.length === 1 ? '' : 's'})</span></div>
         ${D.length ? grupos.map(([k, G], i) => `<details class="camp-g"${i < 3 ? ' open' : ''}><summary><span class="camp-gl">${nivelHTML(G[0].lv)}<b>${esc(G[0].comp)}</b></span><span class="tiny muted">${dfmt(G[0].date)} · ${G.length} top-10</span></summary>

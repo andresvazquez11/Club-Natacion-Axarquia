@@ -500,11 +500,11 @@ function primeraVisitaHTML() {
   return `<div class="card primera"><div class="h">${ico('nadador')}¿De quién quieres ver las estadísticas?</div>
     <p class="small" style="margin:2px 0 8px">Escribe el nombre y entra en su ficha. Allí puedes marcarlo como «mi nadador» y se abrirá directo la próxima vez.</p>
     ${buscadorHTML('q-primera', 'Nombre de tu nadador…')}
-    <div class="como-se-lee"><b>Cómo se leen los datos</b>
+    <details class="como-se-lee"><summary>Cómo se leen los datos</summary>
       <ul><li><b>Tiempo:</b> cuanto más bajo, mejor. Una marca nueva más baja es una mejora.</li>
       <li><b>★</b> marca la mejor marca personal en esa prueba y piscina.</li>
       <li><b>Puesto:</b> «14º de 19» es el puesto oficial de la competición; «5º de 7 en su año» es solo entre los nacidos en su mismo año.</li>
-      <li><b>Piscina de 25 o de 50 m:</b> en la de 25 se nada más rápido. Un tiempo con «≈» está pasado de una piscina a otra; el real está siempre al lado.</li></ul></div>
+      <li><b>Piscina de 25 o de 50 m:</b> en la de 25 se nada más rápido. Un tiempo con «≈» está pasado de una piscina a otra; el real está siempre al lado.</li></ul></details>
     <button type="button" class="ent-x-link" data-primera-ok>Entendido, no volver a mostrar</button></div>`;
 }
 

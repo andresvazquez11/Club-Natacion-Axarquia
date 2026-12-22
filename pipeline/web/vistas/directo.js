@@ -1333,7 +1333,7 @@ function dirTarjetasReusar(host, viejas) {
 }
 function vistaDirecto(app, p) {
   clearInterval(DIR_RELOJ);
-  app.innerHTML = '<div class="card sub-cab"><span class="ante">Federación Andaluza de Natación</span><h1>Competiciones</h1></div><div id="dir-host"><p class="empty">Cargando competiciones…</p></div>';
+  app.innerHTML = '<div class="portada" style="--foto:url(img/campeonatos.jpg)"><div class="portada-tit"><div class="portada-txt"><small>Federación Andaluza de Natación</small><h1>Competiciones</h1><p>Calendario, directo y resultados</p></div></div></div><div id="dir-host"><p class="empty">Cargando competiciones…</p></div>';
   // al elegir un día (o un filtro) la pantalla se queda donde está: solo se coloca sola al ABRIR la competición; para ir a la serie en curso está el botón
   let pintado = false, firma = '', desplazado = DIR_SIN_SALTO; DIR_SIN_SALTO = false; const toque0 = DIR_TOQUE;      // toque0: si el usuario toca o desplaza la pantalla, ya no se le coloca sola
   // huella de lo que se ve: si en 30 s no cambió nada, no se vuelve a montar la pantalla (menos trabajo y menos calor en el móvil)

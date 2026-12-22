@@ -491,7 +491,7 @@ function clubInicio(app) {
   const kpi = ([v, l, c, st, cls]) => `<button class="kpi ${cls || ''}" data-stat="${st}"><b>${v}</b><span>${l}</span>${tend(st)}${cmpLines(c)}<span class="vd">Ver detalle ›</span></button>`;
 
   app.innerHTML = `
-    <div class="portada" style="--foto:url(img/club.jpg)">
+    <div class="portada alta" style="--foto:url(img/club.jpg)">
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}

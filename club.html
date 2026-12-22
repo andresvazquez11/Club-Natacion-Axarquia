@@ -2187,9 +2187,9 @@ html.clara{--bg:#eaf3f8;--surf:#fff;--surf-bd:#d3e2ea;--solid:#fff;--inset:#eff6
   --p-sup:#fff;--p-sup2:#eaf3f9;--p-tx:#0a2a3f;--p-tx2:#41606f;--p-tx3:#567381;--p-via:#cfdfe8;--p-yo:#0a5fe0;--p-otro:#7fa3b5;--p-req:#c8500e;--p-t1:#5f8296;--p-t2:#94b0be;--p-t3:#b9ccd6;--p-banda:#4a93c4;--p-claro:#1f4a63;--p-sel:#0a5fc4;--p-am:#9a6400}
 html{--r:14px;--r-acc:12px;scroll-padding-top:calc(var(--cab-h) + 64px)}
 body{font-variant-numeric:tabular-nums}
-html.acuatico body::after,html.clara body::after,.agua svg,.agua-hondo{display:none!important}
-html.acuatico .agua{background:linear-gradient(#0a4a7c,#05365f 420px,#03223f)}
-html.clara .agua{background:linear-gradient(#d5eaf5,#eaf3f8 380px)}
+html.acuatico body::after,html.clara body::after{display:none!important}
+html.acuatico .agua{background:linear-gradient(#0a639b,#074e80 300px,#053a66 620px,#03223f)}
+html.clara .agua{background:linear-gradient(#a9dcf0,#d3ecf6 300px,#eaf3f8 640px)}
 html .card,html .acc,html .pr,html .hero,html .kpi,html.acuatico .card,html.clara .card,html.acuatico .acc,html.clara .acc,html.acuatico .pr,html.clara .pr{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 html.acuatico .acc .ico,html.clara .acc .ico{filter:none;color:var(--link)}
 .h{font-size:16px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--ink);margin-bottom:10px}
@@ -2199,9 +2199,11 @@ html.acuatico .acc .ico,html.clara .acc .ico{filter:none;color:var(--link)}
 .flt-l,.club-indice-l,.dir-susc-pasos b{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;font-weight:600!important}
 .hd h1{font-size:28px;letter-spacing:-.02em}
 /* cabecera de cada página: la foto queda como banda discreta y el título manda */
-.portada{height:172px;margin-bottom:6px}
-.portada::before{opacity:.5;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.7) 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.7) 45%,transparent 100%)}
-html.acuatico .portada{background:none}.portada::after{display:none}
+.portada{height:206px;margin-bottom:8px}.portada.alta{height:250px}
+.portada::before{opacity:1;-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 48%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 48%,transparent 100%)}
+html.acuatico .portada{background:none}
+/* velo bajo el título: la foto se ve entera y el texto se lee */
+html.acuatico .portada::after{background:linear-gradient(180deg,transparent 30%,rgba(3,34,63,.62) 78%,transparent 100%)}html.clara .portada::after{background:linear-gradient(180deg,transparent 25%,rgba(234,243,248,.88) 78%,transparent 100%)}
 .portada-tit h1{font-size:28px;letter-spacing:-.02em}.portada-tit p{font-size:13.5px}
 .portada .av{display:none}
 /* pestañas y chips: planos; la elegida, en contraste */
@@ -2237,9 +2239,9 @@ html .btn,.fbar-c,.fbar-ok,.chip-btn{border-radius:10px}
   .cab-bus{margin-left:auto;margin-right:0;flex:0 1 260px}
   .nav-foot{display:block;position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:18px 32px 36px;font-size:13px;color:var(--ink2);border-top:1px solid var(--ln)}
   .nav-foot > *{display:inline-flex!important;width:auto!important;margin:0 18px 0 0!important}.nav-foot br{display:none}
-  .portada{height:150px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);width:100vw;max-width:none}
+  .portada{height:240px;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);width:100vw;max-width:none}
   .portada-tit{left:max(var(--gut),calc(50vw - 700px + var(--gut)));right:max(var(--gut),calc(50vw - 700px + var(--gut)))}
-  .portada-tit h1{font-size:38px}.portada-tit p{font-size:15px}
+  .portada-tit h1{font-size:46px}.portada-tit p{font-size:16px}.portada.alta{height:340px}.portada.alta .portada-tit h1{font-size:58px;letter-spacing:-.035em}
   .tabs a{padding:0 16px!important}
   .fbar.abierta.hoja .fbar-p{margin-left:calc(min(560px,92vw) / -2)}
   body{overflow-x:clip}
@@ -2500,6 +2502,36 @@ html.clara{--cmp1:#1f5fd0;--cmp2:#c8500a;--cmp3:#8a3fb8;--cmp4:#0a7a4c;--cmp-ink
 @media (hover:hover){.en-rel a:hover b{color:var(--link)}}.en-rel a:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 @media (max-width:699px){.en-rel div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rel-pq{margin:12px 0 4px;padding:11px 13px;border-radius:10px;background:var(--inset);font-size:14px;line-height:1.45;color:var(--ink2)}.rel-pq > b,.rel-pq p b{color:var(--ink)}.rel-pq p{margin:4px 0 0}
+
+/* ═══ Luz en el agua y remate visual ═══ */
+.agua-rayos{position:absolute;inset:0 -640px 0 -640px;height:900px;background:url(img/agua-luz.webp) 0 0/640px;opacity:.36;-webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.45) 45%,transparent);mask-image:linear-gradient(#000,rgba(0,0,0,.45) 45%,transparent);animation:agua-deriva 80s linear infinite}
+html.clara .agua-rayos{opacity:.95}
+@keyframes agua-deriva{to{transform:translate3d(640px,0,0)}}
+html.ligero .agua-rayos{animation:none}
+@media (prefers-reduced-motion:reduce){.agua-rayos{animation:none}}
+.como-se-lee summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}.primera{border-color:var(--nav-on)}
+/* cifras de un vistazo: más grandes y con filo de color */
+.p-ti{position:relative;overflow:hidden;padding-left:19px}.p-ti:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--p-otro)}.p-ti:first-child:before{background:var(--p-yo)}
+.p-ti b{font-size:30px}
+/* lo último: cada noticia en su casilla */
+.lu .ent-pk{margin-bottom:12px}
+.lu ul.ins li{padding:10px 12px 10px 38px;border-radius:10px;background:var(--inset);font-size:14px;line-height:1.4}.lu ul.ins li .ins-i{left:12px;top:11px}
+.lu ul.ins{gap:7px}
+@media (min-width:900px){
+  .lu ul.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .p-ti b{font-size:36px}.p-ti{padding:18px 20px 18px 24px}
+  .p-agenda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0;background:none;border:0}
+  .p-agenda > div{align-items:flex-start;padding:18px;border:1px solid var(--surf-bd);border-radius:14px;background:var(--p-sup)}.p-agenda time b{font-size:34px;line-height:1;letter-spacing:-.03em}
+  .p-agenda > div:first-child{border-color:var(--p-yo)}.p-agenda > div:first-child time b{color:var(--p-am)}
+  .p-agenda > .p-lb{grid-column:1/-1}
+  .en-rel{display:grid;grid-template-columns:minmax(300px,auto) 1fr;gap:12px 28px;align-items:center}.en-rel p{margin:0}.en-rel div + p{margin-top:0}
+  .flt:has([data-rmo]),.flt:has([data-rpl]),.flt:has([data-rlv2]){display:inline-block;vertical-align:top;margin-right:26px}
+}
+@media (max-width:1100px){.camp-med{grid-template-columns:minmax(0,1fr)}}
+html .hc-hero{background:linear-gradient(100deg,rgba(3,34,63,.93),rgba(5,54,95,.72) 60%,rgba(5,54,95,.4)),url(img/club.jpg) center 38%/cover;box-shadow:none}
+.primera .como-se-lee{background:none;padding:2px 0;margin:6px 0 2px}
+@media (max-width:699px){.en-rel{padding:12px}.en-rel p{font-size:14.5px;margin-bottom:8px}.en-rel p small{font-size:12.5px}.en-rel a{padding:7px 11px}}
+.hc-hero .hc-olas,.hc-hero::before,.hc-hero::after{display:none!important}html.acuatico .sub-cab p,html.acuatico .sub-cab .ante{color:#dcedf8}
 
 </style>
 </head>
@@ -5083,7 +5115,7 @@ function clubInicio(app) {
   const kpi = ([v, l, c, st, cls]) => `<button class="kpi ${cls || ''}" data-stat="${st}"><b>${v}</b><span>${l}</span>${tend(st)}${cmpLines(c)}<span class="vd">Ver detalle ›</span></button>`;
 
   app.innerHTML = `
-    <div class="portada" style="--foto:url(img/club.jpg)">
+    <div class="portada alta" style="--foto:url(img/club.jpg)">
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
@@ -5324,11 +5356,11 @@ function vistaCampeonatos(app, p) {
       <div class="kpi"><b>${tot.b}</b><span>terceros puestos${niveles.length > 1 ? `<br>${niveles.map(k => `${nivelHTML(k)} ${MD[k].tot.b}`).join(' · ')}` : ''}</span></div>
     </div>
     <div class="grid" style="grid-template-columns:minmax(0,1fr)">
-      ${niveles.length ? niveles.map(k => { const M = MD[k].lista; return `<div class="card"><div class="h">${nivelHTML(k)}Medallero · Campeonato de ${NIV[k]}</div>
+      ${niveles.length ? '<div class="grid g2 camp-med">' + niveles.map(k => { const M = MD[k].lista; return `<div class="card"><div class="h">${nivelHTML(k)}Medallero · Campeonato de ${NIV[k]}</div>
         <table class="rt med" data-med="${k}"><tr><th>Nadador</th><th class="num" title="Primeros puestos">1º</th><th class="num" title="Segundos puestos">2º</th><th class="num" title="Terceros puestos">3º</th><th class="num" title="Veces entre los 10 primeros de su año">Top 10</th></tr>
         ${M.map((m, i) => `<tr class="click ${m.s.benicio ? 'me' : ''}" data-href="${fichaHref(m.s)}" ${i >= 10 ? 'hidden' : ''}><td style="max-width:0;width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(m.s.n)}</b><div class="tiny muted">${esc(m.s.catl || '')}</div></td>
           <td class="num">${m.o || '·'}</td><td class="num">${m.p || '·'}</td><td class="num">${m.b || '·'}</td><td class="num"><b>${m.t}</b></td></tr>`).join('')}</table>
-          ${M.length > 10 ? `<p style="margin-top:10px"><button class="btn ghost" data-med-mas="${k}">Ver los ${M.length} nadadores</button></p>` : ''}</div>`; }).join('')
+          ${M.length > 10 ? `<p style="margin-top:10px"><button class="btn ghost" data-med-mas="${k}">Ver los ${M.length} nadadores</button></p>` : ''}</div>`; }).join('') + '</div>'
         : '<div class="card"><p class="empty">Sin resultados con estos filtros.</p></div>'}
       <div class="card"><div class="h">${ico('copa')}Top 10 por campeonato <span class="h-n">(${D.length} en ${grupos.length} campeonato${grupos.length === 1 ? '' : 's'})</span></div>
         ${D.length ? grupos.map(([k, G], i) => `<details class="camp-g"${i < 3 ? ' open' : ''}><summary><span class="camp-gl">${nivelHTML(G[0].lv)}<b>${esc(G[0].comp)}</b></span><span class="tiny muted">${dfmt(G[0].date)} · ${G.length} top-10</span></summary>
@@ -10118,11 +10150,11 @@ function primeraVisitaHTML() {
   return `<div class="card primera"><div class="h">${ico('nadador')}¿De quién quieres ver las estadísticas?</div>
     <p class="small" style="margin:2px 0 8px">Escribe el nombre y entra en su ficha. Allí puedes marcarlo como «mi nadador» y se abrirá directo la próxima vez.</p>
     ${buscadorHTML('q-primera', 'Nombre de tu nadador…')}
-    <div class="como-se-lee"><b>Cómo se leen los datos</b>
+    <details class="como-se-lee"><summary>Cómo se leen los datos</summary>
       <ul><li><b>Tiempo:</b> cuanto más bajo, mejor. Una marca nueva más baja es una mejora.</li>
       <li><b>★</b> marca la mejor marca personal en esa prueba y piscina.</li>
       <li><b>Puesto:</b> «14º de 19» es el puesto oficial de la competición; «5º de 7 en su año» es solo entre los nacidos en su mismo año.</li>
-      <li><b>Piscina de 25 o de 50 m:</b> en la de 25 se nada más rápido. Un tiempo con «≈» está pasado de una piscina a otra; el real está siempre al lado.</li></ul></div>
+      <li><b>Piscina de 25 o de 50 m:</b> en la de 25 se nada más rápido. Un tiempo con «≈» está pasado de una piscina a otra; el real está siempre al lado.</li></ul></details>
     <button type="button" class="ent-x-link" data-primera-ok>Entendido, no volver a mostrar</button></div>`;
 }
 
@@ -12280,7 +12312,7 @@ function dirTarjetasReusar(host, viejas) {
 }
 function vistaDirecto(app, p) {
   clearInterval(DIR_RELOJ);
-  app.innerHTML = '<div class="card sub-cab"><span class="ante">Federación Andaluza de Natación</span><h1>Competiciones</h1></div><div id="dir-host"><p class="empty">Cargando competiciones…</p></div>';
+  app.innerHTML = '<div class="portada" style="--foto:url(img/campeonatos.jpg)"><div class="portada-tit"><div class="portada-txt"><small>Federación Andaluza de Natación</small><h1>Competiciones</h1><p>Calendario, directo y resultados</p></div></div></div><div id="dir-host"><p class="empty">Cargando competiciones…</p></div>';
   // al elegir un día (o un filtro) la pantalla se queda donde está: solo se coloca sola al ABRIR la competición; para ir a la serie en curso está el botón
   let pintado = false, firma = '', desplazado = DIR_SIN_SALTO; DIR_SIN_SALTO = false; const toque0 = DIR_TOQUE;      // toque0: si el usuario toca o desplaza la pantalla, ya no se le coloca sola
   // huella de lo que se ve: si en 30 s no cambió nada, no se vuelve a montar la pantalla (menos trabajo y menos calor en el móvil)
@@ -12679,64 +12711,13 @@ function cambiarModo() {
 }
 const modoTxt = () => ico('gota') + (leerModo() === 'clara' ? 'Acuático' : 'Claro');
 
-/* Fondo del modo acuático (DESIGN.md §2): azulejos del fondo vistos a través del agua (las juntas se doblan con
-   feTurbulence + feDisplacementMap), reflejos de luz finos y la línea negra del carril. Todo es SVG dibujado por el
-   navegador: no hay imágenes que cargar. Los reflejos derivan despacio; con prefers-reduced-motion se quedan quietos
-   (estilos.css). En «Agua clara» el fondo es solo un degradado de CSS y la capa se vacía. Sin gotas ni corcheras. */
+/* Fondo: la luz del sol dibujada en el agua (img/agua-luz.webp, 25 KB, encaja consigo misma). Es una sola imagen que deriva muy despacio
+   moviendo la capa entera, sin filtros: apenas gasta. Brilla arriba y se apaga al bajar, para que los datos se lean sobre fondo tranquilo.
+   Quieta con prefers-reduced-motion y en el directo (html.ligero). */
 function pintarAgua() {
   const capa = document.querySelector('.agua');
-  if (!capa) return;
-  if (!document.documentElement.classList.contains('acuatico')) { capa.innerHTML = ''; return; }
-  if (capa.querySelector('.agua-fondo')) return;     // ya dibujada
-  capa.innerHTML =
-    '<svg class="agua-defs" aria-hidden="true"><defs>' +
-      '<pattern id="agua-az" width="18" height="18" patternUnits="userSpaceOnUse">' +
-        '<rect width="18" height="18" fill="#0b5f9e"/>' +
-        '<path d="M0 .5H18M.5 0V18" stroke="#7fc8f0" stroke-opacity=".35" stroke-width="1"/></pattern>' +
-      '<filter id="agua-refr" x="0" y="0" width="100%" height="100%">' +
-        '<feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="2" seed="3" result="w"/>' +
-        '<feDisplacementMap in="SourceGraphic" in2="w" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter>' +
-      '<filter id="agua-caus" x="0" y="0" width="100%" height="100%">' +
-        '<feTurbulence type="fractalNoise" baseFrequency="0.022 0.03" numOctaves="2" seed="11" result="n"/>' +
-        '<feComponentTransfer in="n" result="b"><feFuncR type="table" tableValues="1 1"/><feFuncG type="table" tableValues="1 1"/>' +
-          '<feFuncB type="table" tableValues="1 1"/><feFuncA type="table" tableValues="0 0 0 0 .9 0 0 0 0 .6 0 0"/></feComponentTransfer>' +
-        '<feGaussianBlur in="b" stdDeviation=".5"/></filter>' +
-    '</defs></svg>' +
-    '<svg class="agua-fondo" aria-hidden="true"><rect width="100%" height="100%" fill="url(#agua-az)" filter="url(#agua-refr)"/></svg>' +
-    '<svg class="agua-carril" aria-hidden="true"><rect x="19" width="22" height="100%" fill="#0a1a2e" filter="url(#agua-refr)"/></svg>' +
-    '<svg class="agua-luz" aria-hidden="true"><rect width="100%" height="100%" filter="url(#agua-caus)"/></svg>' +
-    '<div class="agua-hondo"></div>';
+  if (capa && !capa.firstChild) capa.innerHTML = '<div class="agua-rayos"></div>';
 }
-
-/* Toque en el agua (solo modo acuático): el agua del fondo se agita y se calma sola en ~2,6 s.
-   Se anima la refracción de los azulejos (#agua-refr): más desplazamiento y un ligero cambio del oleaje,
-   con una oscilación que se apaga. No hay nada encima del contenido. Sin efecto con prefers-reduced-motion. */
-const AGUA_BASE = {escala: 14, fx: 0.018, fy: 0.026};
-let aguaOla = null;
-function agitarAgua() {
-  const disp = document.querySelector('#agua-refr feDisplacementMap'), turb = document.querySelector('#agua-refr feTurbulence');
-  if (!disp || !turb) return;
-  const t0 = performance.now(), dur = 2600, fase = Math.random() * Math.PI;
-  if (aguaOla) cancelAnimationFrame(aguaOla);
-  const paso = ahora => {
-    const k = Math.min(1, (ahora - t0) / dur);
-    const env = k < .1 ? k / .1 : Math.pow(1 - (k - .1) / .9, 2);        // sube rápido y se apaga despacio
-    const osc = Math.sin(fase + k * Math.PI * 7);
-    disp.setAttribute('scale', (AGUA_BASE.escala + env * (14 + 6 * osc)).toFixed(1));
-    turb.setAttribute('baseFrequency', `${(AGUA_BASE.fx + env * .004 * osc).toFixed(4)} ${(AGUA_BASE.fy - env * .004 * osc).toFixed(4)}`);
-    if (k < 1) aguaOla = requestAnimationFrame(paso);
-    else { disp.setAttribute('scale', AGUA_BASE.escala); turb.setAttribute('baseFrequency', `${AGUA_BASE.fx} ${AGUA_BASE.fy}`); aguaOla = null; }
-  };
-  aguaOla = requestAnimationFrame(paso);
-  const luz = document.querySelector('.agua .agua-luz');
-  if (luz) { luz.classList.remove('agitada'); void luz.getBoundingClientRect(); luz.classList.add('agitada'); }
-}
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'touch') return;      // en el móvil cada gesto de desplazar contaría como un toque y recalcularía el filtro del agua sin parar (calentaba el móvil)
-  if (!e.isPrimary || !document.documentElement.classList.contains('acuatico') || document.documentElement.classList.contains('ligero')) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  agitarAgua();
-}, {passive: true});
 
 /* ── efectos.js ── */
 /* ── Efectos de navegación (compartidos con el cronómetro) ──

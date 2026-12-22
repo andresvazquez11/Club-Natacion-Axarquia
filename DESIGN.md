@@ -21,7 +21,7 @@ Un agente o diseñador que lo lea debe poder construir una pantalla nueva que pa
 | | Agua clara (botón «Claro») | Acuático (por defecto) |
 |---|---|---|
 | Idea | Agua turquesa a pleno sol | Piscina de competición, agua profunda |
-| Fondo | degradado `#6fd6ec → #a8e9f6 → #e6f9fd → #f7fdff` (de arriba a abajo), con reflejos de luz muy suaves arriba | azulejos del fondo vistos a través del agua (juntas dobladas), reflejos de luz finos, **línea negra del carril**; base `#05365f → #032a4d`. Puede ser una foto real de agua optimizada |
+| Fondo | degradado `#a9dcf0 → #d3ecf6 → #eaf3f8` con la luz del agua (`img/agua-luz.webp`) arriba | degradado `#0a639b → #074e80 → #053a66 → #03223f` con la misma luz al 36 %, que se apaga al bajar 900 px |
 | Superficie de datos | blanco 84 % + desenfoque, borde `#dff3f8` | `rgba(3,22,44,.82)` + desenfoque, borde `rgba(255,255,255,.08)` |
 | Texto principal | `#08303c` | `#eaf6ff` |
 | Texto secundario | `#3d6976` | `#bcd8ea` |
@@ -30,7 +30,7 @@ Un agente o diseñador que lo lea debe poder construir una pantalla nueva que pa
 | Enlaces / iconos activos | `#0a6cff` | `#8fd0f2` (activo en barra: `#ffd400`) |
 | Barra inferior | blanco 96 % | `rgba(2,16,32,.95)` |
 
-El modo elegido se recuerda en el dispositivo; sin elección, se abre en Acuático. En Acuático, cada toque agita el agua del fondo ~2,6 s (`agitarAgua` en `agua.js`: más refracción en los azulejos y reflejos más vivos, que se calman solos); nada se dibuja encima del contenido. Con `prefers-reduced-motion` el agua no se mueve ni salpica.
+El modo elegido se recuerda en el dispositivo; sin elección, se abre en Acuático. La luz del agua es **una sola imagen que deriva muy despacio** (80 s por vuelta), sin filtros ni efecto al tocar; quieta con `prefers-reduced-motion` y en el directo.
 
 ## 3. Color
 
