@@ -227,3 +227,7 @@ html.clara .glos-h{color:var(--ink2);border-color:var(--surf-bd)}
 @media (max-width:699px){.p-rk{grid-template-columns:minmax(0,1fr) auto auto;padding:9px 0}.p-chu{grid-template-columns:1.25fr .9fr 1.05fr 1fr}}
 @media (max-width:899px){.ficha-tabs:not(:has(a:nth-child(7))){grid-template-columns:repeat(3,1fr)}}
 @media (max-width:420px){input::placeholder{font-size:15px}}
+.p-gr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.p-lee{margin:10px 0 4px;color:var(--p-tx2);line-height:1.45;min-height:2.9em}.p-lee b:not(.p-m){color:var(--p-tx)}@media (max-width:699px){.p-lee{min-height:4.35em}}
+.p-eq{color:var(--p-tx3);font-size:.85em}
+@media (max-width:699px){.p-pis button{padding:0 7px}}

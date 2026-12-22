@@ -56,6 +56,11 @@
   /* equivalencia entre piscinas (récords del mundo): solo orienta cuando no tiene marca en una de las dos */
   const pasar = (wr, cs, de, a, g, ev) => { if (cs === null || cs === undefined) return null; if (de === a) return cs; const w = ((wr || {})[g] || {})[ev]; return w && w[de] && w[a] ? Math.round(cs * w[a] / w[de]) : null; };
   const otra = p => p === '25m' ? '50m' : '25m';
+  /* las dos piscinas juntas: todas las marcas de una prueba en 25 m (o en 50 m si solo ha nadado en esa). Las pasadas de una a otra llevan la real en m[7] = {cs, pool} */
+  function junta(s, ev, wr) {
+    const M = s.evs[ev] || [], base = M.some(m => m[2] === '25m') || !M.length ? '25m' : '50m';
+    return {base, evs: {[ev]: M.map(m => { if (m[2] === base) return m; const c = pasar(wr, m[1], m[2], base, s.g, ev); return c === null ? null : [m[0], c, base, m[3], m[4], m[5], m[6], {cs: m[1], pool: m[2]}]; }).filter(Boolean)}};
+  }
 
   /* escalones: la marca que tocaría en cada competición hasta la última que sirve, en la piscina en la que se nada.
      metas: {'25m': cs, '50m': cs} o null (sin mínima); validas: su marca válida por piscina; pool: piscina en la que se dibuja la gráfica */
@@ -129,5 +134,5 @@
       return {...r, antes: a ? a[1] : null, antesF: a ? a[0] : null, par: p ? p[5] : null, puesto: p ? p[6] : null, gan: p && p[9] ? p[9][1] : null}; });
     return {comp: u.comp, fecha: ini, lugar: u.lugar, pool: u.pool, carreras, txt: par ? par.txt : null};
   }
-  G.PNL = {piscinaDe, pasar, otra, proxima, haceUnAnyo, plan, ritmo, MES_MEJORA, leToca, uno, fmt, seg, dia, diaC, nomT, dias, diaTemp, fechaTemp, mejor, prob, marcaProb, nivel, deCada, filas, consejos, puntos, ultima, interp};
+  G.PNL = {junta, piscinaDe, pasar, otra, proxima, haceUnAnyo, plan, ritmo, MES_MEJORA, leToca, uno, fmt, seg, dia, diaC, nomT, dias, diaTemp, fechaTemp, mejor, prob, marcaProb, nivel, deCada, filas, consejos, puntos, ultima, interp};
 })(typeof window === 'undefined' ? globalThis : window);

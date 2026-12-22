@@ -1283,6 +1283,7 @@ function dirActualEl(host, todas) {
 let DIR_SIN_SALTO = false, DIR_Y = null;
 function dirIrActual(host, suave, todas) {
   const el = dirActualEl(host, todas); if (!el) return false;
+  if (typeof soltarVuelta === 'function') soltarVuelta();
   for (let a = el.parentElement; a; a = a.parentElement) if (a.tagName === 'DETAILS' && !a.open) a.open = true;   // si está dentro de «Toda la sesión» o «Todas las pruebas», se abre
   if (el.tagName === 'DETAILS') { el.open = true; dirLlenar(el); }
   // la serie (cabecera + tabla) queda centrada en la pantalla, entre la cabecera de la web y la barra de abajo; si es más alta, su cabecera arriba

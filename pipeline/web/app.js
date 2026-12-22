@@ -136,6 +136,30 @@ let lastFicha = null;       // nadador de la última ficha mostrada
 let volverA = null;         // pantalla a la que lleva el botón «Volver» de la ficha
 const scrollPos = {};       // altura de scroll de cada pantalla visitada
 let RESTORE_Y = null;       // al cambiar un filtro dentro de la misma pantalla, altura a recuperar tras dibujar
+/* Volver al punto exacto. No basta con la altura: parte de la página llega un instante después (el panel del club, el de cada nadador)
+   y otra cambia (un análisis ya leído se pliega). Se apunta qué se tocó, a qué altura de la pantalla estaba y qué desplegables
+   había abiertos; al volver se coloca ahí mismo y se corrige mientras la página termina de cargarse, hasta que se toca la pantalla. */
+const VUELTAS = {}; let TOCADO = null, soltarVuelta = () => {};
+const vueltaFirma = e => e.tagName + '|' + (e.getAttribute('href') || '') + '|' + (e.dataset.id || e.dataset.cel || '') + '|' + (e.textContent || '').trim().slice(0, 60);
+function vueltaApuntar(app) {
+  const t = TOCADO; TOCADO = null; let el = t && Date.now() - t.t < 1500 && app.contains(t.el) ? t.el : null;
+  if (!el) el = [...app.querySelectorAll('h2,h3,.card,.dir-c,summary,.p-gen')].find(e => { const r = e.getBoundingClientRect(); return r.height && r.top > 60 && r.top < innerHeight; });
+  const v = {y: window.scrollY, abiertos: [...app.querySelectorAll('details[open] > summary')].map(vueltaFirma)};
+  if (el) { v.sel = el.tagName; v.firma = vueltaFirma(el); v.top = el.getBoundingClientRect().top; v.n = [...app.querySelectorAll(v.sel)].filter(e => vueltaFirma(e) === v.firma).indexOf(el); }
+  return v;
+}
+function vueltaRecuperar(app, v) {
+  soltarVuelta(); if (!v || typeof ResizeObserver === 'undefined') return;
+  const hechos = new Set(), EV = ['touchstart', 'pointerdown', 'wheel', 'keydown', 'hashchange'];
+  const poner = () => {
+    app.querySelectorAll('details:not([open]) > summary').forEach(s => { const f = vueltaFirma(s); if (v.abiertos.includes(f) && !hechos.has(f)) { hechos.add(f); s.parentElement.open = true; } });
+    const el = v.firma && [...app.querySelectorAll(v.sel)].filter(e => vueltaFirma(e) === v.firma)[v.n], r = el && el.getBoundingClientRect();
+    window.scrollTo({top: r && r.height ? window.scrollY + r.top - v.top : v.y, behavior: 'instant'});
+  };
+  const ro = new ResizeObserver(poner), fin = setTimeout(() => soltarVuelta(), 4000);
+  soltarVuelta = () => { ro.disconnect(); clearTimeout(fin); EV.forEach(e => window.removeEventListener(e, soltarVuelta, true)); soltarVuelta = () => {}; };
+  poner(); ro.observe(app); EV.forEach(e => window.addEventListener(e, soltarVuelta, {capture: true, passive: true}));
+}
 function route() {
   closeEvo();
   const app = document.getElementById('app');
@@ -153,6 +177,7 @@ function route() {
   const esFicha = sec === 'nadador';
   if (esFicha && r.id !== lastFicha) volverA = lastHash;
   if (!esFicha) volverA = null;
+  if (lastHash && key !== lastSec && typeof app.contains === 'function') VUELTAS[lastHash] = vueltaApuntar(app);
   if (lastHash) scrollPos[lastHash] = window.scrollY;   // recordar por dónde iba en la pantalla que deja
   lastHash = location.hash || '#club';
   pilaNav = apuntarNav(pilaNav, lastHash);
@@ -182,7 +207,7 @@ function route() {
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.sec === navSec));
   // al cambiar de sección o de nadador se sube arriba; al cambiar un filtro se mantiene la posición
   // al volver a una pantalla ya vista se recupera su altura; si es nueva, se empieza arriba
-  if (key !== lastSec) window.scrollTo(0, scrollPos[location.hash || '#club'] || 0);
+  if (key !== lastSec) { window.scrollTo(0, scrollPos[location.hash || '#club'] || 0); vueltaRecuperar(app, VUELTAS[location.hash || '#club']); }
   else window.scrollTo(0, yAntes);      // mismo apartado (p. ej. otra prueba): no saltar arriba
   lastSec = key;
   if (typeof lugaresRellenar === 'function') lugaresRellenar(app);   // el lugar de cada competición sale de la federación, no de «Provincia»
@@ -229,6 +254,8 @@ function arrancar() {
       const ahora = Date.now(); if (ahora - t0 > 2000) { t0 = ahora; rondas = 0; } if (++rondas > 40) return;   // cortafuegos (ver lenguajeFamilias): nunca un bucle infinito
       compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
   }
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';   // la altura al volver la pone la web (ver «Volver al punto exacto»)
+  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('a,button,[data-id],summary'); if (el) TOCADO = {el, t: Date.now()}; }, true);
   window.addEventListener('hashchange', route);
   /* Safari del iPhone: tras cerrar el teclado (o al cambiar sus barras) la barra inferior fija a veces se queda a media pantalla, con la altura del teclado.
      Al cambiar la zona visible se le obliga a recalcular su sitio (se oculta un instante y se vuelve a pintar) y se empuja el scroll un píxel. */

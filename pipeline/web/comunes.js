@@ -177,6 +177,7 @@ const gapS = d => d === 0 ? '—' : (d > 0 ? '+' : '−') + secs(d);
 const pctTxt = p => (p > 0 ? '+' : '') + p.toFixed(1) + '%';
 /* Lleva el elemento justo debajo de lo que queda fijo arriba (cabecera y, en móvil, las pestañas pegajosas) */
 function irAElemento(el, suave = true) {
+  if (typeof soltarVuelta === 'function') soltarVuelta();
   const tapa = [...document.querySelectorAll('.cab, .tabs')].filter(x => /fixed|sticky/.test(getComputedStyle(x).position))
     .reduce((a, x) => Math.max(a, x.classList.contains('tabs') ? parseFloat(getComputedStyle(x).top) + x.offsetHeight : x.offsetHeight), 0);
   window.scrollTo({top: scrollY + el.getBoundingClientRect().top - tapa - 12, behavior: suave ? 'smooth' : 'auto'});

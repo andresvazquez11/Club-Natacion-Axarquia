@@ -44,3 +44,12 @@ test('club.json: campeonatos con recuentos posibles y nadadores que existen', ()
   const c = leer('club.json'); assert.ok(c.ctos.length > 5);
   for (const o of c.ctos) assert.ok(o.ok.length <= o.t && o.ok.every(id => c.nad.some(x => x.id === id)), o.nombre);
 });
+
+test('las dos piscinas juntas: solo se convierten las de 50 m, sin cifras rotas y conservando la marca real', () => {
+  let n = 0;
+  for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) { const D = leer(f), s = D.s;
+    for (const ev in s.evs) { const j = P.junta(s, ev, D.wr), hay25 = s.evs[ev].some(m => m[2] === '25m');
+      assert.equal(j.base, hay25 ? '25m' : '50m');
+      for (const m of j.evs[ev]) { assert.equal(m[2], j.base); assert.ok(Number.isFinite(m[1])); if (m[7]) { n++; assert.equal(m[7].pool, '50m'); assert.ok(m[1] < m[7].cs, `${f} ${ev}`); } } } }
+  assert.ok(n > 100);
+});

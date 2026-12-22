@@ -251,6 +251,7 @@ function pintarParcFicha(app, s, ev, comp) {
 }
 /* Lleva la pantalla al principio de un bloque dejando libre lo que queda fijo arriba (cabecera y pestañas), una vez cerrada la ventana */
 function alturaFija(el) {
+  if (typeof soltarVuelta === 'function') soltarVuelta();
   const ir = () => {
     let off = 0; document.querySelectorAll('header, nav, div, section').forEach(e => { const st = getComputedStyle(e); if (st.position !== 'fixed' && st.position !== 'sticky') return;
       const r = e.getBoundingClientRect(); if (r.top <= 200 && r.bottom > 0 && r.bottom < window.innerHeight * 0.5 && r.width > window.innerWidth * 0.5) off = Math.max(off, r.bottom); });
