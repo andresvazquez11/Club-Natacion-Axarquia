@@ -1673,7 +1673,7 @@ const fmtCs = cs => { cs = Math.round(cs); const m = Math.floor(cs/6000), sg = M
 const fmtFechaIso = f => f ? `${f.slice(8,10)}/${f.slice(5,7)}/${f.slice(2,4)}` : '';
 const evNombre = (estilo, dist) => `${dist} ${estilo.charAt(0).toUpperCase()+estilo.slice(1)}`;
 // Mejor marca de competición de esa prueba en equivalente de piscina de 25 m (los entrenamientos son en 25 m).
-// nadadores.json: [cs en 25 m, fecha, competición, piscina real, cs real]; si viene de 50 m está convertida (puntos World Aquatics)
+// nadadores.json: [cs en 25 m, fecha, competición, piscina real, cs real]; si viene de 50 m está convertida (tabla de la RFEN)
 function mejorCompeticion(nId, estilo, dist) {
   const n = S.nadadores.find(x=>x.id===nId);
   if (!n || !n.rfen || !estilo || !dist) return null;

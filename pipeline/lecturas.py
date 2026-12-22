@@ -62,7 +62,7 @@ for s in d['swimmers']:
  row={'curso':'2627' if any(z['last'][0]>='2026-09-01' for z in g) else '2526','g':g,'sig':sig,'lead':0,'todas':todas}
  if old.get(pid,{}).get('sig')==sig and old[pid].get('ia') and old[pid]['ia']!='debut' and (not any(z['splits'] for z in g) or g[old[pid]['lead']]['splits']):row.update({k:old[pid][k] for k in ('lead','ia')})
  if row.get('ia'):row['ia']='llama3.2:3b'
- row['juntas']=juntas(todas,d['wr'][s['g']],old.get(pid,{}))
+ row['juntas']=juntas(todas,s['g'],old.get(pid,{}))
  obj['fichas'][pid]=row
 contexto(obj,d["swimmers"])
 obj['club']=relatos(d,H,anterior.get('club',{}),'--ia' in sys.argv)

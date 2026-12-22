@@ -86,15 +86,15 @@ test('entTiempos: la serie siempre es un entero (nunca HTML guardado en la base 
 });
 
 test('entMejorCompeticion: siempre en equivalente de 25 m; la de 50 m se convierte y gana si es mejor', () => {
-  const c = cargar(ARCH, { ...structuredClone(DATA), wr: { M: { '50 Libre': { '25m': 2000, '50m': 2100 } } } });
+  const c = cargar(ARCH, structuredClone(DATA));
   const s = { g: 'M', ev: [{ e: '50 Libre', h: [
     ['2026-01-10', 3200, '25m', 'A', '', 0, 0, 0, 0],
-    ['2026-02-10', 3300, '50m', 'B', '', 0, 0, 0, 0],      // 3300 × 2000/2100 = 3143 en 25 m: mejor
+    ['2026-02-10', 3203, '50m', 'B', '', 0, 0, 0, 0],      // 32.03 − 0.60 = 31.43 en 25 m: mejor
     ['2026-03-10', 3000, '25m', 'P', '', 0, 0, 0, 1],      // parcial: no cuenta
   ] }] };
   c.__s = s;
   const m = JSON.parse(evalIn(c, `JSON.stringify(entMejorCompeticion(__s, '50 Libre'))`));
-  assert.deepEqual(m, { cs: 3143, fecha: '2026-02-10', pool: '50m', real: 3300 });
+  assert.deepEqual(m, { cs: 3143, fecha: '2026-02-10', pool: '50m', real: 3203 });
   assert.equal(evalIn(c, `entMejorCompeticion(__s, '100 Libre')`), null);
 });
 

@@ -8,7 +8,7 @@ const H = js('historial.json'), C = js('comparar.json'), PAR = js('parciales.jso
 // las mismas reglas de campeonatos que usa la web
 const com = rd('pipeline/web/comunes.js'), minAle = com.slice(com.indexOf('const MIN_FUENTE'), com.indexOf('const LV'));
 const ctx = vm.createContext({}); vm.runInContext(minAle + rd('pipeline/web/minimas_ctos.js') + rd('pipeline/web/vistas/ctos.js') + ';this.R={MINIMAS,MIN_DESDE,MIN_HASTA,ctosDe,minimasCto,mejorEnPeriodo}', ctx);
-vm.runInThisContext(rd('pipeline/web/vistas/panel-calculo.js')); const PNL = globalThis.PNL;
+vm.runInThisContext(rd('pipeline/web/piscinas.js')); vm.runInThisContext(rd('pipeline/web/vistas/panel-calculo.js')); const PNL = globalThis.PNL;
 const R = ctx.R, HOY = DATA.fecha.split('/').reverse().join('-'), T = '2627', TA = '2526';
 const TEMPS = ['1314','1415','1516','1617','1718','1819','1920','2021','2122','2223','2324','2425','2526','2627'];
 

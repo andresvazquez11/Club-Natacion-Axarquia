@@ -833,7 +833,7 @@ function entMontarComparar(host, C) {
 }
 
 /* Su mejor marca de competición de esa prueba en equivalente de 25 m (los entrenamientos son en piscina de 25 m):
-   las de 50 m se convierten con conv() (puntos World Aquatics). {cs, fecha, pool, real} o null. Sin parciales (x[8]). */
+   las de 50 m se convierten con conv() (tabla de la RFEN). {cs, fecha, pool, real} o null. Sin parciales (x[8]). */
 function entMejorCompeticion(s, ev) {
   const e = (s && s.ev || []).find(x => x.e === ev);
   let best = null;

@@ -126,7 +126,7 @@ const GLOSARIO = {
   presencias: ['Presencias', 'Cuántas veces un club mete a un nadador entre los 8 primeros de su año en cada prueba. Sirve para comparar clubes.'],
   inscripcion: ['Inscripción', 'El tiempo con el que el nadador se apunta a la competición. La federación usa su mejor marca de cualquier piscina, por eso a veces es de 50 m aunque la competición sea en 25 m.'],
   serie: ['Serie', 'Cada tanda de una prueba. En una prueba con muchos nadadores se nada por series; el puesto final se decide por tiempo entre todas.'],
-  piscina: ['Piscina de 25 m y de 50 m', 'En 25 m hay más giros y salen tiempos más rápidos que en 50 m. Por eso no se comparan entre sí; la «equivalencia» es solo orientativa.'],
+  piscina: ['Piscina de 25 m y de 50 m', 'En 25 m hay más giros y salen tiempos más rápidos que en 50 m. Para seguir a un nadador que cambia de piscina, la web pasa los tiempos de 50 m a 25 m restando los segundos de la tabla de la RFEN y los marca con «≈». Es orientativo: para mínimas, récords y rankings cuenta siempre la marca real.'],
   pb: ['Mejor marca personal (★)', 'Su mejor tiempo hasta ahora en esa prueba y esa piscina. La estrella marca cuando lo mejora.'],
   puesto: ['Puesto', 'En una competición, el puesto OFICIAL es el de la clasificación de la federación, que agrupa por tramos de edad (por ejemplo «14-90 años» = todos los de 14 años o más juntos). «En su año» es el puesto solo entre los nacidos en su mismo año.'],
   categorias: ['Categorías 2026-27 (RFEN)', 'Prebenjamín 2018-2019 · Benjamín 2016-2017 · Alevín 2014-2015 · Infantil 2012-2013 · Júnior 2009-2011 · Sub20 2007-2008 · Absoluta: todas las edades. En los rankings de la RFEN se filtra por año de nacimiento.'],
@@ -201,20 +201,16 @@ const catYrs = c => c.yt || c.yrs.join('-');
 const fichaHref = (s, sub) => (s.benicio ? '#mi' : `#nadador/${s.id}`) + (sub && sub !== 'resumen' ? '/' + sub : '');
 
 /* ── Piscinas de 25 y 50 m ──
-   Por defecto, todas juntas (convertidas a una sola piscina); o solo las marcas de 25 m, o solo las de 50 m. La conversión mantiene los puntos World Aquatics:
-   marca_destino = marca × récord_destino / récord_origen (récord del mundo de esa prueba y sexo en cada piscina).
+   Por defecto, todas juntas (convertidas a una sola piscina); o solo las marcas de 25 m, o solo las de 50 m.
+   La conversión suma o resta los segundos de la tabla de la RFEN (piscinas.js, pasarPiscina).
    Es una equivalencia orientativa; los rankings y las mínimas oficiales siguen siendo por piscina. */
 const PISC_LS = 'cna_piscina2';   // «2»: antes se guardaba otra cosa (separadas / todo a 25 / todo a 50) y todos vuelven al valor por defecto
 let PISC = (() => { try { return localStorage.getItem(PISC_LS) || 'jun'; } catch (e) { return 'jun'; } })();
 const piscDestino = () => PISC === 'jun' ? '25m' : null;                       // junto: piscina a la que se convierte todo
 const piscSolo = () => PISC === '50' ? '50m' : PISC === '25' ? '25m' : null;   // solo: la única piscina que se enseña, sin convertir
-function conv(cs, from, to, g, ev) {
-  if (!to || from === to) return cs;
-  const w = ((DATA.wr || {})[g] || {})[ev];
-  return w && w[from] && w[to] ? Math.round(cs * w[to] / w[from]) : null;
-}
+const conv = pasarPiscina;
 function piscSeg() {
-  return `<div class="seg" data-pisc title="«Todas juntas» convierte las marcas de 50 m a su equivalente en 25 m (puntos World Aquatics); «Solo» enseña únicamente las marcas reales de esa piscina">${[['jun', 'Todas juntas'], ['25', 'Solo 25 m'], ['50', 'Solo 50 m']]
+  return `<div class="seg" data-pisc title="«Todas juntas» convierte las marcas de 50 m a su equivalente en 25 m (tabla de la RFEN); «Solo» enseña únicamente las marcas reales de esa piscina">${[['jun', 'Todas juntas'], ['25', 'Solo 25 m'], ['50', 'Solo 50 m']]
     .map(([v, l]) => `<button data-v="${v}" class="${PISC === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 function bindPisc(root) {
@@ -431,11 +427,24 @@ function relOrig(x) {
   if (x.pl === 'mix' && fila) return x.rol === 'F' ? {cs: fila[5] ?? x.cs, pl: fila[6] || ''} : {cs: fila[5], pl: fila[6]};
   return {cs: x.cs, pl: x.pl === 'mix' ? '' : x.pl};
 }
-/* Nota al pie con el sistema de conversión entre piscinas (se pone en todos los sitios donde se convierten tiempos) */
-function convNota() {
-  const w = ((DATA.wr || {}).M || {})['100 Libre'] || {};
-  const ej = w['25m'] && w['50m'] ? ` Ejemplo (100 libre masculino, récords del mundo ${fmt(w['50m'])} en 50 m y ${fmt(w['25m'])} en 25 m): 1:00.00 en 25 m ≈ ${fmt(Math.round(6000 * w['50m'] / w['25m']))} en 50 m.` : '';
-  return `<p class="tiny muted conv-nota">${ico('historia')} <b>Conversión entre piscinas</b>: equivalencia por puntos World Aquatics. Marca en la otra piscina = marca × récord del mundo de esa prueba y sexo en la piscina de destino ÷ récord del mundo en la piscina de origen; así las dos marcas valen los mismos puntos (1000 × (récord ÷ marca)³).${ej} Es orientativa: los rankings, los récords oficiales y las mínimas cuentan la marca real en su piscina.</p>`;
+/* Cómo se convierte el tiempo entre piscinas: la cuenta de una prueba, con una marca de ejemplo (cs, hecha en 50 m) */
+function convCuenta(g, ev, cs) {
+  const v = segPiscinas(g, ev); if (v === null) return '';
+  return `<b>${fmt(cs)}</b> en 50 m − ${v.toFixed(2)} s = <b>${fmt(pasarPiscina(cs, '50m', '25m', g, ev))}</b> en 25 m`;
+}
+/* Los segundos de cada prueba, chicos y chicas */
+function convTabla(g, ev) {
+  const evs = Object.keys(TABLA_PISCINAS.M);
+  return `<details class="conv-tab"><summary>Ver los segundos de cada prueba</summary><table class="rt"><tr><th>Prueba</th><th class="num">Chicos</th><th class="num">Chicas</th></tr>${evs.map(x =>
+    `<tr${x === ev ? ' class="me"' : ''}><td>${x}</td>${['M', 'F'].map(q => `<td class="num">${segPiscinas(q, x).toFixed(2)} s</td>`).join('')}</tr>`).join('')}</table></details>`;
+}
+/* Nota con el sistema de conversión entre piscinas (se pone en todos los sitios donde se convierten tiempos).
+   Con prueba y marca de 50 m, el ejemplo es la del propio nadador. */
+function convNota(g, ev, cs50) {
+  const suya = cs50 && segPiscinas(g, ev) !== null, G = suya ? g : 'M', E = suya ? ev : '100 Libre';
+  return `<div class="tiny muted conv-nota"><p><span class="conv-tit">${ico('historia')} <b>Cómo se convierte el tiempo.</b> </span>En 25 m hay más virajes y se nada más rápido. Para comparar, a lo nadado en 50 m se le <b>restan</b> unos segundos fijos según la prueba (y se <b>suman</b> para pasar de 25 a 50 m).</p>
+    <p>${suya ? 'Su caso' : 'Ejemplo'}, ${E}${suya ? '' : ' de chicos'}: ${convCuenta(G, E, suya ? cs50 : 7400)}.</p>
+    <p>Los segundos son los de la tabla de conversión de la RFEN (normas 2022-23). Los tiempos calculados llevan «≈» y son orientativos: para mínimas, récords y rankings oficiales cuenta la marca real en su piscina.</p>${convTabla(G, suya ? ev : null)}</div>`;
 }
 /* Edad federativa: año en que TERMINA la temporada − año de nacimiento. La temporada va de octubre a septiembre,
    así que una marca de octubre de 2026 es de la 26-27 y cuenta con la edad de 2027 (Benicio, 2015 → 12 años). */

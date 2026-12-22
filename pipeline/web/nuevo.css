@@ -231,3 +231,8 @@ html.clara .glos-h{color:var(--ink2);border-color:var(--surf-bd)}
 .p-lee{margin:10px 0 4px;color:var(--p-tx2);line-height:1.45;min-height:2.9em}.p-lee b:not(.p-m){color:var(--p-tx)}@media (max-width:699px){.p-lee{min-height:4.35em}}
 .p-eq{color:var(--p-tx3);font-size:.85em}
 @media (max-width:699px){.p-pis button{padding:0 7px}}
+
+/* cómo se convierte el tiempo entre piscinas */
+.conv-nota{margin-top:10px;max-width:88ch}.conv-nota p{margin:0 0 6px}.conv-tab summary,.p-conv summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;display:list-item;align-content:center}.conv-tab table{max-width:360px;margin-top:4px}
+.p-conv{margin-top:4px;font-size:13px;color:var(--p-tx2)}.p-conv .conv-nota{margin-top:0}
+.conv-tit svg{display:inline-block;vertical-align:-3px}.p-conv .conv-tit{display:none}

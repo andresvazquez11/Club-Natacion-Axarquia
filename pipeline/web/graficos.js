@@ -248,7 +248,7 @@ function evoChart(rows, s, ent, obj) {
   const mejor = Math.min(...rows.map(x => x[1])), iMejor = rows.findIndex(x => x[1] === mejor);
   rows.forEach((x, i) => { const isPb = x[1] < best, antes = best; if (isPb) best = x[1];
     const cx = X(Date.parse(x[0])), cy = Y(x[1]), ant = i ? rows[i - 1][1] : null;
-    const tip = [`${fmt(x[1])}${isPb ? ' · ★ mejor marca' : ''}`, `${dfmt(x[0])}${s ? ` · ${edadFecha(x[0], s.y)} años` : ''}`, x[3] || '',
+    const tip = [`${Array.isArray(x[10]) ? '≈ ' : ''}${fmt(x[1])}${isPb ? (Array.isArray(x[10]) ? ' · mejor tiempo calculado' : ' · ★ mejor marca') : ''}`, `${dfmt(x[0])}${s ? ` · ${edadFecha(x[0], s.y)} años` : ''}`, x[3] || '',
       x[6] ? `${x[6]}º de ${x[7]}${s ? ' ' + puestoGrupo(s.g, s.y, s.cat, x[0]) : ''}${x[5] ? ` · ${x[5]} pts` : ''}` : x[5] ? `${x[5]} pts` : '',
       ant ? `Frente a la anterior: ${gDif(x[1] - ant)}${isPb && antes < Infinity ? ` · mejora su marca ${gDif(x[1] - antes)}` : ''}` : 'Primera marca',
       s ? 'Pulsa para ver la competición' : ''].filter(Boolean).join('\n');
@@ -280,7 +280,7 @@ function tablaMarcas(rows, e, pl, s) {
     filas.push(`<tr class="${x[1] === e.cs && pl === e.pool ? 'me' : ''} ${s ? 'click' : ''}" ${s ? cmpAttr(s, x[0], x[3], e.e) : ''}>
       <td class="t" data-l="Fecha">${dtag(x[0])} ${s ? edadTag(x[0], s.y) : ''}</td>
       <td data-l="Competición" style="white-space:normal">${esc(x[3] || '—')}<div class="tiny muted">${esc(x[4] || '')}</div>${otros}</td>
-      <td class="num" data-l="Marca"><b>${isPb ? '<span class="sun">★ </span>' : ''}${fmt(x[1])}</b> <span class="pool-tag${Array.isArray(x[10]) ? ' eq' : ''}">${pl.replace('m', ' m')}</span>${Array.isArray(x[10]) ? `<div class="tiny muted">real ${fmt(x[10][0])} <span class="pool-tag">${x[10][1].replace('m', ' m')}</span></div>` : ''}</td>
+      <td class="num" data-l="Marca"><b>${Array.isArray(x[10]) ? '≈ ' : isPb ? '<span class="sun">★ </span>' : ''}${fmt(x[1])}</b> <span class="pool-tag${Array.isArray(x[10]) ? ' eq' : ''}">${pl.replace('m', ' m')}</span>${Array.isArray(x[10]) ? `<div class="tiny muted">real ${fmt(x[10][0])} <span class="pool-tag">${x[10][1].replace('m', ' m')}</span></div>` : ''}</td>
       <td data-l="Puesto">${x[6] ? posB(x[6]) + `<span class="of">de ${x[7]}</span>` + (s ? `<div class="tiny muted">${puestoGrupo(s.g, s.y, s.cat, x[0])}</div>` : '') : '<span class="muted">—</span>'}</td>
       <td class="num" data-l="Pts">${x[5] || '—'}</td>
       <td class="num" data-l="vs anterior">${k ? dd(x[1], prev) : '—'}</td>
@@ -290,9 +290,9 @@ function tablaMarcas(rows, e, pl, s) {
 
 /* Números de cabecera de la evolución: mejor marca, mejora desde la primera, la última y cuántas */
 function evoKpis(rows) {
-  const mejor = rows.reduce((a, b) => b[1] < a[1] ? b : a), u = rows[rows.length - 1], tot = rows[0][1] - mejor[1];
-  return gKpis([['Mejor marca', fmt(mejor[1]), dfmt(mejor[0])], rows.length > 1 ? ['Mejora', tot > 0 ? `−${secs(tot)} s` : '—', 'desde la primera', tot > 0 ? 'good' : ''] : null,
-    rows.length > 1 ? ['Última', fmt(u[1]), `${dfmt(u[0])}${u[1] === mejor[1] ? ' · ★' : ` · ${gDif(u[1] - mejor[1])} de su mejor`}`] : null, ['Marcas', rows.length, '']]);
+  const mejor = rows.reduce((a, b) => b[1] < a[1] ? b : a), u = rows[rows.length - 1], tot = rows[0][1] - mejor[1], eq = x => Array.isArray(x[10]);   // x[10] = [marca real, piscina] si está convertida
+  return gKpis([eq(mejor) ? ['Mejor tiempo (calculado)', `≈ ${fmt(mejor[1])}`, `hizo ${fmt(mejor[10][0])} en ${mejor[10][1].replace('m', ' m')} · ${dfmt(mejor[0])}`] : ['Mejor marca', fmt(mejor[1]), dfmt(mejor[0])], rows.length > 1 ? ['Mejora', tot > 0 ? `−${secs(tot)} s` : '—', 'desde la primera', tot > 0 ? 'good' : ''] : null,
+    rows.length > 1 ? ['Última', `${eq(u) ? '≈ ' : ''}${fmt(u[1])}`, `${dfmt(u[0])}${u[1] === mejor[1] ? (eq(u) ? '' : ' · ★') : ` · ${gDif(u[1] - mejor[1])} de su mejor`}`] : null, ['Marcas', rows.length, '']]);
 }
 /* Tiempos de entreno del nadador en una prueba (solo en modo entrenador, si ya se cargaron): [[día, cs, texto]] */
 const entrenosDe = (s, ev) => typeof ENT !== 'undefined' && ENT && ENT.T
@@ -310,7 +310,7 @@ function evolucionHTML(s, e) {
     const eq = Object.assign({}, e, {cs: Math.min(...rows.map(x => x[1])), pool: to});
     return `<div class="card" style="margin-bottom:12px"><h3>Todo convertido a piscina de ${to} <span class="muted small">· ${rows.length} marcas${rows.some(x => Array.isArray(x[10])) ? ` (${rows.filter(x => Array.isArray(x[10])).length} nadadas en otra piscina, con su tiempo real debajo)` : ''}${tot > 0 ? ` · mejora <span class="good">−${secs(tot)} s</span>` : ''}</span></h3>
       ${evoKpis(rows)}${rows.length > 1 ? evoChart(rows, s, to === '25m' ? entrenosDe(s, e.e) : null) : ''}<div class="tw" style="margin-top:8px">${tablaMarcas(rows, eq, to, s)}</div></div>
-      <p class="tiny muted">En «Lugar» se indica la marca original.</p>${convNota()}`;
+      <p class="tiny muted">Debajo de cada tiempo calculado (≈) está la marca real.</p>${convNota(s.g, e.e, (rows.filter(x => Array.isArray(x[10])).pop() || [])[10]?.[0])}`;
   }
   const solo = piscSolo();
   const pools = [...new Set(e.h.map(x => x[2]))].filter(pl => !solo || pl === solo).sort((a, b) => a === e.pool ? -1 : b === e.pool ? 1 : 0);

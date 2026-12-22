@@ -1,6 +1,7 @@
 """Evolución por prueba y longitud. Selección de una comparación respaldada por cifras."""
 from collections import defaultdict, Counter
 import hashlib, json, os, urllib.request
+import piscinas as PI
 
 MODEL='llama3.2:3b'
 def curso(d):
@@ -121,20 +122,19 @@ def contexto(obj,swimmers):
         if len(muestra)>=5:
             z['grupo']={'edad':key[-1],'n':len(muestra),'mediana':round(median(muestra),2),'cambio':round(valor,2)}
 
-def juntas(filas,wr,anterior):
-    # Misma operación que conv() de comunes.js, incluido Math.round.
+def juntas(filas,sexo,anterior):
+    # Misma tabla que conv() de la web (piscinas.py).
     cache={x['hash']:x for x in anterior.get('juntas',[])}
     out=[]
     for z in filas:
         if z['pool']!='50m':continue
         ev=z['ev']
-        w=wr.get(ev,{})
-        if not w.get('25m') or not w.get('50m'):continue
+        if ev not in PI.TABLA[sexo]:continue
         rows=[]
         for x in filas:
             if x['ev']!=ev:continue
             for fecha,t,c,k in x['marcas']:
-                equiv=int(t*w['25m']/w[x['pool']]+0.5)
+                equiv=PI.pasar(t,x['pool'],'25m',sexo,ev)
                 rows.append([fecha,equiv,c,k,t,x['pool']])
         rows.sort()
         best={}

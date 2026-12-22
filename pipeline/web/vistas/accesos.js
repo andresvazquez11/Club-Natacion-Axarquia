@@ -45,7 +45,7 @@ function textoClub(e, s) {
 }
 
 /* Ranking interno del club en una prueba (el detalle de cada fila de «En el club»), con 25 y 50 m juntas como en Relevos:
-   cada marca se compara por su equivalente en 50 m (conv, puntos World Aquatics) y se muestra con su marca y piscina reales.
+   cada marca se compara por su equivalente en 50 m (conv, tabla de la RFEN) y se muestra con su marca y piscina reales.
    pos = 1 + nº de nadadores con equivalente estrictamente mejor (igual que e.cl en generar.py). */
 const posClub = filas => filas.sort((a, b) => a.c50 - b.c50).map(x => Object.assign(x, {pos: 1 + filas.filter(o => o.c50 < x.c50).length}));
 

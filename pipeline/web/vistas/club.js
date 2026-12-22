@@ -94,7 +94,7 @@ function clubNadadores(app, p, c, head) {
 }
 
 /* ── Relevos ──
-   pl = 'mix' (25 y 50 m juntas, predeterminado: todo convertido a 50 m con la equivalencia de puntos World Aquatics),
+   pl = 'mix' (25 y 50 m juntas, predeterminado: todo convertido a 50 m con la tabla de la RFEN),
    '50m' o '25m' (solo marcas de esa piscina). En 'mix' cada relevista lleva [.., marca original, su piscina, equivalente en 25 m]. */
 function relCard(r, pl, lv) {
   const P = r.p[pl], L = P.lv[lv], completo = !!P.tot, mix = pl === 'mix';
@@ -145,7 +145,7 @@ function clubRelevos(app, p, c, cats, head) {
   app.innerHTML = `${head}
     <div class="note"><b>Relevo teórico</b>: suma de las mejores marcas de 4 nadadores del club en los <b>últimos 14 meses</b> (desde el ${dfmt(REL.desde)}), como en la regla «suma de tiempos» de la RFEN y la FAN. El puesto se calcula haciendo lo mismo con todos los clubes.
       <details style="margin-top:4px"><summary class="sun" style="cursor:pointer">Más información</summary>La RFEN no publica un ranking de relevos de clubes. Para inscribir un relevo en los Campeonatos de Andalucía de invierno se usa la suma de las marcas individuales de los 4 relevistas (circular FAN NAT.01/26).
-        Con <b>«25 y 50 m juntas»</b> cada marca se convierte a la otra piscina con la equivalencia de puntos World Aquatics (marca × récord del mundo de una piscina / récord de la otra), así se elige a los mejores aunque hayan nadado en piscinas distintas; es orientativo, para inscribir cuenta la marca real.
+        Con <b>«25 y 50 m juntas»</b> cada marca se convierte a la otra piscina sumando o restando los segundos de la tabla de la RFEN, así se elige a los mejores aunque hayan nadado en piscinas distintas; es orientativo, para inscribir cuenta la marca real.
         ${R && R.fuente ? `Mínimas: ${R.fuente}${c.key === 'INF' ? '; las de 2027 aún no se han publicado' : ''}.` : ''}</details></div>
     <div class="flt"><span class="flt-l">Categoría</span>${chipsHTML('cat', cats.map(x => [x.key, `${x.label} <span class="n">${catYrs(x)}</span>`]), c.key)}</div>
     <div class="flt"><span class="flt-l">Relevos</span>${chipsHTML('gs', [['all', 'Todos', n('all')], ['M', 'Masculino', n('M')], ['F', 'Femenino', n('F')], ['X', 'Mixtos', n('X')]], gs)}</div>
@@ -211,7 +211,7 @@ function clubRecords(app, p, c, head) {
   const ed = edadesCat.includes(+p.e) ? +p.e : '';
   const grupo = ed ? 'E' + ed : ck;
   const go = o => { const q = Object.assign({g, pl, e: ed}, o); location.hash = `#club/${o.cat || ck}/records?g=${q.g}&pl=${q.pl}${q.e && !o.cat ? '&e=' + q.e : ''}`; };
-  // 25 y 50 m juntas: se ordenan por su equivalente en 50 m (puntos World Aquatics). Las 10 mejores de cada piscina
+  // 25 y 50 m juntas: se ordenan por su equivalente en 50 m (tabla de la RFEN). Las 10 mejores de cada piscina
   // bastan: dentro de una piscina el orden no cambia al convertir.
   const lista = ev => {
     if (pl !== 'mix') return (recs[`${g}|${grupo}|${ev}|${pl}`] || []).map(x => [...x, pl]);
@@ -228,7 +228,7 @@ function clubRecords(app, p, c, head) {
        ${chipsSel('rg', 'Sexo', [['M', 'Chicos'], ['F', 'Chicas']], g)}
        </div>`, 'rec', true, 'Ver ranking')}</div>
     <div class="flt"><span class="flt-l">Piscina</span><div class="seg" data-rpl><button data-v="mix" class="${pl === 'mix' ? 'on' : ''}">25 y 50 m juntas</button><button data-v="50m" class="${pl === '50m' ? 'on' : ''}">Solo 50 m</button><button data-v="25m" class="${pl === '25m' ? 'on' : ''}">Solo 25 m</button></div></div>
-    ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Ordenadas por su equivalencia entre piscinas (puntos World Aquatics). Cada marca con su piscina real y, entre paréntesis, su equivalente en la otra.</p>' : ''}
+    ${pl === 'mix' ? '<p class="tiny muted" style="margin:-2px 0 8px">Ordenadas por su equivalencia entre piscinas (tabla de la RFEN). Cada marca con su piscina real y, entre paréntesis, su equivalente en la otra.</p>' : ''}
     <div data-historias-cna></div>
     ${filas.length ? `<p class="tiny muted" style="margin:0 0 8px">Las 3 mejores de cada prueba; pulsa «Ver los 10 mejores» para desplegar el resto y cada línea para ver fecha, equivalencia y competición.</p>
       ${filas.map(([ev, L]) => recPrueba(ev, L, g)).join('')}`

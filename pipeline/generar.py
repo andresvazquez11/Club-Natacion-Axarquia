@@ -17,6 +17,7 @@ Salida: ~/Desktop/CNA_Temporada_26-27.html
 import os, json, glob, re
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import piscinas as PI             # conversión entre piscinas (tabla de la RFEN)
 from sitio import url_sitio      # dirección de la web (sitio.json)
 from collections import defaultdict
 from datetime import date, datetime
@@ -555,11 +556,11 @@ def main():
     import relevos as RV
     club = {s['id']: (s['g'], s['y']) for s in swimmers}
     marcas, minfo = H.unir_marcas(H.cargar_marcas(MARCAS_2526), H.preparar_marcas({'2627': rows_new}, club))
-    relevos = RV.calcular(marcas, minfo, club, _CATS, date.today(), lambda c: CLUB_MATCH in c.upper(), records)
+    relevos = RV.calcular(marcas, minfo, club, _CATS, date.today(), lambda c: CLUB_MATCH in c.upper())
     movimientos = escribir_historial(swimmers, rows_new, marcas, minfo)
     escribir_rankings_cronometro(marcas, minfo, swimmers)
     ruta_edades = os.path.join(BASE_DIR, 'edades_base.json.gz')
-    club_int = puestos_club(swimmers, hist, H.cargar(ruta_edades) if os.path.exists(ruta_edades) else {}, nombres_club(), records)
+    club_int = puestos_club(swimmers, hist, H.cargar(ruta_edades) if os.path.exists(ruta_edades) else {}, nombres_club())
 
     new_marks = len(rows_new)
     data = {'fecha': date.today().strftime('%d/%m/%Y'), 'cats': cats_out, 'swimmers': swimmers,
@@ -576,28 +577,24 @@ def main():
         with open(ruta, 'w', encoding='utf-8') as f:
             f.write(plantilla.replace('/*__DATA__*/null', datos_web(data)))
     print(f'{len(swimmers)} nadadores del club · {len(lists)} listas · {os.path.getsize(HTML_OUT)/1e6:.1f} MB')
-    escribir_nadadores_cronometro(swimmers, records)
+    escribir_nadadores_cronometro(swimmers)
     if os.environ.get('CNA_SUMMARY'):
         escribir_resumen(os.environ['CNA_SUMMARY'], swimmers, rows_new, claves, movimientos)
 
 
-def mejores_marcas(s, records):
+def mejores_marcas(s):
     """Mejor marca de competición de cada prueba en equivalente de piscina de 25 m (los entrenamientos son en 25 m):
     {'50 Libre': [cs_25m, fecha, competición, piscina_real, cs_real]}. Las marcas de 50 m se convierten con la
-    equivalencia de puntos World Aquatics (cs × récord 25 m ÷ récord 50 m, como conv() en la web) y se queda la mejor.
+    tabla de la RFEN (piscinas.py, la misma que conv() en la web) y se queda la mejor.
     Como bestPoolMarks() en la web: no cuentan los parciales (x[8])."""
     mm = {}
     for e in s.get('ev') or []:
-        w = (records.get(s['g']) or {}).get(e['e']) or {}
         for x in e.get('h') or []:
             if len(x) > 8 and x[8]:
                 continue
             cs, pool = x[1], x[2]
-            if pool == '25m':
-                c25 = cs
-            elif pool == '50m' and w.get('25m') and w.get('50m'):
-                c25 = round(cs * w['25m'] / w['50m'])
-            else:
+            c25 = PI.pasar(cs, pool, '25m', s['g'], e['e'])
+            if c25 is None:
                 continue
             cur = mm.get(e['e'])
             if cur is None or c25 < cur[0]:
@@ -605,14 +602,14 @@ def mejores_marcas(s, records):
     return mm
 
 
-def escribir_nadadores_cronometro(swimmers, records):
+def escribir_nadadores_cronometro(swimmers):
     """Lista del club para el cronómetro de entrenamientos (cronometro/nadadores.json): licencia RFEN, nombre,
     categoría, sexo, año y sus mejores marcas de competición en equivalente de 25 m. Son datos que ya muestra la web;
     el cronómetro los usa para sincronizar sus equipos y comparar cada tiempo de entrenamiento con la mejor marca."""
     carpeta = os.path.join(os.path.dirname(os.path.abspath(CLUB_OUT)), 'cronometro')
     if not os.path.isdir(carpeta):
         return
-    lista = [{'id': str(s['id']), 'n': s['n'], 'cat': s['cat'], 'g': s['g'], 'y': s['y'], 'mm': mejores_marcas(s, records)}
+    lista = [{'id': str(s['id']), 'n': s['n'], 'cat': s['cat'], 'g': s['g'], 'y': s['y'], 'mm': mejores_marcas(s)}
              for s in sorted(swimmers, key=lambda s: (s['cat'], s['n']))]
     ruta = os.path.join(carpeta, 'nadadores.json')
     with open(ruta, 'w', encoding='utf-8') as f:
@@ -662,7 +659,7 @@ def escribir_rankings_cronometro(marcas, info, swimmers):
     print(f'Cronómetro: rankings para el modo competición → {ruta} ({os.path.getsize(ruta) / 1e3:.0f} KB)')
 
 
-JS_ORDEN = ['comunes.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/panel-calculo.js', 'vistas/panel.js', 'vistas/club.js', 'vistas/campeonatos.js',
+JS_ORDEN = ['piscinas.js', 'comunes.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/panel-calculo.js', 'vistas/panel.js', 'vistas/club.js', 'vistas/campeonatos.js',
             'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'vistas/espacio.js', 'vistas/lecturas.js', 'vistas/historia-club.js', 'app.js']
 
 
@@ -866,10 +863,10 @@ def nombres_club():
     return n
 
 
-def puestos_club(swimmers, hist, base, nombres=None, wr=None):
+def puestos_club(swimmers, hist, base, nombres=None):
     """Puesto de cada prueba de cada nadador actual dentro del club: e['cl'] = {'hoy': [pos, n], 'hi': [pos, n, edad]}.
-    25 y 50 m juntas, como en Relevos: cada marca se convierte a su equivalente en 50 m con los récords del mundo
-    (puntos World Aquatics) y cuenta la mejor de cada nadador distinto (él incluido una sola vez), sea de la piscina que sea.
+    25 y 50 m juntas, como en Relevos: cada marca se convierte a su equivalente en 50 m con la tabla de la RFEN
+    (piscinas.py) y cuenta la mejor de cada nadador distinto (él incluido una sola vez), sea de la piscina que sea.
     hoy: nadadores actuales con mismo sexo y año. hi: marcas del club a su misma edad federativa (base cerrada de las dos
     piscinas + marcas actuales). pos = 1 + nº de otros nadadores con equivalente estrictamente mejor.
     Devuelve {'clh': {'g|E{edad}|prueba': [[pid, cs 50 m, cs real, piscina], …]}, 'cln': {pid: nombre}}: la lista
@@ -878,10 +875,7 @@ def puestos_club(swimmers, hist, base, nombres=None, wr=None):
     clh, cln, actuales = {}, {}, {str(s['id']) for s in swimmers}
 
     def a50(cs, pool, g, ev):
-        if pool == '50m':
-            return cs
-        w = ((wr or {}).get(g) or {}).get(ev) or {}
-        return round(cs * w['50m'] / w[pool]) if w.get('50m') and w.get(pool) else None
+        return PI.pasar(cs, pool, '50m', g, ev)
 
     def mejor(dic, pid, cs, pool, g, ev):      # dic[pid] = (cs 50 m, cs real, piscina): se queda con el mejor equivalente
         c = a50(cs, pool, g, ev)

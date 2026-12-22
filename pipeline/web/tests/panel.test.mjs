@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const RAIZ = path.join(import.meta.dirname, '..', '..', '..'), PAN = path.join(RAIZ, 'panel');
-vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'pipeline/web/vistas/panel-calculo.js'), 'utf8'));
+for (const f of ['piscinas.js', 'vistas/panel-calculo.js']) vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'pipeline/web', f), 'utf8'));
 const P = globalThis.PNL, leer = f => JSON.parse(fs.readFileSync(path.join(PAN, f), 'utf8'));
 
 test('la liga se nada en 25 m y los campeonatos de Andalucía en 50 m, con sus excepciones', () => {
@@ -48,7 +48,7 @@ test('club.json: campeonatos con recuentos posibles y nadadores que existen', ()
 test('las dos piscinas juntas: solo se convierten las de 50 m, sin cifras rotas y conservando la marca real', () => {
   let n = 0;
   for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) { const D = leer(f), s = D.s;
-    for (const ev in s.evs) { const j = P.junta(s, ev, D.wr), hay25 = s.evs[ev].some(m => m[2] === '25m');
+    for (const ev in s.evs) { const j = P.junta(s, ev), hay25 = s.evs[ev].some(m => m[2] === '25m');
       assert.equal(j.base, hay25 ? '25m' : '50m');
       for (const m of j.evs[ev]) { assert.equal(m[2], j.base); assert.ok(Number.isFinite(m[1])); if (m[7]) { n++; assert.equal(m[7].pool, '50m'); assert.ok(m[1] < m[7].cs, `${f} ${ev}`); } } } }
   assert.ok(n > 100);

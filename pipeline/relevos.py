@@ -9,6 +9,8 @@ from collections import defaultdict
 from datetime import timedelta
 from itertools import combinations
 
+import piscinas as PI
+
 VENTANA_DIAS = 426          # 14 meses (circular FAN NAT.01/26: marcas válidas desde 14 meses antes)
 POOLS = ('50m', '25m')
 EST = ['Espalda', 'Braza', 'Mariposa', 'Libre']     # orden oficial del relevo de estilos
@@ -109,11 +111,10 @@ def _resolver_forzado(patas, cand, k, pid):
     return best
 
 
-def calcular(marcas, info, club_ids, cats, hoy, es_club, wr=None):
+def calcular(marcas, info, club_ids, cats, hoy, es_club):
     """marcas: {(g, año, prueba): [(fecha, cs, pid, temporada, piscina, pts)]} · info: pid → (andaluz, malagueño, nombre, club).
     club_ids: {pid: (g, año)} del club · cats: [(clave, etiqueta, años)] · es_club(nombre_club) → bool.
-    wr: récords del mundo {sexo: {prueba: {piscina: cs}}} para el modo «mix» (25 y 50 m juntas, todo convertido
-    a 50 m con la equivalencia de puntos World Aquatics: marca_50 = marca_25 × récord_50 / récord_25)."""
+    Modo «mix» (25 y 50 m juntas): todo convertido a 50 m con la tabla de la RFEN (piscinas.py)."""
     desde = hoy - timedelta(days=VENTANA_DIAS)
     mejor = {}                                   # (pid, prueba, piscina) → (cs, fecha)
     for (g, y, ev), M in marcas.items():
@@ -128,10 +129,7 @@ def calcular(marcas, info, club_ids, cats, hoy, es_club, wr=None):
         for d, cs, pid, t, pl, pts in M:
             sexo_anyo[pid] = (g, y)
 
-    def conv(cs, de, a, g, ev):
-        if de == a: return cs
-        w = ((wr or {}).get(g) or {}).get(ev) or {}
-        return round(cs * w[a] / w[de]) if w.get(a) and w.get(de) else None
+    conv = PI.pasar
     # modo «mix»: mejor marca de cada nadador y prueba en cualquier piscina, convertida a 50 m → (cs50, fecha, cs original, piscina)
     for (pid, ev, pl), (cs, d) in list(mejor.items()):
         if pid not in sexo_anyo: continue

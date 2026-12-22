@@ -197,6 +197,7 @@ function marcasAnalizadas(s,host,a,params){
    tit=dif?'A '+secsTxt(dif)+' de su mejor tiempo':'La última marca iguala su mejor registro';
    cuerpo=`Su mejor tiempo fue ${anual(mejor)} en ${curso(mejor[0])}. El ${dfmt(ultimo[0])} registró ${tiempo(ultimo)}.`;
    if(!dif&&L.filter(r=>r[1]===mejor[1]).length===1)tit='Su última marca es la mejor registrada';
+   if(!dif&&mix&&ultimo[5]==='50m')tit='Su último tiempo, pasado a 25 m, es el más rápido';
   }else if(n>1){
    const d=ini[1]-fin[1];
    tit=d?variacion(d)+' entre '+curso(ini[0])+' y '+curso(fin[0]):'Misma mejor marca en ambos cursos';
@@ -259,9 +260,9 @@ function marcasAnalizadas(s,host,a,params){
     <h2>${tit}</h2><p>${cuerpo}</p>${detalle}
     <div class="lect-graph"></div><div data-tramos-cna></div>
     ${otros.length?'<div class="lect-otros"><small>Lo que revela el histórico</small>'+otros[0]+'</div>':''}
-    <details class="lect-datos"><summary>Cómo se ha analizado</summary><p>${z.ia?'La IA eligió qué comparación destacar a partir de los tiempos de esta prueba. ':''}El club calcula las diferencias con las marcas registradas ${mix?'convertidas a 25 m':'en piscina de '+piscinaTxt(z.pool)}. Las temporadas sin tiempo se omiten. Datos del ${DATA.fecha}.</p>${mix?convNota():''}</details>
+    <details class="lect-datos"><summary>Cómo se ha analizado</summary><p>${z.ia?'La IA eligió qué comparación destacar a partir de los tiempos de esta prueba. ':''}El club calcula las diferencias con las marcas registradas ${mix?'convertidas a 25 m':'en piscina de '+piscinaTxt(z.pool)}. Las temporadas sin tiempo se omiten. Datos del ${DATA.fecha}.</p>${mix?convNota(s.g,z.ev,(L.filter(r=>r[5]==='50m').at(-1)||[])[4]):''}</details>
     </section><aside><div class="lect-total"><small>Mejor marca por temporada</small>
-    <div class="lect-lista">${A.slice().reverse().map(([k,t])=>link(ref([k,t]),`<span>${curso(k)} ${real(ref([k,t]))} ${t===mejor[1]?' · ★ Mejor':''}</span><strong>${valor(ref([k,t]))} ›</strong>`)).join('')}</div>
+    <div class="lect-lista">${A.slice().reverse().map(([k,t])=>link(ref([k,t]),`<span>${curso(k)} ${real(ref([k,t]))} ${t===mejor[1]?(mix&&ref([k,t])?.[5]==='50m'?' · Mejor calculado':' · ★ Mejor'):''}</span><strong>${valor(ref([k,t]))} ›</strong>`)).join('')}</div>
     <details class="lect-datos" ${n===1?'open':''}><summary>Todas las carreras (${L.length})</summary>${listaMarcas}</details></div></aside></div>`;
   function grafica(anualVista){
    const pts=anualVista?A.map(([k,t])=>[curso(k),t,ref([k,t])]):L.map(r=>[dfmt(r[0]),r[1],r]);

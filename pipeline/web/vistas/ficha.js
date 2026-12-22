@@ -351,11 +351,14 @@ function minAndalucia(s, ev, pool) {
 function resEvoHTML(s, evName) {
   const e = s.ev.find(x => x.e === evName) || s.ev[0], to = piscDestino(), solo = piscSolo(), pool = to || solo;
   const rows = (to ? e.h.filter(x => !x[8]).map(x => { const c = conv(x[1], x[2], to, s.g, e.e); return c === null ? null :
-      [x[0], c, to, x[3], x[4] + (x[2] !== to ? ` · original ${fmt(x[1])} en ${x[2]}` : ''), x[5], x[6], x[7], x[8], x[9]]; }).filter(Boolean)
+      [x[0], c, to, x[3], x[4] + (x[2] !== to ? ` · original ${fmt(x[1])} en ${x[2]}` : ''), x[5], x[6], x[7], x[8], x[9], x[2] !== to ? [x[1], x[2]] : null]; }).filter(Boolean)
     : e.h.filter(x => x[2] === solo && !x[8])).sort((a, b) => a[0] < b[0] ? -1 : 1);
   const obj = objPriv(s.id)[e.e + '|' + pool] || null, best = rows.length ? Math.min(...rows.map(x => x[1])) : null;
   const me = minEspana(s, e.e, pool), esMin = me && obj === me.cs, ma = minAndalucia(s, e.e, pool), esAn = !esMin && ma && obj === ma.cs, nom = esMin ? 'la mínima de España' : esAn ? 'la mínima de Andalucía' : 'su objetivo';
-  const est = !obj ? '' : best === null ? 'Aún sin marcas en esta piscina para comparar con su objetivo.' : best <= obj ? `<b class="good">${esMin ? 'Mínima de España conseguida' : esAn ? 'Mínima de Andalucía conseguida' : 'Objetivo conseguido'}</b> con ${fmt(best)}.` : `Le faltan <b>${secs(best - obj)} s</b> para ${nom} de ${fmt(obj)}.`;
+  // una mínima solo está conseguida con una marca real en su piscina, nunca con un tiempo calculado
+  const min = esMin ? minEspana : esAn ? minAndalucia : null, hecha = min && rows.map(x => Array.isArray(x[10]) ? x[10] : [x[1], x[2]]).filter(([c, p]) => { const m = min(s, e.e, p); return m && c <= m.cs; }).sort((a, b) => a[0] - b[0])[0];
+  const calc = best !== null && Array.isArray(rows.find(x => x[1] === best)[10]) ? '≈ ' : '';
+  const est = !obj ? '' : hecha ? `<b class="good">${esMin ? 'Mínima de España conseguida' : 'Mínima de Andalucía conseguida'}</b> con ${fmt(hecha[0])} en ${hecha[1].replace('m', ' m')}.` : min && best !== null && best <= obj ? `Su mejor tiempo calculado (≈ ${fmt(best)}) ya baja de ${nom}, pero solo cuenta la marca real y todavía no la tiene.` : best === null ? 'Aún sin marcas en esta piscina para comparar con su objetivo.' : best <= obj ? `<b class="good">Objetivo conseguido</b> con ${calc}${fmt(best)}.` : `Le faltan <b>${secs(best - obj)} s</b> para ${nom} de ${fmt(obj)}.`;
   return `<p class="tiny muted" style="margin:0 0 4px">${esc(e.e)} · ${to ? `todas las marcas, convertidas a 25 m` : `solo piscina de ${solo.replace('m', ' m')}`}</p>${rows.length ? evoKpis(rows) : `<p class="empty">Sin marcas en piscina de ${(solo || '').replace('m', ' m')} en esta prueba.</p>`}
     ${rows.length > 1 ? evoChart(rows, s, pool === '25m' ? entrenosDe(s, e.e) : null, obj) : rows.length ? '<p class="empty">Con dos marcas en esta prueba se verá su evolución.</p>' : ''}
     <div class="obj-est" aria-live="polite">${est}</div>
@@ -504,7 +507,7 @@ function subClubDetalle(s, p) {
     ${hi ? bloque('historia', `Histórico · CNA a los ${hi.edad} años`, listaCorta(hi.filas, x => fila(x, x.actual ? actual : '')),
       `La mejor marca de cada ${s.g === 'F' ? 'nadadora' : 'nadador'} del club a los ${hi.edad} años, desde la temporada 13-14. ${t.hi ? `La de ${nombreCorto(s)} es la ${t.hi}.` : ''}`)
       : '<div class="card vacio">Todavía no hay histórico del club para esta prueba a su edad.</div>'}
-    ${convNota()}`;
+    ${convNota(s.g, e.e, yo.pool === '50m' ? yo.cs : null)}`;
 }
 
 function segScope(s, sk) {
