@@ -96,6 +96,12 @@ function clubNadadores(app, p, c, head) {
 /* ── Relevos ──
    pl = 'mix' (25 y 50 m juntas, predeterminado: todo convertido a 50 m con la tabla de la RFEN),
    '50m' o '25m' (solo marcas de esa piscina). En 'mix' cada relevista lleva [.., marca original, su piscina, equivalente en 25 m]. */
+/* Debajo del equipo de estilos: por qué cada uno va donde va (el más rápido de un estilo puede hacer más falta en otro) */
+function relPorqueHTML(c, r, pl, modo) {
+  const e = ev => strokeOf(ev).toLowerCase(), L = relPorque(c, r, pl, modo);
+  return `<div class="rel-pq"><b>Por qué este reparto</b>${L.length ? L.map(x => `<p>En ${e(x.ev)}, ${x.s.g === 'F' ? 'la más rápida' : 'el más rápido'} es ${corto(x.s.n)} (${pl === 'mix' ? '≈ ' : ''}${fmt(x.t)}), pero va a ${e(x.va)}: ${x.mas === null ? 'si no, no habría equipo completo' : x.mas > 0 ? `así el equipo gana <b>${secs(x.mas)} s</b>` : 'el tiempo del equipo sería el mismo'}.</p>`).join('')
+    : `<p>Cada estilo lo nada ${r.g === 'F' ? 'la más rápida' : r.g === 'M' ? 'el más rápido' : 'el chico o la chica más rápidos'} de la categoría.</p>`}</div>`;
+}
 function relCard(c, r, pl, lv, modo) {
   const P = relCalc(c, r, pl, modo), L = P.lv[lv], completo = !!P.tot, mix = pl === 'mix';
   const nadLink = (pid, n) => SW[String(pid)] ? `<a class="sw-l ${SW[String(pid)].benicio ? 'sun' : ''}" href="${fichaHref(SW[String(pid)])}">${SW[String(pid)].benicio ? '★ ' : ''}${esc(n)}</a>` : esc(n);
@@ -125,6 +131,7 @@ function relCard(c, r, pl, lv, modo) {
     ${completo ? `<div class="rel-poss">${posTxt}</div>` : `<p class="small muted">El club no tiene ${r.g === 'X' ? '2 chicos y 2 chicas' : '4 nadadores'} con marca en estas pruebas${mix ? '' : ` en piscina de ${pl.replace('m', ' m')}`} en los últimos 14 meses.</p>`}
     ${minTxt ? `<p class="small" style="margin:6px 0">${minTxt}</p>` : ''}
     ${eq ? `<table class="rt">${eq}</table>` : ''}
+    ${completo && r.tipo === 'E' ? relPorqueHTML(c, r, pl, modo) : ''}
     ${completo ? clubes : ''}${falta}</div>`;
 }
 

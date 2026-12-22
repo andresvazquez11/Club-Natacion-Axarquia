@@ -83,12 +83,28 @@ function relRivales(rv) {
   ((rv || {}).t || []).forEach((v, k) => { tot += v >> 2; const x = [tot, nom.get(k) || '']; out.es.push(x); if (v & 1) out.an.push(x); if (v & 2) out.ma.push(x); });
   return out;
 }
-/* Un relevo de una categoría: {tot, tot25, eq, falta, lv, min}. eq = [id, nombre, prueba, total, fecha, marca, piscina, equivalente en 25 m, ¿de antes?, ¿provisional?] */
-function relCalc(c, r, pl = 'mix', modo = 'act') {
-  const k = [c.key, relId(r), pl, modo].join('|'); if (REL_MEMO.has(k)) return REL_MEMO.get(k);
+/* Nadadores de la categoría que pueden ir en el relevo y, por posta («100 Libre|M»), los que tienen marca, del más rápido al más lento */
+function relCand(c, r, pl, modo) {
   const patas = relPatas(r), cand = {}, S = DATA.swimmers.filter(s => relPrincipal(s) === s && c.yrs.includes(s.y) && (r.g === 'X' || s.g === r.g));
   new Set(patas.flat().map(x => x.join('|'))).forEach(q => { const [ev, g] = q.split('|');
     cand[q] = S.filter(s => s.g === g).map(s => ({s, m: relMarca(s, ev, pl, modo)})).filter(x => x.m).sort((a, b) => a.m.t - b.m.t || a.s.id - b.s.id); });
+  return {patas, cand, S};
+}
+/* Por qué el más rápido en un estilo nada otro (solo relevos de estilos con equipo completo):
+   [{s, t: su total en ese estilo, ev, va: el estilo que nada, mas: centésimas que perdería el equipo si nadara ev; null = no habría equipo}] */
+function relPorque(c, r, pl = 'mix', modo = 'act') {
+  const P = relCalc(c, r, pl, modo); if (r.tipo !== 'E' || !P.tot) return [];
+  const {patas, cand} = relCand(c, r, pl, modo), out = [];
+  P.eq.forEach((x, i) => { const g = SW[String(x[0])].g, a = cand[x[2] + '|' + g][0], va = a && P.eq.find(y => y[0] === a.s.id);
+    if (!va || a.s.id === x[0] || a.m.t >= x[3]) return;
+    const T = patas.filter(p => p[i][1] === g).map(p => relResolver(p, cand, [0, 1, 2, 3].filter(j => j !== i), new Set([a.s.id]))).filter(Boolean).map(y => y.tot + a.m.t);
+    out.push({s: a.s, t: a.m.t, ev: x[2], va: va[2], mas: T.length ? Math.min(...T) - P.tot : null}); });
+  return out;
+}
+/* Un relevo de una categoría: {tot, tot25, eq, falta, lv, min}. eq = [id, nombre, prueba, total, fecha, marca, piscina, equivalente en 25 m, ¿de antes?, ¿provisional?] */
+function relCalc(c, r, pl = 'mix', modo = 'act') {
+  const k = [c.key, relId(r), pl, modo].join('|'); if (REL_MEMO.has(k)) return REL_MEMO.get(k);
+  const {patas, cand, S} = relCand(c, r, pl, modo);
   let mejor = null; patas.forEach(pata => { const x = relResolver(pata, cand, [0, 1, 2, 3], new Set()); if (x && (!mejor || x.tot < mejor.tot)) mejor = Object.assign(x, {pata}); });
   const fila = (x, ev) => [x.s.id, x.s.n, ev, x.m.t, x.m.f, x.m.cs, x.m.pl, pl === 'mix' ? pasarPiscina(x.m.t, '50m', '25m', x.s.g, ev) : null, x.m.ant, x.m.prov];
   let eq = [];

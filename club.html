@@ -2499,6 +2499,7 @@ html.clara{--cmp1:#1f5fd0;--cmp2:#c8500a;--cmp3:#8a3fb8;--cmp4:#0a7a4c;--cmp-ink
 .en-rel a b{display:block;font-size:14px}.en-rel a small{font-size:12.5px;color:var(--ink2)}
 @media (hover:hover){.en-rel a:hover b{color:var(--link)}}.en-rel a:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 @media (max-width:699px){.en-rel div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rel-pq{margin:12px 0 4px;padding:11px 13px;border-radius:10px;background:var(--inset);font-size:14px;line-height:1.45;color:var(--ink2)}.rel-pq > b,.rel-pq p b{color:var(--ink)}.rel-pq p{margin:4px 0 0}
 
 </style>
 </head>
@@ -3175,12 +3176,28 @@ function relRivales(rv) {
   ((rv || {}).t || []).forEach((v, k) => { tot += v >> 2; const x = [tot, nom.get(k) || '']; out.es.push(x); if (v & 1) out.an.push(x); if (v & 2) out.ma.push(x); });
   return out;
 }
-/* Un relevo de una categoría: {tot, tot25, eq, falta, lv, min}. eq = [id, nombre, prueba, total, fecha, marca, piscina, equivalente en 25 m, ¿de antes?, ¿provisional?] */
-function relCalc(c, r, pl = 'mix', modo = 'act') {
-  const k = [c.key, relId(r), pl, modo].join('|'); if (REL_MEMO.has(k)) return REL_MEMO.get(k);
+/* Nadadores de la categoría que pueden ir en el relevo y, por posta («100 Libre|M»), los que tienen marca, del más rápido al más lento */
+function relCand(c, r, pl, modo) {
   const patas = relPatas(r), cand = {}, S = DATA.swimmers.filter(s => relPrincipal(s) === s && c.yrs.includes(s.y) && (r.g === 'X' || s.g === r.g));
   new Set(patas.flat().map(x => x.join('|'))).forEach(q => { const [ev, g] = q.split('|');
     cand[q] = S.filter(s => s.g === g).map(s => ({s, m: relMarca(s, ev, pl, modo)})).filter(x => x.m).sort((a, b) => a.m.t - b.m.t || a.s.id - b.s.id); });
+  return {patas, cand, S};
+}
+/* Por qué el más rápido en un estilo nada otro (solo relevos de estilos con equipo completo):
+   [{s, t: su total en ese estilo, ev, va: el estilo que nada, mas: centésimas que perdería el equipo si nadara ev; null = no habría equipo}] */
+function relPorque(c, r, pl = 'mix', modo = 'act') {
+  const P = relCalc(c, r, pl, modo); if (r.tipo !== 'E' || !P.tot) return [];
+  const {patas, cand} = relCand(c, r, pl, modo), out = [];
+  P.eq.forEach((x, i) => { const g = SW[String(x[0])].g, a = cand[x[2] + '|' + g][0], va = a && P.eq.find(y => y[0] === a.s.id);
+    if (!va || a.s.id === x[0] || a.m.t >= x[3]) return;
+    const T = patas.filter(p => p[i][1] === g).map(p => relResolver(p, cand, [0, 1, 2, 3].filter(j => j !== i), new Set([a.s.id]))).filter(Boolean).map(y => y.tot + a.m.t);
+    out.push({s: a.s, t: a.m.t, ev: x[2], va: va[2], mas: T.length ? Math.min(...T) - P.tot : null}); });
+  return out;
+}
+/* Un relevo de una categoría: {tot, tot25, eq, falta, lv, min}. eq = [id, nombre, prueba, total, fecha, marca, piscina, equivalente en 25 m, ¿de antes?, ¿provisional?] */
+function relCalc(c, r, pl = 'mix', modo = 'act') {
+  const k = [c.key, relId(r), pl, modo].join('|'); if (REL_MEMO.has(k)) return REL_MEMO.get(k);
+  const {patas, cand, S} = relCand(c, r, pl, modo);
   let mejor = null; patas.forEach(pata => { const x = relResolver(pata, cand, [0, 1, 2, 3], new Set()); if (x && (!mejor || x.tot < mejor.tot)) mejor = Object.assign(x, {pata}); });
   const fila = (x, ev) => [x.s.id, x.s.n, ev, x.m.t, x.m.f, x.m.cs, x.m.pl, pl === 'mix' ? pasarPiscina(x.m.t, '50m', '25m', x.s.g, ev) : null, x.m.ant, x.m.prov];
   let eq = [];
@@ -4671,6 +4688,12 @@ function clubNadadores(app, p, c, head) {
 /* ── Relevos ──
    pl = 'mix' (25 y 50 m juntas, predeterminado: todo convertido a 50 m con la tabla de la RFEN),
    '50m' o '25m' (solo marcas de esa piscina). En 'mix' cada relevista lleva [.., marca original, su piscina, equivalente en 25 m]. */
+/* Debajo del equipo de estilos: por qué cada uno va donde va (el más rápido de un estilo puede hacer más falta en otro) */
+function relPorqueHTML(c, r, pl, modo) {
+  const e = ev => strokeOf(ev).toLowerCase(), L = relPorque(c, r, pl, modo);
+  return `<div class="rel-pq"><b>Por qué este reparto</b>${L.length ? L.map(x => `<p>En ${e(x.ev)}, ${x.s.g === 'F' ? 'la más rápida' : 'el más rápido'} es ${corto(x.s.n)} (${pl === 'mix' ? '≈ ' : ''}${fmt(x.t)}), pero va a ${e(x.va)}: ${x.mas === null ? 'si no, no habría equipo completo' : x.mas > 0 ? `así el equipo gana <b>${secs(x.mas)} s</b>` : 'el tiempo del equipo sería el mismo'}.</p>`).join('')
+    : `<p>Cada estilo lo nada ${r.g === 'F' ? 'la más rápida' : r.g === 'M' ? 'el más rápido' : 'el chico o la chica más rápidos'} de la categoría.</p>`}</div>`;
+}
 function relCard(c, r, pl, lv, modo) {
   const P = relCalc(c, r, pl, modo), L = P.lv[lv], completo = !!P.tot, mix = pl === 'mix';
   const nadLink = (pid, n) => SW[String(pid)] ? `<a class="sw-l ${SW[String(pid)].benicio ? 'sun' : ''}" href="${fichaHref(SW[String(pid)])}">${SW[String(pid)].benicio ? '★ ' : ''}${esc(n)}</a>` : esc(n);
@@ -4700,6 +4723,7 @@ function relCard(c, r, pl, lv, modo) {
     ${completo ? `<div class="rel-poss">${posTxt}</div>` : `<p class="small muted">El club no tiene ${r.g === 'X' ? '2 chicos y 2 chicas' : '4 nadadores'} con marca en estas pruebas${mix ? '' : ` en piscina de ${pl.replace('m', ' m')}`} en los últimos 14 meses.</p>`}
     ${minTxt ? `<p class="small" style="margin:6px 0">${minTxt}</p>` : ''}
     ${eq ? `<table class="rt">${eq}</table>` : ''}
+    ${completo && r.tipo === 'E' ? relPorqueHTML(c, r, pl, modo) : ''}
     ${completo ? clubes : ''}${falta}</div>`;
 }
 

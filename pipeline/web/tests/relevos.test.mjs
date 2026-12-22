@@ -55,3 +55,11 @@ test('ficha: avisa del equipo de hoy, del de 14 meses y calla si no está en nin
   assert.match(html(6), /Entraría en el equipo de un relevo/); assert.match(html(6), /m=14m/); assert.ok(!/Hoy entraría/.test(html(6)));
   assert.equal(html(7), '');
 });
+test('estilos: explica por qué el más rápido de un estilo nada otro y cuánto gana el equipo', () => {
+  const n = (id, M) => ({ ...nad(id, []), ev: Object.entries(M).map(([e, cs]) => ({ e, cs, pool: '50m', pts: 0, rk: {}, nb: {}, h: [h('2026-10-24', cs, '50m')] })) });
+  const D = datos([n(1, { '100 Mariposa': 8000, '100 Libre': 6300 }), n(2, { '100 Mariposa': 8100, '100 Libre': 7400 }), n(3, { '100 Espalda': 7800 }), n(4, { '100 Braza': 9500 }), n(5, { '100 Libre': 7000 })]);
+  D.relevos.cats[0].rel = [{ ...rel, n: '4x100 Estilos', tipo: 'E' }];
+  const c = cargar(['comunes.js', 'relevos-calc.js'], D);
+  const L = JSON.parse(evalIn(c, "JSON.stringify(relPorque(REL.cats[0], REL.cats[0].rel[0]).map(x => [x.s.id, x.ev, x.va, x.mas]))"));
+  assert.deepEqual(L, [[1, '100 Mariposa', '100 Libre', 600]]);     // 80,00 + 70,00 frente a 81,00 + 63,00
+});

@@ -325,3 +325,4 @@ html.clara{--cmp1:#1f5fd0;--cmp2:#c8500a;--cmp3:#8a3fb8;--cmp4:#0a7a4c;--cmp-ink
 .en-rel a b{display:block;font-size:14px}.en-rel a small{font-size:12.5px;color:var(--ink2)}
 @media (hover:hover){.en-rel a:hover b{color:var(--link)}}.en-rel a:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 @media (max-width:699px){.en-rel div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rel-pq{margin:12px 0 4px;padding:11px 13px;border-radius:10px;background:var(--inset);font-size:14px;line-height:1.45;color:var(--ink2)}.rel-pq > b,.rel-pq p b{color:var(--ink)}.rel-pq p{margin:4px 0 0}
