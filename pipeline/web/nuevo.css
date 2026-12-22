@@ -362,3 +362,20 @@ html.ligero :is(.p-caja,.p-ti,.en-rel,.p-car,.p-meta){backdrop-filter:none;-webk
 @media (max-width:699px){.pnl section.p-pleg.ab > h2:has(.pl-b){margin-bottom:10px}.pnl section > h2:has(.pl-b) + .p-sub{border-top:1px solid var(--surf-bd);border-radius:var(--r);padding:11px 14px}}
 html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#0a2a3f)}
 .vacio{background:var(--surf);border:1px solid var(--surf-bd);border-radius:var(--r)}.card .vacio{background:none;border:0}
+/* «De dónde viene»: qué tiempo tenía ese día en cada temporada (cambia al mover la línea) */
+#p-temporada [data-z="gr"]{min-height:0;font-size:15px;margin:4px 0 10px}
+.p-ts{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;margin-bottom:12px}
+.p-ts > div{padding:10px 12px;border-radius:12px;background:var(--p-sup2);border-top:3px solid var(--c);display:flex;flex-direction:column;gap:1px;min-width:0}
+.p-ts .t{font-size:13px;font-weight:600;color:var(--p-tx2)}.p-ts .t i{display:none}
+.p-ts b{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.2}.p-ts .yo b{color:var(--p-am)}
+.p-ts .d{font-size:13px;line-height:1.3;color:var(--p-tx2);min-height:1.3em}.p-ts em{font-style:normal;font-weight:700}.p-ts small{font-size:12px;color:var(--p-tx3);line-height:1.3}
+@media (min-width:700px){.p-ts:has(> :nth-child(4)) .d{min-height:2.6em}}
+@media (max-width:699px){.p-ts{grid-template-columns:minmax(0,1fr);gap:0}
+  .p-ts > div{display:grid;grid-template-columns:78px 74px 1fr;gap:0 12px;padding:7px 2px;border-radius:0;background:none;border-top:1px solid var(--ln);align-items:baseline}
+  .p-ts .t i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:7px}
+  .p-ts b{font-size:18px;white-space:nowrap}.p-ts .d{text-align:right;min-height:0}.p-ts small{grid-column:1/-1;text-align:right}.p-ts small:empty{display:none}}
+/* altura fija: al mover la línea la gráfica no salta bajo el dedo */
+@media (min-width:700px){.p-ts:has(> :nth-child(3)) small{min-height:2.6em}}
+@media (max-width:699px){.p-ts > div:not(.yo){min-height:57px}.p-ts > .yo{min-height:39px}.p-ts > div{grid-template-columns:70px 72px 1fr;gap:0 8px}.p-ts .d{white-space:nowrap;font-size:12.5px}}
+@media (min-width:700px){.pnl section > h2:has(.pl-b){background:var(--surf);border:1px solid var(--surf-bd);border-radius:var(--r);padding:12px 16px;margin-bottom:12px;backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+  .pnl section > h2:has(.pl-b):has(+ .p-sub){border-radius:var(--r) var(--r) 0 0;border-bottom:0;padding-bottom:3px;margin-bottom:0}.pnl section > h2 .pl-b{box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
