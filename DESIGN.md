@@ -21,7 +21,7 @@ Un agente o diseñador que lo lea debe poder construir una pantalla nueva que pa
 | | Agua clara (botón «Claro») | Acuático (por defecto) |
 |---|---|---|
 | Idea | Agua turquesa a pleno sol | Piscina de competición, agua profunda |
-| Fondo | degradado `#a9dcf0 → #d3ecf6 → #eaf3f8` con la luz del agua (`img/agua-luz.webp`) arriba | degradado `#0a639b → #074e80 → #053a66 → #03223f` con la misma luz al 36 %, que se apaga al bajar 900 px |
+| Fondo | degradado `#6fd6ec → #a8e9f6 → #e6f9fd → #f7fdff` con luces pastel que derivan despacio | azulejos del fondo vistos a través del agua, reflejos de luz finos, **línea negra del carril** y luces aurora (turquesa, violeta, azul, rosa); base `#05365f → #032a4d` |
 | Superficie de datos | blanco 84 % + desenfoque, borde `#dff3f8` | `rgba(3,22,44,.82)` + desenfoque, borde `rgba(255,255,255,.08)` |
 | Texto principal | `#08303c` | `#eaf6ff` |
 | Texto secundario | `#3d6976` | `#bcd8ea` |
@@ -30,7 +30,7 @@ Un agente o diseñador que lo lea debe poder construir una pantalla nueva que pa
 | Enlaces / iconos activos | `#0a6cff` | `#8fd0f2` (activo en barra: `#ffd400`) |
 | Barra inferior | blanco 96 % | `rgba(2,16,32,.95)` |
 
-El modo elegido se recuerda en el dispositivo; sin elección, se abre en Acuático. La luz del agua es **una sola imagen que deriva muy despacio** (80 s por vuelta), sin filtros ni efecto al tocar; quieta con `prefers-reduced-motion` y en el directo.
+El modo elegido se recuerda en el dispositivo; sin elección, se abre en Acuático. **La piscina, el cristal y las luces son la identidad de la web (decidido por el usuario el 22-dic-2026): no aplanarlos.** En el ordenador el agua se mueve y se agita al tocar; en el móvil el fondo está quieto (calentaba el teléfono) y quieto también con `prefers-reduced-motion`. Los gráficos se dibujan al verse, con un destello en la punta de la línea (`vivo.js`, `graficos.js`).
 
 ## 3. Color
 
