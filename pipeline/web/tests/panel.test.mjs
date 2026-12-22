@@ -1,0 +1,46 @@
+// Panel del nadador: piscina de cada competición, tiempos por piscina y que ningún nadador dé cifras rotas.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const RAIZ = path.join(import.meta.dirname, '..', '..', '..'), PAN = path.join(RAIZ, 'panel');
+vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'pipeline/web/vistas/panel-calculo.js'), 'utf8'));
+const P = globalThis.PNL, leer = f => JSON.parse(fs.readFileSync(path.join(PAN, f), 'utf8'));
+
+test('la liga se nada en 25 m y los campeonatos de Andalucía en 50 m, con sus excepciones', () => {
+  const C = {'5ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga': '25m', '6ª Jornada Liga Alevín – Zona oriental': '25m', 'Final Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga': '25m',
+    'XXXV Campeonato Andalucía Alevín invierno': '50m', 'XLI Campeonato Andalucía Alevín verano': '50m', 'XXI Campeonato Andalucía Infantil verano': '50m', 'XLI Campeonato Andalucía Absoluto invierno Open': '50m',
+    'XXXVI Campeonato Andalucía Absoluto - Júnior verano Open': '25m', 'II Campeonato FAN primavera P25': '25m', 'II Campeonato FAN invierno P50': '50m', 'XIV Campeonato de España Alevín': '50m',
+    'Final Campeonato Andalucía clubes 26-27': null};
+  for (const [t, p] of Object.entries(C)) assert.equal(P.piscinaDe(t), p, t);
+});
+
+test('todos los nadadores: los escalones son números y van en la piscina de cada competición', () => {
+  let n = 0;
+  for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) {
+    const D = leer(f), s = D.s, casos = [[null, '2027-07-31', null, Object.keys(s.evs)]];
+    for (const c of s.ctos) if (c.min) for (const ev in c.min) {
+      const m = c.min[ev], x = p => Math.max(m[p][0] || 0, m[p][1] || 0) || null;
+      casos.push([{'25m': x('25m'), '50m': x('50m')}, c.ins || c.hasta || c.d1, {'25m': m['25m'][2], '50m': m['50m'][2]}, [ev]]);
+    }
+    for (const [metas, lim, val, evs] of casos) for (const ev of evs) for (const pool of ['25m', '50m']) {
+      const q = P.plan(s, ev, pool, metas, lim, D, val); if (!q) continue; n++;
+      for (const x of q.pasos) {
+        const suya = P.piscinaDe(x.c);
+        if (suya && s.evs[ev].some(m => m[2] === suya && m[4] >= '2526')) assert.equal(x.pool, suya, `${f} ${ev} ${x.c}`);
+        for (const k of ['req', 'nor']) if (x[k] !== null) assert.ok(Number.isFinite(x[k]) && x[k] > 1000, `${f} ${ev} ${k}=${x[k]}`);
+      }
+    }
+    const pr = P.proxima(s, D);
+    if (pr) for (const l of pr.L) assert.ok(Number.isFinite(l.nor) && Number.isFinite(l.gran), `${f} ${l.ev}`);
+    assert.ok(Number.isFinite(P.haceUnAnyo(s, D.hoy).media), f);
+  }
+  assert.ok(n > 500, `solo ${n} planes`);
+});
+
+test('club.json: campeonatos con recuentos posibles y nadadores que existen', () => {
+  const c = leer('club.json'); assert.ok(c.ctos.length > 5);
+  for (const o of c.ctos) assert.ok(o.ok.length <= o.t && o.ok.every(id => c.nad.some(x => x.id === id)), o.nombre);
+});

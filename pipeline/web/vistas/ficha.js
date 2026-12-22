@@ -838,48 +838,27 @@ function portadaHTML(s, cat) {
     </div>`;
   return portada;
 }
+/* Resumen: el panel (panel.js) responde por orden a lo que pregunta un padre: última competición, temporada, objetivos y qué toca ahora.
+   Debajo quedan las herramientas de siempre: comparar con un rival, compartir la temporada, insignias y avisos. */
 function resumenHTML(s, cat) {
   const portada = portadaHTML(s, cat);
   if (!s.ev.length) return portada + '<div class="vacio" style="margin-top:12px">Todavía no tiene marcas esta temporada</div>';
-
-  const {F, M} = analisis(s), O = objetivos(s);
-  const destaca = frasesCortas(F), mejorar = frasesCortas(M);
-  const objetivosL = O.map(([i, t, pc, dest]) => `<a class="fila" href="${objHref(s, dest)}">${icoDe(i)}<span class="obj-t">${t}<span class="meter"><i style="width:${Math.min(100, pc)}%"></i></span></span><span class="dcha">›</span></a>`).join('');
-  const comps = ultimasComps(s).map(c => { const lv = nivelComp(s, c.d, c.c);
-    return `<button class="fila" ${cmpAttr(s, c.d, c.c, c.mejor ? c.mejor[1] : '')}>${lv ? nivelHTML(lv) : ico('meta')}<span><b>${esc(c.c)}</b> · ${dfmt(c.d)}</span>
-      <span class="dcha">${c.mejor ? `${c.mejor[0]}º · ${esc(c.mejor[1])}` : `${c.n} prueba${c.n > 1 ? 's' : ''}`}</span></button>`; }).join('');
-
   const pd = podiosDe(s);
-  const filaPod = pd.comps ? `<button class="fila" data-kd="pod">${ico('medalla')}<span><b>${pd.victorias}</b> victoria${pd.victorias === 1 ? '' : 's'} · <b>${pd.podios}</b> podio${pd.podios === 1 ? '' : 's'} en ${pd.comps} competicion${pd.comps === 1 ? '' : 'es'}</span><span class="dcha">›</span></button>` : '';
-  const evsRes = [...s.ev].sort((a, b) => b.pts - a.pts).slice(0, 6).map(e => e.e), mm = mejorMomento(s), evIni = mm && evsRes.includes(mm.e) ? mm.e : evsRes[0];
+  const filaPod = pd.comps ? `<div class="card"><div class="lista"><button class="fila" data-kd="pod">${ico('medalla')}<span><b>${pd.victorias}</b> victoria${pd.victorias === 1 ? '' : 's'} · <b>${pd.podios}</b> podio${pd.podios === 1 ? '' : 's'} en ${pd.comps} competicion${pd.comps === 1 ? '' : 'es'}</span><span class="dcha">›</span></button></div></div>` : '';
   return `${portada}
     ${fichaTabsHTML(s, 'resumen')}
-    <div id="res-hoy"></div>
-    <div data-lectura="resumen"></div>
-    ${avisosCardHTML(s)}
     ${familiaHTML(s)}
+    <div id="res-hoy"></div>
+    <div data-panel></div>
+    <div class="mas-ficha"><h2 class="mas-ficha-t">Más de su temporada</h2>
     <div id="res-prox-top"></div>
-    ${famUltimaResumen(s)}
-    ${temporadaCardHTML(s)}
-    ${logrosHTML(s)}
     <div class="resumen">
-    <div id="res-an"></div>
-    ${mejorMomentoHTML(s)}
-    <div class="card" id="res-evo"><div class="h">${ico('tendencia')}Su evolución</div>
-      ${evsRes.length > 1 ? chipsHTML('evr', evsRes.map(x => [x, esc(x)]), evIni) : ''}
-      <div class="bar-row">${piscSeg()}</div>
-      <div id="res-evo-c">${resEvoHTML(s, evIni)}</div>
-      ${extrasFicha("avance")}<a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
-    ${comoVaHTML(s)}
     <div id="res-ult"></div>
-    <div class="card"><div class="lista"><button class="fila" data-kd="top3">${ico('tendencia')}<span>Media de puntos · ${Math.min(3,s.ev.length)} mejores pruebas: <b>${Math.round(s.top3/Math.min(3,s.ev.length))} pts</b>${glos('pts')}</span><span class="dcha">›</span></button></div></div>
-    ${destaca.length ? `<div class="card"><div class="h">${ico('medalla')}Dónde destaca</div><div class="lista">${filasFrase(destaca)}</div></div>` : ''}
-    ${mejorar.length || O.length ? `<div class="card"><div class="h">${ico('diana')}Para seguir mejorando</div>
-      <div class="lista" id="res-malo">${filasFrase(mejorar)}</div>
-      ${O.length ? `<div class="h h-sub">Próximos objetivos</div><div class="lista">${objetivosL}</div>` : ''}</div>` : ''}
-    <div class="card"><div class="h">${ico('carriles')}Últimas competiciones</div><div class="lista">${comps}${filaPod}</div>
-      ${extrasFicha("avance")}<a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
+    ${temporadaCardHTML(s)}
+    ${filaPod}
     ${insigniasCard(s)}
+    ${avisosCardHTML(s)}
+    </div>
     ${avisosPieHTML(s)}
     ${s.benicio && ESTRELLA_ELEGIBLE ? `<p class="tiny muted" style="text-align:center;margin-top:10px"><button type="button" class="ent-x-link" data-quitar>Dejar de seguir a ${esc(String(s.n).split(' ')[0])} en este dispositivo</button></p>` : ''}
     </div>`;
@@ -938,6 +917,7 @@ function vistaFicha(app, s, sub, params) {
     const camb = app.querySelector('[data-cambiar]');
     if (camb) camb.onclick = () => { location.hash = '#elegir?cambiar=1'; };      // abre el buscador SIN borrar nada: si no se elige a nadie, se vuelve y todo sigue igual
     bindResEvo(app, s); bindPisc(app);
+    const pn = app.querySelector('[data-panel]'); if (pn) PANEL.ficha(pn, s);
     app.querySelectorAll('[data-fam]').forEach(b => b.onclick = ev => {
       const x = ev.target.closest && ev.target.closest('[data-fam-x]');      // la ✕ de la tarjeta: dejar de seguir a ese hijo o hija
       if (x) { ev.stopPropagation(); const o = SW[x.dataset.famX]; if (o && confirm(`¿Quitar a ${o.n} de «Mi nadador» en este dispositivo?`)) quitarDeFamilia(o.id); return; }

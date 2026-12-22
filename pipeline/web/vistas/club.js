@@ -483,22 +483,11 @@ function clubInicio(app) {
     <div class="portada" style="--foto:url(img/club.jpg)">
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
-    <div data-ana-club-home></div>
-    <div data-dato-semana></div>
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
-    <div class="accesos dos">${accesos}</div>
-    ${clubIndiceHTML()}
-    ${`
-    <div class="card" id="club-nums" style="margin-top:12px"><div class="h">${ico('grupo')}El club en números</div>
-      <div class="kpis k5">
-        ${[[DATA.swimmers.length, 'nadadores en el ranking', K.sw, 'sw||', 'hl'], [k.t10, 'pruebas en el top-10 del ranking de España (su año)', K.t10, 'pos|es10|'],
-           [k.podAn, 'pruebas en el top-3 del ranking de Andalucía (su año)', K.pod, 'pos|an3|'], [k.oroMa, 'pruebas nº1 del ranking de Málaga (su año)', K.oro, 'pos|ma1|'],
-           [k.ctoPod, 'podios en Campeonatos de Andalucía y España', null, 'cto|3|', 'cto']].map(kpi).join('')}
-      </div>
-      <div class="note">${DATA.new_marks
-        ? `La RFEN ya tiene <b>${DATA.new_marks.toLocaleString('es')}</b> marcas de la temporada 26-27 (de todos los clubes). Para cada nadador se usa su mejor marca entre la 25-26 y la 26-27.`
-        : 'Todavía no hay marcas de la 26-27: se usa lo mejor de la 25-26 como punto de partida.'}</div></div>
-`}
+    <div class="accesos dos club-acc">${accesos}</div>
+    <div data-ana-club-home></div>
+    <div data-panel-club></div>
+    <div data-dato-semana></div>
     <div class="card lu" id="club-ult" style="margin-top:12px"><div class="h">${ico('historia')}Lo último</div>
       ${gTabs('lu', [['sem', 'Esta semana'], ['comp', 'Última competición'], ['marcas', 'Marcas 26-27']], 'sem')}
       <div data-lu-p="sem">${estaSemanaCard()}</div>
@@ -521,6 +510,7 @@ function clubInicio(app) {
 
     <p class="foot">Fuente: ranking RFEN, temporadas 25-26 y 26-27 (todas las piscinas, sin tiempos parciales). Andalucía = clubes de las 8 provincias andaluzas · Málaga = clubes de la provincia · Puntos World Aquatics = 1000×(récord/marca)³.</p>`}`;
 
+  PANEL.club(app.querySelector('[data-panel-club]'));
   bindBuscador('q-club'); if (document.getElementById('q-primera')) bindBuscador('q-primera');
   cmpBind(app);
   app.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { location.hash = el.dataset.go; });

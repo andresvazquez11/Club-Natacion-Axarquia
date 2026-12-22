@@ -1,0 +1,16 @@
+// ¿Cada nadador tiene su propio calendario de mejora? Mira los datos y prueba si el patrón propio predice mejor que el del club.
+globalThis.window = globalThis; require('./datos.js'); require('./calculo.js');
+const M = 13, dia = m => Math.round(m * 30.4), Ts = D.temps.slice(1, -1);
+// mejoras (prueba × piscina × temporada): parte conseguida a cada mes
+const casos = (x, f) => { const o = []; for (const ev in x.evs) for (const pl of ['25m', '50m']) for (const t of Ts) { if (!f(t)) continue; const a = K.mejor(x, ev, pl, {t: D.temps[D.temps.indexOf(t) - 1]}), b = K.mejor(x, ev, pl, {t}); if (!a || !b || b[1] >= a[1]) continue; const g = (a[1] - b[1]) / a[1];
+  o.push({t, g, s: Array.from({length: M}, (_, m) => { const c = K.mejor(x, ev, pl, {t, hasta: K.fechaTemp(dia(m), t)}); return c ? Math.max(0, a[1] - c[1]) / a[1] : 0; })}); } return o; };
+const curva = l => { const g = l.reduce((a, c) => a + c.g, 0); return Array.from({length: M}, (_, m) => l.reduce((a, c) => a + c.s[m], 0) / g); };
+const f2 = c => c.map(v => v.toFixed(2)).join(' ');
+const B = D.nad.find(x => x.id === '6200218'), cb = casos(B, () => 1), club = curva(D.nad.flatMap(x => casos(x, () => 1)));
+console.log('meses      sep  oct  nov  dic  ene  feb  mar  abr  may  jun  jul  ago  fin'); console.log('club     ', f2(club)); console.log('Benicio  ', f2(curva(cb)), 'n=' + cb.length); for (const t of Ts) { const l = cb.filter(c => c.t === t); if (l.length) console.log('  ' + t, f2(curva(l)), 'n=' + l.length); }
+// marcas nadadas: a qué distancia estaba de su mejor de esa temporada, por tramo del año
+const tramo = d => d < 122 ? 'sep-dic' : d < 212 ? 'ene-mar' : 'abr-ago', dist = l => { const o = {}; for (const x of l) for (const ev in x.evs) for (const t of Ts) for (const pl of ['25m', '50m']) { const v = x.evs[ev].filter(m => m[4] === t && m[2] === pl); if (v.length < 3) continue; const b = Math.min(...v.map(m => m[1])); v.forEach(m => { (o[tramo(K.diaTemp(m[0], t))] ||= []).push(m[1] / b - 1); }); } return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (100 * v.reduce((a, c) => a + c, 0) / v.length).toFixed(1) + '% n=' + v.length])); };
+console.log('distancia a su mejor del año. Benicio', dist([B])); console.log('                               club', dist(D.nad)); console.log('                     Alevines 2014-15', dist(D.nad.filter(s => s.ck === 'ALE')));
+// prueba: ¿acierta más el patrón propio? (25-26, con lo anterior)
+for (const k of [0, 3, 6, 12, 25, 1e9]) { let e = 0, n = 0; const cl = curva(D.nad.flatMap(x => casos(x, t => t < '2526'))); for (const x of D.nad) { const p = casos(x, t => t < '2526'), r = casos(x, t => t === '2526'); if (p.length < 4 || r.length < 3) continue; const pr = curva(p), re = curva(r), w = p.length / (p.length + k); for (let m = 2; m <= 10; m++) { e += (w * pr[m] + (1 - w) * cl[m] - re[m]) ** 2; n++; } } console.log('peso club k=' + k, 'error medio', Math.sqrt(e / n).toFixed(3), 'nadadores', n / 9); }
+const tarde = D.nad.map(x => [x, casos(x, () => 1)]).filter(([, l]) => l.length >= 8).map(([x, l]) => [x.n, curva(l)[7]]).sort((a, b) => a[1] - b[1]); console.log('a 1 de abril, reparto entre nadadores:', [.1, .25, .5, .75, .9].map(q => tarde[Math.floor(q * (tarde.length - 1))][1].toFixed(2)).join(' '), 'de', tarde.length, 'Benicio puesto', tarde.findIndex(t => /^Benicio/.test(t[0])) + 1);

@@ -45,6 +45,7 @@ function vistaRankings(app, p) {
       ${pruebaSel('ev', pruebas, ev, Object.fromEntries(pruebas.map(x => [x, ((DATA.lists[`${g}|${sc}|${x}`] || {})['t' + lv] || 0) + ' nad.'])), 'Prueba', true)}
       <div class="fgrid">${chipsSel('lv', 'Nivel', LV.map(([k, l]) => [k, l]), lv)}</div>`, 'rk', true, 'Ver ranking')}</div>
     ${L ? rkTuNadadorHTML(L[lv], lv, ev, sc) : ''}
+    ${L ? PANEL.tira(L[lv], L['t' + lv], `${esc(ev)}, ${scTxt(sc)}, ${NIVEL_NOM[lv]}`) : ''}
     <div class="card">${tabla}</div>`;
   app.querySelectorAll('[data-rk-ir]').forEach(b => b.onclick = () => { const el = app.querySelector('.rk-r.sid-' + b.dataset.rkIr); if (!el) return;
     irAElemento(el); el.classList.add('rk-flash'); setTimeout(() => el.classList.remove('rk-flash'), 2200); });

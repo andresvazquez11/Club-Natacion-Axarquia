@@ -4,7 +4,7 @@
    2) Modo sin conexión: la página y los datos (directo, rankings, historial, carreras…) se piden siempre al servidor (así las mejoras se ven
       enseguida) y se guardan en el móvil; si no hay cobertura (o tarda más de unos segundos), se enseña lo último guardado. */
 const CACHE = 'cna-datos-v1';
-const DATOS = /\/(lecturas|directo|parciales|historial|ranking|comparar|clasif_clubes|sitio)\.json$|\/carreras\/[^/]+\.json$|\/cronometro\/rankings\.json$|\/ics\/[^/]+\.ics$/;
+const DATOS = /\/(lecturas|directo|parciales|historial|ranking|comparar|clasif_clubes|sitio)\.json$|\/carreras\/[^/]+\.json$|\/cronometro\/rankings\.json$|\/panel\/[^/]+\.json$|\/ics\/[^/]+\.ics$/;
 const ESTATICOS = /\/(img\/[^/]+|icono-\d+\.png|logo_cna\.png|manifest\.webmanifest)$/;
 const ESPERA_PAGINA = 9000, ESPERA_DATOS = 12000;
 

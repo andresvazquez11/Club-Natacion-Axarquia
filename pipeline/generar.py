@@ -662,7 +662,7 @@ def escribir_rankings_cronometro(marcas, info, swimmers):
     print(f'Cronómetro: rankings para el modo competición → {ruta} ({os.path.getsize(ruta) / 1e3:.0f} KB)')
 
 
-JS_ORDEN = ['comunes.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/club.js', 'vistas/campeonatos.js',
+JS_ORDEN = ['comunes.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/panel-calculo.js', 'vistas/panel.js', 'vistas/club.js', 'vistas/campeonatos.js',
             'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'vistas/espacio.js', 'vistas/lecturas.js', 'vistas/historia-club.js', 'app.js']
 
 
@@ -699,10 +699,10 @@ def montar_html():
     leer = lambda n: open(os.path.join(WEB_DIR, n), encoding='utf-8').read()
     js = '\n'.join(f'/* ── {n} ── */\n' + leer(n) for n in JS_ORDEN)
     # Protección: nunca publicar una página con restos de un conflicto de git
-    for n in JS_ORDEN + ['estilos.css', 'plantilla.html']:
+    for n in JS_ORDEN + ['estilos.css', 'nuevo.css', 'plantilla.html']:
         if re.search(r'^(<<<<<<<|>>>>>>>) ', leer(n), re.M):
             raise SystemExit(f'ERROR: {n} tiene marcas de conflicto de git sin resolver; no se genera la página.')
-    return leer('plantilla.html').replace('/*__CSS__*/', leer('estilos.css')).replace('/*__JS__*/', js)
+    return leer('plantilla.html').replace('/*__CSS__*/', leer('estilos.css') + leer('nuevo.css')).replace('/*__JS__*/', js)
 
 
 HISTORIA_BASE = os.path.join(BASE_DIR, 'historia_base.json.gz')
