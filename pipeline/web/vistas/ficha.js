@@ -868,21 +868,21 @@ function resumenHTML(s, cat) {
   return `${portada}
     ${fichaTabsHTML(s, 'resumen')}
     ${familiaHTML(s)}
+    ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
     <div id="res-rel">${enRelevosHTML(s)}</div>
     <div data-panel></div>
-    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios, insignias y avisos"><h2 class="mas-ficha-t">Más de su temporada</h2>
+    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
     <div id="res-prox-top"></div>
     <div class="resumen">
     <div id="res-ult"></div>
     ${temporadaCardHTML(s)}
     ${filaPod}
     ${insigniasCard(s)}
-    ${avisosCardHTML(s)}
     </div>
-    ${avisosPieHTML(s)}
     ${s.benicio && ESTRELLA_ELEGIBLE ? `<p class="tiny muted" style="text-align:center;margin-top:10px"><button type="button" class="ent-x-link" data-quitar>Dejar de seguir a ${esc(String(s.n).split(' ')[0])} en este dispositivo</button></p>` : ''}
-    </div>`;
+    </div>
+    ${avisosPieHTML(s)}`;
 }
 
 /* ── vista ── */

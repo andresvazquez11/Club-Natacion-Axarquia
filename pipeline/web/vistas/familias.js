@@ -345,20 +345,24 @@ function compartirVentana(o, blobs, texto) {
 /* Tarjeta «Avisos en el móvil» en el Resumen de MI nadador (o de los de la familia): lleva a la página donde se activan los avisos de ese nadador
    y, una vez activados, avisa de que lo están. Las elecciones se guardan en este móvil (cna_avisos) y en el intermediario (solo la dirección anónima). */
 /* Sin activar: tarjeta compacta (una línea y el botón) arriba del Resumen. Activados: una línea mínima al final del Resumen. */
+/* Sin el permiso del móvil no puede llegar ningún aviso: abrir la página de avisos y salir sin activarlos ya deja al nadador apuntado en cna_avisos,
+   así que eso solo no basta para darlos por activados (la tarjeta dejaba de salir a quien no los tenía). */
+const avisosPermiso = () => typeof Notification !== 'undefined' && Notification.permission === 'granted';
 function avisosEstado(s) {
   const mio = (BEN && String(BEN.id) === String(s.id)) || (typeof familiaIds === 'function' && familiaIds().includes(String(s.id)));
   if (!mio) return null;
   let L = {ids: []}; try { L = JSON.parse(localStorage.getItem('cna_avisos')) || L; } catch (e) { /* sin almacenamiento */ }
   const nombre = String(s.n).split(' ')[0];
-  return {nombre, href: `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}:${encodeURIComponent(s.cat || '')}`, on: (L.ids || []).includes(String(s.id))};
+  return {nombre, href: `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}:${encodeURIComponent(s.cat || '')}`, on: (L.ids || []).includes(String(s.id)) && avisosPermiso()};
 }
 function avisosCardHTML(s) {      // arriba: solo si aún no los ha activado
   const e = avisosEstado(s); if (!e || e.on) return '';
-  return `<div class="card avisos-card"><div class="avisos-l">${ico('crono')}<span><b>Avisos en el móvil</b><small>Te enviamos notificaciones push directas al móvil cuando nade ${esc(e.nombre)}, con su resultado y el resumen de la jornada. <b>Necesitas tener la web instalada como app</b> (pantalla de inicio). <a href="instalar-app.pdf" target="_blank" rel="noopener">Cómo instalarla (PDF)</a></small></span><a class="btn" href="${e.href}">Activar</a></div></div>`;
+  const app = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);      // ya instalada: sobra explicar cómo instalarla
+  return `<div class="card avisos-card"><div class="avisos-l">${ico('campana')}<span><b>Recibe un aviso cuando nade ${esc(e.nombre)}</b><small>Con su resultado y el resumen de la jornada.${app ? '' : ' Antes hay que instalar la web en el móvil: <a href="#ayuda">cómo se hace</a>.'}</small></span><a class="btn" href="${e.href}">Activar</a></div></div>`;
 }
 function avisosPieHTML(s) {      // abajo: una línea mínima cuando ya están activados
   const e = avisosEstado(s); if (!e || !e.on) return '';
-  return `<p class="avisos-min">${ico('crono')}Avisos activados para ${esc(e.nombre)} · <a href="${e.href}">Gestionar</a></p>`;
+  return `<p class="avisos-min">${ico('campana')}Avisos activados para ${esc(e.nombre)} · <a href="${e.href}">Gestionar</a></p>`;
 }
 
 /* ── Frases ── */

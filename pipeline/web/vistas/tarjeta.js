@@ -626,6 +626,15 @@ async function avActivar() {
     return await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: avB64(AV_CLAVE)});
   } catch (x) { avAviso('No se pudieron activar los avisos.', 'avisos.html', 'Probar aquí'); return null; }
 }
+/* La campanita y la página de avisos comparten lo guardado en este móvil: así la tarjeta «Activar» del Resumen no sigue saliendo a quien ya los tiene */
+function avRecordar(id, on) {
+  try {
+    const L = Object.assign({ids: [], nombres: {}, cats: {}}, JSON.parse(localStorage.getItem('cna_avisos') || '{}')), s = Object.hasOwn(SW, id) ? SW[id] : null;
+    L.ids = (L.ids || []).map(String).filter(x => x !== String(id));
+    if (on) { L.ids.push(String(id)); if (s) { (L.nombres = L.nombres || {})[id] = String(s.n).split(' ')[0]; (L.cats = L.cats || {})[id] = s.cat || ''; } }
+    localStorage.setItem('cna_avisos', JSON.stringify(L));
+  } catch (e) { /* sin almacenamiento */ }
+}
 async function avAlternar(b) {
   let e, nuevo = false;
   if (await avSub()) e = await avEstado(true);
@@ -640,6 +649,7 @@ async function avAlternar(b) {
   try {
     const r = await avLlamar('alta', {sub: e.sub.toJSON(), ids, cats, sr, tipos: Object.keys(est.tipos || {}).length ? est.tipos : AV_TIPOS});
     if (!r.ok) throw new Error(r.error || 'error');
+    if (t === 'id') avRecordar(v, !quita);
     AV_ESTADO = null; b.classList.toggle('on', !quita); b.setAttribute('aria-pressed', quita ? 'false' : 'true');
     avAviso((nuevo ? 'Avisos activados. ' : '') + (quita ? 'Aviso quitado.' : t === 'sr' ? 'Te avisaremos cuando termine esta serie.' : 'Te avisaremos de este nadador.'));
   } catch (x) { avAviso('No se pudo guardar. ¿Hay conexión?'); }

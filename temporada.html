@@ -2555,6 +2555,10 @@ html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#
 .ay-ir{display:flex;align-items:center;min-height:44px;color:var(--link);font-weight:700;text-decoration:none}.ay-ir:hover{text-decoration:underline}
 @media (min-width:900px){.ay{grid-template-columns:320px minmax(0,1fr);align-items:start}.ay-cab{grid-column:1/-1}.ay-vid{position:sticky;top:calc(var(--cab-h) + 14px)}}
 
+/* campanas de aviso: que se vean, y con zona de toque de 44 px */
+:is(#app,#modal) .av-b{position:relative;width:36px;height:36px;color:var(--hl);border:1.5px solid var(--hl)}:is(#app,#modal) .av-b .ico{width:19px;height:19px;color:inherit;stroke:currentColor}:is(#app,#modal) .av-b.on{background:var(--sun,#ffd400);border-color:var(--sun,#ffd400);color:#05223b}:is(#app,#modal) .av-b::after{content:"";position:absolute;inset:-5px}
+.sub-cab>.av-b{position:absolute!important;margin-top:-18px}
+
 </style>
 </head>
 <body>
@@ -6597,21 +6601,21 @@ function resumenHTML(s, cat) {
   return `${portada}
     ${fichaTabsHTML(s, 'resumen')}
     ${familiaHTML(s)}
+    ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
     <div id="res-rel">${enRelevosHTML(s)}</div>
     <div data-panel></div>
-    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios, insignias y avisos"><h2 class="mas-ficha-t">Más de su temporada</h2>
+    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
     <div id="res-prox-top"></div>
     <div class="resumen">
     <div id="res-ult"></div>
     ${temporadaCardHTML(s)}
     ${filaPod}
     ${insigniasCard(s)}
-    ${avisosCardHTML(s)}
     </div>
-    ${avisosPieHTML(s)}
     ${s.benicio && ESTRELLA_ELEGIBLE ? `<p class="tiny muted" style="text-align:center;margin-top:10px"><button type="button" class="ent-x-link" data-quitar>Dejar de seguir a ${esc(String(s.n).split(' ')[0])} en este dispositivo</button></p>` : ''}
-    </div>`;
+    </div>
+    ${avisosPieHTML(s)}`;
 }
 
 /* ── vista ── */
@@ -10013,20 +10017,24 @@ function compartirVentana(o, blobs, texto) {
 /* Tarjeta «Avisos en el móvil» en el Resumen de MI nadador (o de los de la familia): lleva a la página donde se activan los avisos de ese nadador
    y, una vez activados, avisa de que lo están. Las elecciones se guardan en este móvil (cna_avisos) y en el intermediario (solo la dirección anónima). */
 /* Sin activar: tarjeta compacta (una línea y el botón) arriba del Resumen. Activados: una línea mínima al final del Resumen. */
+/* Sin el permiso del móvil no puede llegar ningún aviso: abrir la página de avisos y salir sin activarlos ya deja al nadador apuntado en cna_avisos,
+   así que eso solo no basta para darlos por activados (la tarjeta dejaba de salir a quien no los tenía). */
+const avisosPermiso = () => typeof Notification !== 'undefined' && Notification.permission === 'granted';
 function avisosEstado(s) {
   const mio = (BEN && String(BEN.id) === String(s.id)) || (typeof familiaIds === 'function' && familiaIds().includes(String(s.id)));
   if (!mio) return null;
   let L = {ids: []}; try { L = JSON.parse(localStorage.getItem('cna_avisos')) || L; } catch (e) { /* sin almacenamiento */ }
   const nombre = String(s.n).split(' ')[0];
-  return {nombre, href: `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}:${encodeURIComponent(s.cat || '')}`, on: (L.ids || []).includes(String(s.id))};
+  return {nombre, href: `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}:${encodeURIComponent(s.cat || '')}`, on: (L.ids || []).includes(String(s.id)) && avisosPermiso()};
 }
 function avisosCardHTML(s) {      // arriba: solo si aún no los ha activado
   const e = avisosEstado(s); if (!e || e.on) return '';
-  return `<div class="card avisos-card"><div class="avisos-l">${ico('crono')}<span><b>Avisos en el móvil</b><small>Te enviamos notificaciones push directas al móvil cuando nade ${esc(e.nombre)}, con su resultado y el resumen de la jornada. <b>Necesitas tener la web instalada como app</b> (pantalla de inicio). <a href="instalar-app.pdf" target="_blank" rel="noopener">Cómo instalarla (PDF)</a></small></span><a class="btn" href="${e.href}">Activar</a></div></div>`;
+  const app = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);      // ya instalada: sobra explicar cómo instalarla
+  return `<div class="card avisos-card"><div class="avisos-l">${ico('campana')}<span><b>Recibe un aviso cuando nade ${esc(e.nombre)}</b><small>Con su resultado y el resumen de la jornada.${app ? '' : ' Antes hay que instalar la web en el móvil: <a href="#ayuda">cómo se hace</a>.'}</small></span><a class="btn" href="${e.href}">Activar</a></div></div>`;
 }
 function avisosPieHTML(s) {      // abajo: una línea mínima cuando ya están activados
   const e = avisosEstado(s); if (!e || !e.on) return '';
-  return `<p class="avisos-min">${ico('crono')}Avisos activados para ${esc(e.nombre)} · <a href="${e.href}">Gestionar</a></p>`;
+  return `<p class="avisos-min">${ico('campana')}Avisos activados para ${esc(e.nombre)} · <a href="${e.href}">Gestionar</a></p>`;
 }
 
 /* ── Frases ── */
@@ -10973,6 +10981,15 @@ async function avActivar() {
     return await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: avB64(AV_CLAVE)});
   } catch (x) { avAviso('No se pudieron activar los avisos.', 'avisos.html', 'Probar aquí'); return null; }
 }
+/* La campanita y la página de avisos comparten lo guardado en este móvil: así la tarjeta «Activar» del Resumen no sigue saliendo a quien ya los tiene */
+function avRecordar(id, on) {
+  try {
+    const L = Object.assign({ids: [], nombres: {}, cats: {}}, JSON.parse(localStorage.getItem('cna_avisos') || '{}')), s = Object.hasOwn(SW, id) ? SW[id] : null;
+    L.ids = (L.ids || []).map(String).filter(x => x !== String(id));
+    if (on) { L.ids.push(String(id)); if (s) { (L.nombres = L.nombres || {})[id] = String(s.n).split(' ')[0]; (L.cats = L.cats || {})[id] = s.cat || ''; } }
+    localStorage.setItem('cna_avisos', JSON.stringify(L));
+  } catch (e) { /* sin almacenamiento */ }
+}
 async function avAlternar(b) {
   let e, nuevo = false;
   if (await avSub()) e = await avEstado(true);
@@ -10987,6 +11004,7 @@ async function avAlternar(b) {
   try {
     const r = await avLlamar('alta', {sub: e.sub.toJSON(), ids, cats, sr, tipos: Object.keys(est.tipos || {}).length ? est.tipos : AV_TIPOS});
     if (!r.ok) throw new Error(r.error || 'error');
+    if (t === 'id') avRecordar(v, !quita);
     AV_ESTADO = null; b.classList.toggle('on', !quita); b.setAttribute('aria-pressed', quita ? 'false' : 'true');
     avAviso((nuevo ? 'Avisos activados. ' : '') + (quita ? 'Aviso quitado.' : t === 'sr' ? 'Te avisaremos cuando termine esta serie.' : 'Te avisaremos de este nadador.'));
   } catch (x) { avAviso('No se pudo guardar. ¿Hay conexión?'); }
