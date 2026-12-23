@@ -1,5 +1,5 @@
 // Datos del panel del nadador y del club: panel/<id>.json (uno por nadador, se carga solo el que se mira) y panel/club.json.
-// Se ejecuta DESPUÉS de generar.py (lee club.html, historial.json, comparar.json, parciales.json, analisis.json y directo.json). Uso: node pipeline/panel.mjs
+// Se ejecuta DESPUÉS de generar.py y de prevision.py (lee prevision.json, referentes.json, club.html, historial.json, comparar.json, parciales.json, analisis.json y directo.json). Uso: node pipeline/panel.mjs
 import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const AQUI = import.meta.dirname, W = process.argv[2] || path.join(AQUI, '..'), SAL = path.join(W, 'panel'), rd = f => fs.readFileSync(path.join(W, f), 'utf8'), js = f => JSON.parse(rd(f));
 const html = rd('club.html'), ini = html.match(/(?:const|let|var)\s+DATA\s*=\s*/);
@@ -34,7 +34,7 @@ for (const s of DATA.swimmers) {
   Object.values(evs).forEach(l => l.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : b[1] - a[1]));
   const mejor = (ev, pool, t) => { const v = (evs[ev] || []).filter(m => m[2] === pool && m[4] === t).map(m => m[1]); return v.length ? Math.min(...v) : null; };
   const fan = {};
-  const mod = {}; for (const [k, m] of Object.entries(MOD.n[id] || {})) if (evs[k.split('|')[0]]) { fan[k] = {n: MOD.nNad, q: m.q}; mod[k] = {pre: m.pre, fin: m.fin, b: m.b || null}; }
+  const mod = {}; for (const [k, m] of Object.entries(MOD.n[id] || {})) if (evs[k.split('|')[0]]) { fan[k] = {n: MOD.nNad, q: m.q}; mod[k] = {pre: m.pre, fin: m.fin, b: m.b || null, pct: m.pct ?? null, pas: m.pas || null}; }
   // referentes del club en cada prueba: al menos dos años mayores que él y que ya nadaban a su edad o antes
   const ref = {}; for (const ev in evs) { const l = (REF[`${s.g}|${ev}`] || []).filter(r => r.y <= s.y - 2 && !r.ids.includes(id)); if (!l.length) continue;
     // a quien va por detrás de lo normal se le enseñan primero los que a su edad estaban más cerca de él: un ejemplo alcanzable

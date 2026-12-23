@@ -73,7 +73,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - run: pip install requests
+      - run: pip install requests "numpy>=2,<3"      # numpy: modelo de predicción (pipeline/prevision.py)
 
       - name: Descargar marcas 26-27 de la RFEN
         env:
@@ -91,6 +91,8 @@ jobs:
         run: |
           python pipeline/generar.py
           bash pipeline/actualizar_lecturas.sh
+          # previsión de cada nadador con las marcas nuevas; si falla, la web sigue con la última que hubo y el correo lo avisa
+          python pipeline/prevision.py || { git checkout -q -- pipeline/prevision.json pipeline/referentes.json; echo "PREVISION_FALLA=1" >> "$GITHUB_ENV"; echo "::warning::La previsión no se ha podido recalcular"; }
           node pipeline/panel.mjs
 
       - name: Publicar
@@ -99,7 +101,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # la automática deja SIEMPRE su commit (aunque no cambie nada): es la marca que usa «check» para saber que esta semana ya se hizo
           VACIO=""; [ "$TIPO" = "automática" ] && VACIO="--allow-empty"
-          git add temporada.html club.html lecturas.json historial.json ranking.json rankings_25m.json rankings_50m.json historico_ranking.json.gz comparar.json cronometro/nadadores.json cronometro/rankings.json panel
+          git add temporada.html club.html lecturas.json historial.json ranking.json rankings_25m.json rankings_50m.json historico_ranking.json.gz comparar.json cronometro/nadadores.json cronometro/rankings.json panel pipeline/prevision.json pipeline/referentes.json
           [ -f ranking_cat.json ] && git add ranking_cat.json
           git commit $VACIO -m "Actualizar informe temporada 26-27 (${TIPO}) — $(date '+%d/%m/%Y %H:%M')" || echo "Sin cambios"
           for i in 1 2 3; do
@@ -109,8 +111,9 @@ jobs:
             git reset --hard origin/main
             CNA_BASE=pipeline/base_2526.json.gz CNA_NEW=raw_2627 CNA_OUT=temporada.html CNA_SUMMARY=resumen.txt python pipeline/generar.py
             bash pipeline/actualizar_lecturas.sh
+            python pipeline/prevision.py || git checkout -q -- pipeline/prevision.json pipeline/referentes.json
             node pipeline/panel.mjs
-            git add temporada.html club.html lecturas.json historial.json ranking.json rankings_25m.json rankings_50m.json historico_ranking.json.gz comparar.json cronometro/nadadores.json cronometro/rankings.json panel
+            git add temporada.html club.html lecturas.json historial.json ranking.json rankings_25m.json rankings_50m.json historico_ranking.json.gz comparar.json cronometro/nadadores.json cronometro/rankings.json panel pipeline/prevision.json pipeline/referentes.json
             git commit $VACIO -m "Actualizar informe temporada 26-27 (${TIPO}) — $(date '+%d/%m/%Y %H:%M')" || exit 0
           done
           exit 1
@@ -188,6 +191,7 @@ jobs:
             else
               echo; cat resumen.txt
             fi
+            if [ -n "$PREVISION_FALLA" ]; then echo; echo "⚠️ La previsión de los nadadores no se ha podido recalcular: la web sigue con la anterior. Si ha empezado una temporada nueva, hay que entrenar el modelo en el Mac (pipeline/prevision_entrenar.py). Abre Claude Code en «CNA CLAUDE» y escribe «la previsión no se actualiza, mírala»."; fi
             if python pipeline/visitas.py > "$RUNNER_TEMP/visitas.txt" 2>/dev/null && [ -s "$RUNNER_TEMP/visitas.txt" ]; then echo; cat "$RUNNER_TEMP/visitas.txt"; fi
             echo; echo "📊 Visitas a la web (solo tú, con tu contraseña): https://andresvazquez11.goatcounter.com"
             echo "   Qué secciones visita más la gente: en el panel, la lista «Pages»."

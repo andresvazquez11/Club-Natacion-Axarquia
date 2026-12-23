@@ -2584,6 +2584,8 @@ html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#
 @media (min-width:700px){.p-rk{grid-template-columns:150px 1fr 112px 84px}}@media (max-width:380px){.p-rk{column-gap:8px}.p-rk b[data-t]{gap:4px}.p-rk b[data-t] .pool-tag{font-size:11px;padding:2px 4px}}
 @media (max-width:380px){.p-rk button.n{gap:5px;font-size:14px}.p-rk button.n > span{padding-right:14px}.p-rk button.n > span::after{width:6px;height:6px}}
 .p-fra{margin-bottom:16px}.p-refs{flex-wrap:wrap}
+.p-mej{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}.p-mej .p-car{min-width:0;text-align:left}.p-mej .n small{display:block;font-weight:500;margin-bottom:2px}.p-mej .p-car > *{white-space:normal}
+@media (max-width:699px){.p-mej{grid-template-columns:minmax(0,1fr);gap:8px}}
 
 </style>
 </head>
@@ -4371,7 +4373,7 @@ const PANEL = (() => {
     host.innerHTML = `<div class="p-vis" data-z="vis"></div>
       <div class="p-pruebas" data-z="pru"></div>
       <section data-z="s1" id="p-ultima"></section>
-      <section id="p-temporada"><h2>Su temporada</h2><p class="p-sub">De dónde viene y en qué puesto está entre los nacidos en ${s.y}.</p><div class="p-caja p-fra" data-z="fra"></div><div class="p-g p-g2"><div class="p-caja" data-z="evo"></div><div class="p-caja" data-z="pos"></div></div></section>
+      <section id="p-temporada"><h2>Su temporada</h2><p class="p-sub">De dónde viene y en qué puesto está entre los nacidos en ${s.y}.</p><div class="p-mej" data-z="mej"></div><div class="p-caja p-fra" data-z="fra"></div><div class="p-g p-g2"><div class="p-caja" data-z="evo"></div><div class="p-caja" data-z="pos"></div></div></section>
       <section data-z="edad" id="p-edad" class="p-pleg" data-corto="Sus tiempos frente a lo normal a cada edad"></section>
       <section data-z="ref" id="p-referente"></section>
       <section id="p-objetivos"><h2>A qué puede llegar este año</h2><p class="p-sub">Los campeonatos que tiene por delante, lo que le falta y qué pruebas le acercan más.</p><div class="p-metas" data-z="metas"></div><div data-z="obj"></div><div class="p-caja p-pleg" data-z="esc" id="p-pasos" data-corto="Qué marca toca en cada competición"></div></section>
@@ -4413,7 +4415,7 @@ const PANEL = (() => {
     P.innerHTML = `<div class="p-prs">${evs.map(e => `<button class="p-pr${e === S.ev ? ' on' : ''}" data-ev="${e}" aria-pressed="${e === S.ev}">${fr(e)}${e}</button>`).join('')}</div>
       <div class="p-pis">${['todo', '25m', '50m'].map(p => `<button data-pool="${p}" aria-pressed="${p === S.pool}" class="${p === S.pool ? 'on' : ''}" ${p === 'todo' ? 'title="Las dos piscinas juntas: lo nadado en 50 m, pasado a 25 m"' : (s.evs[S.ev] || []).some(m => m[2] === p) ? '' : 'disabled title="Sin marcas en esta piscina"'}>${p === 'todo' ? 'Todo' : pc(p)}</button>`).join('')}</div>`;
     const L = P.querySelector('.p-prs'), on = L.querySelector('.on'); if (x !== null) L.scrollLeft = x; if (on && (on.offsetLeft < L.scrollLeft || on.offsetLeft + on.offsetWidth > L.scrollLeft + L.clientWidth)) L.scrollLeft = on.offsetLeft - 40;
-    plegables(R); vistazo(); carrera(); franja(); evolucion(); posicion(); crecer(); referente(); metas(); chuleta(); plegables(document);
+    plegables(R); vistazo(); carrera(); mejores(); franja(); evolucion(); posicion(); crecer(); referente(); metas(); chuleta(); plegables(document);
   }
 
   /* el tiempo a apuntar, frente a lo que ya hace: en 50 m salen tiempos más altos que en 25 m, así que sin esto parece que tenga que ir más lento */
@@ -4469,6 +4471,13 @@ const PANEL = (() => {
 
   /* ── franja de la temporada: lo que se esperaba en septiembre, mes a mes, y sus carreras encima (abajo = más rápido de lo esperado) ── */
   const QF = [['p-m', 'Va muy por delante de lo esperado', 'más rápido que 9 de cada 10 en su caso'], ['p-m', 'Va por delante de lo esperado', 'más rápido que 3 de cada 4 en su caso'], ['', 'Va como se esperaba', 'dentro de la franja central'], ['', 'Va algo por detrás de lo esperado', 'entre la franja central y el borde lento'], ['', 'Va por detrás de lo esperado', 'por encima de la franja']];
+  /* la prueba que mejor se le da (dónde quedaría entre los de su edad al acabar la temporada) y la que más progresa (frente a su mejor marca del año pasado) */
+  function mejores() {
+    const L = Object.entries(S.s.mod).map(([k, m]) => ({ev: k.split('|')[0], pool: k.split('|')[1], ...m})), max = (l, f) => l.reduce((a, b) => !a || f(b) > f(a) ? b : a, null), h = z('mej');
+    const a = max(L.filter(m => m.pct !== null), m => m.pct), g = m => 1 - m.fin / m.pas, b = max(L.filter(m => m.pas && m.fin < m.pas), g);
+    const t = (et, m, p) => `<button class="p-car${m.ev === S.ev ? ' on' : ''}" data-ev="${m.ev}" data-pool="${m.pool}">${fr(m.ev)}<span class="n"><small>${et}</small>${m.ev} ${pTag(m.pool)}</span><b>${fmt(m.fin)}</b><small>${p}</small><small>previsto</small></button>`;
+    h.hidden = !a && !b; h.innerHTML = (a ? t('La que mejor se le da', a, a.pct >= 50 ? `Más rápido que el ${Math.min(99, a.pct)} % de su edad` : 'Donde más cerca está de los de su edad') : '') + (b ? t('La que más progresa', b, `Año pasado ${fmt(b.pas)}, un ${(100 * g(b)).toFixed(1).replace('.', ',')} % menos`) : '');
+  }
   function franja() {
     const s = S.s, ev = S.ev, h = z('fra'), V = vista(), po = [V.base, ...(V.todo ? [otra(V.base)] : [])].find(p => s.mod[ev + '|' + p] && s.mod[ev + '|' + p].b), md = po && s.mod[ev + '|' + po]; h.hidden = !po; if (!po) return;
     const hoyD = diaTemp(D.hoy, T), ds = D.modDias, B = md.b, en = (d, j) => { const x = Math.max(ds[0], Math.min(ds[ds.length - 1], d)); let i = 0; while (i < ds.length - 2 && ds[i + 1] < x) i++; return B[i][j] + (B[i + 1][j] - B[i][j]) * (x - ds[i]) / (ds[i + 1] - ds[i]); };
