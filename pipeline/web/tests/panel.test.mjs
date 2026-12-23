@@ -82,3 +82,12 @@ test('última vez de cada prueba: es la carrera más reciente de esa prueba y se
     }
   }
 });
+
+test('campeonatos por puntos: la carrera que se enseña en cada prueba es la que da esos puntos, sea de 25 o de 50 m', () => {
+  let n = 0; for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) { const D = leer(f), s = D.s;
+    for (const c of s.ctos) if (c.rk && c.rk.me) c.rk.pruebas.forEach((ev, i) => { const x = c.rk.me.ev[i]; if (!x) return; n++;
+      const m = P.carreraPts(D.wr, s, ev, c.desde, x); assert.ok(m && m[0] >= c.desde, `${f} ${ev}`);
+      assert.ok(Math.min(Math.abs(P.puntos(D.wr, s.g, ev, m[2], m[1]) - x), Math.abs(m[3] - x)) <= 1, `${f} ${c.id} ${ev}: ${m[1]} no da ${x} puntos`);
+      const v = k => D.wr[s.g][ev][k[2]] / k[1], igual = s.evs[ev].filter(k => k[0] >= c.desde && P.puntos(D.wr, s.g, ev, k[2], k[1]) === x); assert.ok(igual.every(k => v(k) <= v(m) + 1e-9), `${f} ${ev}: hay otra más rápida con esos puntos`); }); }
+  assert.ok(n > 50);
+});

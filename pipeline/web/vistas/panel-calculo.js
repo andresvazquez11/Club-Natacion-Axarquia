@@ -132,6 +132,12 @@
   /* puntos AQUA */
   const puntos = (wr, g, ev, pool, cs) => { const w = ((wr[g] || {})[ev] || {})[pool]; return w && cs ? Math.round(1000 * Math.pow(w / cs, 3)) : 0; };
 
+  /* carrera de la que salen los puntos en un campeonato por ranking: vale la que más puntos da, sea de 25 o de 50 m. pts = los del ranking (si se saben, manda la carrera que los da) */
+  function carreraPts(wr, s, ev, desde, pts) {
+    const w = (wr[s.g] || {})[ev] || {}, val = m => (w[m[2]] || 0) / m[1], L = (s.evs[ev] || []).filter(m => !desde || m[0] >= desde).sort((a, b) => val(b) - val(a) || (a[0] < b[0] ? 1 : -1));
+    // a iguales puntos (se redondean), la más rápida
+    return (pts && L.find(m => Math.min(Math.abs(puntos(wr, s.g, ev, m[2], m[1]) - pts), Math.abs((m[3] || 0) - pts)) <= 1)) || L[0] || null;
+  }
   /* última competición del nadador, con la marca que tenía antes en cada prueba. Con prueba (y piscina), la última en la que nadó esa prueba */
   function ultima(s, prueba, pool) {
     const todas = Object.entries(s.evs).filter(([ev]) => !prueba || ev === prueba).flatMap(([ev, l]) => l.filter(m => !pool || m[2] === pool).map(m => ({ev, f: m[0], cs: m[1], pool: m[2], pts: m[3], comp: m[5], lugar: m[6]}))); if (!todas.length) return null;
@@ -141,5 +147,5 @@
       return {...r, antes: a ? a[1] : null, antesF: a ? a[0] : null, par: p ? p[5] : null, puesto: p ? p[6] : null, gan: p && p[9] ? p[9][1] : null}; });
     return {comp: u.comp, fecha: ini, lugar: u.lugar, pool: u.pool, carreras, txt: par ? par.txt : null};
   }
-  G.PNL = {junta, piscinaDe, pasar, otra, proxima, haceUnAnyo, plan, ritmo, MES_MEJORA, leToca, uno, fmt, seg, dia, diaC, nomT, dias, diaTemp, fechaTemp, mejor, prob, marcaProb, nivel, deCada, filas, consejos, puntos, ultima, interp};
+  G.PNL = {junta, piscinaDe, pasar, otra, proxima, haceUnAnyo, plan, ritmo, MES_MEJORA, leToca, uno, fmt, seg, dia, diaC, nomT, dias, diaTemp, fechaTemp, mejor, prob, marcaProb, nivel, deCada, filas, consejos, puntos, carreraPts, ultima, interp};
 })(typeof window === 'undefined' ? globalThis : window);
