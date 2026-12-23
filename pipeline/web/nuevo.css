@@ -421,3 +421,4 @@ html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#
 @media (max-width:380px){.p-rkd{padding:12px 10px}.p-rkd ul{font-size:12.5px}.p-rkd li{grid-template-columns:1fr auto 56px 66px;gap:6px}}
 .p-rk b[data-t]{display:flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}.pnl .p-rk b[data-t] > span{text-align:right}
 @media (min-width:700px){.p-rk{grid-template-columns:150px 1fr 112px 84px}}@media (max-width:380px){.p-rk{column-gap:8px}.p-rk b[data-t]{gap:4px}.p-rk b[data-t] .pool-tag{font-size:11px;padding:2px 4px}}
+@media (max-width:380px){.p-rk button.n{gap:5px;font-size:14px}.p-rk button.n > span{padding-right:14px}.p-rk button.n > span::after{width:6px;height:6px}}
