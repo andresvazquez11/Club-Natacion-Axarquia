@@ -539,7 +539,7 @@ function famTemporadaDatos(s) {
   mejoras.sort((a, b) => b.rel - a.rel);
   const ins = typeof insignias === 'function' ? insignias(s) : [];
   const relevos = (FAM_RELV.get(String(s.id)) || []).filter(R => R.rel.fecha >= ini).length;   // los relevos cuentan como carreras (si ya están cargados)
-  return {ini, nombreTemp, comps: comps.length, carreras: filas.length + relevos, relevos, pbs: filas.filter(f => f.pb).length, primeras: filas.filter(f => f.primera).length,
+  return {ini, nombreTemp, comps: comps.length, carreras: (FAM_CARR.get(String(s.id)) ?? filas.length) + relevos, relevos, pbs: filas.filter(f => f.pb).length, primeras: filas.filter(f => f.primera).length,
     podios: filas.filter(f => f.puesto && f.puesto <= 3).length, victorias: filas.filter(f => f.puesto === 1).length, mejoras, insignias: ins.filter(b => b[3]).length, insigniasTotal: ins.length};
 }
 function famTemporadaFrases(s, T) {
@@ -551,7 +551,7 @@ function famTemporadaFrases(s, T) {
   return F;
 }
 /* Relevos que ha nadado el nadador (de las competiciones guardadas): [{c: carreras/<id>.json, rel}] */
-const FAM_REL = new Map(), FAM_RELV = new Map();
+const FAM_REL = new Map(), FAM_RELV = new Map(), FAM_CARR = new Map();      // FAM_CARR: carreras individuales de esta temporada según su panel (eliminatoria y final del mismo día son dos)
 function famCargarRelevos(s) {
   const k = String(s.id); if (FAM_REL.has(k)) return FAM_REL.get(k);
   const pr = (async () => {

@@ -17,6 +17,10 @@ test('una marca de 50 m no se compara con la de 25 m', () => {
 test('números de la temporada', () => {
   const n = C.numeros(s, C.carreras(s), '2627', '2026-12-20'); assert.deepEqual([...n.map(x => x[0])].slice(0, 3), [3, 5, 1]); assert.equal(C.numeros(s, C.carreras(s), '2425', '2026-12-20'), null);
 });
+test('los relevos también son carreras: suman en las carreras y en los días, cada uno en su temporada', () => {
+  const n = C.numeros(s, C.carreras(s), '2627', '2026-12-20', ['2026-12-01', '2026-12-06', '2026-06-01']); assert.deepEqual([...n[0]], [4, 'días de competición']); assert.deepEqual([...n[1]], [7, 'carreras, 2 de relevos']);
+  assert.equal(C.numeros({...s, evs: {}}, [], '2627', '2026-12-20', ['2026-12-06'])[1][0], 1);
+});
 test('marcas nuevas: la última de cada prueba, con la que tenía justo antes', () => {
   const L = C.nuevas(C.carreras(s)).L, l = L.find(r => r.ev === '50 Libre'); assert.equal(l.t, 3250); assert.equal(l.a, 3300); assert.equal(L.length, 3);
 });

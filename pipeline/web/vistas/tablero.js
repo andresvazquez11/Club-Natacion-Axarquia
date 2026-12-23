@@ -15,10 +15,13 @@ const TABLERO = (() => {
     L.forEach(r => { const k = r.ev + '|' + r.p; r.a = m[k] === undefined ? null : m[k]; r.mm = r.a !== null && r.t < r.a; if (r.a === null || r.t < r.a) m[k] = r.t; });
     return L;
   }
-  function numeros(s, R, te, hoy) {
-    const L = R.filter(r => r.te === te); if (!L.length) return null;
-    const d = new Set(L.map(r => r.f)).size, mm = new Set(L.filter(r => r.mm).map(r => r.ev + r.p)).size, h = te === T ? haceUnAnyo(s, hoy) : {n: 0}, pt = Math.max(...L.map(r => r.pts));
-    return [[d, pl(d, 'día de competición', 'días de competición')], [L.length, pl(L.length, 'carrera individual', 'carreras individuales')], [mm, pl(mm, 'prueba mejorada', 'pruebas mejoradas')],
+  /* rel: fechas de sus relevos. También son carreras suyas, así que suman en las carreras y en los días.
+     Los equipos de relevos están guardados desde julio de 2026 (carreras/): en la 25-26 se dice, porque faltan los de antes */
+  const deTemp = f => { const y = +f.slice(2, 4) - (f.slice(5, 7) < '09' ? 1 : 0); return `${String(y).padStart(2, '0')}${String(y + 1).padStart(2, '0')}`; };
+  function numeros(s, R, te, hoy, rel = []) {
+    const L = R.filter(r => r.te === te), Q = rel.filter(f => deTemp(f) === te), n = L.length + Q.length; if (!n) return null;
+    const d = new Set([...L.map(r => r.f), ...Q]).size, mm = new Set(L.filter(r => r.mm).map(r => r.ev + r.p)).size, h = te === T ? haceUnAnyo(s, hoy) : {n: 0}, pt = Math.max(0, ...L.map(r => r.pts));
+    return [[d, pl(d, 'día de competición', 'días de competición')], [n, pl(n, 'carrera', 'carreras') + (Q.length ? `, ${Q.length} de ${pl(Q.length, 'relevo', 'relevos')}${te === TA ? ' desde julio' : ''}` : '')], [mm, pl(mm, 'prueba mejorada', 'pruebas mejoradas')],
       h.n ? [`${h.mejor} de ${h.n}`, `${pl(h.n, 'prueba', 'pruebas')} más rápido que hace un año`] : [pt, 'puntos en su mejor carrera']];
   }
   /* marcas nuevas de la temporada (o de la última en la que compitió): la más reciente de cada prueba y piscina */
@@ -75,7 +78,7 @@ const TABLERO = (() => {
   const caja = (k, tit, dentro, x = '') => `<section class="tb-c${k === "obj" ? "" : " tb-" + k}" data-tb="${k}"><div class="tb-cab"><h2>${tit}</h2>${x}</div>${dentro}</section>`;
 
   function montar(host, x) {
-    H = host; X = x; const {s, D} = x, R = carreras(s), N = nuevas(R), ES = estilos(R, D.hoy), O = metas(s, D, x.estadoMeta, x.abre), nT = numeros(s, R, T, D.hoy), nA = numeros(s, R, TA, D.hoy), hoy = new Date(), hd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+    H = host; X = x; const {s, D} = x, R = carreras(s), N = nuevas(R), ES = estilos(R, D.hoy), O = metas(s, D, x.estadoMeta, x.abre), rel = x.rel || [], nT = numeros(s, R, T, D.hoy, rel), nA = numeros(s, R, TA, D.hoy, rel), hoy = new Date(), hd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
     V = {R, N, ES, nums: {[T]: nT, [TA]: nA}, te: nT ? T : TA, hd, PX: D.prox.filter(p => p[1] >= hd), key: null, ult: 0, turno: {}};
     const con = ES.some(e => e.r), hayN = nT || nA;
     host.className = `tb${O.length ? '' : ' sin-obj'}${hayN ? '' : ' sin-num'}${con ? '' : ' sin-rue'}`;
@@ -83,9 +86,15 @@ const TABLERO = (() => {
       + (con ? caja('rue', 'Sus estilos, por puntos', '<svg class="tb-rueda" viewBox="0 8 340 316" role="group" aria-label="Su mejor puntuación en cada estilo"></svg><p class="tb-pie" aria-live="polite"></p>') : '')
       + caja('mej', '', '') + caja('sem', 'Próxima competición', '<div class="tb-falta"></div><div class="tb-ritmo"></div><button type="button" class="tb-mas" data-cita hidden>Dónde es, horarios y cómo llegar</button><ul class="tb-px"></ul>')
       + (O.length ? caja('obj', 'A qué puede llegar', `<div class="tb-obj">${O.map(o => `<button type="button" class="tb-ob" data-meta="${esc(o.id)}" data-ir="p-objetivos"><b>${esc(o.n)}</b><span>${esc(o.f)}${o.lugar ? ' · ' + esc(o.lugar) : ''}</span>${o.w === null ? '' : `<span class="tb-via${o.w >= 100 ? ' ok' : ''}"><i style="width:${o.w}%"></i></span>`}<span class="${o.ok ? 'tb-ok' : ''}">${esc(o.x)}</span></button>`).join('')}</div>`) : '');
+    if (!x.rel && x.relevos) { const v = V; x.rel = []; x.relevos.then(f => { x.rel = f; if (V === v && H.isConnected && f.length) conRelevos(); }); }
     if (hayN) fichas(); if (con) rueda(); cabMej(); semana(); host.onclick = tocar; pintar(false); cita(); entrada();
   }
   function fichas() { $('.tb-nums').innerHTML = V.nums[V.te].map(([v, l]) => `<div class="tb-n"><b>${v}</b><span>${l}</span></div>`).join(''); marcaTe(); }
+  /* los relevos llegan un poco después: se cambian solo las cifras, sin repetir la entrada (salvo que falte la tarjeta o el botón de temporada) */
+  function conRelevos() {
+    const {s, D} = X, N = {[T]: numeros(s, V.R, T, D.hoy, X.rel), [TA]: numeros(s, V.R, TA, D.hoy, X.rel)}; if ([T, TA].some(k => !N[k] !== !V.nums[k])) { montar(H, X); return; }
+    V.nums = N; $$('.tb-n').forEach((c, i) => { c.firstElementChild.textContent = N[V.te][i][0]; c.lastElementChild.textContent = N[V.te][i][1]; });
+  }
   const marcaTe = () => $$('[data-te]').forEach(b => { b.classList.toggle('on', b.dataset.te === V.te); b.setAttribute('aria-pressed', b.dataset.te === V.te); });
 
   function rueda() {

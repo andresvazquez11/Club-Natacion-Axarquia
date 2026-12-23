@@ -52,7 +52,8 @@ const PANEL = (() => {
       <section data-z="ref" id="p-referente"></section>
       <section id="p-objetivos"><h2>A qué puede llegar este año</h2><p class="p-sub">Elige un campeonato: lo que le falta y qué pruebas le acercan más.</p><div class="p-metas" data-z="metas" role="group" aria-label="Elegir campeonato"></div><div data-z="obj"></div><div class="p-caja p-pleg" data-z="esc" id="p-pasos" data-corto="Qué marca toca en cada competición"></div></section>
       <section data-z="prox" id="p-proxima" class="p-pleg" data-corto="A qué tiempo apuntar en cada prueba"></section>`;
-    host.onclick = clic; if (TB) TABLERO.montar(TB, {S, s, D, sw, clic, deslizar, estadoMeta, abre, frenteHoy, verCita, temporada: typeof famTemporadaDatos === 'function' && famTemporadaDatos(sw).carreras > 0}); pintar();
+    if (typeof FAM_CARR !== 'undefined') FAM_CARR.set(String(s.id), Object.values(s.evs).flat().filter(m => m[4] === T).length);
+    host.onclick = clic; if (TB) TABLERO.montar(TB, {S, s, D, sw, clic, deslizar, estadoMeta, abre, frenteHoy, verCita, relevos: typeof famCargarRelevos === 'function' ? famCargarRelevos(sw).then(L => L.map(R => R.rel.fecha)) : null, temporada: typeof famTemporadaDatos === 'function' && famTemporadaDatos(sw).carreras > 0}); pintar();
     if (!ficha.oye) { ficha.oye = 1; let t = 0, w = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth === w) return; w = window.innerWidth; clearTimeout(t); t = setTimeout(() => { if (R && R.isConnected && D) pintar(); }, 180); }); }
   }
   /* datos prácticos de la próxima competición: están en «Más de su temporada» (plegado en el móvil) */
