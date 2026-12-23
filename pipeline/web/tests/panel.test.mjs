@@ -60,6 +60,8 @@ test('próxima cita: el tiempo a apuntar se compara con uno de la misma piscina 
     const D = leer(f), q = P.proxima(D.s, D); if (!q) continue;
     for (const l of q.L) {
       assert.ok(l.hoy > 0 && l.nor <= l.hoy, `${f} ${l.ev}`);
+      const o = P.mejor(D.s, l.ev, P.otra(l.pool), {desde: '2025-09-01'}), oc = o && P.pasar(o[1], o[2], l.pool, D.s.g, l.ev);
+      if (oc) assert.ok(l.hoy <= oc, `${f} ${l.ev}: vale más su marca de la otra piscina`);
       if (l.marca) { assert.equal(l.de, null); assert.equal(l.hoy, l.marca); } else { conv++; assert.notEqual(l.de.pool, l.pool); assert.equal(l.hoy, P.pasar(l.de.cs, l.de.pool, l.pool, D.s.g, l.ev)); }
     }
   }

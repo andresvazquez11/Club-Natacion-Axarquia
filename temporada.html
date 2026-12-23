@@ -2237,7 +2237,7 @@ html.acuatico .portada::after{background:linear-gradient(180deg,transparent 30%,
 .p-rej{stroke:var(--ln)}.p-pt{stroke:var(--p-sup);stroke-width:2}
 .p-m{color:var(--good)!important}.p-am{color:var(--p-am)!important}
 .p-fr{display:inline-block;width:4px;height:14px;border-radius:2px;flex:none;background:var(--c)}
-.p-pis-t{font-style:normal;font-size:12px;font-weight:600;color:var(--p-tx2);border:1px solid var(--p-via);border-radius:6px;padding:1px 6px;white-space:nowrap}
+
 .p-nota{font-size:12.5px;color:var(--p-tx3);margin-top:12px;max-width:88ch}
 .p-gran{font-size:18px;line-height:1.4;color:var(--p-tx2);margin:6px 0 12px}.p-gran b,.p-frase b,.p-res b{color:var(--p-tx)}
 [data-z="gr"]{min-height:50px}
@@ -2560,10 +2560,10 @@ html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#
 .sub-cab>.av-b{position:absolute!important;margin-top:-18px}
 
 /* piscina junto al tiempo en las tarjetas del Resumen, y la marca real debajo de la convertida */
-.p-ti b .p-pis-t{font-size:12.5px;font-weight:700;letter-spacing:0;vertical-align:middle;margin-left:7px;white-space:nowrap}
+.p-ti b .pool-tag{font-size:12.5px;margin-left:7px}
 .p-chu span small{display:block;font-size:11.5px;line-height:1.25;color:var(--p-tx3)}
 @media (max-width:600px){
-  .p-ti b:has(.p-pis-t){display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:25px;line-height:1.3}.p-ti b .p-pis-t{margin-left:0;font-size:11.5px}
+  .p-ti b:has(.pool-tag){display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:25px;line-height:1.3}.p-ti b .pool-tag{margin-left:0;font-size:11.5px}
 }
 @media (max-width:380px){.p-chu{column-gap:5px!important;font-size:13px}.p-chu span small{font-size:10.5px}}
 @media (max-width:699px){.p-chu{grid-template-columns:minmax(0,1.15fr) minmax(0,1.1fr) minmax(0,.95fr) minmax(0,.9fr)}}
@@ -4223,10 +4223,15 @@ document.addEventListener('click', ev => {
     for (const p of ['25m', '50m']) { const pr = v(mejor(s, ev, p, {t: '2526'})), ac = v(mejor(s, ev, p, {t: T})), n = marcaProb(s, ev, p, .5, D.cal), b = marcaProb(s, ev, p, .2, D.cal);
       X[p] = {prev: pr, act: ac, base: pr || ac ? Math.min(pr || Infinity, ac || Infinity) : null, n, b, meta: (metas && metas[p]) || null, real: !!(pr || ac), antes: v(mejor(s, ev, p, {t: '2526', hasta}))}; }
     if (!X['25m'].real && !X['50m'].real) return null;
-    const lleno = {}; for (const p of ['25m', '50m']) { const a = X[p], o = X[otra(p)], q = k => a[k] ?? pasar(o[k], otra(p), p, s.g, ev); lleno[p] = a.real ? {...a, n: a.n ?? q('n'), b: a.b ?? q('b'), meta: q('meta')} : {...a, prev: q('prev'), base: q('base'), n: q('n'), b: q('b'), meta: q('meta')}; }
-    const F = {}; for (const p of ['25m', '50m']) { const a = lleno[p]; if (!a.base) continue; const med = a.n === null ? null : Math.min(a.n, a.base), bue = a.b === null ? null : Math.min(a.b, a.base), fin = metas ? a.meta : bue;
+    /* Si su marca de la otra piscina, convertida, es mejor que la que tiene en esta, vale más esa: con 2.975 carreras reales de nadadores del club falla de media
+       un 2,5 % frente al 3,8 % de partir de la floja. Para una mínima (metas) cuenta la marca real, y la convertida solo mueve la progresión normal. */
+    const menor = (x, y) => x && y ? Math.min(x, y) : x || y || null;
+    const delante = (a, de, r) => { const cb = de('base'); if (!cb || cb >= a.base) return r; const n = menor(r.n, de('n')); if (metas) return {...r, baseN: cb, nN: n};
+      return {...r, real: false, base: cb, n, b: menor(r.b, de('b')), prev: menor(a.prev, de('prev')), act: menor(a.act, de('act'))}; };
+    const lleno = {}; for (const p of ['25m', '50m']) { const a = X[p], o = X[otra(p)], q = k => a[k] ?? pasar(o[k], otra(p), p, s.g, ev); lleno[p] = a.real ? delante(a, k => pasar(o[k], otra(p), p, s.g, ev), {...a, n: a.n ?? q('n'), b: a.b ?? q('b'), meta: q('meta')}) : {...a, prev: q('prev'), base: q('base'), n: q('n'), b: q('b'), meta: q('meta')}; }
+    const F = {}; for (const p of ['25m', '50m']) { const a = lleno[p]; if (!a.base) continue; const bN = a.baseN || a.base, nN = a.nN || a.n, med = nN === null ? null : Math.min(nN, bN), bue = a.b === null ? null : Math.min(a.b, a.base), fin = metas ? a.meta : bue;
       const frac = (d, z0) => { const x = avance(dh), z = avance(z0); return z > x ? Math.max(0, avance(d) - x) / (z - x) : 1; };
-      F[p] = {...a, fin, req: d => fin === null ? null : Math.round(a.base - (a.base - fin) * frac(d, du)), nor: d => med === null ? null : Math.round(a.base - (a.base - med) * frac(d, 330)),
+      F[p] = {...a, fin, req: d => fin === null ? null : Math.round(a.base - (a.base - fin) * frac(d, du)), nor: d => med === null ? null : Math.round(bN - (bN - med) * frac(d, 330)),
         ideal: a.prev && fin !== null ? d => Math.round(a.prev - (a.prev - fin) * Math.min(1, avance(d) / avance(du))) : null}; }
     const G0 = F[pool] ? pool : otra(pool), Q = F[G0]; if (!Q) return null;
     const pasos = C.map(c => { const d = diaTemp(c[0], T), p = piscinaDe(c[2]), u = F[p] ? p : G0; return {d, f: c[0], c: c[2], lugar: c[3], amb: c[4], pool: u, sabe: !!p, eq: !F[u].real, req: F[u].req(d), nor: F[u].nor(d), g: {req: Q.req(d), nor: Q.nor(d)}}; });
@@ -4234,12 +4239,12 @@ document.addEventListener('click', ev => {
     const ps = ['25m', '50m'], ok = metas && ps.find(p => X[p].meta && validas && validas[p] && validas[p] <= X[p].meta), rep = metas && !ok && ps.find(p => X[p].meta && X[p].base && X[p].base <= X[p].meta);
     return {pool: G0, base: Q.base, prev: Q.prev, act: Q.act, real: Q.real, meta: Q.fin, toca: Q.ideal ? Q.ideal(dh) : null, antes: Q.antes, ideal: Q.ideal, pasos, hechas, dh, du, R, C, logrado: ok || null, repetir: rep || null, marcas: X};
   }
-  /* tiempos a los que apuntar en su próxima competición, prueba a prueba. marca: la suya en esa piscina (esta temporada o la pasada); si no tiene, de = su marca
+  /* tiempos a los que apuntar en su próxima competición, prueba a prueba. marca: la suya en esa piscina (esta temporada o la pasada); si no tiene, o es peor que la de la otra, de = su marca
      en la otra piscina y hoy = esa marca convertida, para que el tiempo a apuntar se compare siempre con uno de la misma piscina */
   function proxima(s, D) {
     const c = D.prox.find(p => leToca(s, p[2])); if (!c) return null; const p = piscinaDe(c[2]);
-    const L = Object.keys(s.evs).map(ev => { const q = plan(s, ev, p || '25m', null, '2027-07-31', D, null); if (!q || !q.pasos.length) return null; const x = q.pasos[0], b = q.marcas[x.pool]; const de = b.base ? null : {cs: q.marcas[otra(x.pool)].base, pool: otra(x.pool)};
-      return x.nor === null ? null : {ev, pool: x.pool, marca: b.base, de, hoy: b.base || pasar(de.cs, de.pool, x.pool, s.g, ev), eq: !b.base, nor: x.nor, gran: x.req}; }).filter(Boolean);
+    const L = Object.keys(s.evs).map(ev => { const q = plan(s, ev, p || '25m', null, '2027-07-31', D, null); if (!q || !q.pasos.length) return null; const x = q.pasos[0], b = q.marcas[x.pool]; const de = !x.eq ? null : {cs: q.marcas[otra(x.pool)].base, pool: otra(x.pool)};
+      return x.nor === null ? null : {ev, pool: x.pool, marca: de ? null : b.base, de, hoy: !de ? b.base : pasar(de.cs, de.pool, x.pool, s.g, ev), eq: x.eq, nor: x.nor, gran: x.req}; }).filter(Boolean);
     return {c, pool: p, L};
   }
   /* respecto a hace un año, a estas mismas alturas: [pruebas comparables, en cuántas va más rápido, cambio medio en %] */
@@ -4302,7 +4307,7 @@ const PANEL = (() => {
   const T = '2627', TA = '2526', ESC = ['Libre', 'Espalda', 'Braza', 'Mariposa', 'Estilos'], MESES = ['sep', 'oct', 'nov', 'dic', 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago'];
   const col = ev => `var(--e-${ev.split(' ')[1].toLowerCase()})`, fr = ev => `<i class="p-fr" style="--c:${col(ev)}"></i>`;
   const ordEv = (a, b) => ESC.indexOf(a.split(' ')[1]) - ESC.indexOf(b.split(' ')[1]) || parseInt(a) - parseInt(b);
-  const nom = n => String(n).split(' ')[0], pm = p => p === '25m' ? 'piscina de 25 m' : 'piscina de 50 m', pc = p => p.replace('m', ' m'), pTag = p => p ? `<i class="p-pis-t">${pc(p)}</i>` : '';
+  const nom = n => String(n).split(' ')[0], pm = p => p === '25m' ? 'piscina de 25 m' : 'piscina de 50 m', pc = p => p.replace('m', ' m'), pTag = p => p ? etiquetaPiscina(p) : '';
   const plano = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const corto = t => String(t).replace(/^(Final )?[XVLI]+ /, '$1').replace(/Campeonato (de )?/, 'Cto. ').replace(/Prebenjamín – Benjamín( – Alevín)?/, '').replace(/ - Málaga$/, '').replace(/ – Zona oriental/i, '').replace(/\s+/g, ' ').trim();
   const abre = c => c.nombre.replace(/^[XVLI]+ /, '').replace(/Campeonato de /, '').replace(/\s*\(.*?\)/g, '').replace(/ · nacidos.*/, '');
@@ -4356,7 +4361,7 @@ const PANEL = (() => {
     const s = S.s, ev = S.ev, todo = S.pool === 'todo', j = todo ? PNL.junta(s, ev) : {base: S.pool, evs: {[ev]: (s.evs[ev] || []).filter(m => m[2] === S.pool)}}, base = j.base, mez = j.evs[ev].some(m => m[7]);
     const a = c => c === null || c === undefined ? null : c, pv = mejor(j, ev, base, {t: '2526'}), p1 = pv && pv[7] ? pv[7].pool : base, hay = p => s.tipico[ev + '|' + p] || s.fan[ev + '|' + p], src = !todo || hay(p1) ? p1 : hay(otra(p1)) ? otra(p1) : p1;
     const paso = (cs, de) => a(PNL.pasar(cs, de, base, s.g, ev)), tp = s.tipico[ev + '|' + src], f = s.fan[ev + '|' + src], pr = q => f ? paso(marcaProb(s, ev, src, q, D.cal), src) : null;
-    return {v: j, base, mez, todo, src, fan: f, med: pr(.5), bue: pr(.2), tip: tp ? [paso(tp[0], src), ...tp.slice(1)] : null, eqSrc: src !== base, paso, tag: todo && mez ? '<i class="p-pis-t">25 y 50 m juntas</i>' : pTag(base)};
+    return {v: j, base, mez, todo, src, fan: f, med: pr(.5), bue: pr(.2), tip: tp ? [paso(tp[0], src), ...tp.slice(1)] : null, eqSrc: src !== base, paso, tag: todo && mez ? '<span class="pool-tag">25 y 50 m juntas</span>' : pTag(base)};
   }
   const otra = PNL.otra, real = o => o ? ` <span class="p-eq">(calculado: hizo ${fmt(o.cs)} en ${pc(o.pool)}${o.pool === '50m' ? ` − ${segPiscinas(S.s.g, S.ev).toFixed(2)} s` : ''})</span>` : '', ap = o => o ? '≈\u00a0' : '';
   const notaMez = V => V.mez ? ` Punto hueco: la nadó en 50 m y aquí se le restan ${segPiscinas(S.s.g, S.ev).toFixed(2)} s para pasarla a 25 m. Para ver solo las reales, elige 25 m o 50 m arriba.` : '';
@@ -4407,7 +4412,7 @@ const PANEL = (() => {
     const res = [mejoras ? `${mejoras} ${mejoras > 1 ? 'mejores marcas' : 'mejor marca'}` : '', estr ? `${estr} ${estr > 1 ? 'pruebas nuevas' : 'prueba nueva'}` : ''].filter(Boolean).join(' y '), xs = $('.p-cars', host) ? $('.p-cars', host).scrollLeft : 0;
     host.innerHTML = `<h2>Cómo le fue en su última competición</h2><p class="p-sub">${esc(U.comp)}, ${dia(U.fecha)}. ${U.carreras.length} ${U.carreras.length > 1 ? 'pruebas' : 'prueba'}${res ? ', con ' + res : ''}.</p>
       <div class="p-g p-g1"><div class="p-cars">${U.carreras.map(c => { const d = c.antes ? c.cs - c.antes : null; return `<button class="p-car${c === r ? ' on' : ''}" data-ev="${c.ev}" data-pool="${c.pool}">${fr(c.ev)}<span class="n">${c.ev}</span><b>${fmt(c.cs)}</b>
-        <small>${c.puesto ? `${c.puesto}º, en ${pc(c.pool)}` : pc(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + seg(d) : d === 0 ? 'Iguala su marca' : 'A ' + seg(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`;
+        <small>${c.puesto ? c.puesto + 'º ' : ''}${pTag(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + seg(d) : d === 0 ? 'Iguala su marca' : 'A ' + seg(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`;
     $('.p-cars', host).scrollLeft = xs; aLaVista($('.p-cars', host)); const h = z('car');
     if (!r) { h.innerHTML = `<div class="p-caja"><p class="p-sub" style="margin:0">No nadó ${S.ev} en esta competición. Elige una de las que sí nadó para ver la carrera.</p></div>`; return; }
     const dist = parseInt(r.ev), edad = 2027 - s.y, cur = D.curvas[`${s.g}|${r.ev}|${r.pool}`], esp = s.ctos.find(c => c.amb === 'es' && c.min && c.min[r.ev]), me = esp && esp.min[r.ev][r.pool], meta = me ? Math.max(me[0] || 0, me[1] || 0) : 0, d = r.antes ? r.cs - r.antes : null;
@@ -4568,7 +4573,7 @@ const PANEL = (() => {
     el.innerHTML = `${tit}<div class="p-gran">${est}${ant}</div><div class="p-g p-g2 p-arr"><div>${leyenda([['var(--p-yo)', 'lo que ha nadado'], !listo && ['var(--p-req)', nA.toLowerCase()], nor && ['var(--p-otro)', 'progresión normal'], !listo && P.ideal && ['var(--p-tx3)', 'ritmo ideal', 'p-disc']])}<p class="p-lee" data-lee></p><div class="p-gr"></div>
       <p class="p-nota">${pat}Los escalones siguen ${P.R.n >= 4 ? 'su propio calendario de mejora, mezclado con el del club' : 'el calendario medio de mejora del club'}. La gráfica está en ${pm(P.pool)}${P.pasos.some(p => p.pool !== P.pool) ? '; los puntos huecos son competiciones en la otra piscina, colocadas en su equivalente' : ''}.</p></div>
       <ol class="p-cam">${P.hechas.slice(-3).map(x => `<li class="ya"><time>${diaC(x.f)}</time><div><b>${esc(corto(x.c))}</b>${pTag(x.pool)}</div><p><b>${fmt(x.cs)}</b><small>${x.toca && !listo ? (x.cs <= x.toca ? 'en ritmo, tocaba ' : 'tocaba ') + fmt(x.toca) : 'hecho'}</small></p></li>`).join('')}
-      ${P.pasos.map((p, i) => `<li class="${i ? '' : 'sig'}"><time>${diaC(p.f)}</time><div><b>${esc(corto(p.c))}</b>${p.sabe ? pTag(p.pool) : '<i class="p-pis-t">piscina por saber</i>'}${/^(Andalucía|España)$/.test(p.amb) && !/clubes/i.test(p.c) ? '<small>si se clasifica</small>' : ''}</div><p>${listo ? '' : `<b>${p.eq ? '≈ ' : ''}${fmt(p.req)}</b>`}${nor ? (listo ? `<b>${p.eq ? '≈ ' : ''}${fmt(p.nor)}</b>` : `<small>normal ${fmt(p.nor)}</small>`) : ''}</p></li>`).join('')}</ol></div>
+      ${P.pasos.map((p, i) => `<li class="${i ? '' : 'sig'}"><time>${diaC(p.f)}</time><div><b>${esc(corto(p.c))}</b>${p.sabe ? pTag(p.pool) : '<span class="pool-tag">piscina por saber</span>'}${/^(Andalucía|España)$/.test(p.amb) && !/clubes/i.test(p.c) ? '<small>si se clasifica</small>' : ''}</div><p>${listo ? '' : `<b>${p.eq ? '≈ ' : ''}${fmt(p.req)}</b>`}${nor ? (listo ? `<b>${p.eq ? '≈ ' : ''}${fmt(p.nor)}</b>` : `<small>normal ${fmt(p.nor)}</small>`) : ''}</p></li>`).join('')}</ol></div>
       <p class="p-nota">Cada tiempo está en la piscina de esa competición (la liga en 25 m, los campeonatos de Andalucía en 50 m).${eq ? ' «≈»: aún no tiene marca en esa piscina y se calcula desde la otra con la tabla de la RFEN.' : ''} El programa de pruebas de cada jornada todavía no se conoce. Se recalcula con cada marca nueva.</p>`;
     const g = $('.p-gr', el), W = ancho(g), H = mv() ? 270 : 330, x0 = 52, x1 = W - 14, y0 = 20, y1 = H - 30, he = P.hechas.map(x => x.pool === P.pool ? x : {...x, o: x, cs: PNL.pasar(x.cs, x.pool, P.pool, s.g, ev)}).filter(x => x.cs), mt = listo && metas ? metas[P.pool] : null, vs = [P.base, P.prev, P.meta, mt, listo && P.base * .985, ...he.map(x => x.cs), ...P.pasos.flatMap(p => [p.g.nor, listo ? null : p.g.req])].filter(Boolean); let lo = Math.min(...vs), hi = Math.max(...vs); const mg = Math.max(30, (hi - lo) * .12); lo -= mg; hi += mg;
     const X = d => x0 + d / Math.max(P.du, 1) * (x1 - x0), Y = v => y1 - (v - lo) / (hi - lo) * (y1 - y0), esc1 = k => `M${X(P.dh)} ${Y(P.base)}` + P.pasos.map(p => `H${X(p.d)}V${Y(p.g[k])}`).join(''), pts = P.ideal && !listo ? Array.from({length: 41}, (_, i) => P.du * i / 40) : [], pt = (p, k, r, cl2) => `<circle cx="${X(p.d)}" cy="${Y(p.g[k])}" r="${r}" fill="${p.pool === P.pool ? cl2 : 'var(--p-sup)'}" stroke="${p.pool === P.pool ? 'var(--p-sup)' : cl2}" stroke-width="2"/>`;
@@ -4588,7 +4593,7 @@ const PANEL = (() => {
     const h = z('prox'), q = S.px; if (!q || !q.L.length) { h.innerHTML = ''; return; } const L = q.L.sort((a, b) => ordEv(a.ev, b.ev));
     h.innerHTML = `<h2>Tiempos para la próxima</h2><p class="p-sub">${esc(q.c[2])}, ${dia(q.c[0])}${q.c[3] ? ', ' + esc(q.c[3].split('.')[0]) : ''}. ${q.pool ? `Se nada en ${pm(q.pool)}.` : 'Aún no se sabe en qué piscina se nada.'}</p><div class="p-caja"><div class="p-chu p-chu-h"><span></span><span>Su mejor marca</span><span>Para ir en ritmo</span><span>Un gran día</span></div>
       ${L.map(l => `<button class="p-chu${l.ev === S.ev ? ' on' : ''}" data-ev="${l.ev}"><span class="n">${fr(l.ev)}${l.ev}</span><span>${l.marca ? fmt(l.marca) : `≈ ${fmt(l.hoy)}<small>${fmt(l.de.cs)} en ${pc(l.de.pool)}</small>`}</span><b>${fmt(l.nor)}</b><span>${fmt(l.gran)}</span></button>`).join('')}
-      <p class="p-nota">«Para ir en ritmo» es la mejora normal de los nadadores con su marca y edad repartida hasta ese día; «un gran día», la de un año muy bueno. ${L.some(l => l.eq) ? '«≈»: no tiene marca reciente en esa piscina, así que se convierte la que tiene en la otra (debajo) con la tabla de la RFEN. En 50 m hay menos giros y los tiempos salen más altos que en 25 m.' : ''} Solo salen las pruebas con bastantes nadadores parecidos.</p></div>`;
+      <p class="p-nota">«Para ir en ritmo» es la mejora normal de los nadadores con su marca y edad repartida hasta ese día; «un gran día», la de un año muy bueno. ${L.some(l => l.eq) ? '«≈»: no tiene marca reciente en esa piscina, o la que tiene en la otra es mejor, así que se convierte esa (debajo) con la tabla de la RFEN. En 50 m hay menos giros y los tiempos salen más altos que en 25 m.' : ''} Solo salen las pruebas con bastantes nadadores parecidos.</p></div>`;
   }
 
   /* ═══ CLUB ═══ */

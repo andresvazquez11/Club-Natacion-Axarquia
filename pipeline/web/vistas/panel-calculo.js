@@ -70,10 +70,15 @@
     for (const p of ['25m', '50m']) { const pr = v(mejor(s, ev, p, {t: '2526'})), ac = v(mejor(s, ev, p, {t: T})), n = marcaProb(s, ev, p, .5, D.cal), b = marcaProb(s, ev, p, .2, D.cal);
       X[p] = {prev: pr, act: ac, base: pr || ac ? Math.min(pr || Infinity, ac || Infinity) : null, n, b, meta: (metas && metas[p]) || null, real: !!(pr || ac), antes: v(mejor(s, ev, p, {t: '2526', hasta}))}; }
     if (!X['25m'].real && !X['50m'].real) return null;
-    const lleno = {}; for (const p of ['25m', '50m']) { const a = X[p], o = X[otra(p)], q = k => a[k] ?? pasar(o[k], otra(p), p, s.g, ev); lleno[p] = a.real ? {...a, n: a.n ?? q('n'), b: a.b ?? q('b'), meta: q('meta')} : {...a, prev: q('prev'), base: q('base'), n: q('n'), b: q('b'), meta: q('meta')}; }
-    const F = {}; for (const p of ['25m', '50m']) { const a = lleno[p]; if (!a.base) continue; const med = a.n === null ? null : Math.min(a.n, a.base), bue = a.b === null ? null : Math.min(a.b, a.base), fin = metas ? a.meta : bue;
+    /* Si su marca de la otra piscina, convertida, es mejor que la que tiene en esta, vale más esa: con 2.975 carreras reales de nadadores del club falla de media
+       un 2,5 % frente al 3,8 % de partir de la floja. Para una mínima (metas) cuenta la marca real, y la convertida solo mueve la progresión normal. */
+    const menor = (x, y) => x && y ? Math.min(x, y) : x || y || null;
+    const delante = (a, de, r) => { const cb = de('base'); if (!cb || cb >= a.base) return r; const n = menor(r.n, de('n')); if (metas) return {...r, baseN: cb, nN: n};
+      return {...r, real: false, base: cb, n, b: menor(r.b, de('b')), prev: menor(a.prev, de('prev')), act: menor(a.act, de('act'))}; };
+    const lleno = {}; for (const p of ['25m', '50m']) { const a = X[p], o = X[otra(p)], q = k => a[k] ?? pasar(o[k], otra(p), p, s.g, ev); lleno[p] = a.real ? delante(a, k => pasar(o[k], otra(p), p, s.g, ev), {...a, n: a.n ?? q('n'), b: a.b ?? q('b'), meta: q('meta')}) : {...a, prev: q('prev'), base: q('base'), n: q('n'), b: q('b'), meta: q('meta')}; }
+    const F = {}; for (const p of ['25m', '50m']) { const a = lleno[p]; if (!a.base) continue; const bN = a.baseN || a.base, nN = a.nN || a.n, med = nN === null ? null : Math.min(nN, bN), bue = a.b === null ? null : Math.min(a.b, a.base), fin = metas ? a.meta : bue;
       const frac = (d, z0) => { const x = avance(dh), z = avance(z0); return z > x ? Math.max(0, avance(d) - x) / (z - x) : 1; };
-      F[p] = {...a, fin, req: d => fin === null ? null : Math.round(a.base - (a.base - fin) * frac(d, du)), nor: d => med === null ? null : Math.round(a.base - (a.base - med) * frac(d, 330)),
+      F[p] = {...a, fin, req: d => fin === null ? null : Math.round(a.base - (a.base - fin) * frac(d, du)), nor: d => med === null ? null : Math.round(bN - (bN - med) * frac(d, 330)),
         ideal: a.prev && fin !== null ? d => Math.round(a.prev - (a.prev - fin) * Math.min(1, avance(d) / avance(du))) : null}; }
     const G0 = F[pool] ? pool : otra(pool), Q = F[G0]; if (!Q) return null;
     const pasos = C.map(c => { const d = diaTemp(c[0], T), p = piscinaDe(c[2]), u = F[p] ? p : G0; return {d, f: c[0], c: c[2], lugar: c[3], amb: c[4], pool: u, sabe: !!p, eq: !F[u].real, req: F[u].req(d), nor: F[u].nor(d), g: {req: Q.req(d), nor: Q.nor(d)}}; });
@@ -81,12 +86,12 @@
     const ps = ['25m', '50m'], ok = metas && ps.find(p => X[p].meta && validas && validas[p] && validas[p] <= X[p].meta), rep = metas && !ok && ps.find(p => X[p].meta && X[p].base && X[p].base <= X[p].meta);
     return {pool: G0, base: Q.base, prev: Q.prev, act: Q.act, real: Q.real, meta: Q.fin, toca: Q.ideal ? Q.ideal(dh) : null, antes: Q.antes, ideal: Q.ideal, pasos, hechas, dh, du, R, C, logrado: ok || null, repetir: rep || null, marcas: X};
   }
-  /* tiempos a los que apuntar en su próxima competición, prueba a prueba. marca: la suya en esa piscina (esta temporada o la pasada); si no tiene, de = su marca
+  /* tiempos a los que apuntar en su próxima competición, prueba a prueba. marca: la suya en esa piscina (esta temporada o la pasada); si no tiene, o es peor que la de la otra, de = su marca
      en la otra piscina y hoy = esa marca convertida, para que el tiempo a apuntar se compare siempre con uno de la misma piscina */
   function proxima(s, D) {
     const c = D.prox.find(p => leToca(s, p[2])); if (!c) return null; const p = piscinaDe(c[2]);
-    const L = Object.keys(s.evs).map(ev => { const q = plan(s, ev, p || '25m', null, '2027-07-31', D, null); if (!q || !q.pasos.length) return null; const x = q.pasos[0], b = q.marcas[x.pool]; const de = b.base ? null : {cs: q.marcas[otra(x.pool)].base, pool: otra(x.pool)};
-      return x.nor === null ? null : {ev, pool: x.pool, marca: b.base, de, hoy: b.base || pasar(de.cs, de.pool, x.pool, s.g, ev), eq: !b.base, nor: x.nor, gran: x.req}; }).filter(Boolean);
+    const L = Object.keys(s.evs).map(ev => { const q = plan(s, ev, p || '25m', null, '2027-07-31', D, null); if (!q || !q.pasos.length) return null; const x = q.pasos[0], b = q.marcas[x.pool]; const de = !x.eq ? null : {cs: q.marcas[otra(x.pool)].base, pool: otra(x.pool)};
+      return x.nor === null ? null : {ev, pool: x.pool, marca: de ? null : b.base, de, hoy: !de ? b.base : pasar(de.cs, de.pool, x.pool, s.g, ev), eq: x.eq, nor: x.nor, gran: x.req}; }).filter(Boolean);
     return {c, pool: p, L};
   }
   /* respecto a hace un año, a estas mismas alturas: [pruebas comparables, en cuántas va más rápido, cambio medio en %] */
