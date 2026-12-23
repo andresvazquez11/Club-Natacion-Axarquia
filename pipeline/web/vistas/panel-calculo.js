@@ -81,10 +81,12 @@
     const ps = ['25m', '50m'], ok = metas && ps.find(p => X[p].meta && validas && validas[p] && validas[p] <= X[p].meta), rep = metas && !ok && ps.find(p => X[p].meta && X[p].base && X[p].base <= X[p].meta);
     return {pool: G0, base: Q.base, prev: Q.prev, act: Q.act, real: Q.real, meta: Q.fin, toca: Q.ideal ? Q.ideal(dh) : null, antes: Q.antes, ideal: Q.ideal, pasos, hechas, dh, du, R, C, logrado: ok || null, repetir: rep || null, marcas: X};
   }
-  /* tiempos a los que apuntar en su próxima competición, prueba a prueba */
+  /* tiempos a los que apuntar en su próxima competición, prueba a prueba. marca: la suya en esa piscina (esta temporada o la pasada); si no tiene, de = su marca
+     en la otra piscina y hoy = esa marca convertida, para que el tiempo a apuntar se compare siempre con uno de la misma piscina */
   function proxima(s, D) {
     const c = D.prox.find(p => leToca(s, p[2])); if (!c) return null; const p = piscinaDe(c[2]);
-    const L = Object.keys(s.evs).map(ev => { const q = plan(s, ev, p || '25m', null, '2027-07-31', D, null); if (!q || !q.pasos.length) return null; const x = q.pasos[0], b = q.marcas[x.pool]; return x.nor === null ? null : {ev, pool: x.pool, marca: b.base, eq: !b.base, nor: x.nor, gran: x.req}; }).filter(Boolean);
+    const L = Object.keys(s.evs).map(ev => { const q = plan(s, ev, p || '25m', null, '2027-07-31', D, null); if (!q || !q.pasos.length) return null; const x = q.pasos[0], b = q.marcas[x.pool]; const de = b.base ? null : {cs: q.marcas[otra(x.pool)].base, pool: otra(x.pool)};
+      return x.nor === null ? null : {ev, pool: x.pool, marca: b.base, de, hoy: b.base || pasar(de.cs, de.pool, x.pool, s.g, ev), eq: !b.base, nor: x.nor, gran: x.req}; }).filter(Boolean);
     return {c, pool: p, L};
   }
   /* respecto a hace un año, a estas mismas alturas: [pruebas comparables, en cuántas va más rápido, cambio medio en %] */

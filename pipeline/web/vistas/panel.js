@@ -91,14 +91,17 @@ const PANEL = (() => {
     plegables(R); vistazo(); carrera(); evolucion(); posicion(); crecer(); metas(); chuleta(); plegables(document);
   }
 
+  /* el tiempo a apuntar, frente a lo que ya hace: en 50 m salen tiempos más altos que en 25 m, así que sin esto parece que tenga que ir más lento */
+  const frenteHoy = l => { const d = l.nor - l.hoy, m = d < 0 ? `sería mejorar ${seg(d)}` : 'sería igualarlo';
+    return l.de ? `Su ${fmt(l.de.cs)} de ${pc(l.de.pool)} equivale a ${fmt(l.hoy)} en ${pc(l.pool)}: ${m}` : `En ${pc(l.pool)} tiene ${fmt(l.hoy)}: ${m}`; };
   /* ── de un vistazo: las cuatro preguntas de un padre ── */
   function vistazo() {
     const s = S.s, U = S.U, r = U && [...U.carreras].sort((a, b) => (a.antes ? a.cs / a.antes : 1) - (b.antes ? b.cs / b.antes : 1))[0], h = haceUnAnyo(s, D.hoy), c = s.ctos.find(x => x.rk || x.min), px = S.px = proxima(s, D), q = px && (px.L.find(l => l.ev === S.ev) || px.L[0]);
     const t = (ir, et, v, p, k = '') => `<button class="p-ti" data-ir="${ir}"><small>${et}</small><b class="${k}">${v}</b><span>${p}</span></button>`, d = r && r.antes ? r.cs - r.antes : null;
-    z('vis').innerHTML = (r ? t('p-ultima', 'Última competición', fmt(r.cs), `${r.ev}, ${d === null ? 'primera vez' : d < 0 ? 'mejora ' + seg(d) : 'a ' + seg(d) + ' de su mejor'}`, d !== null && d < 0 ? 'p-m' : '') : '')
+    z('vis').innerHTML = (r ? t('p-ultima', 'Última competición', fmt(r.cs) + pTag(r.pool), `${r.ev}, ${d === null ? 'primera vez' : d < 0 ? 'mejora ' + seg(d) : 'a ' + seg(d) + ' de su mejor'}`, d !== null && d < 0 ? 'p-m' : '') : '')
       + t('p-temporada', 'Frente a hace un año', h.n ? `${h.mejor} de ${h.n}` : 'Sin comparar', h.n ? `${h.n > 1 ? 'pruebas' : 'prueba'} más rápido que entonces${h.media > 0 ? `; de media, un ${h.media.toFixed(1).replace('.', ',')} %` : ''}` : 'aún no repite pruebas de hace un año', h.n && h.mejor === h.n ? 'p-m' : '')
       + (c ? (() => { const [k, x] = estadoMeta(s, c); return t('p-objetivos', esc(abre(c)), x.split(': ')[0], x.includes(': ') ? x.split(': ').slice(1).join(': ') : diaC(c.d1), k); })() : '')
-      + (q ? t('p-proxima', `Próxima cita, ${diaC(px.c[0])}`, fmt(q.nor), `para ir en ritmo en ${q.ev}, ${pc(q.pool)}`) : '');
+      + (q ? t('p-proxima', `Próxima cita, ${diaC(px.c[0])}`, fmt(q.nor) + pTag(q.pool), `para ir en ritmo en ${q.ev}${px.pool ? '' : `, si se nada en ${pc(q.pool)}`}. ${frenteHoy(q)}`) : '');
   }
 
   /* ── 1. última competición ── */
@@ -109,7 +112,7 @@ const PANEL = (() => {
     const res = [mejoras ? `${mejoras} ${mejoras > 1 ? 'mejores marcas' : 'mejor marca'}` : '', estr ? `${estr} ${estr > 1 ? 'pruebas nuevas' : 'prueba nueva'}` : ''].filter(Boolean).join(' y '), xs = $('.p-cars', host) ? $('.p-cars', host).scrollLeft : 0;
     host.innerHTML = `<h2>Cómo le fue en su última competición</h2><p class="p-sub">${esc(U.comp)}, ${dia(U.fecha)}. ${U.carreras.length} ${U.carreras.length > 1 ? 'pruebas' : 'prueba'}${res ? ', con ' + res : ''}.</p>
       <div class="p-g p-g1"><div class="p-cars">${U.carreras.map(c => { const d = c.antes ? c.cs - c.antes : null; return `<button class="p-car${c === r ? ' on' : ''}" data-ev="${c.ev}" data-pool="${c.pool}">${fr(c.ev)}<span class="n">${c.ev}</span><b>${fmt(c.cs)}</b>
-        <small>${c.puesto ? c.puesto + 'º de la prueba' : pc(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + seg(d) : d === 0 ? 'Iguala su marca' : 'A ' + seg(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`;
+        <small>${c.puesto ? `${c.puesto}º, en ${pc(c.pool)}` : pc(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + seg(d) : d === 0 ? 'Iguala su marca' : 'A ' + seg(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`;
     $('.p-cars', host).scrollLeft = xs; aLaVista($('.p-cars', host)); const h = z('car');
     if (!r) { h.innerHTML = `<div class="p-caja"><p class="p-sub" style="margin:0">No nadó ${S.ev} en esta competición. Elige una de las que sí nadó para ver la carrera.</p></div>`; return; }
     const dist = parseInt(r.ev), edad = 2027 - s.y, cur = D.curvas[`${s.g}|${r.ev}|${r.pool}`], esp = s.ctos.find(c => c.amb === 'es' && c.min && c.min[r.ev]), me = esp && esp.min[r.ev][r.pool], meta = me ? Math.max(me[0] || 0, me[1] || 0) : 0, d = r.antes ? r.cs - r.antes : null;
@@ -289,8 +292,8 @@ const PANEL = (() => {
   function chuleta() {
     const h = z('prox'), q = S.px; if (!q || !q.L.length) { h.innerHTML = ''; return; } const L = q.L.sort((a, b) => ordEv(a.ev, b.ev));
     h.innerHTML = `<h2>Tiempos para la próxima</h2><p class="p-sub">${esc(q.c[2])}, ${dia(q.c[0])}${q.c[3] ? ', ' + esc(q.c[3].split('.')[0]) : ''}. ${q.pool ? `Se nada en ${pm(q.pool)}.` : 'Aún no se sabe en qué piscina se nada.'}</p><div class="p-caja"><div class="p-chu p-chu-h"><span></span><span>Su mejor marca</span><span>Para ir en ritmo</span><span>Un gran día</span></div>
-      ${L.map(l => `<button class="p-chu${l.ev === S.ev ? ' on' : ''}" data-ev="${l.ev}"><span class="n">${fr(l.ev)}${l.ev}</span><span>${l.marca ? fmt(l.marca) : '<small>sin marca</small>'}</span><b>${l.eq ? '≈ ' : ''}${fmt(l.nor)}</b><span>${l.eq ? '≈ ' : ''}${fmt(l.gran)}</span></button>`).join('')}
-      <p class="p-nota">«Para ir en ritmo» es la mejora normal de los nadadores con su marca y edad repartida hasta ese día; «un gran día», la de un año muy bueno. ${L.some(l => l.eq) ? '«≈»: calculado desde la otra piscina con la tabla de la RFEN, porque no tiene marca reciente en esa.' : ''} Solo salen las pruebas con bastantes nadadores parecidos.</p></div>`;
+      ${L.map(l => `<button class="p-chu${l.ev === S.ev ? ' on' : ''}" data-ev="${l.ev}"><span class="n">${fr(l.ev)}${l.ev}</span><span>${l.marca ? fmt(l.marca) : `≈ ${fmt(l.hoy)}<small>${fmt(l.de.cs)} en ${pc(l.de.pool)}</small>`}</span><b>${fmt(l.nor)}</b><span>${fmt(l.gran)}</span></button>`).join('')}
+      <p class="p-nota">«Para ir en ritmo» es la mejora normal de los nadadores con su marca y edad repartida hasta ese día; «un gran día», la de un año muy bueno. ${L.some(l => l.eq) ? '«≈»: no tiene marca reciente en esa piscina, así que se convierte la que tiene en la otra (debajo) con la tabla de la RFEN. En 50 m hay menos giros y los tiempos salen más altos que en 25 m.' : ''} Solo salen las pruebas con bastantes nadadores parecidos.</p></div>`;
   }
 
   /* ═══ CLUB ═══ */

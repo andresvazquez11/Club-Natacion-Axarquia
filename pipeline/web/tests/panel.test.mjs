@@ -53,3 +53,15 @@ test('las dos piscinas juntas: solo se convierten las de 50 m, sin cifras rotas 
       for (const m of j.evs[ev]) { assert.equal(m[2], j.base); assert.ok(Number.isFinite(m[1])); if (m[7]) { n++; assert.equal(m[7].pool, '50m'); assert.ok(m[1] < m[7].cs, `${f} ${ev}`); } } } }
   assert.ok(n > 100);
 });
+
+test('próxima cita: el tiempo a apuntar se compara con uno de la misma piscina y nunca es peor', () => {
+  let conv = 0;
+  for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) {
+    const D = leer(f), q = P.proxima(D.s, D); if (!q) continue;
+    for (const l of q.L) {
+      assert.ok(l.hoy > 0 && l.nor <= l.hoy, `${f} ${l.ev}`);
+      if (l.marca) { assert.equal(l.de, null); assert.equal(l.hoy, l.marca); } else { conv++; assert.notEqual(l.de.pool, l.pool); assert.equal(l.hoy, P.pasar(l.de.cs, l.de.pool, l.pool, D.s.g, l.ev)); }
+    }
+  }
+  assert.ok(conv > 0);
+});
