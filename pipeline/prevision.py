@@ -4,29 +4,46 @@ No aprende nada: usa el modelo ya entrenado (prevision_modelo.npz, ver prevision
 import bisect, sys
 from prevision_comun import *
 
+def lleva(b, f):
+    """franja con la misma forma y anchura, pero con el centro acabando en f (examen, 4 temporadas: un 7 % menos de error que dejarla en lo previsto en septiembre)"""
+    c = b[:, 2]; n = c[0] + (f - c[0]) * (c - c[0]) / (c[-1] - c[0]) if f < c[0] and c[0] - c[-1] > .002 else np.full(len(c), f); return np.minimum.accumulate(b + (n - c)[:, None], 0)
+
 def predecir(C, H, ch, hoy, mod):
     TEMP = str(mod['temp']); ts = S.index(TEMP); dia = min(365, max(0, (hoy - datetime.date(2013 + ts, 9, 1)).days)); A = cargar(C); O, F, al = club(C, H, ch, TEMP); B = completa(A, O, F, al); act = {i: B[i] for i, t in H['temps'].items() if i in B}
     pre, cor, hor, nac, afi = (Arboles.lee(mod, n + '_') for n in ('pre', 'cor', 'hor', 'nac', 'afi')); R = mod['R_club']; X, _, b, K = filas(act, R, ts, ts + 1, todas=True); P = {(k[0], k[2], k[3]): (p, k[4], k[5]) for p, k in zip(b + pre.predict(X), K)}
-    X, _, K = casos(ts, R, P, B, O, dia, futuro=False); X = np.array(X, float); h = cor.predict(X); sg = np.maximum(hor.predict(X), .004)
     # el modelo de toda España, con los mismos nadadores
-    ids = list(act); g, y = np.array([act[i][0] for i in ids]), np.array([act[i][1] for i in ids]); M = np.stack([act[i][2] for i in ids], 1).astype(np.float32); Rn = mod['R_nac']; Z = niveles(M[:ts], Rn, g, y); U = np.fmin(Z[..., 0], Z[..., 1]); n = np.zeros((len(ids), 18), np.float32); Bc = np.full(M[0].shape, NN, np.float32)
-    for j, i in enumerate(ids):
+    ids = list(act); g, y = np.array([act[i][0] for i in ids]), np.array([act[i][1] for i in ids]); M = np.stack([act[i][2] for i in ids], 1).astype(np.float32); Rn = mod['R_nac']; Z = niveles(M[:ts], Rn, g, y); U = np.fmin(Z[..., 0], Z[..., 1])
+    def a_dia(dia):
+        """previsión con lo nadado hasta ese día: [(clave, previsto, horquilla)]"""
+        X, _, K = casos(ts, R, P, B, O, dia, futuro=False); X = np.array(X, float); h = cor.predict(X); sg = np.maximum(hor.predict(X), .004); n = np.zeros((len(ids), 18), np.float32); Bc = np.full(M[0].shape, NN, np.float32)
+        for j, i in enumerate(ids):
+            for d, e, k, v in O[i].get(ts, []):
+                if d <= dia: n[j, e] += 1; Bc[j, e, k] = np.fmin(Bc[j, e, k], v)
+        Xn, bn, p, e, k, md = filas_nac(Z, U, Rn, g, y, ts, Bc, n, dia, np.ones(M[0].shape, bool)); E = {(ids[a], int(c), int(d)): float(v) for a, c, d, v in zip(p, e, k, bn + md + nac.predict(Xn) + afi.predict(Xn))}
+        L = []
+        for k_, a, s in zip(K, h, sg): f = np.fmin(k_[4] + a, k_[5]); L.append((k_, (f + np.fmin(E.get((k_[0], k_[2], k_[3]), f), k_[5])) / 2, s))          # media de los dos modelos; nunca peor que lo ya nadado
+        return L
+    # la franja se lleva a lo previsto justo antes de que nadara la prueba este año (o a lo previsto hoy, si aún no la ha nadado): así acaba donde la previsión y no lo juzga con sus propias carreras
+    pri = {}
+    for i in ids:
         for d, e, k, v in O[i].get(ts, []):
-            if d <= dia: n[j, e] += 1; Bc[j, e, k] = np.fmin(Bc[j, e, k], v)
-    Xn, bn, p, e, k, md = filas_nac(Z, U, Rn, g, y, ts, Bc, n, dia, np.ones(M[0].shape, bool)); E = {(ids[a], int(c), int(d)): float(v) for a, c, d, v in zip(p, e, k, bn + md + nac.predict(Xn) + afi.predict(Xn))}
+            if d <= dia: pri[i, e] = min(d, pri.get((i, e), 999))
+    hoy_ = a_dia(dia); antes = {(k_[0], k_[2], k_[3]): f for k_, f, _ in hoy_}
+    for c in sorted(set(pri.values())):
+        for k_, f, _ in a_dia(max(0, c - 1)):
+            if pri.get((k_[0], k_[2])) == c: antes[k_[0], k_[2], k_[3]] = f
     T = {q: mod['franja_' + q] for q in ('peq', 'med', 'may')}; dist = collections.defaultdict(list); out = collections.defaultdict(dict); ce = lambda v: round(float(np.exp(v)))
     for q, a, M_ in A.values():
         for s in range(ts - 5, ts):
             for e, k in zip(*np.where(~np.isnan(M_[s]))): dist[q, e, k, 2014 + s - a].append(M_[s, e, k])
     for v in dist.values(): v.sort()
-    for k_, a, s in zip(K, h, sg):
+    for k_, f, s in hoy_:
         i, _, e, p, P0, cu, pv, ed = k_; U2 = B[i][2]
         if np.isnan(U2[ts - 1:ts + 1, e]).all(): continue                              # solo pruebas que nada (este año o el pasado)
-        f = np.fmin(P0 + a, cu); f = (f + np.fmin(E.get((i, e, p), f), cu)) / 2          # media de los dos modelos; nunca peor que lo ya nadado
         if dia > 330 and cu == cu: f = cu
         l = dist[act[i][0], e, p, ed]; r = {'pre': ce(P0), 'fin': ce(f), 'q': [ce(x) for x in np.fmin(f + mod['uq'] * s, cu)], 'pas': ce(pv) if pv == pv else None, 'hoy': ce(cu) if cu == cu else None, 'pct': round(100 * (1 - bisect.bisect_left(l, f) / len(l))) if len(l) >= 60 else None}
         pm = np.fmin(pv, pas(U2[ts - 1, e, 1 - p], p, B[i][0], e))
-        if pm == pm: b = np.minimum.accumulate(np.array([banda(T, ed, d, pm - P0) for d in DIAS]), 0); r['b'] = [[ce(P0 + x) for x in f_] for f_ in b]
+        if pm == pm: b = np.minimum.accumulate(np.array([banda(T, ed, d, pm - P0) for d in DIAS]), 0); r['b'] = [[ce(P0 + x) for x in f_] for f_ in lleva(b, antes[i, e, p] - P0)]
         out[i][EVS[e] + '|' + ('50m' if p else '25m')] = r
     return {'fecha': hoy.isoformat(), 'nNad': len(C['d']), 'dias': DIAS, 'examen': json.loads(str(mod['examen'])), 'n': out}
 

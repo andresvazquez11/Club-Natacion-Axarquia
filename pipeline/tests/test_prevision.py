@@ -29,7 +29,15 @@ class Prevision(unittest.TestCase):
         ev = k.split('|')[0]; fin = []
         for f in (.97, 1.05):
             H = copy.deepcopy(self.H); H['temps'][i].setdefault(self.temp, {'m': []})['m'].append([self.ult, ev, round(r['pas'] * f), '25m', 'prueba', '', None, None]); fin.append(P.predecir(self.C, H, self.ch, self.hoy, self.mod)['n'][i][k])
-        self.assertLess(fin[0]['fin'], fin[1]['fin']); self.assertEqual(fin[0]['pre'], fin[1]['pre'], 'la previsión de septiembre no cambia con las marcas de este año')
+        self.assertLess(fin[0]['fin'], fin[1]['fin']); self.assertEqual(fin[0]['pre'], fin[1]['pre'], 'la previsión de septiembre no cambia con las marcas de este año'); self.assertEqual(fin[0].get('b'), fin[1].get('b'), 'la franja no se calcula con la carrera que juzga')
+
+    def test_la_franja_acaba_en_la_prevision(self):
+        nad = {(i, m[1]) for i, t in self.H['temps'].items() for m in t.get(self.temp, {}).get('m', [])}; n = 0
+        for i, l in self.R['n'].items():
+            for k, r in l.items():
+                if r.get('b') and (i, k.split('|')[0]) not in nad: n += 1; self.assertLessEqual(abs(r['b'][-1][2] - r['fin']), 1, (i, k))
+                for a, b in zip(r.get('b', []), r.get('b', [])[1:]): self.assertTrue(all(y <= x for x, y in zip(a, b)), (i, k))
+        self.assertGreater(n, 300)
 
     def test_dos_codigos_misma_persona(self):
         O, F, al = M.club(self.C, self.H, self.ch, self.temp); self.assertEqual(al.get('6314845'), '7082096')          # Leonardo: su historial no se corta
