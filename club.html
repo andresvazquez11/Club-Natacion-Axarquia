@@ -2278,7 +2278,6 @@ html.acuatico .portada::after{background:linear-gradient(180deg,transparent 30%,
 /* campeonatos */
 .p-metas{display:flex;gap:10px;margin-bottom:16px}
 .p-meta{flex:1 1 0;min-width:0;padding:13px 15px;border-radius:12px;background:var(--surf);border:1px solid var(--surf-bd);display:flex;flex-direction:column;gap:3px}
-.p-meta small{color:var(--p-tx3);font-size:12.5px}.p-meta b{font-size:14.5px;line-height:1.25}.p-meta em{font-style:normal;margin-top:auto;padding-top:6px;color:var(--p-tx2);font-size:13px}.p-meta em.p-m{font-weight:700}
 #p-pasos{margin-top:18px}
 .p-fila{display:grid;grid-template-columns:118px 1fr 136px 112px;gap:16px;align-items:center;width:100%;padding:8px;border-radius:8px}.p-fila.on,.p-chu.on{background:var(--p-sup2)}
 .p-fila .n,.p-rk .n{font-weight:600}.p-fila b{display:block}.p-fila small{color:var(--p-tx3);font-size:12.5px;display:block}
@@ -2624,6 +2623,14 @@ canvas.tb-polvo{position:absolute;pointer-events:none;z-index:5;max-width:none}
   .tb-mej{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:34px}.tb-gra{margin:0;display:flex;flex-direction:column}.tb-evo{margin:auto 0}.tb-px{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
   .tb-obj{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:34px}.tb-ob + .tb-ob{margin-top:0}}
 @media (hover:hover){.tb-mj button:not(.on):hover{background:var(--p-sup2)}.tb-leer button:hover,.tb-mas:hover{text-decoration:underline}}
+
+/* Resumen sin repetir (23/12/2026): jornada contada siempre arriba, campeonatos como pastillas y la carrera con el tiempo en el título */
+.ana-arriba{margin:12px 0 0;padding:0!important}.ana-arriba > summary{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 16px;font-size:15px;font-weight:700;list-style:none;color:var(--p-tx,var(--ink))}.ana-arriba > summary::-webkit-details-marker{display:none}.ana-arriba > summary .ico{flex:none;margin:0}
+.ana-arriba > summary::after{content:'';flex:none;width:8px;height:8px;margin:-4px 4px 0 auto;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);transition:transform .2s}.ana-arriba[open] > summary::after{transform:rotate(-135deg);margin-top:4px}.ana-arriba .ana-mini-c{padding:0 16px 14px}
+.p-tt b{font-size:1.35em;font-weight:800;letter-spacing:-.02em;margin:0 2px 0 6px}
+.p-metas{gap:6px;flex-wrap:wrap}.p-meta{flex:none;display:inline-flex;flex-direction:row;align-items:center;min-height:44px;padding:0 15px;border-radius:99px!important;font-size:14.5px;font-weight:600;color:var(--p-tx2)}.p-meta.on{background:var(--on-bg);border-color:transparent;color:var(--on-ink);font-weight:700}
+@media (max-width:699px){.p-metas{flex-wrap:nowrap}}
+.tb-mas[hidden]{display:none}.tb-num .tb-mas,.tb-sem .tb-mas{margin-top:8px}.tb-num .tb-mas{margin-bottom:-8px}
 
 </style>
 </head>
@@ -4378,10 +4385,13 @@ const TABLERO = (() => {
     L.forEach(r => { const k = r.ev + '|' + r.p; r.a = m[k] === undefined ? null : m[k]; r.mm = r.a !== null && r.t < r.a; if (r.a === null || r.t < r.a) m[k] = r.t; });
     return L;
   }
-  function numeros(s, R, te, hoy) {
-    const L = R.filter(r => r.te === te); if (!L.length) return null;
-    const d = new Set(L.map(r => r.f)).size, mm = new Set(L.filter(r => r.mm).map(r => r.ev + r.p)).size, h = te === T ? haceUnAnyo(s, hoy) : {n: 0}, pt = Math.max(...L.map(r => r.pts));
-    return [[d, pl(d, 'día de competición', 'días de competición')], [L.length, pl(L.length, 'carrera', 'carreras')], [mm, pl(mm, 'prueba mejorada', 'pruebas mejoradas')],
+  /* rel: fechas de sus relevos. También son carreras suyas, así que suman en las carreras y en los días.
+     Los equipos de relevos están guardados desde julio de 2026 (carreras/): en la 25-26 se dice, porque faltan los de antes */
+  const deTemp = f => { const y = +f.slice(2, 4) - (f.slice(5, 7) < '09' ? 1 : 0); return `${String(y).padStart(2, '0')}${String(y + 1).padStart(2, '0')}`; };
+  function numeros(s, R, te, hoy, rel = []) {
+    const L = R.filter(r => r.te === te), Q = rel.filter(f => deTemp(f) === te), n = L.length + Q.length; if (!n) return null;
+    const d = new Set([...L.map(r => r.f), ...Q]).size, mm = new Set(L.filter(r => r.mm).map(r => r.ev + r.p)).size, h = te === T ? haceUnAnyo(s, hoy) : {n: 0}, pt = Math.max(0, ...L.map(r => r.pts));
+    return [[d, pl(d, 'día de competición', 'días de competición')], [n, pl(n, 'carrera', 'carreras') + (Q.length ? `, ${Q.length} de ${pl(Q.length, 'relevo', 'relevos')}${te === TA ? ' desde julio' : ''}` : '')], [mm, pl(mm, 'prueba mejorada', 'pruebas mejoradas')],
       h.n ? [`${h.mejor} de ${h.n}`, `${pl(h.n, 'prueba', 'pruebas')} más rápido que hace un año`] : [pt, 'puntos en su mejor carrera']];
   }
   /* marcas nuevas de la temporada (o de la última en la que compitió): la más reciente de cada prueba y piscina */
@@ -4433,22 +4443,28 @@ const TABLERO = (() => {
   const forma = (e, t0 = 0) => an(e, [{opacity: 0, filter: 'blur(14px)', transform: 'translateX(-14px) scale(1.04)', clipPath: 'inset(-20% 100% -20% -10%)'}, {opacity: 1, filter: 'blur(0)', transform: 'none', clipPath: 'inset(-20% -20% -20% -10%)'}], {duration: 620, delay: t0});
 
   /* ═══ Pantalla ═══ */
-  let H = null, X = null, V = null, ver = null, ana = null;       // H: su hueco · X: lo que le pasa panel.js · V: lo que hay pintado · ana: el análisis de su última jornada
+  let H = null, X = null, V = null, ver = null;       // H: su hueco · X: lo que le pasa panel.js · V: lo que hay pintado
   const $ = q => H.querySelector(q), $$ = q => [...H.querySelectorAll(q)], tag = p => etiquetaPiscina(p);
   const caja = (k, tit, dentro, x = '') => `<section class="tb-c${k === "obj" ? "" : " tb-" + k}" data-tb="${k}"><div class="tb-cab"><h2>${tit}</h2>${x}</div>${dentro}</section>`;
 
   function montar(host, x) {
-    H = host; X = x; ana = null; const {s, D} = x, R = carreras(s), N = nuevas(R), ES = estilos(R, D.hoy), O = metas(s, D, x.estadoMeta, x.abre), nT = numeros(s, R, T, D.hoy), nA = numeros(s, R, TA, D.hoy), hoy = new Date(), hd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+    H = host; X = x; const {s, D} = x, R = carreras(s), N = nuevas(R), ES = estilos(R, D.hoy), O = metas(s, D, x.estadoMeta, x.abre), rel = x.rel || [], nT = numeros(s, R, T, D.hoy, rel), nA = numeros(s, R, TA, D.hoy, rel), hoy = new Date(), hd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
     V = {R, N, ES, nums: {[T]: nT, [TA]: nA}, te: nT ? T : TA, hd, PX: D.prox.filter(p => p[1] >= hd), key: null, ult: 0, turno: {}};
     const con = ES.some(e => e.r), hayN = nT || nA;
     host.className = `tb${O.length ? '' : ' sin-obj'}${hayN ? '' : ' sin-num'}${con ? '' : ' sin-rue'}`;
-    host.innerHTML = caja('ult', '', '<div class="tb-ultd"></div>') + (hayN ? caja('num', 'En números', '<div class="tb-nums"></div>', nT && nA ? `<div class="tb-seg" role="group" aria-label="Temporada">${[TA, T].map(k => `<button type="button" data-te="${k}">${nomT(k)}</button>`).join('')}</div>` : `<span class="tb-suave">Temporada ${nomT(V.te)}</span>`) : '')
+    host.innerHTML = caja('ult', '', '<div class="tb-ultd"></div>') + (hayN ? caja('num', 'En números', `<div class="tb-nums"></div>${x.temporada ? `<button type="button" class="tb-mas" data-temporada="${Number(s.id)}">Ver y compartir su temporada</button>` : ''}`, nT && nA ? `<div class="tb-seg" role="group" aria-label="Temporada">${[TA, T].map(k => `<button type="button" data-te="${k}">${nomT(k)}</button>`).join('')}</div>` : `<span class="tb-suave">Temporada ${nomT(V.te)}</span>`) : '')
       + (con ? caja('rue', 'Sus estilos, por puntos', '<svg class="tb-rueda" viewBox="0 8 340 316" role="group" aria-label="Su mejor puntuación en cada estilo"></svg><p class="tb-pie" aria-live="polite"></p>') : '')
-      + caja('mej', '', '') + caja('sem', 'Próxima competición', '<div class="tb-falta"></div><div class="tb-ritmo"></div><ul class="tb-px"></ul>')
+      + caja('mej', '', '') + caja('sem', 'Próxima competición', '<div class="tb-falta"></div><div class="tb-ritmo"></div><button type="button" class="tb-mas" data-cita hidden>Dónde es, horarios y cómo llegar</button><ul class="tb-px"></ul>')
       + (O.length ? caja('obj', 'A qué puede llegar', `<div class="tb-obj">${O.map(o => `<button type="button" class="tb-ob" data-meta="${esc(o.id)}" data-ir="p-objetivos"><b>${esc(o.n)}</b><span>${esc(o.f)}${o.lugar ? ' · ' + esc(o.lugar) : ''}</span>${o.w === null ? '' : `<span class="tb-via${o.w >= 100 ? ' ok' : ''}"><i style="width:${o.w}%"></i></span>`}<span class="${o.ok ? 'tb-ok' : ''}">${esc(o.x)}</span></button>`).join('')}</div>`) : '');
-    if (hayN) fichas(); if (con) rueda(); cabMej(); semana(); host.onclick = tocar; pintar(false); entrada();
+    if (!x.rel && x.relevos) { const v = V; x.rel = []; x.relevos.then(f => { x.rel = f; if (V === v && H.isConnected && f.length) conRelevos(); }); }
+    if (hayN) fichas(); if (con) rueda(); cabMej(); semana(); host.onclick = tocar; pintar(false); cita(); entrada();
   }
   function fichas() { $('.tb-nums').innerHTML = V.nums[V.te].map(([v, l]) => `<div class="tb-n"><b>${v}</b><span>${l}</span></div>`).join(''); marcaTe(); }
+  /* los relevos llegan un poco después: se cambian solo las cifras, sin repetir la entrada (salvo que falte la tarjeta o el botón de temporada) */
+  function conRelevos() {
+    const {s, D} = X, N = {[T]: numeros(s, V.R, T, D.hoy, X.rel), [TA]: numeros(s, V.R, TA, D.hoy, X.rel)}; if ([T, TA].some(k => !N[k] !== !V.nums[k])) { montar(H, X); return; }
+    V.nums = N; $$('.tb-n').forEach((c, i) => { c.firstElementChild.textContent = N[V.te][i][0]; c.lastElementChild.textContent = N[V.te][i][1]; });
+  }
   const marcaTe = () => $$('[data-te]').forEach(b => { b.classList.toggle('on', b.dataset.te === V.te); b.setAttribute('aria-pressed', b.dataset.te === V.te); });
 
   function rueda() {
@@ -4484,13 +4500,13 @@ const TABLERO = (() => {
     const esa = U && Math.abs(dias(W.fecha, U.fecha)) < 6 && W.comp === U.comp, d = r.antes ? r.cs - r.antes : null, otras = esa ? U.carreras.filter(x => !(x.ev === r.ev && x.pool === r.pool)) : []; V.d = d;
     $('.tb-ult .tb-cab h2').innerHTML = `${esa ? 'Última competición' : `La última vez que nadó ${S.ev}`}: ${esc(nombre(W.comp))}, <span class="nb">${r.f >= '2026-09-01' ? diaC(r.f) : dia(r.f)}</span>`;
     $('.tb-ultd').innerHTML = `<button type="button" class="tb-gran"${d < 0 ? ' data-otra aria-label="Repetir el cambio de marca"' : ' disabled'}><span class="et"></span><span class="tb-t"></span></button><p class="tb-baja"></p>
-      ${otras.length ? `<div class="tb-otras">${otras.map(o => `<button type="button" data-ev="${o.ev}" data-pool="${o.pool}"><b>${fmt(o.cs)} ${tag(o.pool)}</b><span>${o.ev}${o.antes && o.cs < o.antes ? ', <em>mejora</em>' : ''}</span></button>`).join('')}</div>` : ''}
-      <div class="tb-leer">${esa ? '<button type="button" data-ir="p-ultima">Ver la carrera</button>' : '<button type="button" data-ir="p-temporada">Ver su temporada</button>'}<button type="button" data-leer hidden>Leer cómo le fue</button></div>`;
-    leer(); ultFin(); ritmo(); eligeMej(); grafica(mover); if (mover) { ult(); an($('.tb-ritmo'), [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 400}); }
+      ${otras.length ? `<div class="tb-otras">${otras.map(o => `<button type="button" data-ev="${o.ev}" data-pool="${o.pool}"><b>${fmt(o.cs)} ${tag(o.pool)}</b><span>${o.ev}${o.puesto ? `, ${o.puesto}º` : ''}${o.antes && o.cs < o.antes ? ', <em>mejora</em>' : ''}</span></button>`).join('')}</div>` : ''}
+      <div class="tb-leer">${esa ? '<button type="button" data-ir="p-ultima">Ver la carrera</button>' : '<button type="button" data-ir="p-temporada">Ver su temporada</button>'}</div>`;
+    ultFin(); ritmo(); eligeMej(); grafica(mover); if (mover) { ult(); an($('.tb-ritmo'), [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 400}); }
   }
   const etUlt = que => { $('.tb-gran .et').innerHTML = `${V.r.ev} ${tag(V.r.pool)}${que}`; };
   function ultFin() {
-    const {r, d} = V, t = $('.tb-t'), b = $('.tb-baja'); t.className = 'tb-t'; t.style.opacity = ''; t.textContent = fmt(r.cs); etUlt(d < 0 ? ' mejor marca' : r.puesto ? ` acabó ${r.puesto}º` : ''); b.style.visibility = ''; b.className = 'tb-baja' + (d === null || d >= 0 ? ' no' : '');
+    const {r, d} = V, t = $('.tb-t'), b = $('.tb-baja'); t.className = 'tb-t'; t.style.opacity = ''; t.textContent = fmt(r.cs); etUlt(d < 0 ? ` mejor marca${r.puesto ? `, acabó ${r.puesto}º` : ''}` : r.puesto ? ` acabó ${r.puesto}º` : ''); b.style.visibility = ''; b.className = 'tb-baja' + (d === null || d >= 0 ? ' no' : '');
     b.innerHTML = d === null ? 'Primera vez en esta piscina' : d < 0 ? `${seg(d)} menos que el ${dia(r.antesF)}` : d === 0 ? 'Iguala su mejor marca' : `A ${seg(d)} de su mejor marca, ${fmt(r.antes)}`;
   }
   async function ult() {
@@ -4528,15 +4544,15 @@ const TABLERO = (() => {
     if (quieto()) return; const l = $('.tb-evo .li'), ms = 1000; if (l) { const n = l.getTotalLength(); an(l, [{strokeDasharray: `${n} ${n}`, strokeDashoffset: n}, {strokeDasharray: `${n} ${n}`, strokeDashoffset: 0}], {duration: ms, easing: 'linear'}); an($('.tb-evo .ar'), [{opacity: 0}, {opacity: 1}], {duration: 700, delay: 600}); }
     $$('.tb-evo circle').forEach((c, i, A) => an(c, [{opacity: 0}, {opacity: 1}], {duration: 260, delay: ms * i / Math.max(1, A.length - 1)})); $$('.tb-evo .g').forEach((c, i) => an(c, [{opacity: 0}, {opacity: 1}], {duration: 350, delay: i ? ms : 100}));
   }
-  /* «Leer cómo le fue»: lleva al análisis de la jornada cuando ya está leído (si es nuevo, sale abierto encima del tablero) */
-  const leer = () => { const b = H && $('[data-leer]'); if (b) b.hidden = !(ana && ana.isConnected && ana.tagName === 'DETAILS'); };
-  function conAnalisis(div) { ana = div; if (H && H.isConnected) leer(); }
+  /* enlace a los datos prácticos de la próxima (sede, horario, calendario): solo si los hay */
+  function cita() { const b = H && H.isConnected && $('[data-cita]'), p = document.querySelector('#res-prox-top'); if (b) b.hidden = !(p && p.childElementCount); }
 
   function tocar(e) {
     const q = e.target.closest('.q'); if (q) { tocaRueda(q); return; } const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.te) { if (d.te !== V.te) { V.te = d.te; girar(); } }
     else if ('otra' in d) ult();
-    else if ('leer' in d) { if (ana) { ana.open = true; ana.scrollIntoView({behavior: quieto() ? 'auto' : 'smooth', block: 'start'}); } }
+    else if ('temporada' in d) return;      // lo abre familias.js
+    else if ('cita' in d) X.verCita();
     else { if (d.ev && X.S.pool !== 'todo' && d.pool !== X.S.pool) X.S.pool = 'todo'; X.clic(e); if (d.i) { cambio(b); forma($('.tb-gt')); } }
   }
   function girar() {
@@ -4555,7 +4571,7 @@ const TABLERO = (() => {
     ver = new IntersectionObserver(O => { for (const o of O) if (o.isIntersecting) { ver.unobserve(o.target); const c = o.target, t = (n++ % 7) * 90; setTimeout(() => { c.style.opacity = ''; if (V !== v || !H.isConnected) return; an(c, [{opacity: 0, transform: 'translateY(26px) scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 600}); ENTRA[c.dataset.tb](); }, t); setTimeout(() => { n = 0; }, 900); } }, {threshold: .12});
     L.forEach(c => ver.observe(c));
   }
-  return {montar, pintar, conAnalisis, cuentas: {carreras, numeros, nuevas, estilos, nombre, rango, metas}};
+  return {montar, pintar, cita, cuentas: {carreras, numeros, nuevas, estilos, nombre, rango, metas}};
 })();
 
 /* ── vistas/panel.js ── */
@@ -4611,11 +4627,14 @@ const PANEL = (() => {
       <section id="p-temporada"><h2>Su temporada</h2><p class="p-sub">De dónde viene y en qué puesto está entre los nacidos en ${s.y}.</p><div class="p-mej" data-z="mej"></div><div class="p-caja p-fra" data-z="fra"></div><div class="p-g p-g2"><div class="p-caja" data-z="evo"></div><div class="p-caja" data-z="pos"></div></div></section>
       <section data-z="edad" id="p-edad" class="p-pleg" data-corto="Sus tiempos frente a lo normal a cada edad"></section>
       <section data-z="ref" id="p-referente"></section>
-      <section id="p-objetivos"><h2>A qué puede llegar este año</h2><p class="p-sub">Los campeonatos que tiene por delante, lo que le falta y qué pruebas le acercan más.</p><div class="p-metas" data-z="metas"></div><div data-z="obj"></div><div class="p-caja p-pleg" data-z="esc" id="p-pasos" data-corto="Qué marca toca en cada competición"></div></section>
+      <section id="p-objetivos"><h2>A qué puede llegar este año</h2><p class="p-sub">Elige un campeonato: lo que le falta y qué pruebas le acercan más.</p><div class="p-metas" data-z="metas" role="group" aria-label="Elegir campeonato"></div><div data-z="obj"></div><div class="p-caja p-pleg" data-z="esc" id="p-pasos" data-corto="Qué marca toca en cada competición"></div></section>
       <section data-z="prox" id="p-proxima" class="p-pleg" data-corto="A qué tiempo apuntar en cada prueba"></section>`;
-    host.onclick = clic; if (TB) TABLERO.montar(TB, {S, s, D, sw, clic, deslizar, estadoMeta, abre, frenteHoy}); pintar();
+    if (typeof FAM_CARR !== 'undefined') FAM_CARR.set(String(s.id), Object.values(s.evs).flat().filter(m => m[4] === T).length);
+    host.onclick = clic; if (TB) TABLERO.montar(TB, {S, s, D, sw, clic, deslizar, estadoMeta, abre, frenteHoy, verCita, relevos: typeof famCargarRelevos === 'function' ? famCargarRelevos(sw).then(L => L.map(R => R.rel.fecha)) : null, temporada: typeof famTemporadaDatos === 'function' && famTemporadaDatos(sw).carreras > 0}); pintar();
     if (!ficha.oye) { ficha.oye = 1; let t = 0, w = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth === w) return; w = window.innerWidth; clearTimeout(t); t = setTimeout(() => { if (R && R.isConnected && D) pintar(); }, 180); }); }
   }
+  /* datos prácticos de la próxima competición: están en «Más de su temporada» (plegado en el móvil) */
+  function verCita() { const m = document.getElementById('mas-ficha'), p = document.getElementById('res-prox-top'); if (!m || !p) return; abrir(m, true); p.scrollIntoView({behavior: 'smooth', block: 'start'}); }
   const z = k => $(`[data-z="${k}"]`);
   /* Lo que se mira: 'todo' (las dos piscinas juntas, lo normal), '25m' o '50m'. o.v = sus marcas ya en una sola piscina (o.base); o.src = piscina de la que sale la previsión */
   function vista() {
@@ -4660,15 +4679,15 @@ const PANEL = (() => {
   function carrera() {
     const U = S.U, s = S.s, host = z('s1'); if (!U) { host.innerHTML = ''; return; }
     const r = U.carreras.find(x => x.ev === S.ev && x.pool === (S.pool === 'todo' ? S.rp : S.pool)) || U.carreras.find(x => x.ev === S.ev);
-    const mejoras = U.carreras.filter(x => x.antes && x.cs < x.antes).length, estr = U.carreras.filter(x => !x.antes).length;
-    const res = [mejoras ? `${mejoras} ${mejoras > 1 ? 'mejores marcas' : 'mejor marca'}` : '', estr ? `${estr} ${estr > 1 ? 'pruebas nuevas' : 'prueba nueva'}` : ''].filter(Boolean).join(' y '), xs = $('.p-cars', host) ? $('.p-cars', host).scrollLeft : 0;
-    host.innerHTML = `<h2>Cómo le fue en su última competición</h2><p class="p-sub">${esc(U.comp)}, ${dia(U.fecha)}. ${U.carreras.length} ${U.carreras.length > 1 ? 'pruebas' : 'prueba'}${res ? ', con ' + res : ''}.</p>
-      <div class="p-g p-g1"><div class="p-cars">${U.carreras.map(c => { const d = c.antes ? c.cs - c.antes : null; return `<button class="p-car${c === r ? ' on' : ''}" data-ev="${c.ev}" data-pool="${c.pool}">${fr(c.ev)}<span class="n">${c.ev}</span><b>${fmt(c.cs)}</b>
-        <small>${c.puesto ? c.puesto + 'º ' : ''}${pTag(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + seg(d) : d === 0 ? 'Iguala su marca' : 'A ' + seg(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`;
-    $('.p-cars', host).scrollLeft = xs; aLaVista($('.p-cars', host)); const h = z('car');
+    // la lista de pruebas ya está en el tablero: aquí solo sale cuando la prueba elegida no la nadó ese día
+    const xs = $('.p-cars', host) ? $('.p-cars', host).scrollLeft : 0;
+    host.innerHTML = `<h2>${r ? 'Su carrera por dentro' : 'Su última competición'}</h2><p class="p-sub">${esc(U.comp)}, ${dia(U.fecha)}.</p>
+      ${r ? '<div data-z="car"></div>' : `<div class="p-g p-g1"><div class="p-cars">${U.carreras.map(c => { const d = c.antes ? c.cs - c.antes : null; return `<button class="p-car${c === r ? ' on' : ''}" data-ev="${c.ev}" data-pool="${c.pool}">${fr(c.ev)}<span class="n">${c.ev}</span><b>${fmt(c.cs)}</b>
+        <small>${c.puesto ? c.puesto + 'º ' : ''}${pTag(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + seg(d) : d === 0 ? 'Iguala su marca' : 'A ' + seg(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`}`;
+    if (!r) { $('.p-cars', host).scrollLeft = xs; aLaVista($('.p-cars', host)); } const h = z('car');
     if (!r) { h.innerHTML = `<div class="p-caja"><p class="p-sub" style="margin:0">No nadó ${S.ev} en esta competición. Elige una de las que sí nadó para ver la carrera.</p></div>`; return; }
-    const dist = parseInt(r.ev), edad = 2027 - s.y, cur = D.curvas[`${s.g}|${r.ev}|${r.pool}`], esp = s.ctos.find(c => c.amb === 'es' && c.min && c.min[r.ev]), me = esp && esp.min[r.ev][r.pool], meta = me ? Math.max(me[0] || 0, me[1] || 0) : 0, d = r.antes ? r.cs - r.antes : null;
-    h.innerHTML = `<div class="p-caja"><div class="p-res"><div><h3>${r.ev} ${pTag(r.pool)}</h3><b class="p-grande">${fmt(r.cs)}</b></div><p>${d === null ? `Primera marca en ${pm(r.pool)}.` : d < 0 ? `<b class="p-m">Mejora ${seg(d)}</b> su marca del ${dia(r.antesF)} (${fmt(r.antes)}).` : d === 0 ? 'Iguala su mejor marca.' : `A <b>${seg(d)}</b> de su mejor marca (${fmt(r.antes)}, ${dia(r.antesF)}).`}${r.puesto ? ` Acabó <b>${r.puesto}º</b> de la prueba.` : ''}</p></div>
+    const dist = parseInt(r.ev), edad = 2027 - s.y, cur = D.curvas[`${s.g}|${r.ev}|${r.pool}`], esp = s.ctos.find(c => c.amb === 'es' && c.min && c.min[r.ev]), me = esp && esp.min[r.ev][r.pool], meta = me ? Math.max(me[0] || 0, me[1] || 0) : 0;
+    h.innerHTML = `<div class="p-caja"><h3 class="p-tt">${r.ev} <b>${fmt(r.cs)}</b> ${pTag(r.pool)}</h3>
       <div class="p-dos"><div><h4>Dónde queda ese tiempo</h4>${escala([[r.cs, 'Esta vez', 1], r.antes && [r.antes, 'Su mejor de antes'], cur && cur[edad] && [cur[edad][2], `Lo normal a los ${edad} años`], meta && [meta, 'Mínima de España'], r.gan && [r.gan[r.gan.length - 1], 'Quien ganó']].filter(Boolean))}</div>
       <div data-z="tra"></div></div></div>`;
     const t = z('tra'); if (r.par && r.par.length > 1) tramos(t, r, dist); else veces(t, r);
@@ -4701,7 +4720,7 @@ const PANEL = (() => {
     const L = Object.entries(S.s.mod).map(([k, m]) => ({ev: k.split('|')[0], pool: k.split('|')[1], ...m})), max = (l, f) => l.reduce((a, b) => !a || f(b) > f(a) ? b : a, null), h = z('mej');
     const a = max(L.filter(m => m.pct !== null), m => m.pct), g = m => 1 - m.fin / m.pas, b = max(L.filter(m => m.pas && m.fin < m.pas), g);
     const t = (et, m, p) => `<button class="p-car${m.ev === S.ev ? ' on' : ''}" data-ev="${m.ev}" data-pool="${m.pool}">${fr(m.ev)}<span class="n"><small>${et}</small>${m.ev} ${pTag(m.pool)}</span><b>${fmt(m.fin)}</b><small>${p}</small><small>previsto</small></button>`;
-    h.hidden = !a && !b; h.innerHTML = (a ? t('La que mejor se le da', a, a.pct >= 50 ? `Más rápido que el ${Math.min(99, a.pct)} % de su edad` : 'Donde más cerca está de los de su edad') : '') + (b ? t('La que más progresa', b, `Año pasado ${fmt(b.pas)}, un ${(100 * g(b)).toFixed(1).replace('.', ',')} % menos`) : '');
+    h.hidden = !a && !b; h.innerHTML = (a ? t('La que mejor se le da para su edad', a, a.pct >= 50 ? `Más rápido que el ${Math.min(99, a.pct)} % de su edad` : 'Donde más cerca está de los de su edad') : '') + (b ? t('La que más progresa', b, `Año pasado ${fmt(b.pas)}, un ${(100 * g(b)).toFixed(1).replace('.', ',')} % menos`) : '');
   }
   function franja() {
     const s = S.s, ev = S.ev, h = z('fra'), V = vista(), po = [V.base, ...(V.todo ? [otra(V.base)] : [])].find(p => s.mod[ev + '|' + p] && s.mod[ev + '|' + p].b), md = po && s.mod[ev + '|' + po]; h.hidden = !po; if (!po) return;
@@ -4752,7 +4771,7 @@ const PANEL = (() => {
     if (!M.length) { h.innerHTML = `<h3>De dónde viene en ${ev}</h3><p class="p-sub">Sin marcas en esta piscina.</p>`; return; }
     const ts0 = [...new Set(M.map(m => m[4]))].sort(), ts = ts0.slice(ts0.includes(T) ? -4 : -3), hoyD = diaTemp(D.hoy, T), fan = V.fan, mAct = mejor(V.v, ev, V.base, {t: T}), tope = v => v && mAct ? Math.min(v, mAct[1]) : v, med = tope(V.med), bue = tope(V.bue), ver = fan && med && bue && hoyD < 330, pAnt = mejor(V.v, ev, V.base, {t: TA}), sale = mAct ? mAct[1] : pAnt ? pAnt[1] : med;
     // lo que se espera al acabar la temporada; si ya lo ha hecho, se dice
-    const prev = !ver ? '' : `<div class="p-prev"><span><i></i>Cómo puede acabar esta temporada</span>${mAct && bue >= mAct[1] ? `<b>${fmt(mAct[1])} o menos</b><small>ya va mejor que en un año muy bueno</small>` : mAct && med >= mAct[1] ? `<b>${fmt(mAct[1])} a ${fmt(bue)}</b><small>ya tiene lo normal; ${fmt(bue)} sería un año muy bueno</small>` : `<b>${fmt(med)} a ${fmt(bue)}</b><small>lo normal es ${fmt(med)}; ${fmt(bue)}, un año muy bueno</small>`}</div>`;
+    const prev = !ver || !z('fra').hidden ? '' : `<div class="p-prev"><span><i></i>Cómo puede acabar esta temporada</span>${mAct && bue >= mAct[1] ? `<b>${fmt(mAct[1])} o menos</b><small>ya va mejor que en un año muy bueno</small>` : mAct && med >= mAct[1] ? `<b>${fmt(mAct[1])} a ${fmt(bue)}</b><small>ya tiene lo normal; ${fmt(bue)} sería un año muy bueno</small>` : `<b>${fmt(med)} a ${fmt(bue)}</b><small>lo normal es ${fmt(med)}; ${fmt(bue)}, un año muy bueno</small>`}</div>`;
     const ser = ts.map(t => { const l = M.filter(m => m[4] === t).map(m => [diaTemp(m[0], t), m[1], m[7]]); let b = [0, Infinity]; return {t, l, e: l.map(x => { if (x[1] < b[1]) b = x; return [x[0], b[1], b[2]]; })}; }), act = ts.includes(T);
     const cT = i => ser[i].t === T ? 'var(--p-yo)' : `var(--p-t${Math.min(3, ser.length - 1 - i + (act ? 0 : 1))})`, fin = x => x.e[x.e.length - 1];
     h.innerHTML = `<h3>De dónde viene en ${ev} ${V.tag}</h3><div class="p-gran" data-z="gr"></div><div class="p-ts" data-z="ts" style="--n:${ser.length}"></div>${prev}<div class="p-gr"></div>
@@ -4820,10 +4839,10 @@ const PANEL = (() => {
   function metas() {
     const s = S.s, L = s.ctos, h = z('obj'), M = z('metas'), xs = M.scrollLeft; if (!L.length) { $('#p-objetivos').hidden = true; return; }
     if (!S.meta) S.meta = L[0].id;
-    M.innerHTML = L.map(c => { const [k, t] = estadoMeta(s, c); return `<button class="p-meta${c.id === S.meta ? ' on' : ''}" data-meta="${c.id}"><small>${c.ft ? esc((c.ft.split(' · ').find(x => plano(x).includes(plano(s.cat))) || c.ft.split(' · ')[0]).replace(/^[^:]*: /, '').replace(/\(.*?\)/g, '')) : dia(c.d1)}</small><b>${esc(abre(c))}</b><em class="${k}">${t}</em></button>`; }).join(''); M.scrollLeft = xs; aLaVista(M);
+    M.innerHTML = L.map(c => `<button class="p-meta${c.id === S.meta ? ' on' : ''}" data-meta="${c.id}" aria-pressed="${c.id === S.meta}">${esc(abre(c))}</button>`).join(''); M.scrollLeft = xs; aLaVista(M);
     const c = L.find(x => x.id === S.meta) || L[0], E = z('esc'); E.hidden = !(c.rk || c.min);
     if (c.rk) { porRanking(c, h); escalones(c, E); } else if (c.min) { porMinima(c, h); escalones(c, E); }
-    else h.innerHTML = `<div class="p-caja"><h3>${esc(c.nombre)}</h3><p class="p-sub" style="margin:8px 0 0">${esc(c.regla || '')} ${esc(c.lugar)}</p></div>`;
+    else h.innerHTML = `<div class="p-caja"><h3>${esc(c.nombre)}</h3><p class="p-sub" style="margin:8px 0 0">${c.ft ? esc(c.ft) : dia(c.d1)}. ${esc(c.regla || estadoMeta(s, c)[1] + '.')} ${esc(c.lugar)}</p></div>`;
   }
   const mejorOtraVez = (ev) => `<button class="p-lb" data-ev="${ev}" data-ir="p-temporada">Ver su evolución</button>`;
   function porMinima(c, h) {
@@ -4905,7 +4924,7 @@ const PANEL = (() => {
 
   /* ── 4. tiempos a los que apuntar en la próxima ── */
   function chuleta() {
-    const h = z('prox'), q = S.px; if (!q || !q.L.length) { h.innerHTML = ''; return; } const L = q.L.sort((a, b) => ordEv(a.ev, b.ev));
+    const h = z('prox'), q = S.px = proxima(S.s, D); if (!q || !q.L.length) { h.innerHTML = ''; return; } const L = q.L.sort((a, b) => ordEv(a.ev, b.ev));
     h.innerHTML = `<h2>Tiempos para la próxima</h2><p class="p-sub">${esc(q.c[2])}, ${dia(q.c[0])}${q.c[3] ? ', ' + esc(q.c[3].split('.')[0]) : ''}. ${q.pool ? `Se nada en ${pm(q.pool)}.` : 'Aún no se sabe en qué piscina se nada.'}</p><div class="p-caja"><div class="p-chu p-chu-h"><span></span><span>Su mejor marca</span><span>Para ir en ritmo</span><span>Un gran día</span></div>
       ${L.map(l => `<button class="p-chu${l.ev === S.ev ? ' on' : ''}" data-ev="${l.ev}"><span class="n">${fr(l.ev)}${l.ev}</span><span>${l.marca ? fmt(l.marca) : `≈ ${fmt(l.hoy)}<small>${fmt(l.de.cs)} en ${pc(l.de.pool)}</small>`}</span><b>${fmt(l.nor)}</b><span>${fmt(l.gran)}</span></button>`).join('')}
       <p class="p-nota">«Para ir en ritmo» es la mejora normal de los nadadores con su marca y edad repartida hasta ese día; «un gran día», la de un año muy bueno. ${L.some(l => l.eq) ? '«≈»: no tiene marca reciente en esa piscina, o la que tiene en la otra es mejor, así que se convierte esa (debajo) con la tabla de la RFEN. En 50 m hay menos giros y los tiempos salen más altos que en 25 m.' : ''} Solo salen las pruebas con bastantes nadadores parecidos.</p></div>`;
@@ -6940,11 +6959,10 @@ function resumenHTML(s, cat) {
     <div data-tablero></div>
     <div id="res-rel">${enRelevosHTML(s)}</div>
     <div data-panel></div>
-    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
+    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Próxima cita, comparar carreras, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
     <div id="res-prox-top"></div>
     <div class="resumen">
     <div id="res-ult"></div>
-    ${temporadaCardHTML(s)}
     ${filaPod}
     ${insigniasCard(s)}
     </div>
@@ -6963,12 +6981,12 @@ function paramsSub(sub, p) {
 }
 
 /* «Su última jornada, contada»: el análisis hecho por Claude (analisis.json) de la competición más reciente en la que nadó.
-   Mientras es nuevo para este móvil sale ARRIBA del todo y abierto; cuando ya se ha leído queda plegado bajo «Su última competición». */
+   Mientras es nuevo para este móvil sale ARRIBA del todo y abierto; cuando ya se ha leído sigue ARRIBA, plegado en una línea. */
 function pintarAnalisisJornada(app, s) {
   if (typeof analisisCargar !== 'function') return;
   analisisCargar().then(A => {
     const L = Object.entries(A || {}).filter(([, a]) => a && a.nadadores && a.nadadores[String(s.id)]).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
-    const arriba = app.querySelector('#res-hoy'), bajo = app.querySelector('#res-ultima');
+    const arriba = app.querySelector('#res-hoy');
     if (!L.length || !arriba || !arriba.isConnected || app.querySelector('[data-ana-nad]')) return;
     const [cid, a0] = L[0], clave = `${cid}|${s.id}`, nuevo = anaReciente(a0) && !anaVistos().has(clave);
     const parr = t => anaCronicaHTML(t);
@@ -6981,13 +6999,12 @@ function pintarAnalisisJornada(app, s) {
     if (nuevo) {
       div = document.createElement('div'); div.className = 'card ana-nad ana-nueva'; div.dataset.anaNad = '1';
       div.innerHTML = `<div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo le fue en su última jornada</div>${cuerpo}`;
-      arriba.before(div); anaAlVer(div, clave);
+      anaAlVer(div, clave);
     } else {
-      div = document.createElement('details'); div.className = 'ana-mini ana-nad ana-leida'; div.dataset.anaNad = '1';
+      div = document.createElement('details'); div.className = 'card ana-nad ana-leida ana-arriba'; div.dataset.anaNad = '1';
       div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</summary><div class="ana-mini-c">${cuerpo}</div>`;
-      (bajo || app.querySelector('[data-tablero]') || arriba).after(div);
     }
-    if (typeof TABLERO !== 'undefined') TABLERO.conAnalisis(div);
+    arriba.before(div);
     const dc = div.querySelector('[data-ana-club-k]'); if (dc) dc.addEventListener('toggle', () => { if (dc.open) anaMarcar(dc.dataset.anaClubK); });      // al abrir la crónica del club desde aquí, ya no sale como «nueva» en el Club
     const bc = div.querySelector('[data-ana-comp]');
     if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
@@ -10570,7 +10587,7 @@ function famTemporadaDatos(s) {
   mejoras.sort((a, b) => b.rel - a.rel);
   const ins = typeof insignias === 'function' ? insignias(s) : [];
   const relevos = (FAM_RELV.get(String(s.id)) || []).filter(R => R.rel.fecha >= ini).length;   // los relevos cuentan como carreras (si ya están cargados)
-  return {ini, nombreTemp, comps: comps.length, carreras: filas.length + relevos, relevos, pbs: filas.filter(f => f.pb).length, primeras: filas.filter(f => f.primera).length,
+  return {ini, nombreTemp, comps: comps.length, carreras: (FAM_CARR.get(String(s.id)) ?? filas.length) + relevos, relevos, pbs: filas.filter(f => f.pb).length, primeras: filas.filter(f => f.primera).length,
     podios: filas.filter(f => f.puesto && f.puesto <= 3).length, victorias: filas.filter(f => f.puesto === 1).length, mejoras, insignias: ins.filter(b => b[3]).length, insigniasTotal: ins.length};
 }
 function famTemporadaFrases(s, T) {
@@ -10582,7 +10599,7 @@ function famTemporadaFrases(s, T) {
   return F;
 }
 /* Relevos que ha nadado el nadador (de las competiciones guardadas): [{c: carreras/<id>.json, rel}] */
-const FAM_REL = new Map(), FAM_RELV = new Map();
+const FAM_REL = new Map(), FAM_RELV = new Map(), FAM_CARR = new Map();      // FAM_CARR: carreras individuales de esta temporada según su panel (eliminatoria y final del mismo día son dos)
 function famCargarRelevos(s) {
   const k = String(s.id); if (FAM_REL.has(k)) return FAM_REL.get(k);
   const pr = (async () => {
@@ -12862,7 +12879,7 @@ async function pintarDirectoNadador(app, s) {
     .filter(x => x.filas.length || (x.c.estado !== 'terminada' && !x.c.lenex && dirEsDeSuCat(x.c, s)));
   const rec = suyas.filter(x => x.c.estado === 'terminada' && x.filas.length);
   dirUltimaResumen(app, s, rec);   // «Su última competición» con todas sus pruebas, también las que la RFEN aún no tiene y los relevos
-  const top = app.querySelector('#res-prox-top'); if (top) top.innerHTML = dirProximaHTML(d, s);   // próxima competición, con todo lo que un padre necesita
+  const top = app.querySelector('#res-prox-top'); if (top) top.innerHTML = dirProximaHTML(d, s); if (typeof TABLERO !== 'undefined') TABLERO.cita();   // próxima competición, con todo lo que un padre necesita
   const hoy = app.querySelector('#res-hoy'); if (hoy) hoy.innerHTML = dirBannerHoy(suyas, s);
   dirCuentaArrancar();
 }
@@ -13122,7 +13139,7 @@ function ayudaGuia() {
   return [
     ['nadador', 'Encontrar a mi hijo o hija', ayPasos(['Escribe su nombre en <b>Buscar nadador</b>, arriba.', 'Pulsa su nombre y se abre su ficha.', 'Pulsa <b>Marcar como mi nadador</b>. La próxima vez la web se abrirá directamente en su ficha.'])
       + '<p>Se guarda solo en ese móvil, sin usuarios ni contraseñas. Si tienes más hijos en el club, puedes añadirlos a todos.</p>' + ir('#elegir', BEN ? 'Añadir a otro hijo o hija' : 'Elegir a mi nadador')],
-    ['crono', 'Cómo le fue en la última competición', '<p>Es lo primero de su <b>Resumen</b>: el tiempo que hizo y cuánto ha bajado. Toca <b>Ver la carrera</b> para verla tramo a tramo; más abajo está la jornada contada como una crónica. Las anteriores están en <b>Resultados</b>.</p>' + suyo('resultados', 'Ver sus resultados')],
+    ['crono', 'Cómo le fue en la última competición', '<p>Es lo primero de su <b>Resumen</b>: el tiempo que hizo y cuánto ha bajado. Toca <b>Ver la carrera</b> para verla tramo a tramo; arriba del todo está la jornada contada como una crónica (plegada si ya la has leído). Las anteriores están en <b>Resultados</b>.</p>' + suyo('resultados', 'Ver sus resultados')],
     ['tendencia', 'Si está mejorando', '<p>En su <b>Resumen</b>, la tarjeta <b>Sus marcas nuevas</b> enseña lo que ha bajado esta temporada: toca una prueba y verás su camino. La rueda <b>Sus estilos, por puntos</b> compara los cinco estilos: cuanto más grande, mejor se le da. Más abajo, en <b>De dónde viene</b>, tienes una temporada frente a otra. Desliza el dedo por la gráfica: verás qué tiempo tenía ese mismo día en cada temporada. En las gráficas de tiempos, <b>más abajo es más rápido</b>.</p>' + suyo('', 'Ir a su resumen')],
     ['barras', 'En qué puesto está', '<p>Su puesto en Málaga, Andalucía y España entre los nacidos en su mismo año. En <b>Rankings</b> está la lista completa de cada prueba.</p>' + suyo('ranking', 'Ver sus puestos')],
     ['diana', 'Si entraría en un campeonato', '<p>En <b>Objetivos</b> están las mínimas y los puntos de los campeonatos, y lo que le falta. Los puestos cambian cada semana: «dentro» quiere decir dentro a día de hoy.</p>' + suyo('objetivos', 'Ver sus objetivos')],
