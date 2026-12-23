@@ -50,11 +50,13 @@ const PANEL = (() => {
       <section id="p-temporada"><h2>Su temporada</h2><p class="p-sub">De dónde viene y en qué puesto está entre los nacidos en ${s.y}.</p><div class="p-mej" data-z="mej"></div><div class="p-caja p-fra" data-z="fra"></div><div class="p-g p-g2"><div class="p-caja" data-z="evo"></div><div class="p-caja" data-z="pos"></div></div></section>
       <section data-z="edad" id="p-edad" class="p-pleg" data-corto="Sus tiempos frente a lo normal a cada edad"></section>
       <section data-z="ref" id="p-referente"></section>
-      <section id="p-objetivos"><h2>A qué puede llegar este año</h2><p class="p-sub">Los campeonatos que tiene por delante, lo que le falta y qué pruebas le acercan más.</p><div class="p-metas" data-z="metas"></div><div data-z="obj"></div><div class="p-caja p-pleg" data-z="esc" id="p-pasos" data-corto="Qué marca toca en cada competición"></div></section>
+      <section id="p-objetivos"><h2>A qué puede llegar este año</h2><p class="p-sub">Elige un campeonato: lo que le falta y qué pruebas le acercan más.</p><div class="p-metas" data-z="metas" role="group" aria-label="Elegir campeonato"></div><div data-z="obj"></div><div class="p-caja p-pleg" data-z="esc" id="p-pasos" data-corto="Qué marca toca en cada competición"></div></section>
       <section data-z="prox" id="p-proxima" class="p-pleg" data-corto="A qué tiempo apuntar en cada prueba"></section>`;
-    host.onclick = clic; if (TB) TABLERO.montar(TB, {S, s, D, sw, clic, deslizar, estadoMeta, abre, frenteHoy}); pintar();
+    host.onclick = clic; if (TB) TABLERO.montar(TB, {S, s, D, sw, clic, deslizar, estadoMeta, abre, frenteHoy, verCita, temporada: typeof famTemporadaDatos === 'function' && famTemporadaDatos(sw).carreras > 0}); pintar();
     if (!ficha.oye) { ficha.oye = 1; let t = 0, w = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth === w) return; w = window.innerWidth; clearTimeout(t); t = setTimeout(() => { if (R && R.isConnected && D) pintar(); }, 180); }); }
   }
+  /* datos prácticos de la próxima competición: están en «Más de su temporada» (plegado en el móvil) */
+  function verCita() { const m = document.getElementById('mas-ficha'), p = document.getElementById('res-prox-top'); if (!m || !p) return; abrir(m, true); p.scrollIntoView({behavior: 'smooth', block: 'start'}); }
   const z = k => $(`[data-z="${k}"]`);
   /* Lo que se mira: 'todo' (las dos piscinas juntas, lo normal), '25m' o '50m'. o.v = sus marcas ya en una sola piscina (o.base); o.src = piscina de la que sale la previsión */
   function vista() {
@@ -99,15 +101,15 @@ const PANEL = (() => {
   function carrera() {
     const U = S.U, s = S.s, host = z('s1'); if (!U) { host.innerHTML = ''; return; }
     const r = U.carreras.find(x => x.ev === S.ev && x.pool === (S.pool === 'todo' ? S.rp : S.pool)) || U.carreras.find(x => x.ev === S.ev);
-    const mejoras = U.carreras.filter(x => x.antes && x.cs < x.antes).length, estr = U.carreras.filter(x => !x.antes).length;
-    const res = [mejoras ? `${mejoras} ${mejoras > 1 ? 'mejores marcas' : 'mejor marca'}` : '', estr ? `${estr} ${estr > 1 ? 'pruebas nuevas' : 'prueba nueva'}` : ''].filter(Boolean).join(' y '), xs = $('.p-cars', host) ? $('.p-cars', host).scrollLeft : 0;
-    host.innerHTML = `<h2>Cómo le fue en su última competición</h2><p class="p-sub">${esc(U.comp)}, ${dia(U.fecha)}. ${U.carreras.length} ${U.carreras.length > 1 ? 'pruebas' : 'prueba'}${res ? ', con ' + res : ''}.</p>
-      <div class="p-g p-g1"><div class="p-cars">${U.carreras.map(c => { const d = c.antes ? c.cs - c.antes : null; return `<button class="p-car${c === r ? ' on' : ''}" data-ev="${c.ev}" data-pool="${c.pool}">${fr(c.ev)}<span class="n">${c.ev}</span><b>${fmt(c.cs)}</b>
-        <small>${c.puesto ? c.puesto + 'º ' : ''}${pTag(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + seg(d) : d === 0 ? 'Iguala su marca' : 'A ' + seg(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`;
-    $('.p-cars', host).scrollLeft = xs; aLaVista($('.p-cars', host)); const h = z('car');
+    // la lista de pruebas ya está en el tablero: aquí solo sale cuando la prueba elegida no la nadó ese día
+    const xs = $('.p-cars', host) ? $('.p-cars', host).scrollLeft : 0;
+    host.innerHTML = `<h2>${r ? 'Su carrera por dentro' : 'Su última competición'}</h2><p class="p-sub">${esc(U.comp)}, ${dia(U.fecha)}.</p>
+      ${r ? '<div data-z="car"></div>' : `<div class="p-g p-g1"><div class="p-cars">${U.carreras.map(c => { const d = c.antes ? c.cs - c.antes : null; return `<button class="p-car${c === r ? ' on' : ''}" data-ev="${c.ev}" data-pool="${c.pool}">${fr(c.ev)}<span class="n">${c.ev}</span><b>${fmt(c.cs)}</b>
+        <small>${c.puesto ? c.puesto + 'º ' : ''}${pTag(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + seg(d) : d === 0 ? 'Iguala su marca' : 'A ' + seg(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`}`;
+    if (!r) { $('.p-cars', host).scrollLeft = xs; aLaVista($('.p-cars', host)); } const h = z('car');
     if (!r) { h.innerHTML = `<div class="p-caja"><p class="p-sub" style="margin:0">No nadó ${S.ev} en esta competición. Elige una de las que sí nadó para ver la carrera.</p></div>`; return; }
-    const dist = parseInt(r.ev), edad = 2027 - s.y, cur = D.curvas[`${s.g}|${r.ev}|${r.pool}`], esp = s.ctos.find(c => c.amb === 'es' && c.min && c.min[r.ev]), me = esp && esp.min[r.ev][r.pool], meta = me ? Math.max(me[0] || 0, me[1] || 0) : 0, d = r.antes ? r.cs - r.antes : null;
-    h.innerHTML = `<div class="p-caja"><div class="p-res"><div><h3>${r.ev} ${pTag(r.pool)}</h3><b class="p-grande">${fmt(r.cs)}</b></div><p>${d === null ? `Primera marca en ${pm(r.pool)}.` : d < 0 ? `<b class="p-m">Mejora ${seg(d)}</b> su marca del ${dia(r.antesF)} (${fmt(r.antes)}).` : d === 0 ? 'Iguala su mejor marca.' : `A <b>${seg(d)}</b> de su mejor marca (${fmt(r.antes)}, ${dia(r.antesF)}).`}${r.puesto ? ` Acabó <b>${r.puesto}º</b> de la prueba.` : ''}</p></div>
+    const dist = parseInt(r.ev), edad = 2027 - s.y, cur = D.curvas[`${s.g}|${r.ev}|${r.pool}`], esp = s.ctos.find(c => c.amb === 'es' && c.min && c.min[r.ev]), me = esp && esp.min[r.ev][r.pool], meta = me ? Math.max(me[0] || 0, me[1] || 0) : 0;
+    h.innerHTML = `<div class="p-caja"><h3 class="p-tt">${r.ev} <b>${fmt(r.cs)}</b> ${pTag(r.pool)}</h3>
       <div class="p-dos"><div><h4>Dónde queda ese tiempo</h4>${escala([[r.cs, 'Esta vez', 1], r.antes && [r.antes, 'Su mejor de antes'], cur && cur[edad] && [cur[edad][2], `Lo normal a los ${edad} años`], meta && [meta, 'Mínima de España'], r.gan && [r.gan[r.gan.length - 1], 'Quien ganó']].filter(Boolean))}</div>
       <div data-z="tra"></div></div></div>`;
     const t = z('tra'); if (r.par && r.par.length > 1) tramos(t, r, dist); else veces(t, r);
@@ -140,7 +142,7 @@ const PANEL = (() => {
     const L = Object.entries(S.s.mod).map(([k, m]) => ({ev: k.split('|')[0], pool: k.split('|')[1], ...m})), max = (l, f) => l.reduce((a, b) => !a || f(b) > f(a) ? b : a, null), h = z('mej');
     const a = max(L.filter(m => m.pct !== null), m => m.pct), g = m => 1 - m.fin / m.pas, b = max(L.filter(m => m.pas && m.fin < m.pas), g);
     const t = (et, m, p) => `<button class="p-car${m.ev === S.ev ? ' on' : ''}" data-ev="${m.ev}" data-pool="${m.pool}">${fr(m.ev)}<span class="n"><small>${et}</small>${m.ev} ${pTag(m.pool)}</span><b>${fmt(m.fin)}</b><small>${p}</small><small>previsto</small></button>`;
-    h.hidden = !a && !b; h.innerHTML = (a ? t('La que mejor se le da', a, a.pct >= 50 ? `Más rápido que el ${Math.min(99, a.pct)} % de su edad` : 'Donde más cerca está de los de su edad') : '') + (b ? t('La que más progresa', b, `Año pasado ${fmt(b.pas)}, un ${(100 * g(b)).toFixed(1).replace('.', ',')} % menos`) : '');
+    h.hidden = !a && !b; h.innerHTML = (a ? t('La que mejor se le da para su edad', a, a.pct >= 50 ? `Más rápido que el ${Math.min(99, a.pct)} % de su edad` : 'Donde más cerca está de los de su edad') : '') + (b ? t('La que más progresa', b, `Año pasado ${fmt(b.pas)}, un ${(100 * g(b)).toFixed(1).replace('.', ',')} % menos`) : '');
   }
   function franja() {
     const s = S.s, ev = S.ev, h = z('fra'), V = vista(), po = [V.base, ...(V.todo ? [otra(V.base)] : [])].find(p => s.mod[ev + '|' + p] && s.mod[ev + '|' + p].b), md = po && s.mod[ev + '|' + po]; h.hidden = !po; if (!po) return;
@@ -191,7 +193,7 @@ const PANEL = (() => {
     if (!M.length) { h.innerHTML = `<h3>De dónde viene en ${ev}</h3><p class="p-sub">Sin marcas en esta piscina.</p>`; return; }
     const ts0 = [...new Set(M.map(m => m[4]))].sort(), ts = ts0.slice(ts0.includes(T) ? -4 : -3), hoyD = diaTemp(D.hoy, T), fan = V.fan, mAct = mejor(V.v, ev, V.base, {t: T}), tope = v => v && mAct ? Math.min(v, mAct[1]) : v, med = tope(V.med), bue = tope(V.bue), ver = fan && med && bue && hoyD < 330, pAnt = mejor(V.v, ev, V.base, {t: TA}), sale = mAct ? mAct[1] : pAnt ? pAnt[1] : med;
     // lo que se espera al acabar la temporada; si ya lo ha hecho, se dice
-    const prev = !ver ? '' : `<div class="p-prev"><span><i></i>Cómo puede acabar esta temporada</span>${mAct && bue >= mAct[1] ? `<b>${fmt(mAct[1])} o menos</b><small>ya va mejor que en un año muy bueno</small>` : mAct && med >= mAct[1] ? `<b>${fmt(mAct[1])} a ${fmt(bue)}</b><small>ya tiene lo normal; ${fmt(bue)} sería un año muy bueno</small>` : `<b>${fmt(med)} a ${fmt(bue)}</b><small>lo normal es ${fmt(med)}; ${fmt(bue)}, un año muy bueno</small>`}</div>`;
+    const prev = !ver || !z('fra').hidden ? '' : `<div class="p-prev"><span><i></i>Cómo puede acabar esta temporada</span>${mAct && bue >= mAct[1] ? `<b>${fmt(mAct[1])} o menos</b><small>ya va mejor que en un año muy bueno</small>` : mAct && med >= mAct[1] ? `<b>${fmt(mAct[1])} a ${fmt(bue)}</b><small>ya tiene lo normal; ${fmt(bue)} sería un año muy bueno</small>` : `<b>${fmt(med)} a ${fmt(bue)}</b><small>lo normal es ${fmt(med)}; ${fmt(bue)}, un año muy bueno</small>`}</div>`;
     const ser = ts.map(t => { const l = M.filter(m => m[4] === t).map(m => [diaTemp(m[0], t), m[1], m[7]]); let b = [0, Infinity]; return {t, l, e: l.map(x => { if (x[1] < b[1]) b = x; return [x[0], b[1], b[2]]; })}; }), act = ts.includes(T);
     const cT = i => ser[i].t === T ? 'var(--p-yo)' : `var(--p-t${Math.min(3, ser.length - 1 - i + (act ? 0 : 1))})`, fin = x => x.e[x.e.length - 1];
     h.innerHTML = `<h3>De dónde viene en ${ev} ${V.tag}</h3><div class="p-gran" data-z="gr"></div><div class="p-ts" data-z="ts" style="--n:${ser.length}"></div>${prev}<div class="p-gr"></div>
@@ -259,10 +261,10 @@ const PANEL = (() => {
   function metas() {
     const s = S.s, L = s.ctos, h = z('obj'), M = z('metas'), xs = M.scrollLeft; if (!L.length) { $('#p-objetivos').hidden = true; return; }
     if (!S.meta) S.meta = L[0].id;
-    M.innerHTML = L.map(c => { const [k, t] = estadoMeta(s, c); return `<button class="p-meta${c.id === S.meta ? ' on' : ''}" data-meta="${c.id}"><small>${c.ft ? esc((c.ft.split(' · ').find(x => plano(x).includes(plano(s.cat))) || c.ft.split(' · ')[0]).replace(/^[^:]*: /, '').replace(/\(.*?\)/g, '')) : dia(c.d1)}</small><b>${esc(abre(c))}</b><em class="${k}">${t}</em></button>`; }).join(''); M.scrollLeft = xs; aLaVista(M);
+    M.innerHTML = L.map(c => `<button class="p-meta${c.id === S.meta ? ' on' : ''}" data-meta="${c.id}" aria-pressed="${c.id === S.meta}">${esc(abre(c))}</button>`).join(''); M.scrollLeft = xs; aLaVista(M);
     const c = L.find(x => x.id === S.meta) || L[0], E = z('esc'); E.hidden = !(c.rk || c.min);
     if (c.rk) { porRanking(c, h); escalones(c, E); } else if (c.min) { porMinima(c, h); escalones(c, E); }
-    else h.innerHTML = `<div class="p-caja"><h3>${esc(c.nombre)}</h3><p class="p-sub" style="margin:8px 0 0">${esc(c.regla || '')} ${esc(c.lugar)}</p></div>`;
+    else h.innerHTML = `<div class="p-caja"><h3>${esc(c.nombre)}</h3><p class="p-sub" style="margin:8px 0 0">${c.ft ? esc(c.ft) : dia(c.d1)}. ${esc(c.regla || estadoMeta(s, c)[1] + '.')} ${esc(c.lugar)}</p></div>`;
   }
   const mejorOtraVez = (ev) => `<button class="p-lb" data-ev="${ev}" data-ir="p-temporada">Ver su evolución</button>`;
   function porMinima(c, h) {
@@ -344,7 +346,7 @@ const PANEL = (() => {
 
   /* ── 4. tiempos a los que apuntar en la próxima ── */
   function chuleta() {
-    const h = z('prox'), q = S.px; if (!q || !q.L.length) { h.innerHTML = ''; return; } const L = q.L.sort((a, b) => ordEv(a.ev, b.ev));
+    const h = z('prox'), q = S.px = proxima(S.s, D); if (!q || !q.L.length) { h.innerHTML = ''; return; } const L = q.L.sort((a, b) => ordEv(a.ev, b.ev));
     h.innerHTML = `<h2>Tiempos para la próxima</h2><p class="p-sub">${esc(q.c[2])}, ${dia(q.c[0])}${q.c[3] ? ', ' + esc(q.c[3].split('.')[0]) : ''}. ${q.pool ? `Se nada en ${pm(q.pool)}.` : 'Aún no se sabe en qué piscina se nada.'}</p><div class="p-caja"><div class="p-chu p-chu-h"><span></span><span>Su mejor marca</span><span>Para ir en ritmo</span><span>Un gran día</span></div>
       ${L.map(l => `<button class="p-chu${l.ev === S.ev ? ' on' : ''}" data-ev="${l.ev}"><span class="n">${fr(l.ev)}${l.ev}</span><span>${l.marca ? fmt(l.marca) : `≈ ${fmt(l.hoy)}<small>${fmt(l.de.cs)} en ${pc(l.de.pool)}</small>`}</span><b>${fmt(l.nor)}</b><span>${fmt(l.gran)}</span></button>`).join('')}
       <p class="p-nota">«Para ir en ritmo» es la mejora normal de los nadadores con su marca y edad repartida hasta ese día; «un gran día», la de un año muy bueno. ${L.some(l => l.eq) ? '«≈»: no tiene marca reciente en esa piscina, o la que tiene en la otra es mejor, así que se convierte esa (debajo) con la tabla de la RFEN. En 50 m hay menos giros y los tiempos salen más altos que en 25 m.' : ''} Solo salen las pruebas con bastantes nadadores parecidos.</p></div>`;

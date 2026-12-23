@@ -117,7 +117,6 @@ html.acuatico .portada::after{background:linear-gradient(180deg,transparent 30%,
 /* campeonatos */
 .p-metas{display:flex;gap:10px;margin-bottom:16px}
 .p-meta{flex:1 1 0;min-width:0;padding:13px 15px;border-radius:12px;background:var(--surf);border:1px solid var(--surf-bd);display:flex;flex-direction:column;gap:3px}
-.p-meta small{color:var(--p-tx3);font-size:12.5px}.p-meta b{font-size:14.5px;line-height:1.25}.p-meta em{font-style:normal;margin-top:auto;padding-top:6px;color:var(--p-tx2);font-size:13px}.p-meta em.p-m{font-weight:700}
 #p-pasos{margin-top:18px}
 .p-fila{display:grid;grid-template-columns:118px 1fr 136px 112px;gap:16px;align-items:center;width:100%;padding:8px;border-radius:8px}.p-fila.on,.p-chu.on{background:var(--p-sup2)}
 .p-fila .n,.p-rk .n{font-weight:600}.p-fila b{display:block}.p-fila small{color:var(--p-tx3);font-size:12.5px;display:block}
@@ -463,3 +462,11 @@ canvas.tb-polvo{position:absolute;pointer-events:none;z-index:5;max-width:none}
   .tb-mej{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:34px}.tb-gra{margin:0;display:flex;flex-direction:column}.tb-evo{margin:auto 0}.tb-px{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
   .tb-obj{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:34px}.tb-ob + .tb-ob{margin-top:0}}
 @media (hover:hover){.tb-mj button:not(.on):hover{background:var(--p-sup2)}.tb-leer button:hover,.tb-mas:hover{text-decoration:underline}}
+
+/* Resumen sin repetir (23/12/2026): jornada contada siempre arriba, campeonatos como pastillas y la carrera con el tiempo en el título */
+.ana-arriba{margin:12px 0 0;padding:0!important}.ana-arriba > summary{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 16px;font-size:15px;font-weight:700;list-style:none;color:var(--p-tx,var(--ink))}.ana-arriba > summary::-webkit-details-marker{display:none}.ana-arriba > summary .ico{flex:none;margin:0}
+.ana-arriba > summary::after{content:'';flex:none;width:8px;height:8px;margin:-4px 4px 0 auto;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);transition:transform .2s}.ana-arriba[open] > summary::after{transform:rotate(-135deg);margin-top:4px}.ana-arriba .ana-mini-c{padding:0 16px 14px}
+.p-tt b{font-size:1.35em;font-weight:800;letter-spacing:-.02em;margin:0 2px 0 6px}
+.p-metas{gap:6px;flex-wrap:wrap}.p-meta{flex:none;display:inline-flex;flex-direction:row;align-items:center;min-height:44px;padding:0 15px;border-radius:99px!important;font-size:14.5px;font-weight:600;color:var(--p-tx2)}.p-meta.on{background:var(--on-bg);border-color:transparent;color:var(--on-ink);font-weight:700}
+@media (max-width:699px){.p-metas{flex-wrap:nowrap}}
+.tb-mas[hidden]{display:none}.tb-num .tb-mas,.tb-sem .tb-mas{margin-top:8px}.tb-num .tb-mas{margin-bottom:-8px}

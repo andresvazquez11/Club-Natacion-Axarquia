@@ -873,11 +873,10 @@ function resumenHTML(s, cat) {
     <div data-tablero></div>
     <div id="res-rel">${enRelevosHTML(s)}</div>
     <div data-panel></div>
-    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
+    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Próxima cita, comparar carreras, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
     <div id="res-prox-top"></div>
     <div class="resumen">
     <div id="res-ult"></div>
-    ${temporadaCardHTML(s)}
     ${filaPod}
     ${insigniasCard(s)}
     </div>
@@ -896,12 +895,12 @@ function paramsSub(sub, p) {
 }
 
 /* «Su última jornada, contada»: el análisis hecho por Claude (analisis.json) de la competición más reciente en la que nadó.
-   Mientras es nuevo para este móvil sale ARRIBA del todo y abierto; cuando ya se ha leído queda plegado bajo «Su última competición». */
+   Mientras es nuevo para este móvil sale ARRIBA del todo y abierto; cuando ya se ha leído sigue ARRIBA, plegado en una línea. */
 function pintarAnalisisJornada(app, s) {
   if (typeof analisisCargar !== 'function') return;
   analisisCargar().then(A => {
     const L = Object.entries(A || {}).filter(([, a]) => a && a.nadadores && a.nadadores[String(s.id)]).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
-    const arriba = app.querySelector('#res-hoy'), bajo = app.querySelector('#res-ultima');
+    const arriba = app.querySelector('#res-hoy');
     if (!L.length || !arriba || !arriba.isConnected || app.querySelector('[data-ana-nad]')) return;
     const [cid, a0] = L[0], clave = `${cid}|${s.id}`, nuevo = anaReciente(a0) && !anaVistos().has(clave);
     const parr = t => anaCronicaHTML(t);
@@ -914,13 +913,12 @@ function pintarAnalisisJornada(app, s) {
     if (nuevo) {
       div = document.createElement('div'); div.className = 'card ana-nad ana-nueva'; div.dataset.anaNad = '1';
       div.innerHTML = `<div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo le fue en su última jornada</div>${cuerpo}`;
-      arriba.before(div); anaAlVer(div, clave);
+      anaAlVer(div, clave);
     } else {
-      div = document.createElement('details'); div.className = 'ana-mini ana-nad ana-leida'; div.dataset.anaNad = '1';
+      div = document.createElement('details'); div.className = 'card ana-nad ana-leida ana-arriba'; div.dataset.anaNad = '1';
       div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</summary><div class="ana-mini-c">${cuerpo}</div>`;
-      (bajo || app.querySelector('[data-tablero]') || arriba).after(div);
     }
-    if (typeof TABLERO !== 'undefined') TABLERO.conAnalisis(div);
+    arriba.before(div);
     const dc = div.querySelector('[data-ana-club-k]'); if (dc) dc.addEventListener('toggle', () => { if (dc.open) anaMarcar(dc.dataset.anaClubK); });      // al abrir la crónica del club desde aquí, ya no sale como «nueva» en el Club
     const bc = div.querySelector('[data-ana-comp]');
     if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);

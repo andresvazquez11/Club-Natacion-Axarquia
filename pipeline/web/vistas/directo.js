@@ -1488,7 +1488,7 @@ async function pintarDirectoNadador(app, s) {
     .filter(x => x.filas.length || (x.c.estado !== 'terminada' && !x.c.lenex && dirEsDeSuCat(x.c, s)));
   const rec = suyas.filter(x => x.c.estado === 'terminada' && x.filas.length);
   dirUltimaResumen(app, s, rec);   // «Su última competición» con todas sus pruebas, también las que la RFEN aún no tiene y los relevos
-  const top = app.querySelector('#res-prox-top'); if (top) top.innerHTML = dirProximaHTML(d, s);   // próxima competición, con todo lo que un padre necesita
+  const top = app.querySelector('#res-prox-top'); if (top) top.innerHTML = dirProximaHTML(d, s); if (typeof TABLERO !== 'undefined') TABLERO.cita();   // próxima competición, con todo lo que un padre necesita
   const hoy = app.querySelector('#res-hoy'); if (hoy) hoy.innerHTML = dirBannerHoy(suyas, s);
   dirCuentaArrancar();
 }
