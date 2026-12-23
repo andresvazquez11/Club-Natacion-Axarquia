@@ -4,7 +4,7 @@ import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const AQUI = import.meta.dirname, W = process.argv[2] || path.join(AQUI, '..'), SAL = path.join(W, 'panel'), rd = f => fs.readFileSync(path.join(W, f), 'utf8'), js = f => JSON.parse(rd(f));
 const html = rd('club.html'), ini = html.match(/(?:const|let|var)\s+DATA\s*=\s*/);
 const DATA = (() => { let i = ini.index + ini[0].length, d = 0, q = false, j = i; for (;; j++) { const c = html[j]; if (q) { if (c === '\\') j++; else if (c === '"') q = false; } else if (c === '"') q = true; else if (c === '{' || c === '[') d++; else if ((c === '}' || c === ']') && --d === 0) break; } return JSON.parse(html.slice(i, j + 1)); })();
-const H = js('historial.json'), C = js('comparar.json'), PAR = js('parciales.json'), AN = js('analisis.json'), DIR = js('directo.json'), CAL = JSON.parse(fs.readFileSync(path.join(AQUI, 'panel_calibracion.json')));
+const H = js('historial.json'), C = js('comparar.json'), PAR = js('parciales.json'), AN = js('analisis.json'), DIR = js('directo.json'), MOD = JSON.parse(fs.readFileSync(path.join(AQUI, 'prevision.json'))), REF = JSON.parse(fs.readFileSync(path.join(AQUI, 'referentes.json'))), CAL = [[0, 0], [1, 1]];   // el modelo ya da probabilidades examinadas con temporadas pasadas
 // las mismas reglas de campeonatos que usa la web
 const com = rd('pipeline/web/comunes.js'), minAle = com.slice(com.indexOf('const MIN_FUENTE'), com.indexOf('const LV'));
 const ctx = vm.createContext({}); vm.runInContext(minAle + rd('pipeline/web/minimas_ctos.js') + rd('pipeline/web/vistas/ctos.js') + ';this.R={MINIMAS,MIN_DESDE,MIN_HASTA,ctosDe,minimasCto,mejorEnPeriodo}', ctx);
@@ -18,13 +18,6 @@ for (const [id, t] of Object.entries(C.t)) { const [, , g, y] = C.d[id];
   for (let i = 0; i < TEMPS.length - 2; i++) { const a = t[TEMPS[i]], b = t[TEMPS[i + 1]]; if (!a || !b) continue;
     for (const ev in a) if (b[ev]) [0, 1].forEach(k => { if (!a[ev][k] || !b[ev][k]) return;
       const key = [g, ev, k ? '50m' : '25m', 2000 + +TEMPS[i + 1].slice(2) - y].join('|'); if (!PAREJAS.has(key)) PAREJAS.set(key, []); PAREJAS.get(key).push([a[ev][k], b[ev][k]]); }); } }
-// abanico: marcas que hicieron al año siguiente quienes venían de una marca parecida (cuantiles 0…100 % de 5 en 5)
-function abanico(s, ev, pool, prev, cur) {
-  const base = PAREJAS.get([s.g, ev, pool, 2027 - s.y].join('|')) || []; let n = [];
-  for (const w of [.015, .025, .04, .06]) { n = base.filter(x => Math.abs(x[0] / prev - 1) <= w && (!cur || cur >= prev || x[1] <= cur)); if (n.length >= 40) break; }
-  if (n.length < 40) return null;
-  const v = n.map(x => x[1]).sort((a, b) => a - b); return {n: v.length, q: Array.from({length: 21}, (_, i) => v[Math.round(i / 20 * (v.length - 1))])};
-}
 // nadadores de su edad que venían de una marca parecida: lo que bajaron en un año (en % de su marca)
 function parecidos(g, ev, pool, edad, prev) { const base = PAREJAS.get([g, ev, pool, edad].join('|')) || []; let n = []; for (const w of [.015, .025, .04, .06]) { n = base.filter(x => Math.abs(x[0] / prev - 1) <= w); if (n.length >= 40) break; } return n.length < 40 ? null : n.map(x => 1 - x[1] / x[0]).sort((a, b) => a - b); }
 const cu = (v, p) => v[Math.round(p * (v.length - 1))];
@@ -41,7 +34,13 @@ for (const s of DATA.swimmers) {
   Object.values(evs).forEach(l => l.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : b[1] - a[1]));
   const mejor = (ev, pool, t) => { const v = (evs[ev] || []).filter(m => m[2] === pool && m[4] === t).map(m => m[1]); return v.length ? Math.min(...v) : null; };
   const fan = {};
-  for (const ev in evs) for (const pool of ['25m', '50m']) { const p = mejor(ev, pool, TA); if (p) { const a = abanico(s, ev, pool, p, mejor(ev, pool, T)); if (a) fan[ev + '|' + pool] = a; } }
+  const mod = {}; for (const [k, m] of Object.entries(MOD.n[id] || {})) if (evs[k.split('|')[0]]) { fan[k] = {n: MOD.nNad, q: m.q}; mod[k] = {pre: m.pre, fin: m.fin, b: m.b || null}; }
+  // referentes del club en cada prueba: al menos dos años mayores que él y que ya nadaban a su edad o antes
+  const ref = {}; for (const ev in evs) { const l = (REF[`${s.g}|${ev}`] || []).filter(r => r.y <= s.y - 2 && !r.ids.includes(id)); if (!l.length) continue;
+    // a quien va por detrás de lo normal se le enseñan primero los que a su edad estaban más cerca de él: un ejemplo alcanzable
+    const k = ['25m', '50m'].map(p => [p, Math.min(mejor(ev, p, T) || Infinity, mejor(ev, p, TA) || Infinity)]).find(x => x[1] < Infinity), c = k && (CUR[`${s.g}|${ev}|${k[0]}`] || {})[2027 - s.y];
+    if (c && k[1] > c[2]) { const j = k[0] === '25m' ? 1 : 3, dif = r => Math.min(...r.h.filter(x => x[j] && Math.abs(2000 + +x[0].slice(2) - r.y - (2027 - s.y)) <= 1).map(x => Math.abs(x[j] / k[1] - 1)), 9); l.sort((a, b) => dif(a) - dif(b)); }
+    ref[ev] = l.slice(0, 3).map(({n, y, act, h}) => ({n, y, act, h})); }
   // sus saltos de una temporada a la siguiente, comparados con los de su edad y nivel; y lo normal para esta temporada
   const saltos = {}, tipico = {};
   for (const ev in evs) for (const pool of ['25m', '50m']) { const k = ev + '|' + pool, l = [];
@@ -69,12 +68,12 @@ for (const s of DATA.swimmers) {
   const ulti = ult ? {c: PAR.c[ult], r: pr.filter(x => x[0] === ult), txt: ((AN[ult] || {}).nadadores || {})[id] || null} : null;
   // reparto de marcas de la temporada: todos los de su año y sexo que hay en los datos
   const rk = {}; for (const t of Object.keys(ht)) { rk[t] = {}; for (const [ev, e] of Object.entries(ht[t].ev)) rk[t][ev] = [e.rk.es, e.rk.an, e.rk.ma, e.cs, e.pool, e.pts]; }
-  out.nad.push({id, n: s.n, y: s.y, g: s.g, cat: s.catl, ck: s.cat, cy: s.cy, evs, fan, saltos, tipico, dest, ctos: lista, ult: ulti, rk, top3: s.top3, best: s.best});
+  out.nad.push({id, n: s.n, y: s.y, g: s.g, cat: s.catl, ck: s.cat, cy: s.cy, evs, fan, mod, ref, saltos, tipico, dest, ctos: lista, ult: ulti, rk, top3: s.top3, best: s.best});
 }
 
 // ── salida ──
 fs.mkdirSync(SAL, {recursive: true});
-const comun = {hoy: out.hoy, cal: out.cal, temps: TEMPS, nPar: out.nPar, nNad: out.nNad}; let kb = 0;
+const comun = {hoy: out.hoy, modDias: MOD.dias, modFecha: MOD.fecha, cal: out.cal, temps: TEMPS, nPar: out.nPar, nNad: out.nNad}; let kb = 0;
 for (const s of out.nad) {
   const evs = Object.keys(s.evs), curvas = {}, w = {}; for (const ev of evs) { w[ev] = (DATA.wr[s.g] || {})[ev]; for (const p of ['25m', '50m']) { const k = `${s.g}|${ev}|${p}`; if (CUR[k]) curvas[k] = CUR[k]; } }
   for (const c of s.ctos) for (const ev of (c.rk ? c.rk.pruebas : [])) w[ev] = (DATA.wr[s.g] || {})[ev];

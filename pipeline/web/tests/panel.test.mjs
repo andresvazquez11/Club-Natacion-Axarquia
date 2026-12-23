@@ -91,3 +91,13 @@ test('campeonatos por puntos: la carrera que se enseña en cada prueba es la que
       const v = k => D.wr[s.g][ev][k[2]] / k[1], igual = s.evs[ev].filter(k => k[0] >= c.desde && P.puntos(D.wr, s.g, ev, k[2], k[1]) === x); assert.ok(igual.every(k => v(k) <= v(m) + 1e-9), `${f} ${ev}: hay otra más rápida con esos puntos`); }); }
   assert.ok(n > 50);
 });
+
+test('modelo de predicción y referentes: franjas ordenadas, previsión nunca peor que lo ya nadado y referentes mayores que el nadador', () => {
+  let fr = 0, rf = 0; const orden = a => a.every((x, i) => Number.isFinite(x) && x > 0 && (!i || x >= a[i - 1]));
+  for (const f of fs.readdirSync(PAN).filter(f => /^\d+\.json$/.test(f))) { const D = leer(f), s = D.s;
+    for (const [k, m] of Object.entries(s.mod)) { const [ev, pool] = k.split('|'), act = P.mejor(s, ev, pool, {t: '2627'});
+      assert.ok(orden(s.fan[k].q), `${s.n} ${k}: probabilidades`); if (act && act[0] <= D.modFecha) assert.ok(m.fin <= act[1], `${s.n} ${k}: ${m.fin} peor que ${act[1]}`);
+      if (m.b) { fr++; assert.equal(m.b.length, D.modDias.length); m.b.forEach((x, i) => { assert.ok(orden(x), `${s.n} ${k}: franja`); if (i) x.forEach((v, j) => assert.ok(v <= m.b[i - 1][j], `${s.n} ${k}: la franja no puede ir a más lento`)); }); } }
+    for (const [ev, l] of Object.entries(s.ref)) for (const r of l) { rf++; assert.ok(r.y <= s.y - 2, `${s.n} ${ev}: ${r.n}`); assert.ok(r.h.length >= 4); } }
+  assert.ok(fr > 500 && rf > 500, `${fr} franjas y ${rf} referentes`);
+});
