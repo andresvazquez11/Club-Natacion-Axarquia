@@ -2587,6 +2587,44 @@ html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#
 .p-mej{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}.p-mej .p-car{min-width:0;text-align:left}.p-mej .n small{display:block;font-weight:500;margin-bottom:2px}.p-mej .p-car > *{white-space:normal}
 @media (max-width:699px){.p-mej{grid-template-columns:minmax(0,1fr);gap:8px}}
 
+/* ═══ Tablero del Resumen (tablero.js) ═══ */
+.tb{--tbe-libre:#4c9bff;--tbe-espalda:#25d0b6;--tbe-braza:#ffb04d;--tbe-mariposa:#b57bff;--tbe-estilos:#b4c6da;--tb-luz:#e6f4ff;--tb-vieja:#8fb3cd;--tb-fon:linear-gradient(150deg,rgba(70,120,190,.36),rgba(6,26,66,.74) 55%,rgba(5,22,56,.8));display:grid;gap:12px;margin:14px 0 16px;font-size:14px;line-height:1.45;color:var(--p-tx)}
+html.clara .tb{--tbe-libre:#3b8cff;--tbe-espalda:#12a592;--tbe-braza:#ee9a2b;--tbe-mariposa:#9b59e0;--tbe-estilos:#8398ae;--tb-luz:#0a5fe0;--tb-vieja:#6d8797;--tb-fon:var(--surf)}
+.tb:empty{display:none}.tb button{text-align:left}.tb button:disabled{cursor:default;color:inherit;opacity:1}.tb :focus-visible{outline:2px solid var(--p-yo);outline-offset:2px;border-radius:8px}
+.tb-c{position:relative;min-width:0;border:1px solid var(--surf-bd);border-radius:20px;padding:18px;background:var(--tb-fon);box-shadow:var(--shadow)}
+.tb h2{font-size:13.5px;font-weight:700;color:var(--p-tx2);line-height:1.3;margin:0}.tb .nb{white-space:nowrap}.tb .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tb-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;min-height:30px}.tb-suave{color:var(--p-tx2);font-size:13.5px}
+.tb-gran{display:block;width:100%;color:var(--p-tx)}.tb-gran .et{display:block;color:var(--p-tx2);min-height:21px}
+.tb-t{display:inline-block;position:relative;font-size:clamp(56px,17vw,84px);font-weight:800;letter-spacing:-.045em;line-height:1.05}.tb-t.vieja,.tb .tm.vieja{color:var(--tb-vieja)}.tb-t .raya{position:absolute;left:0;right:0;top:54%;height:4px;border-radius:4px;background:var(--tb-luz);transform-origin:0 50%}
+.tb-baja{color:var(--good);font-weight:800;font-size:16.5px;line-height:1.3}.tb-baja.no{color:var(--p-tx2);font-weight:600;font-size:15px}
+.tb-otras{display:flex;gap:4px 22px;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px solid var(--ln)}.tb-otras button{min-height:44px;color:var(--p-tx)}.tb-otras b{display:block;font-size:19px;font-weight:800;line-height:1.3;white-space:nowrap}.tb-otras span:not(.pool-tag){color:var(--p-tx2);font-size:13px}.tb-otras em{font-style:normal;color:var(--good);font-weight:700}
+.tb-leer{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:8px}.tb-leer button,.tb-mas{min-height:44px;font-weight:700;color:var(--p-am);display:inline-flex;align-items:center;text-decoration:none}.tb-leer button[hidden]{display:none}
+.tb-nums{display:grid;grid-template-columns:1fr 1fr;gap:9px;perspective:700px}
+.tb-n{--k:#ffd400;border:1px solid var(--surf-bd);border-top:4px solid var(--k);border-radius:16px;padding:11px 13px 12px;min-height:82px;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 24%,var(--surf)),var(--surf) 70%);backface-visibility:hidden}.tb-n:nth-child(2){--k:#6cb8f5}.tb-n:nth-child(3){--k:#5ee6a8}.tb-n:nth-child(4){--k:#ff9f43}
+html.clara .tb-n{--k:#8f6b00}html.clara .tb-n:nth-child(2){--k:#1f6fb8}html.clara .tb-n:nth-child(3){--k:#0a7a4c}html.clara .tb-n:nth-child(4){--k:#b8560a}
+.tb-n b{display:block;color:var(--k);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1;white-space:nowrap}.tb-n span{display:block;font-size:13px;color:var(--p-tx2);line-height:1.25}
+.tb-seg{display:flex;border:1px solid var(--surf-bd);border-radius:99px;padding:2px;margin:-7px 0}html.clara .tb-seg{border-color:var(--field-bd)}.tb-seg button{min-height:40px;padding:0 12px;border-radius:99px;font-weight:700;font-size:13px;color:var(--p-tx)}.tb-seg .on{background:var(--on-bg);color:var(--on-ink)}
+.tb-falta{display:flex;align-items:center;gap:14px}.tb-falta .num{display:flex;font-size:64px;font-weight:800;letter-spacing:-.045em;line-height:1}.tb-falta .num i{font-style:normal;display:block}.tb-falta b{display:block;font-size:16px;line-height:1.25}.tb-falta small,.tb-px small{display:block;font-size:13px;color:var(--p-tx2)}
+.tb-ritmo button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--p-sup2);color:var(--p-tx)}.tb-ritmo span:not(.pool-tag){font-size:13.5px;color:var(--p-tx2);line-height:1.3}.tb-ritmo b{font-size:20px;font-weight:800;white-space:nowrap}.tb-ritmo small{grid-column:1/-1;font-size:12.5px;color:var(--p-tx2);line-height:1.35}
+.tb-px{list-style:none;padding:0;margin:12px 0 0}.tb-px li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--ln)}.tb-px li:first-child{border-top:0}.tb-px .d{border:1px solid var(--surf-bd);border-radius:10px;background:linear-gradient(160deg,color-mix(in srgb,#6cb8f5 34%,var(--surf)),var(--surf) 75%);text-align:center;font-weight:800;font-size:18px;line-height:1.1;padding:5px 0}.tb-px .d small{font-size:12px;font-weight:700}.tb-px b{display:block;font-size:15px;font-weight:700;line-height:1.25}
+.tb-rueda{display:block;width:100%;max-width:330px;margin:0 auto;overflow:visible}.tb-rueda .q{cursor:pointer;transition:opacity .25s;outline-offset:-4px}.tb-rueda .q .b{stroke:rgba(255,255,255,.5)}.tb-rueda .aro{fill:none;stroke:var(--p-tx3);stroke-opacity:.35}.tb-rueda text{fill:var(--p-tx);font-weight:800;font-size:15px;text-anchor:middle;font-family:var(--font)}.tb-rueda .no{fill:var(--p-tx2);font-weight:600;font-size:12.5px}.tb-rueda.sel .q:not(.on){opacity:.35}
+.tb-pie{margin-top:12px;color:var(--p-tx2);min-height:42px}.tb-pie b{color:var(--p-tx)}
+.tb-mj{list-style:none;padding:0;margin:0 -10px}.tb-mj button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:62px;padding:8px 10px;border-radius:14px;color:var(--p-tx);transition:background .25s,box-shadow .25s}.tb-mj li+li button:not(.on){box-shadow:0 -1px 0 var(--ln)}.tb-mj .on{background:var(--p-sup2);box-shadow:inset 0 0 0 1px var(--surf-bd)}html.clara .tb-mj .on{box-shadow:inset 0 0 0 1px var(--p-sel)}
+.tb-mj b{display:block;font-size:16px;font-weight:700}.tb-mj small{display:block;font-size:13px;color:var(--p-tx2)}.tb-mj .der{text-align:right}.tb .tm{display:inline-block;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.2}.tb-mj .der small{font-weight:700;color:var(--good);font-size:14px}.tb-mj .der small.pts{color:var(--p-tx2);font-weight:600}
+.tb-gra{margin-top:18px;min-width:0}.tb-evo svg{display:block;overflow:visible;max-width:100%}.tb-evo text{fill:var(--p-tx2);font-size:12.5px;font-family:var(--font)}.tb-evo .g{fill:var(--p-tx);font-weight:800;font-size:15px}.tb-evo .rej{stroke:var(--ln)}.tb-evo .li{fill:none;stroke:var(--p-yo);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.tb-evo circle{fill:var(--p-sup);stroke:var(--p-yo);stroke-width:2.5}.tb-evo .mej{fill:var(--p-tx)}
+.tb-lee{margin-top:8px;color:var(--p-tx2);font-size:13px;min-height:2.9em}.tb-lee b{color:var(--p-tx)}
+.tb-ob{display:block;width:100%;color:var(--p-tx)}.tb-ob + .tb-ob{margin-top:16px}.tb-ob b{display:block;font-size:16px;font-weight:800;line-height:1.25}.tb-ob span{display:block;color:var(--p-tx2);font-size:13px}.tb-ob .tb-via{height:6px;border-radius:9px;background:var(--p-via);margin:8px 0 5px;overflow:hidden}.tb-via i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--p-otro),var(--p-claro));transform-origin:0 50%}.tb-via.ok i{background:var(--good)}.tb-ob .tb-ok{color:var(--good);font-weight:700}
+canvas.tb-polvo{position:absolute;pointer-events:none;z-index:5;max-width:none}
+@media (max-width:599px){.tb-c{padding:16px}.tb-rue{order:1}.tb-mej{order:2}.tb-num{order:3}.tb-sem{order:4}.tb [data-tb="obj"]{order:5}}
+@media (min-width:600px) and (max-width:1019px){.tb{grid-template-columns:1fr 1fr}.tb-ult,.tb-mej,.tb [data-tb="obj"]{grid-column:1/-1}.tb.sin-num .tb-rue,.tb.sin-rue .tb-num{grid-column:1/-1}.tb-num{order:1}.tb-rue{order:2}.tb-sem{order:3;grid-column:1/-1}.tb-mej{order:4}.tb [data-tb="obj"]{order:5}}
+@media (min-width:1020px){.tb{gap:14px;margin-bottom:20px;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:"u u u u u n n n r r r r" "m m m m m m m m s s s s" "o o o o o o o o o o o o"}.tb.sin-obj{grid-template-areas:"u u u u u n n n r r r r" "m m m m m m m m s s s s"}
+  .tb.sin-rue{grid-template-areas:"u u u u u u u n n n n n" "m m m m m m m m s s s s" "o o o o o o o o o o o o"}
+  .tb-c{display:flex;flex-direction:column;padding:20px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}.tb-ult{grid-area:u}.tb-num{grid-area:n}.tb-rue{grid-area:r}.tb-mej{grid-area:m}.tb-sem{grid-area:s}.tb [data-tb="obj"]{grid-area:o}
+  .tb-t{font-size:92px}.tb-ultd{flex:1;display:flex;flex-direction:column}.tb-gran{margin-top:auto}.tb-otras{margin-top:auto}.tb-baja{margin-bottom:14px}.tb-nums{flex:1}.tb-n{display:flex;flex-direction:column;justify-content:center}.tb-n b{font-size:34px}.tb-rueda{max-width:360px;margin:auto}
+  .tb-mej{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:34px}.tb-gra{margin:0;display:flex;flex-direction:column}.tb-evo{margin:auto 0}.tb-px{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+  .tb-obj{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:34px}.tb-ob + .tb-ob{margin-top:0}}
+@media (hover:hover){.tb-mj button:not(.on):hover{background:var(--p-sup2)}.tb-leer button:hover,.tb-mas:hover{text-decoration:underline}}
+
 </style>
 </head>
 <body>
@@ -4322,6 +4360,204 @@ document.addEventListener('click', ev => {
   G.PNL = {junta, piscinaDe, pasar, otra, proxima, haceUnAnyo, plan, ritmo, MES_MEJORA, leToca, uno, fmt, seg, dia, diaC, nomT, dias, diaTemp, fechaTemp, mejor, prob, marcaProb, nivel, deCada, filas, consejos, puntos, carreraPts, ultima, interp};
 })(typeof window === 'undefined' ? globalThis : window);
 
+/* ── vistas/tablero.js ── */
+/* Tablero del Resumen (diciembre de 2026): lo primero que ve un padre al entrar. Va encima del panel de detalle (panel.js) y mira la misma prueba:
+   al cambiarla cambian la última competición, el tiempo para la próxima y la gráfica; el resto es de todo el nadador.
+   Movimientos: la marca vieja se hace polvo y deja la nueva, los números giran, las fechas caen en cascada y la rueda se abre.
+   Cada tarjeta se anima una vez, al verse. Con «reducir movimiento» todo aparece ya puesto. Como en toda la web, los tiempos rápidos van ABAJO. */
+const TABLERO = (() => {
+  const {fmt, seg, dia, diaC, dias, nomT, mejor, ultima, haceUnAnyo, proxima, filas} = PNL;
+  const T = '2627', TA = '2526', RUEDA = ['Libre', 'Mariposa', 'Estilos', 'Espalda', 'Braza'], MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const MESL = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], TOPE = 6;
+  const pl = (n, uno, varios) => n === 1 ? uno : varios, pc = p => p.replace('m', ' m');
+
+  /* ═══ Cuentas (sin pantalla; se prueban con node) ═══ */
+  /* todas sus carreras por fecha, con la mejor marca que tenía antes en esa prueba y piscina */
+  function carreras(s) {
+    const L = Object.entries(s.evs).flatMap(([ev, l]) => l.map(m => ({ev, f: m[0], t: m[1], p: m[2], pts: m[3] || 0, te: m[4], c: m[5]}))).sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : b.t - a.t), m = {};
+    L.forEach(r => { const k = r.ev + '|' + r.p; r.a = m[k] === undefined ? null : m[k]; r.mm = r.a !== null && r.t < r.a; if (r.a === null || r.t < r.a) m[k] = r.t; });
+    return L;
+  }
+  function numeros(s, R, te, hoy) {
+    const L = R.filter(r => r.te === te); if (!L.length) return null;
+    const d = new Set(L.map(r => r.f)).size, mm = new Set(L.filter(r => r.mm).map(r => r.ev + r.p)).size, h = te === T ? haceUnAnyo(s, hoy) : {n: 0}, pt = Math.max(...L.map(r => r.pts));
+    return [[d, pl(d, 'día de competición', 'días de competición')], [L.length, pl(L.length, 'carrera', 'carreras')], [mm, pl(mm, 'prueba mejorada', 'pruebas mejoradas')],
+      h.n ? [`${h.mejor} de ${h.n}`, `${pl(h.n, 'prueba', 'pruebas')} más rápido que hace un año`] : [pt, 'puntos en su mejor carrera']];
+  }
+  /* marcas nuevas de la temporada (o de la última en la que compitió): la más reciente de cada prueba y piscina */
+  function nuevas(R) {
+    const te = R.reduce((a, r) => r.te > a ? r.te : a, ''), m = new Map(); R.filter(r => r.te === te && (r.mm || r.a === null)).forEach(r => { const k = r.ev + '|' + r.p, v = m.get(k); m.set(k, v && v.f === r.f ? {...r, a: v.a} : r); });
+    const L = [...m.values()].sort((a, b) => a.f < b.f ? 1 : a.f > b.f ? -1 : (b.a ? b.a / b.t : 0) - (a.a ? a.a / a.t : 0)); if (L.length) return {te, L};
+    const b = new Map(); R.forEach(r => { const v = b.get(r.ev); if (!v || r.pts > v.pts || (r.pts === v.pts && r.p === v.p && r.t < v.t)) b.set(r.ev, r); });      // sin marcas nuevas: sus mejores pruebas por puntos
+    return {te, mejores: true, L: [...b.values()].sort((x, y) => y.pts - x.pts)};
+  }
+  /* mejor carrera por puntos en cada estilo, de los últimos 14 meses (los que valen para los relevos) */
+  function estilos(R, hoy) {
+    const d = new Date(Date.parse(hoy) - 425 * 864e5).toISOString().slice(0, 10);
+    return RUEDA.map(n => { const q = R.filter(r => r.ev.endsWith(n) && r.f >= d && r.pts > 0); return {n, r: q.length ? q.reduce((a, b) => b.pts > a.pts ? b : a) : null}; });
+  }
+  const rango = (a, b) => { const [d, m] = [+a.slice(8), MESL[a.slice(5, 7) - 1]], [e, n] = [+b.slice(8), MESL[b.slice(5, 7) - 1]]; return a === b ? `${d} de ${m}` : m === n ? `${d} al ${e} de ${m}` : `${d} de ${m} al ${e} de ${n}`; };
+  /* nombre corto y con sus palabras: «XXXV Campeonato Andalucía Alevín invierno» → «Campeonato de Andalucía Alevín de invierno» */
+  const nombre = t => String(t).replace(/^(Final )?[XVLI]+ /, '$1').replace(/^Final Jornada Liga.*/, 'Jornada final de Liga').replace(/(Jornada Liga).*/, '$1').replace(/ - (Málaga|Zona oriental)$/i, '').replace(/ y [XVLI]+ /, ' y ')
+    .replace(/Campeonato Andalucía/, 'Campeonato de Andalucía').replace(/Andalucía clubes/, 'Andalucía de clubes').replace(/([^e]) (invierno|verano|primavera)\b/, '$1 de $2').trim();
+  /* hasta tres campeonatos con lo que le falta: barra llena = ya entra o ya tiene la mínima */
+  function metas(s, D, estado, abre) {
+    const con = s.ctos.filter(c => c.rk || c.min), L = (con.length ? con : s.ctos).slice(0, 3);
+    return L.map(c => { let w = null; const [k, x] = estado(s, c);
+      if (c.rk) w = c.rk.me ? Math.min(100, Math.round(100 * c.rk.me.pts / Math.max(1, c.rk.corte))) : 0;
+      else if (c.min) { const F = filas(s, c, D.cal), q = F.find(r => r.pct !== null); w = F.some(r => r.ok) ? 100 : q ? Math.max(3, Math.round(100 - Math.min(25, Math.max(0, q.pct)) / 25 * 98)) : 0; }
+      return {id: c.id, n: abre(c), f: c.ft || dia(c.d1), lugar: c.ft ? '' : c.lugar, w, ok: k === 'p-m', x}; });
+  }
+
+  /* ═══ Movimiento ═══ */
+  const quieto = () => !('IntersectionObserver' in window) || !Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const E = 'cubic-bezier(.2,.8,.2,1)', esp = ms => new Promise(r => setTimeout(r, ms));
+  const an = (e, k, o) => { if (e && !quieto()) e.animate(k, {fill: 'backwards', easing: E, ...o}); };
+  /* POLVO: pinta el texto en un lienzo y lo rompe en granos que se van de izquierda a derecha, subiendo y apagándose */
+  function polvo(el, caja, {ms = 900, sube = 26} = {}) {
+    const Q = el.getBoundingClientRect(), B = caja.getBoundingClientRect(), M = 60, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.ceil(Q.width + M * 2), H = Math.ceil(Q.height + M * 2); if (!Q.width || Q.bottom < 0 || Q.top > window.innerHeight) return;
+    const o = document.createElement('canvas'); o.width = W * dpr; o.height = H * dpr; const x = o.getContext('2d', {willReadFrequently: true}); if (!x) return; x.scale(dpr, dpr); x.textBaseline = 'alphabetic';
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let nd;
+    while ((nd = w.nextNode())) { const cs = getComputedStyle(nd.parentElement), r = document.createRange(), tx = nd.data; x.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; x.fillStyle = cs.color;
+      for (let i = 0; i < tx.length; i++) { if (!tx[i].trim()) continue; r.setStart(nd, i); r.setEnd(nd, i + 1); const q = r.getBoundingClientRect(), m = x.measureText(tx[i]), as = m.fontBoundingBoxAscent, de = m.fontBoundingBoxDescent; x.fillText(tx[i], q.left - Q.left + M, q.top - Q.top + M + (q.height - as - de) / 2 + as); } }
+    const px = x.getImageData(0, 0, o.width, o.height).data, P = []; let paso = Math.round(1.5 * dpr);
+    const contar = p => { let n = 0; for (let j = 0; j < o.height; j += p) for (let i = 0; i < o.width; i += p) if (px[(j * o.width + i) * 4 + 3] > 90) n++; return n; }; while (contar(paso) > 5200) paso++;
+    for (let j = 0; j < o.height; j += paso) for (let i = 0; i < o.width; i += paso) { const k = (j * o.width + i) * 4; if (px[k + 3] > 90) P.push({x: i / dpr, y: j / dpr, c: `rgb(${px[k]},${px[k + 1]},${px[k + 2]})`, d: (i / dpr - M) / Q.width * .5 + Math.random() * .1, vx: 14 + Math.random() * 46, vy: -sube * (.3 + Math.random()), r: Math.random() * 6.28, s: paso / dpr}); }
+    const c = document.createElement('canvas'); c.className = 'tb-polvo'; c.setAttribute('aria-hidden', 'true'); c.width = o.width; c.height = o.height; c.style.cssText = `width:${W}px;height:${H}px;left:${Q.left - B.left - M - caja.clientLeft}px;top:${Q.top - B.top - M - caja.clientTop}px`; caja.append(c);
+    const g = c.getContext('2d'), t0 = performance.now(); g.scale(dpr, dpr);
+    const f = t => { const k = Math.max(0, (t - t0) / ms); if (k >= 1 || !c.isConnected) { c.remove(); return; } g.clearRect(0, 0, W, H); g.globalAlpha = 1; const fr = M + k / .5 * Q.width;
+      if (fr < W) { g.save(); g.beginPath(); g.rect(fr, 0, W - fr, H); g.clip(); g.drawImage(o, 0, 0, W, H); g.restore(); }
+      for (const p of P) { if (p.x > fr) continue; const u = Math.max(0, Math.min(1, (k - p.d) / .4)); if (u >= 1) continue; const e = u * u * (3 - 2 * u), z = p.s * (1 - .45 * e); g.globalAlpha = 1 - e; g.fillStyle = p.c; g.fillRect(p.x + p.vx * e + Math.sin(p.r + u * 5) * 7 * e, p.y + p.vy * e + Math.cos(p.r + u * 4) * 6 * e, z, z); }
+      requestAnimationFrame(f); }; requestAnimationFrame(f);
+  }
+  const forma = (e, t0 = 0) => an(e, [{opacity: 0, filter: 'blur(14px)', transform: 'translateX(-14px) scale(1.04)', clipPath: 'inset(-20% 100% -20% -10%)'}, {opacity: 1, filter: 'blur(0)', transform: 'none', clipPath: 'inset(-20% -20% -20% -10%)'}], {duration: 620, delay: t0});
+
+  /* ═══ Pantalla ═══ */
+  let H = null, X = null, V = null, ver = null, ana = null;       // H: su hueco · X: lo que le pasa panel.js · V: lo que hay pintado · ana: el análisis de su última jornada
+  const $ = q => H.querySelector(q), $$ = q => [...H.querySelectorAll(q)], tag = p => etiquetaPiscina(p);
+  const caja = (k, tit, dentro, x = '') => `<section class="tb-c${k === "obj" ? "" : " tb-" + k}" data-tb="${k}"><div class="tb-cab"><h2>${tit}</h2>${x}</div>${dentro}</section>`;
+
+  function montar(host, x) {
+    H = host; X = x; ana = null; const {s, D} = x, R = carreras(s), N = nuevas(R), ES = estilos(R, D.hoy), O = metas(s, D, x.estadoMeta, x.abre), nT = numeros(s, R, T, D.hoy), nA = numeros(s, R, TA, D.hoy), hoy = new Date(), hd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+    V = {R, N, ES, nums: {[T]: nT, [TA]: nA}, te: nT ? T : TA, hd, PX: D.prox.filter(p => p[1] >= hd), key: null, ult: 0, turno: {}};
+    const con = ES.some(e => e.r), hayN = nT || nA;
+    host.className = `tb${O.length ? '' : ' sin-obj'}${hayN ? '' : ' sin-num'}${con ? '' : ' sin-rue'}`;
+    host.innerHTML = caja('ult', '', '<div class="tb-ultd"></div>') + (hayN ? caja('num', 'En números', '<div class="tb-nums"></div>', nT && nA ? `<div class="tb-seg" role="group" aria-label="Temporada">${[TA, T].map(k => `<button type="button" data-te="${k}">${nomT(k)}</button>`).join('')}</div>` : `<span class="tb-suave">Temporada ${nomT(V.te)}</span>`) : '')
+      + (con ? caja('rue', 'Sus estilos, por puntos', '<svg class="tb-rueda" viewBox="0 8 340 316" role="group" aria-label="Su mejor puntuación en cada estilo"></svg><p class="tb-pie" aria-live="polite"></p>') : '')
+      + caja('mej', '', '') + caja('sem', 'Próxima competición', '<div class="tb-falta"></div><div class="tb-ritmo"></div><ul class="tb-px"></ul>')
+      + (O.length ? caja('obj', 'A qué puede llegar', `<div class="tb-obj">${O.map(o => `<button type="button" class="tb-ob" data-meta="${esc(o.id)}" data-ir="p-objetivos"><b>${esc(o.n)}</b><span>${esc(o.f)}${o.lugar ? ' · ' + esc(o.lugar) : ''}</span>${o.w === null ? '' : `<span class="tb-via${o.w >= 100 ? ' ok' : ''}"><i style="width:${o.w}%"></i></span>`}<span class="${o.ok ? 'tb-ok' : ''}">${esc(o.x)}</span></button>`).join('')}</div>`) : '');
+    if (hayN) fichas(); if (con) rueda(); cabMej(); semana(); host.onclick = tocar; pintar(false); entrada();
+  }
+  function fichas() { $('.tb-nums').innerHTML = V.nums[V.te].map(([v, l]) => `<div class="tb-n"><b>${v}</b><span>${l}</span></div>`).join(''); marcaTe(); }
+  const marcaTe = () => $$('[data-te]').forEach(b => { b.classList.toggle('on', b.dataset.te === V.te); b.setAttribute('aria-pressed', b.dataset.te === V.te); });
+
+  function rueda() {
+    const C = [170, 165], mx = Math.max(...V.ES.map(e => e.r ? e.r.pts : 0)) * 1.02, A = Math.PI * 2 / 5, pt = (a, r) => [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r].map(v => v.toFixed(1)); let q = '', d = '';
+    V.ES.forEach((e, i) => { const a0 = -Math.PI / 2 + i * A - A / 2, a1 = a0 + A, r = e.r ? 112 * e.r.pts / mx : 0, [tx, ty] = pt((a0 + a1) / 2, 138), c = `var(--tbe-${e.n.toLowerCase()})`, t = `<text x="${tx}" y="${ty}">${e.r ? e.r.pts : '–'}</text><text class="no" x="${tx}" y="${+ty + 15}">${e.n}</text>`;
+      if (!e.r) { q += `<g class="et">${t}</g>`; return; } const p = `M${C}L${pt(a0, r)}A${r} ${r} 0 0 1 ${pt(a1, r)}Z`;
+      d += `<radialGradient id="tbg${i}" gradientUnits="userSpaceOnUse" cx="${C[0]}" cy="${C[1]}" r="112"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" style="stop-color:${c}" stop-opacity=".9"/><stop offset="1" style="stop-color:${c}"/></radialGradient>`;
+      q += `<g class="q" data-q="${i}" role="button" tabindex="0" aria-label="${e.n}: ${e.r.pts} puntos"><path d="${p}" style="fill:${c}" filter="url(#tbbl)" opacity=".7"/><path d="${p}" fill="url(#tbg${i})" class="b"/><path d="M${C}L${pt(a0, 150)}L${pt((a0 + a1) / 2, 165)}L${pt(a1, 150)}Z" fill="transparent"/></g><g class="et" pointer-events="none">${t}</g>`; });
+    const sv = $('.tb-rueda'); sv.innerHTML = `<defs><filter id="tbbl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>${d}</defs>${[37, 75, 112].map(r => `<circle class="aro" cx="${C[0]}" cy="${C[1]}" r="${r}"/>`).join('')}${q}`;
+    pie(V.ES.reduce((a, b) => (b.r ? b.r.pts : 0) > (a.r ? a.r.pts : 0) ? b : a));
+    sv.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.q')) { e.preventDefault(); tocaRueda(e.target.closest('.q')); } };
+  }
+  const pie = e => { $('.tb-pie').innerHTML = `<b>${e.n}: ${e.r.pts} puntos</b><br>${e.r.ev}, ${fmt(e.r.t)} ${tag(e.r.p)} ${dia(e.r.f)}`; };
+  function tocaRueda(g) { $('.tb-rueda').classList.add('sel'); $$('.tb-rueda .q').forEach(x => x.classList.toggle('on', x === g)); g.style.transformOrigin = '170px 165px'; an(g, [{transform: 'scale(1)'}, {transform: 'scale(1.1)', offset: .4}, {transform: 'none'}], {duration: 450}); pie(V.ES[g.dataset.q]); forma($('.tb-pie')); }
+
+  function cabMej() {
+    const {te, L, mejores} = V.N, vis = L.slice(0, TOPE), c = $('.tb-mej');
+    c.innerHTML = `<div class="tb-lis"><div class="tb-cab"><h2>${mejores ? 'Sus mejores marcas, por puntos' : te === T ? 'Sus marcas nuevas de esta temporada' : `Sus marcas nuevas de la ${nomT(te)}`}</h2></div><ul class="tb-mj">${vis.map((m, i) => `<li><button type="button" data-ev="${m.ev}" data-pool="${m.p}" data-i="${i}"><span><b>${m.ev}</b><small>${mejores ? dia(m.f) : `${diaC(m.f)}, ${m.a ? `antes ${fmt(m.a)}` : 'primera vez'}`}</small></span><span class="der"><span class="tm">${fmt(m.t)}</span> ${tag(m.p)}<small${mejores ? ' class="pts"' : ''}>${mejores ? `${m.pts} puntos` : m.a ? '−' + seg(m.a - m.t) : 'nueva'}</small></span></button></li>`).join('')}</ul>${L.length > TOPE ? `<a class="tb-mas" href="${fichaHref(X.sw, 'marcas')}">Ver todas sus marcas</a>` : ''}</div>
+      <div class="tb-gra"><div class="tb-cab"><h2 class="tb-gt"></h2><span class="tb-gp"></span></div><div class="tb-evo"></div><p class="tb-lee"></p></div>`;
+  }
+  function semana() {
+    const P = V.PX, h = $('.tb-falta'); if (!P.length) { h.innerHTML = '<p class="tb-suave">Todavía no hay más competiciones publicadas para su categoría.</p>'; return; }
+    const p = P[0], n = Math.max(0, dias(V.hd, p[0])), q = `<b>${esc(nombre(p[2]))}</b><small>${rango(p[0], p[1])}${p[3] ? ', ' + esc(p[3]) : ''}</small>`;
+    h.innerHTML = n ? `<span class="num" aria-hidden="true">${[...String(n)].map(c => `<i>${c}</i>`).join('')}</span><span><small><span class="vh">${n} </span>${pl(n, 'día', 'días')} para</small>${q}</span>` : `<span><small>${p[0] === p[1] ? 'Es hoy' : 'Ya ha empezado'}</small>${q}</span>`;
+    $('.tb-px').innerHTML = P.slice(1, 4).map(q => `<li><span class="d">${+q[0].slice(8)}<small>${MES[q[0].slice(5, 7) - 1]}</small></span><span><b>${esc(nombre(q[2]))}</b><small>${esc(q[3] || 'Sede por confirmar')}</small></span></li>`).join('');
+  }
+
+  /* lo que depende de la prueba elegida */
+  function pintar(mover = true) {
+    const {S, s, D} = X, U = S.U, W = ultima(s, S.ev, S.pool === 'todo' ? null : S.pool) || ultima(s, S.ev), r = W && W.carreras[0]; if (!r) return;
+    const hay = p => p && (s.evs[S.ev] || []).some(m => m[2] === p), pool = S.pool !== 'todo' && hay(S.pool) ? S.pool : hay(S.rp) ? S.rp : r.pool, key = `${S.ev}|${pool}|${S.pool}`, igual = V.key === key; V.key = key; V.r = r; V.pool = pool;
+    if (igual) { grafica(false); return; }
+    const esa = U && Math.abs(dias(W.fecha, U.fecha)) < 6 && W.comp === U.comp, d = r.antes ? r.cs - r.antes : null, otras = esa ? U.carreras.filter(x => !(x.ev === r.ev && x.pool === r.pool)) : []; V.d = d;
+    $('.tb-ult .tb-cab h2').innerHTML = `${esa ? 'Última competición' : `La última vez que nadó ${S.ev}`}: ${esc(nombre(W.comp))}, <span class="nb">${r.f >= '2026-09-01' ? diaC(r.f) : dia(r.f)}</span>`;
+    $('.tb-ultd').innerHTML = `<button type="button" class="tb-gran"${d < 0 ? ' data-otra aria-label="Repetir el cambio de marca"' : ' disabled'}><span class="et"></span><span class="tb-t"></span></button><p class="tb-baja"></p>
+      ${otras.length ? `<div class="tb-otras">${otras.map(o => `<button type="button" data-ev="${o.ev}" data-pool="${o.pool}"><b>${fmt(o.cs)} ${tag(o.pool)}</b><span>${o.ev}${o.antes && o.cs < o.antes ? ', <em>mejora</em>' : ''}</span></button>`).join('')}</div>` : ''}
+      <div class="tb-leer">${esa ? '<button type="button" data-ir="p-ultima">Ver la carrera</button>' : '<button type="button" data-ir="p-temporada">Ver su temporada</button>'}<button type="button" data-leer hidden>Leer cómo le fue</button></div>`;
+    leer(); ultFin(); ritmo(); eligeMej(); grafica(mover); if (mover) { ult(); an($('.tb-ritmo'), [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 400}); }
+  }
+  const etUlt = que => { $('.tb-gran .et').innerHTML = `${V.r.ev} ${tag(V.r.pool)}${que}`; };
+  function ultFin() {
+    const {r, d} = V, t = $('.tb-t'), b = $('.tb-baja'); t.className = 'tb-t'; t.style.opacity = ''; t.textContent = fmt(r.cs); etUlt(d < 0 ? ' mejor marca' : r.puesto ? ` acabó ${r.puesto}º` : ''); b.style.visibility = ''; b.className = 'tb-baja' + (d === null || d >= 0 ? ' no' : '');
+    b.innerHTML = d === null ? 'Primera vez en esta piscina' : d < 0 ? `${seg(d)} menos que el ${dia(r.antesF)}` : d === 0 ? 'Iguala su mejor marca' : `A ${seg(d)} de su mejor marca, ${fmt(r.antes)}`;
+  }
+  async function ult() {
+    const y = ++V.ult, v = V; $$('.tb-ult .tb-polvo').forEach(c => c.remove()); if (quieto()) return; const vivo = () => V === v && y === v.ult && H.isConnected, t = $('.tb-t');
+    if (!(V.d < 0)) { ultFin(); forma(t); return; }
+    etUlt(' antes'); t.className = 'tb-t vieja'; t.style.opacity = ''; t.textContent = fmt(V.r.antes); $('.tb-baja').style.visibility = 'hidden';
+    await esp(750); if (!vivo()) return; const r = document.createElement('i'); r.className = 'raya'; t.append(r); an(r, [{transform: 'scaleX(0)'}, {transform: 'none'}], {duration: 240});
+    await esp(380); if (!vivo()) return; polvo(t, $('.tb-ult'), {ms: 1150, sube: 44}); t.style.opacity = 0;
+    await esp(620); if (!vivo()) return; ultFin(); forma(t); an($('.tb-baja'), [{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 450, delay: 380});
+  }
+  function ritmo() {
+    const px = V.pr === undefined ? V.pr = proxima(X.s, X.D) : V.pr, h = $('.tb-ritmo'), q = px && V.PX.length && px.c[0] === V.PX[0][0] && px.L.find(l => l.ev === X.S.ev);
+    h.innerHTML = q ? `<button type="button" data-ir="p-proxima"><span>Para ir en ritmo en ${q.ev}${px.pool ? '' : `, si se nada en ${pc(q.pool)}`}</span><b>${fmt(q.nor)} ${tag(q.pool)}</b><small>${X.frenteHoy(q)}</small></button>` : '';
+  }
+  const eligeMej = () => $$('.tb-mj button').forEach(b => { const on = b.dataset.ev === X.S.ev && b.dataset.pool === V.pool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  async function cambio(b, espera = 0) {
+    if (quieto() || !b) return; const i = b.dataset.i, v = V, y = v.turno[i] = (v.turno[i] || 0) + 1, m = v.N.L[i], t = b.querySelector('.tm'), d = b.querySelector('.der small'), vivo = () => V === v && v.turno[i] === y && b.isConnected, fin = () => { t.className = 'tm'; t.textContent = fmt(m.t); t.style.opacity = d.style.opacity = ''; };
+    if (!m.a || v.N.mejores) { fin(); forma(t, espera); return; } t.className = 'tm vieja'; t.textContent = fmt(m.a); t.style.opacity = ''; d.style.opacity = 0;
+    await esp(espera + 420); if (!vivo()) return; polvo(t, $('.tb-mej'), {ms: 850, sube: 24}); t.style.opacity = 0;
+    await esp(430); if (!vivo()) return; fin(); forma(t); an(d, [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 350, delay: 260});
+  }
+  /* su camino en la prueba elegida, solo con las marcas de una piscina */
+  function grafica(mover) {
+    const ev = X.S.ev, L = V.R.filter(r => r.ev === ev && r.p === V.pool), h = $('.tb-evo'), W = Math.max(250, Math.round(h.clientWidth || 320)), HH = window.innerWidth > 1019 ? 290 : 200, lee = $('.tb-lee');
+    $('.tb-gt').textContent = `Su camino en ${ev}`; $('.tb-gp').innerHTML = tag(V.pool);
+    if (L.length < 2) { h.innerHTML = `<svg viewBox="0 0 ${W} 120" width="${W}" height="120" role="img" aria-label="Una sola marca: ${fmt(L[0].t)}"><text class="g" x="${W / 2}" y="46" text-anchor="middle">${fmt(L[0].t)}</text><circle class="mej" cx="${W / 2}" cy="70" r="6.5"/></svg>`; lee.textContent = `${dia(L[0].f)}. Es su primera marca en esta piscina: cuando la repita, aquí se verá cómo va bajando.`; return; }
+    const t = L.map(r => Date.parse(r.f)), c = L.map(r => r.t), mn = Math.min(...c), mx = Math.max(...c), bi = c.indexOf(mn), x = v => 26 + (v - t[0]) / (t[t.length - 1] - t[0] || 1) * (W - 62), y = v => HH - 56 - (v - mn) / (mx - mn || 1) * (HH - 96), P = L.map((r, i) => [x(t[i]), y(r.t)].map(v => +v.toFixed(1))), d = 'M' + P.map(p => p.join(' ')).join('L'), u = P.length - 1, izq = P[bi][0] < 90;
+    h.innerHTML = `<svg viewBox="0 0 ${W} ${HH}" width="${W}" height="${HH}" role="img" aria-label="Sus ${L.length} carreras de ${ev} en ${pc(V.pool)}, los tiempos rápidos abajo"><defs><linearGradient id="tbar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--p-yo)" stop-opacity=".3"/><stop offset="1" stop-color="var(--p-yo)" stop-opacity="0"/></linearGradient></defs>
+      ${[40, (HH - 16) / 2, HH - 56].map(v => `<path class="rej" d="M0 ${v}H${W}"/>`).join('')}<path class="ar" d="${d}L${P[u][0]} ${HH - 32}L${P[0][0]} ${HH - 32}Z" fill="url(#tbar)"/><path class="li" d="${d}"/>${P.map((p, i) => `<circle class="${i === bi ? 'mej' : 'pu'}" cx="${p[0]}" cy="${p[1]}" r="${i === bi ? 6.5 : L.length > 25 ? 3 : 4.5}"/>`).join('')}
+      ${bi ? `<text class="g" x="${Math.max(2, P[0][0] - 22)}" y="${P[0][1] - 14}">${fmt(c[0])}</text>` : ''}<text class="g" x="${izq ? Math.max(2, P[bi][0] - 22) : Math.min(W - 2, P[bi][0] + 24)}" y="${P[bi][1] + 25}" text-anchor="${izq ? 'start' : 'end'}">${fmt(mn)}</text><text x="2" y="${HH - 3}">${dia(L[0].f)}</text><text x="${W - 2}" y="${HH - 3}" text-anchor="end">${dia(L[u].f)}</text></svg>`;
+    X.deslizar(h, P.map(p => p[0]), bi, 24, HH - 56, i => { const r = L[i]; lee.innerHTML = `<b>${fmt(r.t)}</b>, ${dia(r.f)}. ${esc(nombre(r.c || ''))}${i === bi ? ', su mejor marca' : ''}`; });
+    if (mover) linea();
+  }
+  function linea() {
+    if (quieto()) return; const l = $('.tb-evo .li'), ms = 1000; if (l) { const n = l.getTotalLength(); an(l, [{strokeDasharray: `${n} ${n}`, strokeDashoffset: n}, {strokeDasharray: `${n} ${n}`, strokeDashoffset: 0}], {duration: ms, easing: 'linear'}); an($('.tb-evo .ar'), [{opacity: 0}, {opacity: 1}], {duration: 700, delay: 600}); }
+    $$('.tb-evo circle').forEach((c, i, A) => an(c, [{opacity: 0}, {opacity: 1}], {duration: 260, delay: ms * i / Math.max(1, A.length - 1)})); $$('.tb-evo .g').forEach((c, i) => an(c, [{opacity: 0}, {opacity: 1}], {duration: 350, delay: i ? ms : 100}));
+  }
+  /* «Leer cómo le fue»: lleva al análisis de la jornada cuando ya está leído (si es nuevo, sale abierto encima del tablero) */
+  const leer = () => { const b = H && $('[data-leer]'); if (b) b.hidden = !(ana && ana.isConnected && ana.tagName === 'DETAILS'); };
+  function conAnalisis(div) { ana = div; if (H && H.isConnected) leer(); }
+
+  function tocar(e) {
+    const q = e.target.closest('.q'); if (q) { tocaRueda(q); return; } const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.te) { if (d.te !== V.te) { V.te = d.te; girar(); } }
+    else if ('otra' in d) ult();
+    else if ('leer' in d) { if (ana) { ana.open = true; ana.scrollIntoView({behavior: quieto() ? 'auto' : 'smooth', block: 'start'}); } }
+    else { if (d.ev && X.S.pool !== 'todo' && d.pool !== X.S.pool) X.S.pool = 'todo'; X.clic(e); if (d.i) { cambio(b); forma($('.tb-gt')); } }
+  }
+  function girar() {
+    marcaTe(); const N = V.nums[V.te], v = V; $$('.tb-n').forEach(async (c, i) => { const pon = () => { c.innerHTML = `<b>${v.nums[v.te][i][0]}</b><span>${v.nums[v.te][i][1]}</span>`; }; if (quieto() || !N) return pon();
+      await esp(i * 90); an(c, [{transform: 'none'}, {transform: 'rotateX(90deg)'}], {duration: 190, easing: 'ease-in'}); await esp(185); pon(); an(c, [{transform: 'rotateX(-90deg)'}, {transform: 'rotateX(12deg)', offset: .65}, {transform: 'none'}], {duration: 420}); });
+  }
+  const cae = (e, t) => an(e, [{transform: 'translateY(-90%) scaleY(1.35)', opacity: 0}, {opacity: 1, offset: .35}, {transform: 'translateY(9%)', filter: 'brightness(1.7)', offset: .72}, {transform: 'none', filter: 'none', opacity: 1}], {duration: 620, delay: t});
+  const ENTRA = {ult,
+    num: () => $$('.tb-n').forEach((e, i) => an(e, [{transform: 'rotateX(-92deg)', opacity: 0}, {opacity: 1, offset: .2}, {transform: 'rotateX(14deg)', offset: .7}, {transform: 'none'}], {duration: 620, delay: 120 + i * 130})),
+    rue: () => { $$('.tb-rueda .q').forEach((g, i) => { g.style.transformOrigin = '170px 165px'; an(g, [{transform: 'rotate(-70deg) scale(0)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 900, delay: i * 110, easing: 'cubic-bezier(.3,1.35,.5,1)'}); }); $$('.tb-rueda .et').forEach((g, i) => an(g, [{opacity: 0}, {opacity: 1}], {duration: 400, delay: 500 + i * 110})); },
+    mej: () => { $$('.tb-mj button').forEach((b, i) => { an(b, [{opacity: 0, transform: 'translateX(-16px)'}, {opacity: 1, transform: 'none'}], {duration: 420, delay: i * 80}); cambio(b, 450 + i * 260); }); linea(); },
+    sem: () => { $$('.tb-falta i').forEach((e, i) => cae(e, i * 130)); an($('.tb-falta > :last-child'), [{opacity: 0, transform: 'translateX(-14px)'}, {opacity: 1, transform: 'none'}], {duration: 450, delay: 330}); $$('.tb-px li').forEach((e, i) => cae(e, 380 + i * 150)); },
+    obj: () => $$('.tb-ob').forEach((e, i) => { an(e, [{clipPath: 'inset(0 100% 0 0)'}, {clipPath: 'inset(0 0 0 0)'}], {duration: 650, delay: 100 + i * 300, easing: 'cubic-bezier(.45,0,.2,1)'}); an(e.querySelector('i'), [{transform: 'scaleX(0)'}, {transform: 'none'}], {duration: 900, delay: 380 + i * 300}); })};
+  function entrada() {
+    if (ver) ver.disconnect(); if (quieto()) return; let n = 0; const v = V, L = $$('.tb-c'); L.forEach(c => { c.style.opacity = 0; });
+    ver = new IntersectionObserver(O => { for (const o of O) if (o.isIntersecting) { ver.unobserve(o.target); const c = o.target, t = (n++ % 7) * 90; setTimeout(() => { c.style.opacity = ''; if (V !== v || !H.isConnected) return; an(c, [{opacity: 0, transform: 'translateY(26px) scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 600}); ENTRA[c.dataset.tb](); }, t); setTimeout(() => { n = 0; }, 900); } }, {threshold: .12});
+    L.forEach(c => ver.observe(c));
+  }
+  return {montar, pintar, conAnalisis, cuentas: {carreras, numeros, nuevas, estilos, nombre, rango, metas}};
+})();
+
 /* ── vistas/panel.js ── */
 /* Panel del nadador y del club (diciembre de 2026). Todo gira en torno a UNA prueba: al tocarla cambian todos los bloques.
    Datos: panel/<id>.json y panel/club.json (pipeline/panel.mjs). Cálculos: panel-calculo.js (PNL).
@@ -4336,7 +4572,7 @@ const PANEL = (() => {
   const plano = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const corto = t => String(t).replace(/^(Final )?[XVLI]+ /, '$1').replace(/Campeonato (de )?/, 'Cto. ').replace(/Prebenjamín – Benjamín( – Alevín)?/, '').replace(/ - Málaga$/, '').replace(/ – Zona oriental/i, '').replace(/\s+/g, ' ').trim();
   const abre = c => c.nombre.replace(/^[XVLI]+ /, '').replace(/Campeonato de /, '').replace(/\s*\(.*?\)/g, '').replace(/ · nacidos.*/, '');
-  const S = {}; let D = null, R = null;                    // S: lo elegido en pantalla · D: datos del nadador · R: su contenedor
+  const S = {}; let D = null, R = null, TB = null;                    // S: lo elegido en pantalla · D: datos del nadador · R: su contenedor
   const $ = (q, e = R) => e.querySelector(q), $$ = (q, e = R) => [...e.querySelectorAll(q)];
   // En el móvil las tarjetas se deslizan: la elegida tiene que quedar a la vista.
   const aLaVista = L => { const on = L.querySelector('.on'); if (on && L.scrollWidth > L.clientWidth && (on.offsetLeft < L.scrollLeft || on.offsetLeft + on.offsetWidth > L.scrollLeft + L.clientWidth)) L.scrollLeft = on.offsetLeft - L.offsetLeft - 14; };
@@ -4369,16 +4605,15 @@ const PANEL = (() => {
     if (!igual) { S.id = s.id; const f = s.ctos.filter(c => c.min || c.rk); S.meta = f.length ? f[0].id : null;
       const u = S.U && [...S.U.carreras].sort((a, b) => (b.par ? 1 : 0) - (a.par ? 1 : 0) || ((a.antes ? a.cs / a.antes : 1) - (b.antes ? b.cs / b.antes : 1)))[0];
       S.ev = u ? u.ev : Object.keys(s.evs)[0] || null; S.rp = u ? u.pool : null; S.pool = 'todo'; }
-    if (!S.ev) { host.innerHTML = ''; return; }
-    host.innerHTML = `<div class="p-vis" data-z="vis"></div>
-      <div class="p-pruebas" data-z="pru"></div>
+    if (!S.ev) { host.innerHTML = ''; return; } const tb = document.querySelector('[data-tablero]'); TB = tb && tb.isConnected ? tb : null;
+    host.innerHTML = `<div class="p-pruebas" data-z="pru"></div>
       <section data-z="s1" id="p-ultima"></section>
       <section id="p-temporada"><h2>Su temporada</h2><p class="p-sub">De dónde viene y en qué puesto está entre los nacidos en ${s.y}.</p><div class="p-mej" data-z="mej"></div><div class="p-caja p-fra" data-z="fra"></div><div class="p-g p-g2"><div class="p-caja" data-z="evo"></div><div class="p-caja" data-z="pos"></div></div></section>
       <section data-z="edad" id="p-edad" class="p-pleg" data-corto="Sus tiempos frente a lo normal a cada edad"></section>
       <section data-z="ref" id="p-referente"></section>
       <section id="p-objetivos"><h2>A qué puede llegar este año</h2><p class="p-sub">Los campeonatos que tiene por delante, lo que le falta y qué pruebas le acercan más.</p><div class="p-metas" data-z="metas"></div><div data-z="obj"></div><div class="p-caja p-pleg" data-z="esc" id="p-pasos" data-corto="Qué marca toca en cada competición"></div></section>
       <section data-z="prox" id="p-proxima" class="p-pleg" data-corto="A qué tiempo apuntar en cada prueba"></section>`;
-    host.onclick = clic; pintar();
+    host.onclick = clic; if (TB) TABLERO.montar(TB, {S, s, D, sw, clic, deslizar, estadoMeta, abre, frenteHoy}); pintar();
     if (!ficha.oye) { ficha.oye = 1; let t = 0, w = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth === w) return; w = window.innerWidth; clearTimeout(t); t = setTimeout(() => { if (R && R.isConnected && D) pintar(); }, 180); }); }
   }
   const z = k => $(`[data-z="${k}"]`);
@@ -4405,7 +4640,7 @@ const PANEL = (() => {
   function clic(e) {
     const rf = e.target.closest('[data-ref]'); if (rf) { S.ref = +rf.dataset.ref; referente(); return; }
     const b = e.target.closest('[data-ev],[data-pool],[data-amb],[data-meta],[data-ir]'); if (!b) return; const d = b.dataset;
-    if (d.meta) { S.meta = d.meta; metas(); vistazo(); plegables(R); } else if (d.amb) { S.amb = +d.amb; posicion(); }
+    if (d.meta) { S.meta = d.meta; metas(); plegables(R); } else if (d.amb) { S.amb = +d.amb; posicion(); }
     else if (d.ev) { S.ev = d.ev; S.rp = d.pool || null; if (S.pool !== 'todo' && !(S.s.evs[S.ev] || []).some(m => m[2] === S.pool)) S.pool = 'todo'; pintar(); }
     else if (d.pool) { S.pool = d.pool; pintar(); }
     if (d.ir) { const el = document.getElementById(d.ir); if (el) { e.preventDefault(); abrir(el, true); el.scrollIntoView({behavior: 'smooth', block: 'start'}); } }
@@ -4415,22 +4650,12 @@ const PANEL = (() => {
     P.innerHTML = `<div class="p-prs">${evs.map(e => `<button class="p-pr${e === S.ev ? ' on' : ''}" data-ev="${e}" aria-pressed="${e === S.ev}">${fr(e)}${e}</button>`).join('')}</div>
       <div class="p-pis">${['todo', '25m', '50m'].map(p => `<button data-pool="${p}" aria-pressed="${p === S.pool}" class="${p === S.pool ? 'on' : ''}" ${p === 'todo' ? 'title="Las dos piscinas juntas: lo nadado en 50 m, pasado a 25 m"' : (s.evs[S.ev] || []).some(m => m[2] === p) ? '' : 'disabled title="Sin marcas en esta piscina"'}>${p === 'todo' ? 'Todo' : pc(p)}</button>`).join('')}</div>`;
     const L = P.querySelector('.p-prs'), on = L.querySelector('.on'); if (x !== null) L.scrollLeft = x; if (on && (on.offsetLeft < L.scrollLeft || on.offsetLeft + on.offsetWidth > L.scrollLeft + L.clientWidth)) L.scrollLeft = on.offsetLeft - 40;
-    plegables(R); vistazo(); carrera(); mejores(); franja(); evolucion(); posicion(); crecer(); referente(); metas(); chuleta(); plegables(document);
+    plegables(R); if (TB && TB.isConnected) TABLERO.pintar(); carrera(); mejores(); franja(); evolucion(); posicion(); crecer(); referente(); metas(); chuleta(); plegables(document);
   }
 
   /* el tiempo a apuntar, frente a lo que ya hace: en 50 m salen tiempos más altos que en 25 m, así que sin esto parece que tenga que ir más lento */
   const frenteHoy = l => { const d = l.nor - l.hoy, m = d < 0 ? `sería mejorar ${seg(d)}` : 'sería igualarlo';
     return l.de ? `Su ${fmt(l.de.cs)} de ${pc(l.de.pool)} equivale a ${fmt(l.hoy)} en ${pc(l.pool)}: ${m}` : `En ${pc(l.pool)} tiene ${fmt(l.hoy)}: ${m}`; };
-  /* ── de un vistazo: las cuatro preguntas de un padre ── */
-  function vistazo() {
-    const s = S.s, U = S.U, V = ultima(s, S.ev, S.pool === 'todo' ? null : S.pool), r = V && V.carreras[0], esa = V && U && Math.abs(dias(V.fecha, U.fecha)) < 6, h = haceUnAnyo(s, D.hoy), c = s.ctos.find(x => x.rk || x.min), px = S.px = proxima(s, D), q = px && px.L.find(l => l.ev === S.ev), rec = ['25m', '50m'].some(p => mejor(s, S.ev, p, {desde: '2025-09-01'}));
-    const t = (ir, et, v, p, k = '') => `<button class="p-ti" data-ir="${ir}"><small>${et}</small><b class="${k}">${v}</b><span>${p}</span></button>`, d = r && r.antes ? r.cs - r.antes : null;
-    z('vis').innerHTML = (r ? t(esa ? 'p-ultima' : 'p-temporada', esa ? `Última competición, ${diaC(r.f)}` : `Última vez que la nadó, ${r.f >= '2026-09-01' ? diaC(r.f) : dia(r.f)}`, fmt(r.cs) + pTag(r.pool), `${r.ev}, ${d === null ? 'primera vez en esta piscina' : d < 0 ? 'mejora ' + seg(d) : d === 0 ? 'iguala su mejor' : 'a ' + seg(d) + ' de su mejor'}`, d !== null && d < 0 ? 'p-m' : '') : '')
-      + t('p-temporada', 'Frente a hace un año', h.n ? `${h.mejor} de ${h.n}` : 'Sin comparar', h.n ? `${h.n > 1 ? 'pruebas' : 'prueba'} más rápido que entonces${h.media > 0 ? `; de media, un ${h.media.toFixed(1).replace('.', ',')} %` : ''}` : 'aún no repite pruebas de hace un año', h.n && h.mejor === h.n ? 'p-m' : '')
-      + (c ? (() => { const [k, x] = estadoMeta(s, c); return t('p-objetivos', esc(abre(c)), x.split(': ')[0], x.includes(': ') ? x.split(': ').slice(1).join(': ') : diaC(c.d1), k); })() : '')
-      + (q ? t('p-proxima', `Próxima cita, ${diaC(px.c[0])}`, fmt(q.nor) + pTag(q.pool), `para ir en ritmo en ${q.ev}${px.pool ? '' : `, si se nada en ${pc(q.pool)}`}. ${frenteHoy(q)}`) : px && px.L.length ? t('p-proxima', `Próxima cita, ${diaC(px.c[0])}`, 'Sin tiempo', `en ${S.ev}: ${rec ? 'no hay bastantes nadadores parecidos para calcularlo' : 'no tiene marca de esta temporada ni de la pasada'}`) : '');
-  }
-
   /* ── 1. última competición ── */
   function carrera() {
     const U = S.U, s = S.s, host = z('s1'); if (!U) { host.innerHTML = ''; return; }
@@ -6712,6 +6937,7 @@ function resumenHTML(s, cat) {
     ${familiaHTML(s)}
     ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
+    <div data-tablero></div>
     <div id="res-rel">${enRelevosHTML(s)}</div>
     <div data-panel></div>
     <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
@@ -6759,8 +6985,9 @@ function pintarAnalisisJornada(app, s) {
     } else {
       div = document.createElement('details'); div.className = 'ana-mini ana-nad ana-leida'; div.dataset.anaNad = '1';
       div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</summary><div class="ana-mini-c">${cuerpo}</div>`;
-      (bajo || arriba).after(div);
+      (bajo || app.querySelector('[data-tablero]') || arriba).after(div);
     }
+    if (typeof TABLERO !== 'undefined') TABLERO.conAnalisis(div);
     const dc = div.querySelector('[data-ana-club-k]'); if (dc) dc.addEventListener('toggle', () => { if (dc.open) anaMarcar(dc.dataset.anaClubK); });      // al abrir la crónica del club desde aquí, ya no sale como «nueva» en el Club
     const bc = div.querySelector('[data-ana-comp]');
     if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
@@ -12895,8 +13122,8 @@ function ayudaGuia() {
   return [
     ['nadador', 'Encontrar a mi hijo o hija', ayPasos(['Escribe su nombre en <b>Buscar nadador</b>, arriba.', 'Pulsa su nombre y se abre su ficha.', 'Pulsa <b>Marcar como mi nadador</b>. La próxima vez la web se abrirá directamente en su ficha.'])
       + '<p>Se guarda solo en ese móvil, sin usuarios ni contraseñas. Si tienes más hijos en el club, puedes añadirlos a todos.</p>' + ir('#elegir', BEN ? 'Añadir a otro hijo o hija' : 'Elegir a mi nadador')],
-    ['crono', 'Cómo le fue en la última competición', '<p>Está en su <b>Resumen</b>: cada tiempo comparado con su mejor marca, su carrera tramo a tramo y la jornada contada como una crónica. Las anteriores están en <b>Resultados</b>.</p>' + suyo('resultados', 'Ver sus resultados')],
-    ['tendencia', 'Si está mejorando', '<p>En su <b>Resumen</b>, elige una prueba y busca <b>De dónde viene</b>. Desliza el dedo por la gráfica: verás qué tiempo tenía ese mismo día en cada temporada. En las gráficas de tiempos, <b>más abajo es más rápido</b>.</p>' + suyo('', 'Ir a su resumen')],
+    ['crono', 'Cómo le fue en la última competición', '<p>Es lo primero de su <b>Resumen</b>: el tiempo que hizo y cuánto ha bajado. Toca <b>Ver la carrera</b> para verla tramo a tramo; más abajo está la jornada contada como una crónica. Las anteriores están en <b>Resultados</b>.</p>' + suyo('resultados', 'Ver sus resultados')],
+    ['tendencia', 'Si está mejorando', '<p>En su <b>Resumen</b>, la tarjeta <b>Sus marcas nuevas</b> enseña lo que ha bajado esta temporada: toca una prueba y verás su camino. La rueda <b>Sus estilos, por puntos</b> compara los cinco estilos: cuanto más grande, mejor se le da. Más abajo, en <b>De dónde viene</b>, tienes una temporada frente a otra. Desliza el dedo por la gráfica: verás qué tiempo tenía ese mismo día en cada temporada. En las gráficas de tiempos, <b>más abajo es más rápido</b>.</p>' + suyo('', 'Ir a su resumen')],
     ['barras', 'En qué puesto está', '<p>Su puesto en Málaga, Andalucía y España entre los nacidos en su mismo año. En <b>Rankings</b> está la lista completa de cada prueba.</p>' + suyo('ranking', 'Ver sus puestos')],
     ['diana', 'Si entraría en un campeonato', '<p>En <b>Objetivos</b> están las mínimas y los puntos de los campeonatos, y lo que le falta. Los puestos cambian cada semana: «dentro» quiere decir dentro a día de hoy.</p>' + suyo('objetivos', 'Ver sus objetivos')],
     ['copa', 'Seguir una competición en directo', '<p>En <b>Competiciones</b> ves cuándo y dónde se nada. Cuando la federación publica las series, salen su hora, su serie y su calle; mientras se nada, los resultados se actualizan solos.</p>' + ir('#directo', 'Ver las competiciones')],
