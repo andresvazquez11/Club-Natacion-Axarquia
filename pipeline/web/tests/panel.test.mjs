@@ -67,3 +67,18 @@ test('próxima cita: el tiempo a apuntar se compara con uno de la misma piscina 
   }
   assert.ok(conv > 0);
 });
+
+test('última vez de cada prueba: es la carrera más reciente de esa prueba y se compara con lo que tenía antes', () => {
+  for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) {
+    const s = leer(f).s, U = P.ultima(s);
+    for (const ev in s.evs) for (const pool of [undefined, '25m', '50m']) {
+      const L = s.evs[ev].filter(m => !pool || m[2] === pool), V = P.ultima(s, ev, pool);
+      if (!L.length) { assert.equal(V, null); continue; }
+      const r = V.carreras[0], fin = L.reduce((a, m) => m[0] > a ? m[0] : a, '');
+      assert.ok(V.carreras.every(x => x.ev === ev && (!pool || x.pool === pool)), `${f} ${ev}`);
+      assert.ok(Math.abs(P.dias(r.f, fin)) < 6, `${f} ${ev}`);
+      if (r.antes) assert.ok(L.concat(s.evs[ev]).some(m => m[1] === r.antes && m[2] === r.pool && m[0] < r.f));
+      if (!pool && U.carreras.some(x => x.ev === ev)) assert.ok(Math.abs(P.dias(V.fecha, U.fecha)) < 6, `${f} ${ev}: la nadó en la última competición`);
+    }
+  }
+});

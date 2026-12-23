@@ -132,10 +132,10 @@
   /* puntos AQUA */
   const puntos = (wr, g, ev, pool, cs) => { const w = ((wr[g] || {})[ev] || {})[pool]; return w && cs ? Math.round(1000 * Math.pow(w / cs, 3)) : 0; };
 
-  /* última competición del nadador, con la marca que tenía antes en cada prueba */
-  function ultima(s) {
-    const todas = Object.entries(s.evs).flatMap(([ev, l]) => l.map(m => ({ev, f: m[0], cs: m[1], pool: m[2], pts: m[3], comp: m[5], lugar: m[6]}))); if (!todas.length) return null;
-    const u = todas.reduce((a, b) => b.f > a.f ? b : a), R = todas.filter(x => x.comp === u.comp && dias(x.f, u.f) < 6), ini = R.reduce((a, b) => b.f < a ? b.f : a, u.f), par = (s.ult && Math.abs(dias(s.ult.c[1], ini)) < 6) ? s.ult : null;
+  /* última competición del nadador, con la marca que tenía antes en cada prueba. Con prueba (y piscina), la última en la que nadó esa prueba */
+  function ultima(s, prueba, pool) {
+    const todas = Object.entries(s.evs).filter(([ev]) => !prueba || ev === prueba).flatMap(([ev, l]) => l.filter(m => !pool || m[2] === pool).map(m => ({ev, f: m[0], cs: m[1], pool: m[2], pts: m[3], comp: m[5], lugar: m[6]}))); if (!todas.length) return null;
+    const u = todas.reduce((a, b) => b.f > a.f || (prueba && b.f === a.f && b.cs < a.cs) ? b : a), R = todas.filter(x => x.comp === u.comp && dias(x.f, u.f) < 6), ini = R.reduce((a, b) => b.f < a ? b.f : a, u.f), par = (s.ult && Math.abs(dias(s.ult.c[1], ini)) < 6) ? s.ult : null;
     const vis = new Map(); R.forEach(r => { const k = r.ev + r.pool; if (!vis.has(k) || r.cs < vis.get(k).cs) vis.set(k, r); });
     const carreras = [...vis.values()].map(r => { const a = mejor(s, r.ev, r.pool, {antes: ini}), p = par && par.r.find(x => x[2] === r.ev && x[4] === r.cs);
       return {...r, antes: a ? a[1] : null, antesF: a ? a[0] : null, par: p ? p[5] : null, puesto: p ? p[6] : null, gan: p && p[9] ? p[9][1] : null}; });
