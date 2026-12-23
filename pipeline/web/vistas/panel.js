@@ -11,7 +11,7 @@ const PANEL = (() => {
   const plano = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const corto = t => String(t).replace(/^(Final )?[XVLI]+ /, '$1').replace(/Campeonato (de )?/, 'Cto. ').replace(/Prebenjamín – Benjamín( – Alevín)?/, '').replace(/ - Málaga$/, '').replace(/ – Zona oriental/i, '').replace(/\s+/g, ' ').trim();
   const abre = c => c.nombre.replace(/^[XVLI]+ /, '').replace(/Campeonato de /, '').replace(/\s*\(.*?\)/g, '').replace(/ · nacidos.*/, '');
-  const S = {}; let D = null, R = null;                    // S: lo elegido en pantalla · D: datos del nadador · R: su contenedor
+  const S = {}; let D = null, R = null, TB = null;                    // S: lo elegido en pantalla · D: datos del nadador · R: su contenedor
   const $ = (q, e = R) => e.querySelector(q), $$ = (q, e = R) => [...e.querySelectorAll(q)];
   // En el móvil las tarjetas se deslizan: la elegida tiene que quedar a la vista.
   const aLaVista = L => { const on = L.querySelector('.on'); if (on && L.scrollWidth > L.clientWidth && (on.offsetLeft < L.scrollLeft || on.offsetLeft + on.offsetWidth > L.scrollLeft + L.clientWidth)) L.scrollLeft = on.offsetLeft - L.offsetLeft - 14; };
@@ -44,16 +44,15 @@ const PANEL = (() => {
     if (!igual) { S.id = s.id; const f = s.ctos.filter(c => c.min || c.rk); S.meta = f.length ? f[0].id : null;
       const u = S.U && [...S.U.carreras].sort((a, b) => (b.par ? 1 : 0) - (a.par ? 1 : 0) || ((a.antes ? a.cs / a.antes : 1) - (b.antes ? b.cs / b.antes : 1)))[0];
       S.ev = u ? u.ev : Object.keys(s.evs)[0] || null; S.rp = u ? u.pool : null; S.pool = 'todo'; }
-    if (!S.ev) { host.innerHTML = ''; return; }
-    host.innerHTML = `<div class="p-vis" data-z="vis"></div>
-      <div class="p-pruebas" data-z="pru"></div>
+    if (!S.ev) { host.innerHTML = ''; return; } const tb = document.querySelector('[data-tablero]'); TB = tb && tb.isConnected ? tb : null;
+    host.innerHTML = `<div class="p-pruebas" data-z="pru"></div>
       <section data-z="s1" id="p-ultima"></section>
       <section id="p-temporada"><h2>Su temporada</h2><p class="p-sub">De dónde viene y en qué puesto está entre los nacidos en ${s.y}.</p><div class="p-mej" data-z="mej"></div><div class="p-caja p-fra" data-z="fra"></div><div class="p-g p-g2"><div class="p-caja" data-z="evo"></div><div class="p-caja" data-z="pos"></div></div></section>
       <section data-z="edad" id="p-edad" class="p-pleg" data-corto="Sus tiempos frente a lo normal a cada edad"></section>
       <section data-z="ref" id="p-referente"></section>
       <section id="p-objetivos"><h2>A qué puede llegar este año</h2><p class="p-sub">Los campeonatos que tiene por delante, lo que le falta y qué pruebas le acercan más.</p><div class="p-metas" data-z="metas"></div><div data-z="obj"></div><div class="p-caja p-pleg" data-z="esc" id="p-pasos" data-corto="Qué marca toca en cada competición"></div></section>
       <section data-z="prox" id="p-proxima" class="p-pleg" data-corto="A qué tiempo apuntar en cada prueba"></section>`;
-    host.onclick = clic; pintar();
+    host.onclick = clic; if (TB) TABLERO.montar(TB, {S, s, D, sw, clic, deslizar, estadoMeta, abre, frenteHoy}); pintar();
     if (!ficha.oye) { ficha.oye = 1; let t = 0, w = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth === w) return; w = window.innerWidth; clearTimeout(t); t = setTimeout(() => { if (R && R.isConnected && D) pintar(); }, 180); }); }
   }
   const z = k => $(`[data-z="${k}"]`);
@@ -80,7 +79,7 @@ const PANEL = (() => {
   function clic(e) {
     const rf = e.target.closest('[data-ref]'); if (rf) { S.ref = +rf.dataset.ref; referente(); return; }
     const b = e.target.closest('[data-ev],[data-pool],[data-amb],[data-meta],[data-ir]'); if (!b) return; const d = b.dataset;
-    if (d.meta) { S.meta = d.meta; metas(); vistazo(); plegables(R); } else if (d.amb) { S.amb = +d.amb; posicion(); }
+    if (d.meta) { S.meta = d.meta; metas(); plegables(R); } else if (d.amb) { S.amb = +d.amb; posicion(); }
     else if (d.ev) { S.ev = d.ev; S.rp = d.pool || null; if (S.pool !== 'todo' && !(S.s.evs[S.ev] || []).some(m => m[2] === S.pool)) S.pool = 'todo'; pintar(); }
     else if (d.pool) { S.pool = d.pool; pintar(); }
     if (d.ir) { const el = document.getElementById(d.ir); if (el) { e.preventDefault(); abrir(el, true); el.scrollIntoView({behavior: 'smooth', block: 'start'}); } }
@@ -90,22 +89,12 @@ const PANEL = (() => {
     P.innerHTML = `<div class="p-prs">${evs.map(e => `<button class="p-pr${e === S.ev ? ' on' : ''}" data-ev="${e}" aria-pressed="${e === S.ev}">${fr(e)}${e}</button>`).join('')}</div>
       <div class="p-pis">${['todo', '25m', '50m'].map(p => `<button data-pool="${p}" aria-pressed="${p === S.pool}" class="${p === S.pool ? 'on' : ''}" ${p === 'todo' ? 'title="Las dos piscinas juntas: lo nadado en 50 m, pasado a 25 m"' : (s.evs[S.ev] || []).some(m => m[2] === p) ? '' : 'disabled title="Sin marcas en esta piscina"'}>${p === 'todo' ? 'Todo' : pc(p)}</button>`).join('')}</div>`;
     const L = P.querySelector('.p-prs'), on = L.querySelector('.on'); if (x !== null) L.scrollLeft = x; if (on && (on.offsetLeft < L.scrollLeft || on.offsetLeft + on.offsetWidth > L.scrollLeft + L.clientWidth)) L.scrollLeft = on.offsetLeft - 40;
-    plegables(R); vistazo(); carrera(); mejores(); franja(); evolucion(); posicion(); crecer(); referente(); metas(); chuleta(); plegables(document);
+    plegables(R); if (TB && TB.isConnected) TABLERO.pintar(); carrera(); mejores(); franja(); evolucion(); posicion(); crecer(); referente(); metas(); chuleta(); plegables(document);
   }
 
   /* el tiempo a apuntar, frente a lo que ya hace: en 50 m salen tiempos más altos que en 25 m, así que sin esto parece que tenga que ir más lento */
   const frenteHoy = l => { const d = l.nor - l.hoy, m = d < 0 ? `sería mejorar ${seg(d)}` : 'sería igualarlo';
     return l.de ? `Su ${fmt(l.de.cs)} de ${pc(l.de.pool)} equivale a ${fmt(l.hoy)} en ${pc(l.pool)}: ${m}` : `En ${pc(l.pool)} tiene ${fmt(l.hoy)}: ${m}`; };
-  /* ── de un vistazo: las cuatro preguntas de un padre ── */
-  function vistazo() {
-    const s = S.s, U = S.U, V = ultima(s, S.ev, S.pool === 'todo' ? null : S.pool), r = V && V.carreras[0], esa = V && U && Math.abs(dias(V.fecha, U.fecha)) < 6, h = haceUnAnyo(s, D.hoy), c = s.ctos.find(x => x.rk || x.min), px = S.px = proxima(s, D), q = px && px.L.find(l => l.ev === S.ev), rec = ['25m', '50m'].some(p => mejor(s, S.ev, p, {desde: '2025-09-01'}));
-    const t = (ir, et, v, p, k = '') => `<button class="p-ti" data-ir="${ir}"><small>${et}</small><b class="${k}">${v}</b><span>${p}</span></button>`, d = r && r.antes ? r.cs - r.antes : null;
-    z('vis').innerHTML = (r ? t(esa ? 'p-ultima' : 'p-temporada', esa ? `Última competición, ${diaC(r.f)}` : `Última vez que la nadó, ${r.f >= '2026-09-01' ? diaC(r.f) : dia(r.f)}`, fmt(r.cs) + pTag(r.pool), `${r.ev}, ${d === null ? 'primera vez en esta piscina' : d < 0 ? 'mejora ' + seg(d) : d === 0 ? 'iguala su mejor' : 'a ' + seg(d) + ' de su mejor'}`, d !== null && d < 0 ? 'p-m' : '') : '')
-      + t('p-temporada', 'Frente a hace un año', h.n ? `${h.mejor} de ${h.n}` : 'Sin comparar', h.n ? `${h.n > 1 ? 'pruebas' : 'prueba'} más rápido que entonces${h.media > 0 ? `; de media, un ${h.media.toFixed(1).replace('.', ',')} %` : ''}` : 'aún no repite pruebas de hace un año', h.n && h.mejor === h.n ? 'p-m' : '')
-      + (c ? (() => { const [k, x] = estadoMeta(s, c); return t('p-objetivos', esc(abre(c)), x.split(': ')[0], x.includes(': ') ? x.split(': ').slice(1).join(': ') : diaC(c.d1), k); })() : '')
-      + (q ? t('p-proxima', `Próxima cita, ${diaC(px.c[0])}`, fmt(q.nor) + pTag(q.pool), `para ir en ritmo en ${q.ev}${px.pool ? '' : `, si se nada en ${pc(q.pool)}`}. ${frenteHoy(q)}`) : px && px.L.length ? t('p-proxima', `Próxima cita, ${diaC(px.c[0])}`, 'Sin tiempo', `en ${S.ev}: ${rec ? 'no hay bastantes nadadores parecidos para calcularlo' : 'no tiene marca de esta temporada ni de la pasada'}`) : '');
-  }
-
   /* ── 1. última competición ── */
   function carrera() {
     const U = S.U, s = S.s, host = z('s1'); if (!U) { host.innerHTML = ''; return; }

@@ -1,0 +1,37 @@
+/* Tablero del Resumen: sus cuentas tienen que salir de las marcas de cada nadador, sin inventar nada. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const RAIZ = path.join(import.meta.dirname, '..', '..', '..');
+for (const f of ['piscinas.js', 'vistas/panel-calculo.js', 'vistas/tablero.js']) vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'pipeline/web', f), 'utf8'));
+const C = vm.runInThisContext('TABLERO.cuentas');
+const m = (f, t, p, pts, te) => [f, t, p, pts, te, 'Liga', 'Vélez'];
+const s = { g: 'M', ctos: [], evs: { '50 Libre': [m('2026-05-01', 3400, '25m', 200, '2526'), m('2026-10-01', 3300, '25m', 210, '2627'), m('2026-11-01', 3350, '25m', 205, '2627'), m('2026-12-01', 3250, '25m', 220, '2627')], '100 Braza': [m('2026-11-01', 9000, '25m', 150, '2627'), m('2026-12-01', 9100, '50m', 160, '2627')] } };
+
+test('una marca de 50 m no se compara con la de 25 m', () => {
+  const b = C.carreras(s).filter(r => r.ev === '100 Braza'); assert.deepEqual([...b.map(r => r.a)], [null, null]);
+});
+test('números de la temporada', () => {
+  const n = C.numeros(s, C.carreras(s), '2627', '2026-12-20'); assert.deepEqual([...n.map(x => x[0])].slice(0, 3), [3, 5, 1]); assert.equal(C.numeros(s, C.carreras(s), '2425', '2026-12-20'), null);
+});
+test('marcas nuevas: la última de cada prueba, con la que tenía justo antes', () => {
+  const L = C.nuevas(C.carreras(s)).L, l = L.find(r => r.ev === '50 Libre'); assert.equal(l.t, 3250); assert.equal(l.a, 3300); assert.equal(L.length, 3);
+});
+test('sin marcas nuevas en su última temporada salen sus mejores pruebas, no un «no ha mejorado»', () => {
+  const N = C.nuevas(C.carreras({ evs: { '50 Libre': [m('2025-05-01', 3000, '25m', 300, '2425'), m('2026-05-01', 3100, '25m', 280, '2526')] } })); assert.equal(N.mejores, true); assert.equal(N.L[0].t, 3000);
+});
+test('nombres y fechas de competición', () => {
+  assert.equal(C.nombre('XXXV Campeonato Andalucía Alevín invierno'), 'Campeonato de Andalucía Alevín de invierno'); assert.equal(C.nombre('4ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga'), '4ª Jornada Liga');
+  assert.equal(C.nombre('Final Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga'), 'Jornada final de Liga'); assert.equal(C.nombre('XLVIII Campeonato de España Júnior de verano'), 'Campeonato de España Júnior de verano');
+  assert.equal(C.rango('2027-01-29', '2027-01-31'), '29 al 31 de enero'); assert.equal(C.rango('2027-01-30', '2027-02-01'), '30 de enero al 1 de febrero');
+});
+test('todos los nadadores: cada marca nueva es de verdad la mejor hasta ese día y la rueda usa carreras suyas', () => {
+  for (const f of fs.readdirSync(path.join(RAIZ, 'panel')).filter(x => /^\d+\.json$/.test(x))) {
+    const D = JSON.parse(fs.readFileSync(path.join(RAIZ, 'panel', f))), R = C.carreras(D.s), N = C.nuevas(R); assert.ok(N.L.length, f);
+    if (!N.mejores) for (const r of N.L) { const antes = D.s.evs[r.ev].filter(x => x[2] === r.p && x[0] < r.f).map(x => x[1]); assert.ok(antes.every(t => t > r.t), `${f} ${r.ev}`); assert.equal(r.a, antes.length ? Math.min(...antes) : null, `${f} ${r.ev} ${r.p}`); }
+    for (const e of C.estilos(R, D.hoy)) if (e.r) assert.ok(D.s.evs[e.r.ev].some(x => x[1] === e.r.t && x[3] === e.r.pts), f);
+  }
+});

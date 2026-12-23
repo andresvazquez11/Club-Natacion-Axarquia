@@ -870,6 +870,7 @@ function resumenHTML(s, cat) {
     ${familiaHTML(s)}
     ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
+    <div data-tablero></div>
     <div id="res-rel">${enRelevosHTML(s)}</div>
     <div data-panel></div>
     <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Competiciones, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
@@ -917,8 +918,9 @@ function pintarAnalisisJornada(app, s) {
     } else {
       div = document.createElement('details'); div.className = 'ana-mini ana-nad ana-leida'; div.dataset.anaNad = '1';
       div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</summary><div class="ana-mini-c">${cuerpo}</div>`;
-      (bajo || arriba).after(div);
+      (bajo || app.querySelector('[data-tablero]') || arriba).after(div);
     }
+    if (typeof TABLERO !== 'undefined') TABLERO.conAnalisis(div);
     const dc = div.querySelector('[data-ana-club-k]'); if (dc) dc.addEventListener('toggle', () => { if (dc.open) anaMarcar(dc.dataset.anaClubK); });      // al abrir la crónica del club desde aquí, ya no sale como «nueva» en el Club
     const bc = div.querySelector('[data-ana-comp]');
     if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
