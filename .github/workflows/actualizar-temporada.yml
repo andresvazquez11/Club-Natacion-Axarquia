@@ -16,6 +16,11 @@ on:
     - cron: '41 11 * * 4,5,6'
     - cron: '7 18 * * 4,5,6'
   workflow_dispatch:          # botón "Run workflow" → actualiza al momento
+    inputs:
+      leer_rfen:
+        description: 'Leer la RFEN (marcas nuevas). Sin marcar: recalcular con la última descarga guardada, para cambios de cálculo'
+        type: boolean
+        default: true
 
 
 # una actualización detrás de otra (nunca dos a la vez)
@@ -65,7 +70,7 @@ jobs:
       TZ: Europe/Madrid
       # automática = la lanzó el horario; manual = botón «Run workflow» (o un disparo a mano)
       # «tras competición» = la lanza el directo de la FAN al terminar un grupo con nadadores del club
-      TIPO: ${{ github.event_name == 'schedule' && 'automática' || github.actor == 'github-actions[bot]' && 'tras competición' || 'manual' }}
+      TIPO: ${{ github.event_name == 'schedule' && 'automática' || github.event_name == 'workflow_dispatch' && !inputs.leer_rfen && 'recálculo sin RFEN' || github.actor == 'github-actions[bot]' && 'tras competición' || 'manual' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -75,12 +80,40 @@ jobs:
 
       - run: pip install requests "numpy>=2,<3"      # numpy: modelo de predicción (pipeline/prevision.py)
 
+      # RECALCULAR SIN LEER LA RFEN: cada lectura se guarda en la caché de GitHub (raw_2627, con el día en leido.txt). Al desmarcar «Leer la RFEN»
+      # se usa la última y se ahorran ≈11 minutos. GitHub borra las cachés que nadie usa en 7 días: si no queda ninguna, se lee la RFEN como siempre.
+      - name: Recuperar la última descarga guardada
+        if: github.event_name == 'workflow_dispatch' && !inputs.leer_rfen
+        id: guardada
+        uses: actions/cache/restore@v6
+        with:
+          path: raw_2627
+          key: raw-2627-la-ultima
+          restore-keys: raw-2627-
+
+      - name: Usar la descarga guardada
+        if: steps.guardada.outputs.cache-matched-key != ''
+        run: |
+          DIA=$(cat raw_2627/leido.txt); echo "CNA_HOY=$DIA" >> "$GITHUB_ENV"
+          echo "::notice::Se recalcula con las marcas leídas el $DIA ($(ls raw_2627/*.json | wc -l) archivos), sin leer la RFEN"
+
       - name: Descargar marcas 26-27 de la RFEN
+        if: steps.guardada.outputs.cache-matched-key == ''
         env:
           RFEN_USER: ${{ secrets.RFEN_USER }}
           RFEN_PASS: ${{ secrets.RFEN_PASS }}
           CNA_RAW_OUT: raw_2627
-        run: python pipeline/descargar.py --temporada 2627
+        run: |
+          python pipeline/descargar.py --temporada 2627
+          date +%F > raw_2627/leido.txt
+
+      - name: Guardar la descarga para poder recalcular sin repetirla
+        if: steps.guardada.outputs.cache-matched-key == ''
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: raw_2627
+          key: raw-2627-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Generar informe
         env:
@@ -179,7 +212,9 @@ jobs:
             echo "cuerpo<<$d"
             if [ "$TIPO" = "tras competición" ]; then
               echo "🏊 ACTUALIZACIÓN TRAS COMPETICIÓN — ha terminado un grupo con nadadores del club: sus tiempos de la FAN ya están en las fichas (provisionales hasta que los publique la RFEN)."
-            elif [ "$TIPO" = "manual" ]; then
+            elif [ -n "$CNA_HOY" ]; then
+              echo "🔁 RECÁLCULO SIN LEER LA RFEN — mismas marcas de la última lectura ($(date -d "$CNA_HOY" +%d/%m/%Y)), con los cálculos nuevos."
+            elif [ "$TIPO" = "manual" ] || [ "$TIPO" = "recálculo sin RFEN" ]; then
               echo "🖐️ ACTUALIZACIÓN MANUAL — lanzada a mano (botón «Run workflow»), no por el horario automático."
             else
               echo "✅ ACTUALIZACIÓN AUTOMÁTICA — la semanal, lanzada por el horario. El sistema funciona."

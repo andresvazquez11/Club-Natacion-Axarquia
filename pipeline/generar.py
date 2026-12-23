@@ -59,6 +59,12 @@ PRUEBA_ORDER = ['50 Libre', '100 Libre', '200 Libre', '400 Libre', '800 Libre', 
                 '50 Mariposa', '100 Mariposa', '200 Mariposa', '100 Estilos', '200 Estilos', '400 Estilos']
 
 
+def hoy_datos():
+    """El día de los datos: hoy, o el de la última lectura de la RFEN cuando se recalcula con la descarga guardada (CNA_HOY=AAAA-MM-DD).
+    Así la web no dice que está al día sin estarlo, ni guarda fotos semanales del ranking con marcas viejas."""
+    return date.fromisoformat(os.environ['CNA_HOY']) if os.environ.get('CNA_HOY') else date.today()
+
+
 def norm(s):
     return ' '.join(str(s or '').split())
 
@@ -587,14 +593,14 @@ def main():
     import relevos as RV
     club = {s['id']: (s['g'], s['y']) for s in swimmers}
     marcas, minfo = H.unir_marcas(H.cargar_marcas(MARCAS_2526), H.preparar_marcas({'2627': rows_new}, club))
-    relevos = RV.calcular(marcas, minfo, _CATS, date.today(), lambda c: CLUB_MATCH in c.upper())
+    relevos = RV.calcular(marcas, minfo, _CATS, hoy_datos(), lambda c: CLUB_MATCH in c.upper())
     movimientos = escribir_historial(swimmers, rows_new, marcas, minfo)
     escribir_rankings_cronometro(marcas, minfo, swimmers)
     ruta_edades = os.path.join(BASE_DIR, 'edades_base.json.gz')
     club_int = puestos_club(swimmers, hist, H.cargar(ruta_edades) if os.path.exists(ruta_edades) else {}, nombres_club())
 
     new_marks = len(rows_new)
-    data = {'fecha': date.today().strftime('%d/%m/%Y'), 'cats': cats_out, 'swimmers': swimmers,
+    data = {'fecha': hoy_datos().strftime('%d/%m/%Y'), 'cats': cats_out, 'swimmers': swimmers,
             'lists': lists, 'comparativa': comparativa, 'new_marks': new_marks, 'claves_ref': claves_ref, 'claves_by': claves_by, 'claves_ev': CLAVES_BENICIO,
             'destacados': destacados, 'wr': records, 'estrella_fija': None,
             'relevos': relevos, 'recs': records_club(swimmers, hist), 'mov': movimientos, 'historia': historia_club(rows_new), **club_int}
@@ -644,7 +650,7 @@ def escribir_nadadores_cronometro(swimmers):
              for s in sorted(swimmers, key=lambda s: (s['cat'], s['n']))]
     ruta = os.path.join(carpeta, 'nadadores.json')
     with open(ruta, 'w', encoding='utf-8') as f:
-        json.dump({'fecha': date.today().isoformat(), 'nadadores': lista}, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump({'fecha': hoy_datos().isoformat(), 'nadadores': lista}, f, ensure_ascii=False, separators=(',', ':'))
     print(f'Cronómetro: {len(lista)} nadadores con sus marcas → {ruta} ({os.path.getsize(ruta) / 1e3:.0f} KB)')
 
 
@@ -686,7 +692,7 @@ def escribir_rankings_cronometro(marcas, info, swimmers):
         return
     ruta = os.path.join(carpeta, 'rankings.json')
     with open(ruta, 'w', encoding='utf-8') as f:
-        json.dump(rankings_cronometro(marcas, info, swimmers, date.today()), f, separators=(',', ':'))
+        json.dump(rankings_cronometro(marcas, info, swimmers, hoy_datos()), f, separators=(',', ':'))
     print(f'Cronómetro: rankings para el modo competición → {ruta} ({os.path.getsize(ruta) / 1e3:.0f} KB)')
 
 
@@ -989,7 +995,7 @@ def escribir_historial(swimmers, rows_new, marcas, info):
 
     # fotos del ranking: se añaden las semanas que falten y se rehace la semana en curso
     guardadas = H.cargar(HIST_RANK) if os.path.exists(HIST_RANK) else {}
-    hoy = date.today()
+    hoy = hoy_datos()
     actual = hoy - timedelta(days=(hoy.weekday() + 1) % 7)          # último domingo
     desde = (datetime.strptime(max(guardadas), '%Y-%m-%d').date() + timedelta(days=7)) if guardadas else date(2025, 10, 5)
     semanas = set(H.domingos(min(desde, actual), actual))
@@ -1059,7 +1065,7 @@ def fmt_cs(cs):
 
 def escribir_resumen(ruta, swimmers, rows_new, claves, movimientos=()):
     """Texto plano para el correo semanal."""
-    hace8 = (datetime.now().date().toordinal() - 8)
+    hace8 = (hoy_datos().toordinal() - 8)
     L = ['Informe C.N. Axarquía · Temporada 26-27', '',
          'ENLACES',
          '  · Página de Benicio (la tuya, con Benicio fijo como estrella):',

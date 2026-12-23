@@ -35,6 +35,12 @@ class Prevision(unittest.TestCase):
         O, F, al = M.club(self.C, self.H, self.ch, self.temp); self.assertEqual(al.get('6314845'), '7082096')          # Leonardo: su historial no se corta
         self.assertIn(M.S.index('2425'), O['7082096']); self.assertNotIn('6314845', O)
 
+    def test_antes_de_la_primera_competicion(self):
+        H = copy.deepcopy(self.H)
+        for t in H['temps'].values(): t.pop(self.temp, None)
+        n = P.predecir(self.C, H, self.ch, datetime.date(2013 + M.S.index(self.temp), 9, 20), self.mod)['n']; self.assertGreater(len(n), 60)
+        self.assertTrue(all(r['hoy'] is None for l in n.values() for r in l.values()))
+
     def test_examen_del_modelo(self):
         e = self.R['examen']; self.assertLess(e['mezcla'], e['club']); self.assertLess(e['mezcla'], 3.3)
 

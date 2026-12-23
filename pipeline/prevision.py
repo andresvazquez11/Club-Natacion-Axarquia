@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Previsión de final de temporada de cada nadador del club → pipeline/prevision.json, y carreras de los referentes del club → pipeline/referentes.json. Se ejecuta en cada actualización, después de generar.py y antes de panel.mjs.
-No aprende nada: usa el modelo ya entrenado (prevision_modelo.npz, ver prevision_entrenar.py). Uso: python3 pipeline/prevision.py [--fecha AAAA-MM-DD]"""
+No aprende nada: usa el modelo ya entrenado (prevision_modelo.npz, ver prevision_entrenar.py). Uso: python3 pipeline/prevision.py [--fecha AAAA-MM-DD] (si no se dice, el día de los datos: el de historial.json)"""
 import bisect, sys
 from prevision_comun import *
 
@@ -66,7 +66,7 @@ def referentes(C, H, ch, TEMP):
 if __name__ == '__main__':
     mod = dict(np.load(os.path.join(AQUI, 'prevision_modelo.npz'))); C, H = lee('comparar.json'), lee('historial.json'); ch = json.load(gzip.open(os.path.join(AQUI, 'club_historico.json.gz')))
     ult = max(t for v in H['temps'].values() for t in v)
-    if ult != str(mod['temp']): sys.exit(f"ERROR: el modelo es de la temporada {mod['temp']} y los datos ya son de la {ult}. Hay que entrenarlo otra vez en el Mac: python3 pipeline/prevision_entrenar.py <carpeta RAW> {ult}")
-    hoy = datetime.date.fromisoformat(sys.argv[sys.argv.index('--fecha') + 1]) if '--fecha' in sys.argv else datetime.date.today(); P = predecir(C, H, ch, hoy, mod); json.dump(P, open(os.path.join(AQUI, 'prevision.json'), 'w'), separators=(',', ':')); R = referentes(C, H, ch, str(mod['temp']))
+    if ult > str(mod['temp']): sys.exit(f"ERROR: el modelo es de la temporada {mod['temp']} y los datos ya son de la {ult}. Hay que entrenarlo otra vez en el Mac: python3 pipeline/prevision_entrenar.py <carpeta RAW> {ult}")
+    hoy = datetime.date.fromisoformat(sys.argv[sys.argv.index('--fecha') + 1]) if '--fecha' in sys.argv else datetime.datetime.strptime(H['fecha'], '%d/%m/%Y').date(); P = predecir(C, H, ch, hoy, mod); json.dump(P, open(os.path.join(AQUI, 'prevision.json'), 'w'), separators=(',', ':')); R = referentes(C, H, ch, str(mod['temp']))
     print(f"previsión a {hoy}: {sum(map(len, P['n'].values()))} pruebas de {len(P['n'])} nadadores; referentes en {sum(1 for l in R.values() if l)} pruebas")
     if len(P['n']) < 50: sys.exit('ERROR: muy pocos nadadores con previsión')

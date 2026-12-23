@@ -1,9 +1,8 @@
-name: Rehacer la web (solo diseño, sin RFEN)
+name: Rehacer la web (diseño, previsión y fichas; sin RFEN)
 
-# ACTUALIZACIÓN CORTA (≈1 minuto) para cambios de diseño o de código de la página (pipeline/web/*: JS, CSS, plantilla).
-# NO descarga nada de la RFEN y NO recalcula: vuelve a montar club.html y temporada.html con la plantilla actual
-# y los MISMOS datos que ya llevan (pipeline/rehacer_html.py). No toca directo.json ni ningún otro dato.
-# Si el cambio es de cálculo (pipeline/generar.py, historial.py…) hace falta la actualización completa («Actualizar informe temporada 26-27»).
+# ACTUALIZACIÓN CORTA (≈1 minuto) para cambios de diseño o de código de la página (pipeline/web/*: JS, CSS, plantilla), de la previsión
+# (pipeline/prevision*.py) o de las fichas (pipeline/panel.mjs). NO lee la RFEN: usa los MISMOS datos que ya lleva la web. No toca directo.json.
+# Si el cambio es de cálculo (pipeline/generar.py, historial.py…): «Actualizar informe temporada 26-27» con «Leer la RFEN» sin marcar (≈4 min).
 on:
   workflow_dispatch:          # botón "Run workflow"
 
@@ -27,22 +26,29 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Rehacer club.html y temporada.html con la plantilla actual
-        run: python pipeline/rehacer_html.py
+      - run: pip install "numpy>=2,<3"      # modelo de predicción
+
+      - name: Rehacer la previsión, las fichas y las páginas con los datos que ya hay
+        run: |
+          python pipeline/prevision.py
+          node pipeline/panel.mjs
+          python pipeline/rehacer_html.py
 
       - name: Publicar
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add club.html temporada.html
-          git commit -m "Rehacer la web con el diseño actual (sin datos nuevos) — $(date '+%d/%m/%Y %H:%M')" || { echo "Sin cambios"; exit 0; }
+          git add club.html temporada.html panel pipeline/prevision.json pipeline/referentes.json
+          git commit -m "Rehacer la web (sin datos nuevos) — $(date '+%d/%m/%Y %H:%M')" || { echo "Sin cambios"; exit 0; }
           for i in 1 2 3; do
             git push origin main && exit 0
             # llegó otro cambio antes (directo, código…): rehacer sobre lo más reciente, que aquí cuesta segundos
             git fetch origin main
             git reset --hard origin/main
+            python pipeline/prevision.py
+            node pipeline/panel.mjs
             python pipeline/rehacer_html.py
-            git add club.html temporada.html
-            git commit -m "Rehacer la web con el diseño actual (sin datos nuevos) — $(date '+%d/%m/%Y %H:%M')" || exit 0
+            git add club.html temporada.html panel pipeline/prevision.json pipeline/referentes.json
+            git commit -m "Rehacer la web (sin datos nuevos) — $(date '+%d/%m/%Y %H:%M')" || exit 0
           done
           exit 1
