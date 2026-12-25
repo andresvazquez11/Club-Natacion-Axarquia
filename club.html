@@ -2394,6 +2394,10 @@ html.clara .glos-h{color:var(--ink2);border-color:var(--surf-bd)}
 @media (max-width:899px){.ficha-tabs:not(:has(a:nth-child(7))){grid-template-columns:repeat(3,1fr)}}
 @media (max-width:420px){input::placeholder{font-size:15px}}
 .p-gr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.p-cara{margin:12px 0 8px}.p-cara table{width:100%;max-width:480px;table-layout:fixed;border-collapse:collapse;font-size:15px;color:var(--p-tx2);font-variant-numeric:tabular-nums}.p-cara caption{text-align:left;font-size:16px;font-weight:800;color:var(--p-tx);padding-bottom:6px}
+.p-cara tr{height:50px;border-top:1px solid var(--p-via)}.p-cara th,.p-cara td{padding:0;border:0;background:none;text-align:left;font-weight:400;vertical-align:middle;text-transform:none;letter-spacing:0}.p-cara small{display:block;font-size:12px;font-weight:400;color:var(--p-tx2);line-height:1.25}
+.p-cara tbody th{color:var(--p-tx);font-weight:700;font-size:14px;line-height:1.2;position:relative;padding-left:19px}.p-cara th i{position:absolute;left:0;top:50%;margin-top:-5.5px;width:11px;height:11px;border-radius:50%;background:var(--c)}.p-cara th i.p-disc{height:3px;margin-top:-1.5px;border-radius:2px}
+.p-cara .t{width:88px;font-weight:800;font-size:16px;color:var(--p-tx);white-space:nowrap}.p-cara .t small{font-size:11px;letter-spacing:-.1px}.p-cara .d{width:123px;font-size:13px;line-height:1.3}.p-cara .d:has(b){white-space:nowrap}.p-cara .d b{font-weight:800}.p-cara .d .good{color:var(--good)}.p-cara .d .bad{color:var(--bad)}
 .p-lee{margin:10px 0 4px;color:var(--p-tx2);line-height:1.45;min-height:2.9em}.p-lee b:not(.p-m){color:var(--p-tx)}@media (max-width:699px){.p-lee{min-height:4.35em}}
 .p-eq{color:var(--p-tx3);font-size:.85em}
 @media (max-width:699px){.p-pis button{padding:0 7px}}
@@ -4877,14 +4881,20 @@ const PANEL = (() => {
       ${L.length > 1 ? `<div class="p-seg p-refs">${L.map((x, i) => `<button data-ref="${i}" class="${i === ir ? 'on' : ''}" aria-pressed="${i === ir}">${esc(nr(x))}</button>`).join('')}</div>` : ''}
       <h3>${ev}, de los ${pri.e} a los ${ult.e} años ${V.todo && cam.some(x => x.o) ? '<span class="pool-tag">25 y 50 m juntas</span>' : pTag(V.base)}</h3><div class="p-gran">${cuento}</div>
       ${igual ? `<p class="p-frase">A los ${edad} años, la edad de ${esc(yo)}, acabó la temporada en <b>${ap(igual.o)}${fmt(igual.cs)}</b>.${md && Math.abs(md.fin / igual.cs - 1) < .1 ? ` A ${esc(yo)} se le calcula <b>${fmt(md.fin)}</b>.` : ''}</p>` : ''}
-      ${leyenda([['var(--p-req)', esc(n1)], ['var(--p-yo)', esc(yo)], ['var(--p-claro)', 'lo normal', 'p-disc'], ['var(--p-banda)', 'la mitad central', 'p-b1'], ['var(--p-banda)', '8 de cada 10', 'p-b2']])}<p class="p-lee" data-lee></p><div class="p-gr"></div>
+      <div class="p-cara" data-lee></div><div class="p-gr"></div>${leyenda([['var(--p-banda)', 'la mitad central de su edad', 'p-b1'], ['var(--p-banda)', '8 de cada 10', 'p-b2']])}
       <p class="p-nota">Cada punto es su mejor marca de esa temporada. Es un ejemplo de cómo se puede llegar, no una previsión: cada nadador tiene su ritmo.${cam.some(x => x.o) ? ` Punto hueco: la nadó en ${pc(otr)} y aquí va convertida.` : ''}</p></div>`;
     const g = $('.p-gr', h), W = ancho(g), H = mv() ? 310 : 370, x0 = 52, x1 = W - 14, y0 = 12, y1 = H - 30, vs = [...eds.flatMap(e => [C[e][0], C[e][4]]), ...cam.map(x => x.cs), ...mio.map(x => x.m[1])], lo = Math.min(...vs) * .98, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0);
     const ban = (a, b, o) => `<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][a])).join('L')}L${[...eds].reverse().map(e => X(e) + ' ' + Y(C[e][b])).join('L')}Z" fill="var(--p-banda)" opacity="${o}"/>`, lin = (P, c, w) => `<path d="M${P.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p[0])}" cy="${Y(p[1])}" r="5.5" style="${p[2] ? `fill:var(--p-sup);stroke:${c};stroke-width:2.5` : `fill:${c}`}"/>`).join('')}`;
     g.innerHTML = svg(W, H, `Marcas de ${r.n} en ${ev} a cada edad`, `${ejeY(lo, hi, Y, x0, x1)}${ban(0, 4, .18)}${ban(1, 3, .26)}<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][2])).join('L')}" fill="none" stroke="var(--p-claro)" stroke-width="2"/>${eds.map(e => `<text x="${X(e)}" y="${H - 8}" text-anchor="middle" ${e === edad ? 'class="f"' : ''}>${e}</text>`).join('')}${lin(cam.map(x => [x.e, x.cs, x.o]), 'var(--p-req)', 3)}${mio.length ? lin(mio.map(x => [x.e, x.m[1], x.m[7]]), 'var(--p-yo)', 3) : ''}`);
-    const lee = $('[data-lee]', h), i0 = eds.indexOf(igual ? edad : cam[iM].e);
-    deslizar(g, eds.map(X), Math.max(0, i0), y0, y1, i => { const e = eds[i], a = cam.find(x => x.e === e), b = mio.find(x => x.e === e);
-      lee.innerHTML = `A los ${e} años: ${a ? `${esc(n1)} hizo <b>${ap(a.o)}${fmt(a.cs)}</b>${a.o ? ` (${fmt(a.o.cs)} en ${pc(a.o.pool)})` : ''}, ${ZN[zona(a)]}` : `${esc(n1)} no la nadó`}${b ? `. ${esc(yo)}, <b>${ap(b.m[7])}${fmt(b.m[1])}</b>${b.t === T ? ' de momento' : ''}` : ''}. Lo normal es ${fmt(C[e][2])}.`; });
+    // cara a cara a la edad elegida: el tiempo de cada uno y la diferencia ya calculada. Empieza en la última edad en que la nadaron los dos
+    const lee = $('[data-lee]', h), dos = cam.filter(x => mio.some(y => y.e === x.e)).pop(), i0 = eds.indexOf(dos ? dos.e : igual ? edad : cam[iM].e);
+    const fila = (c, k, n, sub, t, o, d) => `<tr><th scope="row"><i class="${k}" style="--c:${c}"></i><span>${n}${sub ? `<small>${sub}</small>` : ''}</span></th><td class="t">${t}${o ? `<small>${fmt(o.cs)} en ${pc(o.pool)}</small>` : ''}</td><td class="d">${d}</td></tr>`;
+    const va = (q, x, y) => { const d = x - y; return `<small>${q}</small>` + (Math.abs(d) < 1 ? 'igual' : `<b class="${d < 0 ? 'good' : 'bad'}">${seg(d)}</b> más ${d < 0 ? 'rápido' : 'lento'}`); };
+    deslizar(g, eds.map(X), Math.max(0, i0), y0, y1, i => { const e = eds[i], a = cam.find(x => x.e === e), b = mio.find(x => x.e === e), nr = C[e][2], tb = b && b.m[1];
+      lee.innerHTML = `<table><caption>A los ${e} años</caption><tbody>${
+        fila('var(--p-yo)', '', esc(yo), b && b.t === T ? 'de momento' : '', b ? ap(b.m[7]) + fmt(tb) : '–', b && b.m[7], b ? '' : e > edad ? 'aún no tiene esa edad' : 'no la nadó')}${
+        fila('var(--p-req)', '', esc(n1), '', a ? ap(a.o) + fmt(a.cs) : '–', a && a.o, !a ? 'no la nadó' : b ? va(`${esc(yo)} va`, tb, a.cs) : va('frente a lo normal', a.cs, nr))}${
+        fila('var(--p-claro)', 'p-disc', 'Lo normal', '', fmt(nr), null, b ? va(`${esc(yo)} va`, tb, nr) : '')}</tbody></table>`; });
   }
 
   /* ── 2a. evolución: todas las temporadas sobre el mismo calendario ── */
