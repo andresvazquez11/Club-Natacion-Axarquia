@@ -758,6 +758,16 @@ function carComoLenex(a) {
   return {pruebas: todas, piscina: {'25m': '25 m', '50m': '50 m'}[a.piscina] || '', lugar: a.lugar || ''};
 }
 
+/* Ventana con un relevo {c, rel} completo y el nadador s destacado */
+function carVentanaRelevo(R, s, tit = `Relevo ${R.rel.nombre}`) {
+  abrirVentana(() => {
+    const box = document.querySelector('#modal .box'); let ri = 0, rn = null;
+    box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${esc(tit)}</h1><div data-rel-host></div>`;
+    const h = box.querySelector('[data-rel-host]'), pinta = () => { h.innerHTML = relHTML(R, s, 0, ri, rn) || '<p class="empty">Este equipo aún no tiene las postas publicadas.</p>'; };
+    h.onchange = e => { if (e.target.matches('[data-rel-eq]')) { ri = Number(e.target.value); rn = null; pinta(); } else if (e.target.matches('[data-rel-nad]')) { rn = Number(e.target.value); pinta(); } };
+    pinta(); abrirModal();
+  });
+}
 /* Relevo del directo: el equipo pulsado (serie|calle) contra todos los de la prueba, con la misma comparación que las carreras guardadas */
 function carAbrirRelevoDirecto(comp, p, clave) {
   const [serie, calle] = clave.split('|').map(Number), mias = p.filas.filter(f => Array.isArray(f.rel) && f.rel.length >= 2 && f.t && !f.estado);
@@ -765,11 +775,5 @@ function carAbrirRelevoDirecto(comp, p, clave) {
   const equipos = mias.map(f => [f.club || f.n, f.t, f.puesto || 0, [], f.rel.map((r, k) => [r.n, r.nac, f === sel ? (r.rfen && r.rfen !== '?' ? String(r.rfen) : '@eq' + k) : (r.rfen && r.rfen !== '?' ? String(r.rfen) : '?'), r.t || 0, r.sp || []]), f.estado || '', p.categoria || '', f.serie]);
   const id0 = equipos[mias.indexOf(sel)][4][0][2];
   const R = {c: {titulo: comp.titulo || '', piscina: typeof DIR_PISC === 'number' && DIR_PISC ? DIR_PISC + 'm' : '', fecha: p.fecha || comp.desde}, rel: {nombre: p.nombre, sexo: p.sexo, cat: p.categoria || '', fecha: p.fecha, equipos}};
-  abrirVentana(() => {
-    const box = document.querySelector('#modal .box'); let ri = 0, rn = null; const s = {id: id0};
-    box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${esc(p.nombre)} · ${esc(carClubCorto(sel.club || sel.n))}</h1><div data-rel-host></div>`;
-    const h = box.querySelector('[data-rel-host]'), pinta = () => { h.innerHTML = relHTML(R, s, 0, ri, rn) || '<p class="empty">Este equipo aún no tiene las postas publicadas.</p>'; };
-    h.onchange = e => { if (e.target.matches('[data-rel-eq]')) { ri = Number(e.target.value); rn = null; pinta(); } else if (e.target.matches('[data-rel-nad]')) { rn = Number(e.target.value); pinta(); } };
-    pinta(); abrirModal();
-  });
+  carVentanaRelevo(R, {id: id0}, `${p.nombre} · ${carClubCorto(sel.club || sel.n)}`);
 }

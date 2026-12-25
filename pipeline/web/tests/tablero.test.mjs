@@ -39,3 +39,17 @@ test('todos los nadadores: cada marca nueva es de verdad la mejor hasta ese día
     for (const e of C.estilos(R, D.hoy)) if (e.r) assert.ok(D.s.evs[e.r.ev].some(x => x[1] === e.r.t && x[3] === e.r.pts), f);
   }
 });
+test('la rueda compara con su temporada pasada y con lo normal a su edad en esa misma prueba y piscina', () => {
+  const R = C.carreras(s), ES = C.comparar(C.estilos(R, '2026-12-20'), R, { ...s, y: 2015 }, { 'M|50 Libre|25m': { 12: [0, 0, 3400] }, 'M|100 Braza|25m': { 12: [0, 0, 8000] } }), de = n => ES.find(e => e.n === n);
+  assert.equal(de('Libre').r.pts, 220); assert.equal(de('Libre').pas.pts, 200); assert.equal(de('Libre').nor.pts, Math.round(220 * (3250 / 3400) ** 3));
+  assert.equal(de('Braza').pas, null); assert.equal(de('Braza').nor, null, 'su mejor braza es de 50 m: no vale la referencia de 25 m'); assert.equal(de('Espalda').r, null);
+});
+test('el detalle de cada tarjeta cuadra con su número, en todos los nadadores y en las dos temporadas', () => {
+  for (const f of fs.readdirSync(path.join(RAIZ, 'panel')).filter(x => /^\d+\.json$/.test(x))) {
+    const D = JSON.parse(fs.readFileSync(path.join(RAIZ, 'panel', f))), R = C.carreras(D.s), RL = [{ c: { titulo: 'Liga', piscina: '25m' }, rel: { nombre: '4x50 Libre', fecha: '2026-11-28' } }];
+    for (const te of ['2526', '2627']) { const n = C.numeros(D.s, R, te, D.hoy, RL.map(o => o.rel.fecha)); if (!n) continue; const d = [0, 1, 2, 3].map(k => C.detalle(k, D.s, R, te, D.hoy, RL)), filas = x => x.G.flatMap(g => g.F);
+      assert.equal(d[0].G.length, n[0][0], f + te); assert.equal(filas(d[0]).length, n[1][0], f + te); assert.equal(filas(d[1]).length, n[1][0], f + te); assert.equal(filas(d[2]).length, n[2][0], f + te);
+      const c = String(n[3][0]).split(' de '); if (c.length === 2) { assert.equal(filas(d[3]).length, +c[1], f); assert.equal(filas(d[3]).filter(x => x.x[1] === 'ok').length, +c[0], f); }
+      for (const x of d) for (const y of filas(x)) assert.ok(y.r || y.rel, f + te); }
+  }
+});

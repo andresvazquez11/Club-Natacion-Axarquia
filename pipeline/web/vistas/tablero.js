@@ -22,7 +22,7 @@ const TABLERO = (() => {
     const L = R.filter(r => r.te === te), Q = rel.filter(f => deTemp(f) === te), n = L.length + Q.length; if (!n) return null;
     const d = new Set([...L.map(r => r.f), ...Q]).size, mm = new Set(L.filter(r => r.mm).map(r => r.ev + r.p)).size, h = te === T ? haceUnAnyo(s, hoy) : {n: 0}, pt = Math.max(0, ...L.map(r => r.pts));
     return [[d, pl(d, 'día de competición', 'días de competición')], [n, pl(n, 'carrera', 'carreras') + (Q.length ? `, ${Q.length} de ${pl(Q.length, 'relevo', 'relevos')}${te === TA ? ' desde julio' : ''}` : '')], [mm, pl(mm, 'prueba mejorada', 'pruebas mejoradas')],
-      h.n ? [`${h.mejor} de ${h.n}`, `${pl(h.n, 'prueba', 'pruebas')} más rápido que hace un año`] : [pt, 'puntos en su mejor carrera']];
+      h.n ? [`${h.mejor} de ${h.n}`, `${pl(h.n, 'prueba en la que', 'pruebas en las que')} va más rápido que hace un año`] : [pt, 'puntos en su mejor carrera']];
   }
   /* marcas nuevas de la temporada (o de la última en la que compitió): la más reciente de cada prueba y piscina */
   function nuevas(R) {
@@ -31,10 +31,33 @@ const TABLERO = (() => {
     const b = new Map(); R.forEach(r => { const v = b.get(r.ev); if (!v || r.pts > v.pts || (r.pts === v.pts && r.p === v.p && r.t < v.t)) b.set(r.ev, r); });      // sin marcas nuevas: sus mejores pruebas por puntos
     return {te, mejores: true, L: [...b.values()].sort((x, y) => y.pts - x.pts)};
   }
+  /* lo que hay detrás de cada número (misma cuenta que numeros): {tit, txt, G: [{t, F}]}. Cada fila: r = la carrera; o rel = el relevo; x = lo que se dice a la derecha.
+     RL: sus relevos completos [{c, rel}], o solo sus fechas mientras no llegan */
+  function detalle(k, s, R, te, hoy, RL = []) {
+    const L = R.filter(r => r.te === te).reverse(), Q = RL.filter(o => deTemp(o.rel.fecha) === te).sort((a, b) => a.rel.fecha < b.rel.fecha ? 1 : -1), tt = `temporada ${nomT(te)}`;
+    const uno = r => ({r, x: r.a === null ? ['Primera vez', ''] : r.mm ? ['−' + seg(r.a - r.t), 'ok'] : ['', '']}), rl = o => ({rel: o}), falta = te === TA ? ' De los relevos solo hay datos desde julio de 2026.' : '';
+    if (k === 0) { const F = [...new Set([...L.map(r => r.f), ...Q.map(o => o.rel.fecha)])].sort().reverse();
+      return {tit: `Sus días de competición, ${tt}`, txt: `Los días que ha competido y lo que nadó en cada uno. Toca una carrera para verla.${falta}`, G: F.map(f => { const a = L.filter(r => r.f === f), b = Q.filter(o => o.rel.fecha === f); return {t: `${dia(f)}. ${nombre(a.length ? a[0].c : b[0].c.titulo)}`, F: [...a.map(uno), ...b.map(rl)]}; })}; }
+    if (k === 1) return {tit: `Sus carreras, ${tt}`, txt: `Todas las veces que se ha tirado al agua, de la más reciente a la más antigua.${falta}`, G: [{t: `Individuales (${L.length})`, F: L.map(uno)}, {t: `Relevos (${Q.length})`, F: Q.map(rl)}].filter(g => g.F.length)};
+    if (k === 2) { const m = new Map(); R.filter(r => r.te === te && r.mm).forEach(r => { const c = r.ev + r.p, v = m.get(c); m.set(c, {r, a: v ? v.a : r.a}); });
+      const F = [...m.values()].sort((x, y) => (y.a - y.r.t) / y.a - (x.a - x.r.t) / x.a);
+      return {tit: `Pruebas mejoradas, ${tt}`, txt: F.length ? 'Las pruebas en las que ha bajado su mejor marca, y cuánto en total desde que empezó a bajarla. Las que nadó por primera vez no cuentan: no había marca que mejorar.' : 'De momento no ha bajado ninguna marca suya en esta temporada.', G: [{t: '', F: F.map(o => ({r: o.r, de: `antes ${fmt(o.a)}`, x: ['−' + seg(o.a - o.r.t), 'ok']}))}].filter(g => g.F.length)}; }
+    const h = te === T ? haceUnAnyo(s, hoy) : {n: 0};
+    if (h.n) { const F = h.L.slice().sort((a, b) => b.pct - a.pct).map(o => ({r: L.find(r => r.ev === o.ev && r.p === o.pool && r.t === o.a), de: `hace un año ${fmt(o.b)}`, x: o.b > o.a ? ['−' + seg(o.b - o.a), 'ok'] : o.b < o.a ? ['+' + seg(o.a - o.b), ''] : ['Igual', '']}));
+      return {tit: '¿Va más rápido que hace un año?', txt: `Compara su mejor tiempo de esta temporada con el mejor que tenía la temporada pasada por estas mismas fechas (hasta el ${+hoy.slice(8)} de ${MESL[hoy.slice(5, 7) - 1]}). Solo entran las pruebas que ha nadado en las dos, en la misma piscina: ${h.n === 1 ? 'es una' : `son ${h.n}`}, y en ${h.mejor === h.n ? h.n === 1 ? 'ella' : 'todas' : h.mejor || 'ninguna'} va más rápido.`, G: [{t: '', F}]}; }
+    return {tit: `Sus mejores carreras por puntos, ${tt}`, txt: 'Los puntos comparan el tiempo con el récord del mundo de esa prueba (1000 puntos). Sirven para comparar carreras de pruebas distintas.', G: [{t: '', F: L.filter(r => r.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 5).map(r => ({r, x: [`${r.pts} puntos`, '']}))}]};
+  }
   /* mejor carrera por puntos en cada estilo, de los últimos 14 meses (los que valen para los relevos) */
   function estilos(R, hoy) {
     const d = new Date(Date.parse(hoy) - 425 * 864e5).toISOString().slice(0, 10);
     return RUEDA.map(n => { const q = R.filter(r => r.ev.endsWith(n) && r.f >= d && r.pts > 0); return {n, r: q.length ? q.reduce((a, b) => b.pts > a.pts ? b : a) : null}; });
+  }
+  /* con qué se compara cada estilo. pas: su mejor carrera de la temporada pasada. nor: los puntos que daría, en esa misma prueba y piscina,
+     el tiempo normal a su edad (la mediana, la misma que usa la gráfica de panel.js); los puntos van con el cubo del tiempo */
+  function comparar(ES, R, s, curvas) {
+    return ES.map(e => { if (!e.r) return {...e, pas: null, nor: null};
+      const q = R.filter(r => r.te === TA && r.ev.endsWith(e.n) && r.pts > 0), c = ((curvas || {})[`${s.g}|${e.r.ev}|${e.r.p}`] || {})[2027 - s.y];
+      return {...e, pas: q.length ? q.reduce((a, b) => b.pts > a.pts ? b : a) : null, nor: c && c[2] ? {t: c[2], pts: Math.round(e.r.pts * (e.r.t / c[2]) ** 3)} : null}; });
   }
   const rango = (a, b) => { const [d, m] = [+a.slice(8), MESL[a.slice(5, 7) - 1]], [e, n] = [+b.slice(8), MESL[b.slice(5, 7) - 1]]; return a === b ? `${d} de ${m}` : m === n ? `${d} al ${e} de ${m}` : `${d} de ${m} al ${e} de ${n}`; };
   /* nombre corto y con sus palabras: «XXXV Campeonato Andalucía Alevín invierno» → «Campeonato de Andalucía Alevín de invierno» */
@@ -78,18 +101,36 @@ const TABLERO = (() => {
   const caja = (k, tit, dentro, x = '') => `<section class="tb-c${k === "obj" ? "" : " tb-" + k}" data-tb="${k}"><div class="tb-cab"><h2>${tit}</h2>${x}</div>${dentro}</section>`;
 
   function montar(host, x) {
-    H = host; X = x; const {s, D} = x, R = carreras(s), N = nuevas(R), ES = estilos(R, D.hoy), O = metas(s, D, x.estadoMeta, x.abre), rel = x.rel || [], nT = numeros(s, R, T, D.hoy, rel), nA = numeros(s, R, TA, D.hoy, rel), hoy = new Date(), hd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+    H = host; X = x; const {s, D} = x, R = carreras(s), N = nuevas(R), ES = comparar(estilos(R, D.hoy), R, s, D.curvas), O = metas(s, D, x.estadoMeta, x.abre), rel = x.rel || [], nT = numeros(s, R, T, D.hoy, rel), nA = numeros(s, R, TA, D.hoy, rel), hoy = new Date(), hd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
     V = {R, N, ES, nums: {[T]: nT, [TA]: nA}, te: nT ? T : TA, hd, PX: D.prox.filter(p => p[1] >= hd), key: null, ult: 0, turno: {}};
     const con = ES.some(e => e.r), hayN = nT || nA;
     host.className = `tb${O.length ? '' : ' sin-obj'}${hayN ? '' : ' sin-num'}${con ? '' : ' sin-rue'}`;
     host.innerHTML = caja('ult', '', '<div class="tb-ultd"></div>') + (hayN ? caja('num', 'En números', `<div class="tb-nums"></div>${x.temporada ? `<button type="button" class="tb-mas" data-temporada="${Number(s.id)}">Ver y compartir su temporada</button>` : ''}`, nT && nA ? `<div class="tb-seg" role="group" aria-label="Temporada">${[TA, T].map(k => `<button type="button" data-te="${k}">${nomT(k)}</button>`).join('')}</div>` : `<span class="tb-suave">Temporada ${nomT(V.te)}</span>`) : '')
-      + (con ? caja('rue', 'Sus estilos, por puntos', '<svg class="tb-rueda" viewBox="0 8 340 316" role="group" aria-label="Su mejor puntuación en cada estilo"></svg><p class="tb-pie" aria-live="polite"></p>') : '')
+      + (con ? caja('rue', 'Sus estilos, por puntos', '<svg class="tb-rueda" viewBox="0 8 340 296" role="group" aria-label="Su mejor puntuación en cada estilo"></svg><ul class="tb-ley"></ul><p class="tb-pie" aria-live="polite"></p>') : '')
       + caja('mej', '', '') + caja('sem', 'Próxima competición', '<div class="tb-falta"></div><div class="tb-ritmo"></div><button type="button" class="tb-mas" data-cita hidden>Dónde es, horarios y cómo llegar</button><ul class="tb-px"></ul>')
       + (O.length ? caja('obj', 'A qué puede llegar', `<div class="tb-obj">${O.map(o => `<button type="button" class="tb-ob" data-meta="${esc(o.id)}" data-ir="p-objetivos"><b>${esc(o.n)}</b><span>${esc(o.f)}${o.lugar ? ' · ' + esc(o.lugar) : ''}</span>${o.w === null ? '' : `<span class="tb-via${o.w >= 100 ? ' ok' : ''}"><i style="width:${o.w}%"></i></span>`}<span class="${o.ok ? 'tb-ok' : ''}">${esc(o.x)}</span></button>`).join('')}</div>`) : '');
     if (!x.rel && x.relevos) { const v = V; x.rel = []; x.relevos.then(f => { x.rel = f; if (V === v && H.isConnected && f.length) conRelevos(); }); }
     if (hayN) fichas(); if (con) rueda(); cabMej(); semana(); host.onclick = tocar; pintar(false); cita(); entrada();
   }
-  function fichas() { $('.tb-nums').innerHTML = V.nums[V.te].map(([v, l]) => `<div class="tb-n"><b>${v}</b><span>${l}</span></div>`).join(''); marcaTe(); }
+  function fichas() { $('.tb-nums').innerHTML = V.nums[V.te].map(([v, l], i) => `<button type="button" class="tb-n" data-num="${i}" aria-haspopup="dialog"><b>${v}</b><span>${l}</span></button>`).join(''); marcaTe(); }
+  /* ventana de una tarjeta de «En números»; al tocar una carrera se abre entera (o, si no está guardada, lo que hizo en esa competición) */
+  function abreNumero(k) {
+    const x = X, v = V, te = V.te, s = x.s, sw = x.sw;
+    abrirVentana(() => {
+      const box = document.querySelector('#modal .box'); let F = [];
+      const pinta = RL => { const d = detalle(k, s, v.R, te, x.D.hoy, RL); F = d.G.flatMap(g => g.F); let i = 0;
+        box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button><div class="tb-det"><h1>${esc(d.tit)}</h1><p>${esc(d.txt)}</p>${d.G.map(g => `${g.t ? `<h2>${esc(g.t)}</h2>` : ''}<ul class="tb-mj">${g.F.map(f => { const n = i++, r = f.r, o = f.rel;
+          return `<li><button type="button" data-fila="${n}">${o ? `<span><b>Relevo ${esc(o.rel.nombre)}</b>${k ? `<small>${dia(o.rel.fecha)}</small>` : ''}</span><span class="der">${tag(o.c.piscina)}</span>` : `<span><b>${esc(r.ev)}</b>${k ? `<small>${dia(r.f)}</small>` : ''}${f.de ? `<small>${f.de}</small>` : ''}</span><span class="der"><span class="tm">${fmt(r.t)}</span> ${tag(r.p)}${f.x[0] ? `<small class="${f.x[1] || 'pts'}">${f.x[0]}</small>` : ''}</span>`}</button></li>`; }).join('')}</ul>`).join('')}</div>`; };
+      pinta(v.RL || []); abrirModal();
+      box.querySelector('.tb-det').parentNode.onclick = e => { const b = e.target.closest('[data-fila]'); if (b) abreFila(F[+b.dataset.fila], sw); };
+      if (!v.RL && typeof famCargarRelevos === 'function') famCargarRelevos(sw).then(L => { v.RL = L; if (L.length && box.querySelector('.tb-det') && box.querySelector('.tb-det h1').textContent === detalle(k, s, v.R, te, x.D.hoy).tit) pinta(L); });
+    });
+  }
+  async function abreFila(f, sw) {
+    if (f.rel) { carVentanaRelevo(f.rel, sw); return; }
+    const r = f.r, L = await carListaCarreras(sw).catch(() => []), q = L.filter(o => o.q.p.nombre === r.ev && Math.abs(dias(o.c.fecha, r.f)) <= 4), o = q.find(o => o.yo.t === r.t) || (q.length === 1 ? q[0] : null);
+    if (o) carAbrirCarrera(o, sw); else abrirCompeticion(sw, r.f, r.c, r.ev);
+  }
   /* los relevos llegan un poco después: se cambian solo las cifras, sin repetir la entrada (salvo que falte la tarjeta o el botón de temporada) */
   function conRelevos() {
     const {s, D} = X, N = {[T]: numeros(s, V.R, T, D.hoy, X.rel), [TA]: numeros(s, V.R, TA, D.hoy, X.rel)}; if ([T, TA].some(k => !N[k] !== !V.nums[k])) { montar(H, X); return; }
@@ -97,18 +138,34 @@ const TABLERO = (() => {
   }
   const marcaTe = () => $$('[data-te]').forEach(b => { b.classList.toggle('on', b.dataset.te === V.te); b.setAttribute('aria-pressed', b.dataset.te === V.te); });
 
+  /* cada estilo es un gajo: por dentro, hasta donde llegaba la temporada pasada; el borde encendido, lo que ha ganado en esta; la línea de puntos, lo normal a su edad */
+  const gana = e => e.r && e.pas && e.r.te === T && e.r.pts > e.pas.pts ? e.r.pts - e.pas.pts : 0;
   function rueda() {
-    const C = [170, 165], mx = Math.max(...V.ES.map(e => e.r ? e.r.pts : 0)) * 1.02, A = Math.PI * 2 / 5, pt = (a, r) => [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r].map(v => v.toFixed(1)); let q = '', d = '';
-    V.ES.forEach((e, i) => { const a0 = -Math.PI / 2 + i * A - A / 2, a1 = a0 + A, r = e.r ? 112 * e.r.pts / mx : 0, [tx, ty] = pt((a0 + a1) / 2, 138), c = `var(--tbe-${e.n.toLowerCase()})`, t = `<text x="${tx}" y="${ty}">${e.r ? e.r.pts : '–'}</text><text class="no" x="${tx}" y="${+ty + 15}">${e.n}</text>`;
-      if (!e.r) { q += `<g class="et">${t}</g>`; return; } const p = `M${C}L${pt(a0, r)}A${r} ${r} 0 0 1 ${pt(a1, r)}Z`;
-      d += `<radialGradient id="tbg${i}" gradientUnits="userSpaceOnUse" cx="${C[0]}" cy="${C[1]}" r="112"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" style="stop-color:${c}" stop-opacity=".9"/><stop offset="1" style="stop-color:${c}"/></radialGradient>`;
-      q += `<g class="q" data-q="${i}" role="button" tabindex="0" aria-label="${e.n}: ${e.r.pts} puntos"><path d="${p}" style="fill:${c}" filter="url(#tbbl)" opacity=".7"/><path d="${p}" fill="url(#tbg${i})" class="b"/><path d="M${C}L${pt(a0, 150)}L${pt((a0 + a1) / 2, 165)}L${pt(a1, 150)}Z" fill="transparent"/></g><g class="et" pointer-events="none">${t}</g>`; });
-    const sv = $('.tb-rueda'); sv.innerHTML = `<defs><filter id="tbbl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>${d}</defs>${[37, 75, 112].map(r => `<circle class="aro" cx="${C[0]}" cy="${C[1]}" r="${r}"/>`).join('')}${q}`;
+    const C = [170, 165], RM = 116, tope = Math.max(...V.ES.map(e => e.r ? e.r.pts : 0)), mx = 1.02 * Math.max(tope, Math.min(tope * 1.3, Math.max(0, ...V.ES.map(e => e.nor ? e.nor.pts : 0)))), A = Math.PI * 2 / 5;
+    const pt = (a, r) => [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r].map(v => v.toFixed(1)), R = v => RM * v / mx; let q = '', d = '', n = '';
+    V.ES.forEach((e, i) => { const a0 = -Math.PI / 2 + i * A - A / 2, a1 = a0 + A, r = e.r ? R(e.r.pts) : 0, [tx, ty] = pt((a0 + a1) / 2, 141), c = `var(--tbe-${e.n.toLowerCase()})`, g = gana(e), t = `<text x="${tx}" y="${ty}">${e.r ? e.r.pts : '–'}${g ? `<tspan class="mas" dx="4">+${g}</tspan>` : ''}</text><text class="no" x="${tx}" y="${+ty + 15}">${e.n}</text>`;
+      if (!e.r) { q += `<g class="et">${t}</g>`; return; } const p = `M${C}L${pt(a0, r)}A${r} ${r} 0 0 1 ${pt(a1, r)}Z`, ra = g ? R(e.pas.pts) : 0;
+      d += `<radialGradient id="tbg${i}" gradientUnits="userSpaceOnUse" cx="${C[0]}" cy="${C[1]}" r="${RM}"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" style="stop-color:${c}" stop-opacity=".72"/><stop offset="1" style="stop-color:${c}" stop-opacity=".66"/></radialGradient>`;
+      q += `<g class="q" data-q="${i}" role="button" tabindex="0" aria-label="${esc(cuenta(e))}"><path d="${p}" style="fill:${c}" filter="url(#tbbl)" opacity=".6"/><path d="${p}" fill="url(#tbg${i})" class="b"/>${g ? `<path class="gan" d="M${pt(a0, ra)}L${pt(a0, r)}A${r} ${r} 0 0 1 ${pt(a1, r)}L${pt(a1, ra)}A${ra} ${ra} 0 0 0 ${pt(a0, ra)}Z" style="fill:${c}"/>` : ''}<path d="M${C}L${pt(a0, 150)}L${pt((a0 + a1) / 2, 165)}L${pt(a1, 150)}Z" fill="transparent"/></g><g class="et" pointer-events="none">${t}</g>`;
+      if (e.nor && R(e.nor.pts) <= RM + 1) { const rn = R(e.nor.pts), h = 5 / rn, arco = `M${pt(a0 + h, rn)}A${rn.toFixed(1)} ${rn.toFixed(1)} 0 0 1 ${pt(a1 - h, rn)}`; n += `<g class="nor" data-n="${i}"><path class="nor-f" d="${arco}"/><path class="nor-l" d="${arco}"/></g>`; } });
+    const paso = [25, 50, 100, 200, 250].find(k => mx / k <= 4.2) || 300, aros = []; for (let v = paso; v < mx; v += paso) aros.push(v);
+    const sv = $('.tb-rueda'); sv.innerHTML = `<defs><filter id="tbbl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>${d}</defs>${aros.map(v => `<circle class="aro" cx="${C[0]}" cy="${C[1]}" r="${R(v).toFixed(1)}"/>`).join('')}${q}<g class="nors" pointer-events="none">${n}</g>`;
+    $('.tb-ley').innerHTML = (V.ES.some(gana) ? '<li><i class="l-gan"></i>Ganado esta temporada</li>' : '') + (n ? `<li><i class="l-nor"></i>Lo normal a los ${2027 - X.s.y} años</li>` : '');
     pie(V.ES.reduce((a, b) => (b.r ? b.r.pts : 0) > (a.r ? a.r.pts : 0) ? b : a));
     sv.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.q')) { e.preventDefault(); tocaRueda(e.target.closest('.q')); } };
   }
-  const pie = e => { $('.tb-pie').innerHTML = `<b>${e.n}: ${e.r.pts} puntos</b><br>${e.r.ev}, ${fmt(e.r.t)} ${tag(e.r.p)} ${dia(e.r.f)}`; };
-  function tocaRueda(g) { $('.tb-rueda').classList.add('sel'); $$('.tb-rueda .q').forEach(x => x.classList.toggle('on', x === g)); g.style.transformOrigin = '170px 165px'; an(g, [{transform: 'scale(1)'}, {transform: 'scale(1.1)', offset: .4}, {transform: 'none'}], {duration: 450}); pie(V.ES[g.dataset.q]); forma($('.tb-pie')); }
+  /* lo mismo que se ve en el gajo, dicho con palabras */
+  function compara(e) {
+    const L = [], g = gana(e);
+    if (g) L.push(`${g} ${pl(g, 'punto', 'puntos')} más que la temporada pasada (${e.pas.pts}).`);
+    else if (e.r.te !== T) L.push('Es de la temporada pasada: en esta aún no la ha superado.');
+    else if (e.pas) L.push(e.r.pts === e.pas.pts ? 'Igual que la temporada pasada.' : `La temporada pasada llegó a ${e.pas.pts}.`);
+    if (e.nor) { const x = e.r.pts - e.nor.pts; L.push(`Lo normal a los ${2027 - X.s.y} años es acabar la temporada en ${fmt(e.nor.t)} (${e.nor.pts} puntos). ${x > 0 ? 'Ya va por delante.' : x < 0 ? `Le ${pl(-x, 'falta', 'faltan')} ${-x}.` : 'Va justo ahí.'}`); }
+    return L;
+  }
+  const cuenta = e => [`${e.n}: ${e.r.pts} puntos.`, ...compara(e)].join(' ');
+  const pie = e => { $('.tb-pie').innerHTML = `<b>${e.n}: ${e.r.pts} puntos</b><br>${e.r.ev}, ${fmt(e.r.t)} ${tag(e.r.p)} ${dia(e.r.f)}${compara(e).map(t => `<span class="tb-cmp">${t}</span>`).join('')}`; };
+  function tocaRueda(g) { $('.tb-rueda').classList.add('sel'); $$('.tb-rueda .q').forEach(x => x.classList.toggle('on', x === g)); $$('.tb-rueda .nor').forEach(x => x.classList.toggle('on', x.dataset.n === g.dataset.q)); g.style.transformOrigin = '170px 165px'; an(g, [{transform: 'scale(1)'}, {transform: 'scale(1.1)', offset: .4}, {transform: 'none'}], {duration: 450}); pie(V.ES[g.dataset.q]); forma($('.tb-pie')); }
 
   function cabMej() {
     const {te, L, mejores} = V.N, vis = L.slice(0, TOPE), c = $('.tb-mej');
@@ -180,6 +237,7 @@ const TABLERO = (() => {
   function tocar(e) {
     const q = e.target.closest('.q'); if (q) { tocaRueda(q); return; } const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.te) { if (d.te !== V.te) { V.te = d.te; girar(); } }
+    else if ('num' in d) abreNumero(+d.num);
     else if ('otra' in d) ult();
     else if ('temporada' in d) return;      // lo abre familias.js
     else if ('cita' in d) X.verCita();
@@ -192,7 +250,7 @@ const TABLERO = (() => {
   const cae = (e, t) => an(e, [{transform: 'translateY(-90%) scaleY(1.35)', opacity: 0}, {opacity: 1, offset: .35}, {transform: 'translateY(9%)', filter: 'brightness(1.7)', offset: .72}, {transform: 'none', filter: 'none', opacity: 1}], {duration: 620, delay: t});
   const ENTRA = {ult,
     num: () => $$('.tb-n').forEach((e, i) => an(e, [{transform: 'rotateX(-92deg)', opacity: 0}, {opacity: 1, offset: .2}, {transform: 'rotateX(14deg)', offset: .7}, {transform: 'none'}], {duration: 620, delay: 120 + i * 130})),
-    rue: () => { $$('.tb-rueda .q').forEach((g, i) => { g.style.transformOrigin = '170px 165px'; an(g, [{transform: 'rotate(-70deg) scale(0)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 900, delay: i * 110, easing: 'cubic-bezier(.3,1.35,.5,1)'}); }); $$('.tb-rueda .et').forEach((g, i) => an(g, [{opacity: 0}, {opacity: 1}], {duration: 400, delay: 500 + i * 110})); },
+    rue: () => { $$('.tb-rueda .q').forEach((g, i) => { g.style.transformOrigin = '170px 165px'; an(g, [{transform: 'rotate(-70deg) scale(0)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 900, delay: i * 110, easing: 'cubic-bezier(.3,1.35,.5,1)'}); }); $$('.tb-rueda .et').forEach((g, i) => an(g, [{opacity: 0}, {opacity: 1}], {duration: 400, delay: 500 + i * 110})); an($('.nors'), [{opacity: 0}, {opacity: 1}], {duration: 500, delay: 1250}); },
     mej: () => { $$('.tb-mj button').forEach((b, i) => { an(b, [{opacity: 0, transform: 'translateX(-16px)'}, {opacity: 1, transform: 'none'}], {duration: 420, delay: i * 80}); cambio(b, 450 + i * 260); }); linea(); },
     sem: () => { $$('.tb-falta i').forEach((e, i) => cae(e, i * 130)); an($('.tb-falta > :last-child'), [{opacity: 0, transform: 'translateX(-14px)'}, {opacity: 1, transform: 'none'}], {duration: 450, delay: 330}); $$('.tb-px li').forEach((e, i) => cae(e, 380 + i * 150)); },
     obj: () => $$('.tb-ob').forEach((e, i) => { an(e, [{clipPath: 'inset(0 100% 0 0)'}, {clipPath: 'inset(0 0 0 0)'}], {duration: 650, delay: 100 + i * 300, easing: 'cubic-bezier(.45,0,.2,1)'}); an(e.querySelector('i'), [{transform: 'scaleX(0)'}, {transform: 'none'}], {duration: 900, delay: 380 + i * 300}); })};
@@ -201,5 +259,5 @@ const TABLERO = (() => {
     ver = new IntersectionObserver(O => { for (const o of O) if (o.isIntersecting) { ver.unobserve(o.target); const c = o.target, t = (n++ % 7) * 90; setTimeout(() => { c.style.opacity = ''; if (V !== v || !H.isConnected) return; an(c, [{opacity: 0, transform: 'translateY(26px) scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 600}); ENTRA[c.dataset.tb](); }, t); setTimeout(() => { n = 0; }, 900); } }, {threshold: .12});
     L.forEach(c => ver.observe(c));
   }
-  return {montar, pintar, cita, cuentas: {carreras, numeros, nuevas, estilos, nombre, rango, metas}};
+  return {montar, pintar, cita, cuentas: {carreras, numeros, detalle, nuevas, estilos, comparar, nombre, rango, metas}};
 })();
