@@ -470,3 +470,14 @@ canvas.tb-polvo{position:absolute;pointer-events:none;z-index:5;max-width:none}
 .p-metas{gap:6px;flex-wrap:wrap}.p-meta{flex:none;display:inline-flex;flex-direction:row;align-items:center;min-height:44px;padding:0 15px;border-radius:99px!important;font-size:14.5px;font-weight:600;color:var(--p-tx2)}.p-meta.on{background:var(--on-bg);border-color:transparent;color:var(--on-ink);font-weight:700}
 @media (max-width:699px){.p-metas{flex-wrap:nowrap}}
 .tb-mas[hidden]{display:none}.tb-num .tb-mas,.tb-sem .tb-mas{margin-top:8px}.tb-num .tb-mas{margin-bottom:-8px}
+
+/* Gráfica «¿Va como se esperaba?»: guía para las familias y líneas de referencia con su nombre */
+.p-guia-t{margin:14px 0 6px;color:var(--p-tx2)}.p-guia-t b,.p-guia b{color:var(--p-tx)}
+.p-guia{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px;max-width:88ch;font-size:14px;line-height:1.4;color:var(--p-tx2)}
+.p-guia li{display:grid;grid-template-columns:26px 1fr;gap:10px}.p-guia i{height:0;margin-top:9px}
+.p-guia .g-pun{border-top:3px dotted var(--c)}.p-guia .g-ray{border-top:2px dashed var(--c)}
+.p-guia .g-esp{height:14px;margin-top:3px;border-radius:3px;background:linear-gradient(var(--p-claro),var(--p-claro)) center/100% 2px no-repeat,color-mix(in srgb,var(--c) 45%,transparent)}
+.p-guia .g-pto{width:12px;height:12px;margin:4px 7px 0;border-radius:50%;background:var(--c)}
+.p-ref{stroke-width:2;stroke-linecap:round;opacity:.9}
+.pnl svg text.p-ref-t{font-size:12.5px;font-weight:700;paint-order:stroke;stroke:var(--p-sup);stroke-width:4px;stroke-linejoin:round}
+.p-como{margin-top:10px}.p-como summary{cursor:pointer;color:var(--link);font-size:13.5px;font-weight:600;padding:6px 0}.p-como .p-nota{margin-top:4px}
