@@ -2160,6 +2160,21 @@ a.hc-ficha{text-decoration:none;color:inherit}
 .an-linea{margin:0;padding:0 12px 8px 42px;font-size:.75rem;line-height:1.35;color:var(--ink2)}.an-linea a{color:var(--link);text-decoration:none;font-weight:700}
 .an-linea b{color:var(--ink);font-weight:800}.an-linea+.an-linea{padding-top:0;margin-top:-4px}
 
+/* Mi grupo en el directo (vistas/grupo.js) */
+.dir-vista{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 10px}
+.dir-vista .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir-grupo h3{margin:0;min-width:0;overflow-wrap:anywhere}
+.dir-grupo .dir-mi-h .chip{flex:none}
+.dir-g-px{display:flex;flex-direction:column;gap:2px;margin:10px 0 6px;padding:12px 14px;border-radius:12px;border:2px solid var(--hl);color:var(--ink);text-decoration:none}
+.dir-g-px strong{font-size:1.3rem;line-height:1.2}
+.dir-g-px small{color:var(--ink2)}.dir-g-px small b{color:var(--ink)}
+.dir-g-f{display:flex;align-items:center;gap:10px;min-height:48px;padding:7px 0;border-top:1px solid rgba(127,127,127,.2);color:var(--ink);text-decoration:none}
+.ent-sel + .dir-g-f{border-top:0}
+.dir-g-h{flex:none;width:48px;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+.dir-g-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.dir-g-r{flex:none;display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+.dir-g-f small{font-size:.8rem;color:var(--ink2)}.dir-g-f small.good{color:var(--good)}
+
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════
    VERSIÓN NUEVA (diciembre de 2026): panel del nadador y del club, con el acabado de siempre: piscina, cristal y luz (22-dic-2026).
    Va DESPUÉS de estilos.css y solo pisa lo que cambia. Dos modos: acuático (oscuro) y claro.
@@ -11295,7 +11310,7 @@ function tjGrupoTexto(c, fecha, g, op = {}) {
   return L.join('\n').replace(/(\d)\.(\d)/g, '$1,$2') + `\n${COMPARTIR_WEB}#directo?c=${Number(c.id)}`;
 }
 /* Elegir el grupo: buscador, lista de elegidos (se quitan con un toque) y nombre. Al guardar, abre el resumen del día */
-function grupoEditar(c, fecha) {
+function grupoEditar(c, fecha, alGuardar) {      // alGuardar: desde el directo se vuelve a la vista del grupo en vez de abrir el resumen
   const g = grupoLeer();
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
@@ -11305,7 +11320,7 @@ function grupoEditar(c, fecha) {
         <input class="search" data-g-nom type="text" value="${esc(g.nombre)}" maxlength="40" aria-label="Nombre del grupo" style="margin-bottom:8px">
         <div class="fam" data-g-sel>${g.ids.map(id => `<button type="button" data-g-quita="${esc(id)}"><b>${esc(String(SW[id].n).split(' ')[0])}</b><small>quitar ✕</small></button>`).join('') || '<span class="muted small">Aún no hay nadadores en el grupo.</span>'}</div>
         <input class="search" data-g-q type="search" placeholder="Busca un nadador por su nombre…" autocomplete="off" style="margin-top:10px"><div class="lista" data-g-l style="margin-top:6px"></div>
-        <div class="fam-botones" style="margin-top:12px"><button type="button" class="btn" data-g-ok${g.ids.length ? '' : ' disabled'}>Guardar y ver el resumen</button></div>`;
+        <div class="fam-botones" style="margin-top:12px"><button type="button" class="btn" data-g-ok${g.ids.length ? '' : ' disabled'}>${alGuardar ? 'Guardar grupo' : 'Guardar y ver el resumen'}</button></div>`;
       const nom = box.querySelector('[data-g-nom]'); nom.oninput = () => { g.nombre = nom.value.trim() || 'Mi grupo'; };
       box.querySelectorAll('[data-g-quita]').forEach(b => b.onclick = () => { g.ids = g.ids.filter(i => i !== b.dataset.gQuita); pinta(); });
       const q = box.querySelector('[data-g-q]'), lista = box.querySelector('[data-g-l]');
@@ -11313,7 +11328,7 @@ function grupoEditar(c, fecha) {
         const L = DATA.swimmers.filter(s => sinAc(s.n).includes(v) && !g.ids.includes(String(s.id))).sort((a, b) => a.n.localeCompare(b.n)).slice(0, 8);
         lista.innerHTML = L.map(s => `<button class="fila" data-g-add="${s.id}"><span><b>${esc(s.n)}</b><br><span class="muted">${s.y}${s.catl ? ' · ' + esc(s.catl) : ''}</span></span><span class="dcha">Añadir ›</span></button>`).join('') || '<div class="vacio">Ningún nadador con ese nombre.</div>';
         lista.querySelectorAll('[data-g-add]').forEach(b => b.onclick = () => { if (g.ids.length < 8) { g.ids.push(String(b.dataset.gAdd)); pinta(); } }); };
-      box.querySelector('[data-g-ok]').onclick = () => { grupoGuardar(g); closeEvo(); setTimeout(() => tarjetaAbrir(c, 'g:' + fecha), 50); };
+      box.querySelector('[data-g-ok]').onclick = () => { grupoGuardar(g); closeEvo(); setTimeout(() => alGuardar ? alGuardar() : tarjetaAbrir(c, 'g:' + fecha), 50); };
     };
     pinta(); abrirModal();
   });
@@ -12664,7 +12679,7 @@ function dirDetalle(c, f) {
         <button type="button" class="chip peq" data-panel="dir-p-colores">Colores</button>
         ${typeof tarjetaAbrir === 'function' && diasRes.length ? `<button type="button" class="chip peq dir-resumen-b" data-tj="g:${esc(conResumen ? diaSel : '*')}" title="Resumen de tu grupo de nadadores, para compartir por WhatsApp">Mi grupo</button>` : ''}${typeof tarjetaAbrir === 'function' ? `<button type="button" class="chip peq dir-resumen-b"${conResumen ? ` data-tj="j:${esc(diaSel)}"` : ' disabled title="Aún no hay carreras del club este día"'}>${dias.length > 1 ? 'Resumen del día' : 'Resumen'}</button>${diasRes.length && dias.length > 1 ? '<button type="button" class="chip peq dir-resumen-b" data-tj="c:*" title="Todas las carreras del club en el campeonato">Resumen del campeonato</button>' : ''}` : ''}</div>
       <div class="dir-panel" id="dir-p-filtros"${hayFiltro ? '' : ' hidden'}>${filtros}</div>
-      <div class="dir-panel" id="dir-p-colores"${leyPrimera ? '' : ' hidden'}>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 0 0"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}</div></div>
+      <div class="dir-panel" id="dir-p-colores"${leyPrimera ? '' : ' hidden'}>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 0 0"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu ' + (f.deGrupo ? 'grupo' : 'nadador') + '.</p>' : ''}</div></div>
     ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
 }
 
@@ -12696,6 +12711,8 @@ let DIR_TOQUE = 0;
 if (typeof document !== 'undefined' && document.addEventListener) ['touchstart', 'touchmove', 'wheel', 'keydown', 'mousedown'].forEach(ev => document.addEventListener(ev, () => { DIR_TOQUE = Date.now(); }, {passive: true, capture: true}));
 function dirAnclaTomar(host) {
   const cab = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab-h')) || 64) + 8;
+  const gr = host.querySelector('.dir-grupo'), rg = gr && gr.getBoundingClientRect();      // mirando el grupo: que al crecer su lista no se mueva la pantalla
+  if (rg && rg.bottom > cab + 30 && rg.top < window.innerHeight) return {sel: '.dir-grupo', top: rg.top};
   for (const el of host.querySelectorAll('details[data-pid], details.dir-seg[data-car-clave]')) {
     const r = el.getBoundingClientRect();
     if (r.bottom > cab + 30) return {sel: el.dataset.pid ? `details[data-pid="${CSS.escape(el.dataset.pid)}"]` : `details.dir-seg[data-car-clave="${CSS.escape(el.dataset.carClave)}"]`, top: r.top};
@@ -12730,7 +12747,7 @@ function vistaDirecto(app, p) {
   clearInterval(DIR_RELOJ);
   app.innerHTML = '<div class="portada" style="--foto:url(img/campeonatos.jpg)"><div class="portada-tit"><div class="portada-txt"><small>Federación Andaluza de Natación</small><h1>Competiciones</h1><p>Calendario, directo y resultados</p></div></div></div><div id="dir-host"><p class="empty">Cargando competiciones…</p></div>';
   // al elegir un día (o un filtro) la pantalla se queda donde está: solo se coloca sola al ABRIR la competición; para ir a la serie en curso está el botón
-  let pintado = false, firma = '', desplazado = DIR_SIN_SALTO; DIR_SIN_SALTO = false; const toque0 = DIR_TOQUE;      // toque0: si el usuario toca o desplaza la pantalla, ya no se le coloca sola
+  let enGrupo = false, pintado = false, firma = '', desplazado = DIR_SIN_SALTO; DIR_SIN_SALTO = false; const toque0 = DIR_TOQUE;      // toque0: si el usuario toca o desplaza la pantalla, ya no se le coloca sola
   // huella de lo que se ve: si en 30 s no cambió nada, no se vuelve a montar la pantalla (menos trabajo y menos calor en el móvil)
   const firmaDe = d => dirHashTxt(JSON.stringify(d.competiciones, (k, v) => k === 'alMomento' ? undefined : v));
   const render = (d, forzar) => {
@@ -12766,8 +12783,10 @@ function vistaDirecto(app, p) {
       const f = {solo: p.solo === '1', cat: /^[A-Z]{2,4}$/.test(p.cat || '') ? p.cat : '', sx: /^[FM]$/.test(p.sx || '') ? p.sx : '', ano: /^\d{4}$/.test(p.ano || '') ? p.ano : '', dia: /^\d{4}-\d{2}-\d{2}$/.test(p.d || '') ? p.d : ''};
       // con nadador designado (el tuyo o los de tu familia): lo mismo que ve en su página (resumen, gráficas, comparación y relevos) arriba de todos los resultados
       const mios = [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i && dirSusPruebas(c, String(x.id)).length);
-      const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3 class="dir-mi-h">${esc(x.n.split(' ')[0])} en esta competición${typeof avBtn === 'function' ? avBtn('id:' + Number(x.id), 'Avisarme de ' + x.n.split(' ')[0] + ' (cuando nade pronto, cuando salga y su resultado)') : ''}</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
-      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie; dirTarjetasFirmar(host, c);      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
+      const hayMios = mios.length > 0, vista = typeof dirVista === 'function' ? dirVista(hayMios) : 'mio', grupo = vista === 'grupo' ? grupoLeer() : null;      // «Mi nadador» o el grupo del resumen (grupo.js)
+      const masAbierto = !!host.querySelector('.dir-g-mas[open]'); enGrupo = !!grupo; if (grupo) mios.length = 0;
+      const miosHTML = (typeof dirVistaHTML === 'function' ? dirVistaHTML(vista, hayMios) : '') + (grupo ? dirGrupoHTML(c, grupo) : '') + mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3 class="dir-mi-h">${esc(x.n.split(' ')[0])} en esta competición${typeof avBtn === 'function' ? avBtn('id:' + Number(x.id), 'Avisarme de ' + x.n.split(' ')[0] + ' (cuando nade pronto, cuando salga y su resultado)') : ''}</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
+      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, deGrupo: !!grupo, miosIds: grupo ? grupo.ids : mios.map(x => String(x.id))})) + pie; dirTarjetasFirmar(host, c);      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
       restS();
       const ir = o => { DIR_SIN_SALTO = true; DIR_Y = window.scrollY; const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '&solo=1' : ''}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}${q.dia ? '&d=' + q.dia : ''}`; };
@@ -12777,6 +12796,11 @@ function vistaDirecto(app, p) {
       onChips(host, 'dsx', v => ir({sx: v}));
       onChips(host, 'ddia', v => ir({dia: v}));
       host.querySelectorAll('[data-panel]').forEach(b => { b.onclick = () => { const x = host.querySelector('#' + b.dataset.panel); if (x) x.hidden = !x.hidden; }; });      // «Filtrar» y «Colores»: paneles que se abren y cierran
+      const mas = masAbierto && host.querySelector('.dir-g-mas'); if (mas) mas.open = true;
+      // cambiar de vista o de grupo: se repinta sin mover la pantalla
+      const verVista = v => { dirVistaGuardar(v); const yy = window.scrollY; desplazado = true; render(d, false); window.scrollTo(0, yy); avMarcar(host); };
+      host.querySelectorAll('[data-dir-vista]').forEach(b => { b.onclick = () => verVista(b.dataset.dirVista); });
+      host.querySelectorAll('[data-grupo-editar]').forEach(b => { b.onclick = () => grupoEditar(c, '*', () => verVista('grupo')); });
       host.querySelectorAll('[data-tj]').forEach(b => { b.onclick = () => tarjetaAbrir(c, b.dataset.tj); });
       if (typeof analisisCargar === 'function') analisisCargar().then(A => { const a = A[String(c.id)], z = host.querySelector('[data-ana-club]'); if (a && a.club && z && !z.innerHTML) z.innerHTML = `<details class="ana-club"><summary>Análisis de la jornada del club</summary>${anaCronicaHTML(a.club, {club: true})}<p class="tiny muted">Análisis hecho por Claude con los resultados de la jornada (solo cifras reales).</p></details>`; });      // resumen de la jornada en imagen
       if (sesEst) host.querySelectorAll('details.dir-sesion, details.dir-todas').forEach(x => { const k = (x.querySelector('summary') || x).textContent.trim().slice(0, 30); if (sesEst.has(k)) x.open = sesEst.get(k); });
@@ -12826,7 +12850,7 @@ function vistaDirecto(app, p) {
       host.insertAdjacentHTML('beforeend', `<button type="button" class="dir-ir-ya">${ico('flecha-abajo')}${suyo && !nadando ? 'Ver qué se está nadando ahora' : `Ir a ${suyo ? 'su prueba' : 'la serie'} en curso`}</button>`);
       host.querySelector('.dir-ir-ya').onclick = () => suyo && !nadando ? (location.hash = `#directo?c=${Number(c.id)}`) : dirIrActual(host, true, !suyo);
       // solo al ABRIR y mientras no se haya tocado la pantalla; se usa la altura de ANTES de repintar (al repintar la página se encoge y el scroll baja a 0 sin que el usuario haya hecho nada)
-      if (!desplazado && y < 120 && DIR_TOQUE === toque0) { desplazado = true; dirIrActual(host, false, !suyo); }
+      if (!desplazado && !enGrupo && y < 120 && DIR_TOQUE === toque0) { desplazado = true; dirIrActual(host, false, !suyo); }
     }
     if (forzar) desplazado = true;      // los refrescos del directo nunca recolocan la pantalla
     if (DIR_Y !== null) { const yy = DIR_Y; DIR_Y = null; [0, 80, 300, 700].forEach(t => setTimeout(() => window.scrollTo(0, yy), t)); }   // al elegir un día/filtro: la pantalla se queda donde estaba
@@ -13075,6 +13099,79 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   if (rfen && Object.hasOwn(SW, rfen)) { location.hash = `${fichaHref(SW[rfen], 'marcas')}?ev=${encodeURIComponent(p.nombre)}&c=${cid}`; return; }
   if (typeof carAbrirCarreraDe === 'function') carAbrirCarreraDe(comp, p, {nombre, nac: nac ? Number(nac) : null, club});
 });
+
+/* ── vistas/grupo.js ── */
+/* Mi grupo en el directo: el mismo grupo del resumen (cna_grupo, ver tarjeta.js) visto como «mi nadador»: quién es el próximo, las demás carreras por
+   orden de salida y los tiempos según van nadando. Solo se ve en la web: los avisos en el móvil son solo de «mi nadador». */
+const DIR_VISTA_LS = 'cna_dir_vista';
+/* 'mio' | 'grupo': la última elegida; sin nadador propio en la competición, el grupo */
+function dirVista(hayMios) {
+  if (!grupoLeer().ids.length) return 'mio';
+  let v = null; try { v = localStorage.getItem(DIR_VISTA_LS); } catch (e) { /* sin almacenamiento */ }
+  return v === 'grupo' || v === 'mio' ? v : hayMios ? 'mio' : 'grupo';
+}
+const dirVistaGuardar = v => { try { localStorage.setItem(DIR_VISTA_LS, v); } catch (e) { /* sin almacenamiento */ } };
+function dirVistaHTML(vista, hayMios) {
+  const g = grupoLeer();
+  if (!g.ids.length) return `<div class="dir-vista"><button type="button" class="chip peq" data-grupo-editar>${ico('grupo')}Seguir a un grupo de nadadores</button></div>`;
+  const b = (v, t) => `<button type="button" class="chip ${vista === v ? 'on' : ''}" data-dir-vista="${v}" aria-pressed="${vista === v}">${t}</button>`;
+  return `<div class="dir-vista">${b('mio', 'Mi nadador')}${b('grupo', esc(g.nombre))}</div>${vista === 'mio' && !hayMios ? '<p class="small muted" style="margin:0 2px 10px">Tu nadador no aparece en las series de esta competición.</p>' : ''}`;
+}
+/* Carreras del grupo por orden de salida: lo de dirSusPruebas + ids (varios si comparten relevo), fase y faltan.
+   fase: 'hecha' · 'sinres' (ya se nadó, sin resultado publicado) · 'pend'. faltan = series por nadar antes que la suya
+   (se cuentan series nadadas, no la hora, que es aproximada). */
+function dirGrupoCarreras(c, ids) {
+  if (!c || !c.lenex) return [];
+  const hoy = dirHoy(), info = new Map(), ses = new Map(), dia = p => p.fecha || c.desde || '';
+  const orden = (a, b) => dia(a).localeCompare(dia(b)) || (a.hora || '').localeCompare(b.hora || '') || (a.num || 0) - (b.num || 0);
+  c.lenex.pruebas.forEach(p => { const k = dia(p) + '|' + (p.sesion || ''); ses.set(k, (ses.get(k) || []).concat([p])); });
+  const S = [...ses.values()].map(L => L.sort(orden));
+  // ¿una sesión va entera antes que otra del mismo día (mañana y tarde)? Si se solapan (o casi: menos de 30 min) son piscinas o grupos en paralelo y cada una lleva su cuenta
+  const antes = (A, B) => { const a = dirVivoMin(A[A.length - 1].hora), b = dirVivoMin(B[0].hora);
+    return A !== B && dia(A[0]) === dia(B[0]) && a !== null && b !== null && b - a >= 30; };
+  const conTiempo = L => L.some(p => p.filas.some(f => f.t));
+  S.sort((A, B) => orden(A[0], B[0])).forEach(L => {
+    let ult = S.some(B => antes(L, B) && conTiempo(B)) ? L.length : -1;      // ya se nada la sesión siguiente: esta acabó
+    if (ult < 0) L.forEach((p, i) => { if (p.filas.some(f => f.t)) ult = i; });      // solo tiempos: una baja puede publicarse antes de nadarse
+    let delante = S.filter(A => antes(A, L)).reduce((n, A) => n + A.reduce((m, p) => m + info.get(p).pend.length, 0), 0);
+    L.forEach((p, i) => {
+      const conT = Math.max(0, ...p.filas.filter(f => f.t).map(f => f.serie || 0));
+      const pend = i < ult ? [] : [...new Set(p.filas.map(f => f.serie))].filter(n => n > conT && p.filas.some(f => f.serie === n && !f.estado));
+      info.set(p, {pend, delante, empezada: ult >= 0}); delante += pend.length;
+    });
+  });
+  const por = new Map();
+  ids.forEach(id => dirSusPruebas(c, String(id)).forEach(x => { const y = por.get(x.f); if (y) y.ids.push(String(id)); else por.set(x.f, Object.assign(x, {ids: [String(id)]})); }));
+  return [...por.values()].map(x => {
+    const n = info.get(x.p), d = dia(x.p), pasada = d < hoy || c.estado === 'terminada';
+    const fase = x.f.t || x.f.estado ? 'hecha' : pasada || (x.f.serie && !n.pend.includes(x.f.serie)) ? 'sinres' : 'pend';
+    return Object.assign(x, {fase, dia: d, empezada: n.empezada, faltan: fase === 'pend' ? n.delante + n.pend.filter(s => s < x.f.serie).length : 0});
+  }).sort((a, b) => orden(a.p, b.p) || (a.f.serie || 0) - (b.f.serie || 0));
+}
+const dirGrupoNombres = ids => ids.map(id => esc(tjCorto(SW[id].n))).join(' y ');
+const dirGrupoFalta = x => x.dia !== dirHoy() ? '' : x.faltan ? (x.faltan === 1 ? 'Falta 1 serie' : `Faltan ${x.faltan} series`) : x.empezada ? 'Sale ahora' : 'Primera serie';
+const dirGrupoSerie = x => `${x.f.serie ? `serie ${x.posSerie} de ${x.series}` : 'serie por publicar'}${x.f.calle ? ` · calle ${Number(x.f.calle)}` : ''}`;
+function dirGrupoHTML(c, g) {
+  const L = dirGrupoCarreras(c, g.ids), pend = L.filter(x => x.fase === 'pend'), hechas = L.filter(x => x.fase !== 'pend'), varios = c.desde !== c.hasta;
+  const nadan = new Set(L.flatMap(x => x.ids)), no = g.ids.filter(id => !nadan.has(String(id))), href = x => `#directo?c=${Number(c.id)}&n=${Number(x.ids[0])}`;
+  const hora = x => `<span class="dir-g-h">${varios ? `<small>${dfmt(x.dia).slice(0, 5)}</small>` : ''}<b>${esc(x.p.hora || '·')}</b></span>`;
+  const R = new Map([...new Set(hechas.map(x => x.dia))].flatMap(d => tjCarrerasDia(c, d)).map(r => [r.f, r]));      // mejor marca y diferencia, como en el resumen
+  const px = pend[0], falta = px ? dirGrupoFalta(px) : '';
+  const proximo = !px ? '' : `<a class="dir-g-px" href="${href(px)}"><small>Próximo a nadar${falta ? ` · <b>${falta}</b>` : ''}</small><strong>${dirGrupoNombres(px.ids)}</strong>
+      <span>${esc(px.p.nombre)}${px.f.rel ? ' (relevo)' : ''} · ${varios ? dfmt(px.dia).slice(0, 5) + ' · ' : ''}${esc(px.p.hora || '')}</span><span>${dirGrupoSerie(px)}</span></a>${dirCuentaHTML(c, px)}`;
+  const filaP = x => `<a class="dir-g-f" href="${href(x)}">${hora(x)}<span class="dir-g-t"><b>${dirGrupoNombres(x.ids)}</b><small>${esc(x.p.nombre)} · ${dirGrupoSerie(x)}</small></span><span class="dir-g-r"><small>${dirGrupoFalta(x)}</small></span></a>`;
+  const filaH = x => { const r = R.get(x.f) || {}, po = x.f.t ? dirPuestoOficial(x.p, x.f) : null;
+    return `<a class="dir-g-f" href="${href(x)}">${hora(x)}<span class="dir-g-t"><b>${dirGrupoNombres(x.ids)}</b><small>${esc(x.p.nombre)}${po ? ` · ${esc(po.puesto)}º${po.de >= po.puesto ? ' de ' + esc(po.de) : ''}` : ''}</small></span>
+      <span class="dir-g-r">${x.fase === 'sinres' ? '<small>Sin resultado aún</small>' : `<b>${dirTiempo(x.f)}${r.pb ? ' ★' : ''}</b>${r.dif != null ? `<small class="${r.dif < 0 ? 'good' : ''}">${tjDif(r.dif)} s</small>` : ''}`}</span></a>`; };
+  return `<div class="card dir-grupo"><div class="dir-mi-h"><h3>${esc(g.nombre)}</h3><button type="button" class="chip peq" data-grupo-editar>Editar grupo</button></div>
+    ${!L.length ? '<p class="small muted">Nadie del grupo aparece en las series publicadas de esta competición.</p>' : ''}
+    ${proximo}
+    ${pend.length > 1 ? `<div class="ent-sel">Después</div>${pend.slice(1, 4).map(filaP).join('')}${pend.length > 4 ? `<details class="dir-mas dir-g-mas"><summary>Ver las otras ${pend.length - 4} por nadar</summary>${pend.slice(4).map(filaP).join('')}</details>` : ''}` : ''}
+    ${hechas.length ? `<div class="ent-sel">Tiempos del grupo (${hechas.filter(x => x.fase === 'hecha').length} de ${L.length} carreras)</div>${hechas.slice().reverse().map(filaH).join('')}
+      <p class="tiny muted" style="margin:6px 0 0">★ mejor marca personal. En verde, lo que mejora su marca anterior.</p>
+      <button type="button" class="btn" style="margin-top:10px" data-tj="g:${varios ? '*' : esc(c.desde)}">Resumen del grupo para WhatsApp</button>` : ''}
+    ${L.length && no.length ? `<p class="tiny muted" style="margin:8px 0 0">No nada${no.length === 1 ? '' : 'n'} en esta competición: ${no.map(id => esc(tjCorto(SW[id].n))).join(', ')}.</p>` : ''}</div>`;
+}
 
 /* ── vistas/bienvenida.js ── */
 /* Vídeo de presentación y Ayuda.
