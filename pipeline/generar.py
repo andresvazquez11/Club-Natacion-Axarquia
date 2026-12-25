@@ -697,7 +697,7 @@ def escribir_rankings_cronometro(marcas, info, swimmers):
 
 
 JS_ORDEN = ['piscinas.js', 'tildes.js', 'comunes.js', 'relevos-calc.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/panel-calculo.js', 'vistas/tablero.js', 'vistas/panel.js', 'vistas/club.js', 'vistas/campeonatos.js',
-            'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'vivo.js', 'vistas/espacio.js', 'vistas/lecturas.js', 'vistas/historia-club.js', 'app.js']
+            'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/grupo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'vivo.js', 'vistas/espacio.js', 'vistas/lecturas.js', 'vistas/historia-club.js', 'app.js']
 
 
 def datos_web(data):

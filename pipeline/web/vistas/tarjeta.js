@@ -560,7 +560,7 @@ function tjGrupoTexto(c, fecha, g, op = {}) {
   return L.join('\n').replace(/(\d)\.(\d)/g, '$1,$2') + `\n${COMPARTIR_WEB}#directo?c=${Number(c.id)}`;
 }
 /* Elegir el grupo: buscador, lista de elegidos (se quitan con un toque) y nombre. Al guardar, abre el resumen del día */
-function grupoEditar(c, fecha) {
+function grupoEditar(c, fecha, alGuardar) {      // alGuardar: desde el directo se vuelve a la vista del grupo en vez de abrir el resumen
   const g = grupoLeer();
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
@@ -570,7 +570,7 @@ function grupoEditar(c, fecha) {
         <input class="search" data-g-nom type="text" value="${esc(g.nombre)}" maxlength="40" aria-label="Nombre del grupo" style="margin-bottom:8px">
         <div class="fam" data-g-sel>${g.ids.map(id => `<button type="button" data-g-quita="${esc(id)}"><b>${esc(String(SW[id].n).split(' ')[0])}</b><small>quitar ✕</small></button>`).join('') || '<span class="muted small">Aún no hay nadadores en el grupo.</span>'}</div>
         <input class="search" data-g-q type="search" placeholder="Busca un nadador por su nombre…" autocomplete="off" style="margin-top:10px"><div class="lista" data-g-l style="margin-top:6px"></div>
-        <div class="fam-botones" style="margin-top:12px"><button type="button" class="btn" data-g-ok${g.ids.length ? '' : ' disabled'}>Guardar y ver el resumen</button></div>`;
+        <div class="fam-botones" style="margin-top:12px"><button type="button" class="btn" data-g-ok${g.ids.length ? '' : ' disabled'}>${alGuardar ? 'Guardar grupo' : 'Guardar y ver el resumen'}</button></div>`;
       const nom = box.querySelector('[data-g-nom]'); nom.oninput = () => { g.nombre = nom.value.trim() || 'Mi grupo'; };
       box.querySelectorAll('[data-g-quita]').forEach(b => b.onclick = () => { g.ids = g.ids.filter(i => i !== b.dataset.gQuita); pinta(); });
       const q = box.querySelector('[data-g-q]'), lista = box.querySelector('[data-g-l]');
@@ -578,7 +578,7 @@ function grupoEditar(c, fecha) {
         const L = DATA.swimmers.filter(s => sinAc(s.n).includes(v) && !g.ids.includes(String(s.id))).sort((a, b) => a.n.localeCompare(b.n)).slice(0, 8);
         lista.innerHTML = L.map(s => `<button class="fila" data-g-add="${s.id}"><span><b>${esc(s.n)}</b><br><span class="muted">${s.y}${s.catl ? ' · ' + esc(s.catl) : ''}</span></span><span class="dcha">Añadir ›</span></button>`).join('') || '<div class="vacio">Ningún nadador con ese nombre.</div>';
         lista.querySelectorAll('[data-g-add]').forEach(b => b.onclick = () => { if (g.ids.length < 8) { g.ids.push(String(b.dataset.gAdd)); pinta(); } }); };
-      box.querySelector('[data-g-ok]').onclick = () => { grupoGuardar(g); closeEvo(); setTimeout(() => tarjetaAbrir(c, 'g:' + fecha), 50); };
+      box.querySelector('[data-g-ok]').onclick = () => { grupoGuardar(g); closeEvo(); setTimeout(() => alGuardar ? alGuardar() : tarjetaAbrir(c, 'g:' + fecha), 50); };
     };
     pinta(); abrirModal();
   });

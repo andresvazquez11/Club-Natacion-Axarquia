@@ -1269,7 +1269,7 @@ function dirDetalle(c, f) {
         <button type="button" class="chip peq" data-panel="dir-p-colores">Colores</button>
         ${typeof tarjetaAbrir === 'function' && diasRes.length ? `<button type="button" class="chip peq dir-resumen-b" data-tj="g:${esc(conResumen ? diaSel : '*')}" title="Resumen de tu grupo de nadadores, para compartir por WhatsApp">Mi grupo</button>` : ''}${typeof tarjetaAbrir === 'function' ? `<button type="button" class="chip peq dir-resumen-b"${conResumen ? ` data-tj="j:${esc(diaSel)}"` : ' disabled title="Aún no hay carreras del club este día"'}>${dias.length > 1 ? 'Resumen del día' : 'Resumen'}</button>${diasRes.length && dias.length > 1 ? '<button type="button" class="chip peq dir-resumen-b" data-tj="c:*" title="Todas las carreras del club en el campeonato">Resumen del campeonato</button>' : ''}` : ''}</div>
       <div class="dir-panel" id="dir-p-filtros"${hayFiltro ? '' : ' hidden'}>${filtros}</div>
-      <div class="dir-panel" id="dir-p-colores"${leyPrimera ? '' : ' hidden'}>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 0 0"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu nadador.</p>' : ''}</div></div>
+      <div class="dir-panel" id="dir-p-colores"${leyPrimera ? '' : ' hidden'}>${dirLeyenda()}${(f.miosIds || []).length ? '<p class="tiny muted" style="margin:6px 0 0"><span class="dir-mia-pt"></span> Borde amarillo = pruebas de tu ' + (f.deGrupo ? 'grupo' : 'nadador') + '.</p>' : ''}</div></div>
     ${cuerpo || '<div class="vacio">Ninguna prueba con estos filtros.</div>'}`)}`;
 }
 
@@ -1301,6 +1301,8 @@ let DIR_TOQUE = 0;
 if (typeof document !== 'undefined' && document.addEventListener) ['touchstart', 'touchmove', 'wheel', 'keydown', 'mousedown'].forEach(ev => document.addEventListener(ev, () => { DIR_TOQUE = Date.now(); }, {passive: true, capture: true}));
 function dirAnclaTomar(host) {
   const cab = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab-h')) || 64) + 8;
+  const gr = host.querySelector('.dir-grupo'), rg = gr && gr.getBoundingClientRect();      // mirando el grupo: que al crecer su lista no se mueva la pantalla
+  if (rg && rg.bottom > cab + 30 && rg.top < window.innerHeight) return {sel: '.dir-grupo', top: rg.top};
   for (const el of host.querySelectorAll('details[data-pid], details.dir-seg[data-car-clave]')) {
     const r = el.getBoundingClientRect();
     if (r.bottom > cab + 30) return {sel: el.dataset.pid ? `details[data-pid="${CSS.escape(el.dataset.pid)}"]` : `details.dir-seg[data-car-clave="${CSS.escape(el.dataset.carClave)}"]`, top: r.top};
@@ -1335,7 +1337,7 @@ function vistaDirecto(app, p) {
   clearInterval(DIR_RELOJ);
   app.innerHTML = '<div class="portada" style="--foto:url(img/campeonatos.jpg)"><div class="portada-tit"><div class="portada-txt"><small>Federación Andaluza de Natación</small><h1>Competiciones</h1><p>Calendario, directo y resultados</p></div></div></div><div id="dir-host"><p class="empty">Cargando competiciones…</p></div>';
   // al elegir un día (o un filtro) la pantalla se queda donde está: solo se coloca sola al ABRIR la competición; para ir a la serie en curso está el botón
-  let pintado = false, firma = '', desplazado = DIR_SIN_SALTO; DIR_SIN_SALTO = false; const toque0 = DIR_TOQUE;      // toque0: si el usuario toca o desplaza la pantalla, ya no se le coloca sola
+  let enGrupo = false, pintado = false, firma = '', desplazado = DIR_SIN_SALTO; DIR_SIN_SALTO = false; const toque0 = DIR_TOQUE;      // toque0: si el usuario toca o desplaza la pantalla, ya no se le coloca sola
   // huella de lo que se ve: si en 30 s no cambió nada, no se vuelve a montar la pantalla (menos trabajo y menos calor en el móvil)
   const firmaDe = d => dirHashTxt(JSON.stringify(d.competiciones, (k, v) => k === 'alMomento' ? undefined : v));
   const render = (d, forzar) => {
@@ -1371,8 +1373,10 @@ function vistaDirecto(app, p) {
       const f = {solo: p.solo === '1', cat: /^[A-Z]{2,4}$/.test(p.cat || '') ? p.cat : '', sx: /^[FM]$/.test(p.sx || '') ? p.sx : '', ano: /^\d{4}$/.test(p.ano || '') ? p.ano : '', dia: /^\d{4}-\d{2}-\d{2}$/.test(p.d || '') ? p.d : ''};
       // con nadador designado (el tuyo o los de tu familia): lo mismo que ve en su página (resumen, gráficas, comparación y relevos) arriba de todos los resultados
       const mios = [BEN, ...familiaIds().map(id => SW[id])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i && dirSusPruebas(c, String(x.id)).length);
-      const miosHTML = mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3 class="dir-mi-h">${esc(x.n.split(' ')[0])} en esta competición${typeof avBtn === 'function' ? avBtn('id:' + Number(x.id), 'Avisarme de ' + x.n.split(' ')[0] + ' (cuando nade pronto, cuando salga y su resultado)') : ''}</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
-      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, miosIds: mios.map(x => String(x.id))})) + pie; dirTarjetasFirmar(host, c);      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
+      const hayMios = mios.length > 0, vista = typeof dirVista === 'function' ? dirVista(hayMios) : 'mio', grupo = vista === 'grupo' ? grupoLeer() : null;      // «Mi nadador» o el grupo del resumen (grupo.js)
+      const masAbierto = !!host.querySelector('.dir-g-mas[open]'); enGrupo = !!grupo; if (grupo) mios.length = 0;
+      const miosHTML = (typeof dirVistaHTML === 'function' ? dirVistaHTML(vista, hayMios) : '') + (grupo ? dirGrupoHTML(c, grupo) : '') + mios.map(x => `<div class="card dir-mi" data-mi="${Number(x.id)}"><h3 class="dir-mi-h">${esc(x.n.split(' ')[0])} en esta competición${typeof avBtn === 'function' ? avBtn('id:' + Number(x.id), 'Avisarme de ' + x.n.split(' ')[0] + ' (cuando nade pronto, cuando salga y su resultado)') : ''}</h3>${dirSeguirHTML(c, String(x.id), {sinCab: true})}</div>`).join('');
+      host.innerHTML = dirDetalle(c, Object.assign({}, f, {miosHTML, deGrupo: !!grupo, miosIds: grupo ? grupo.ids : mios.map(x => String(x.id))})) + pie; dirTarjetasFirmar(host, c);      // sus carreras van justo debajo de la cabecera de la competición, en lugar del acceso rápido antiguo
       mios.forEach(x => carBotonesSeguir(host.querySelector(`.dir-mi[data-mi="${Number(x.id)}"]`), c, String(x.id)));
       restS();
       const ir = o => { DIR_SIN_SALTO = true; DIR_Y = window.scrollY; const q = Object.assign({}, f, o); location.hash = `#directo?c=${Number(c.id)}${q.solo ? '&solo=1' : ''}${q.cat ? '&cat=' + q.cat : ''}${q.ano ? '&ano=' + q.ano : ''}${q.sx ? '&sx=' + q.sx : ''}${q.dia ? '&d=' + q.dia : ''}`; };
@@ -1382,6 +1386,11 @@ function vistaDirecto(app, p) {
       onChips(host, 'dsx', v => ir({sx: v}));
       onChips(host, 'ddia', v => ir({dia: v}));
       host.querySelectorAll('[data-panel]').forEach(b => { b.onclick = () => { const x = host.querySelector('#' + b.dataset.panel); if (x) x.hidden = !x.hidden; }; });      // «Filtrar» y «Colores»: paneles que se abren y cierran
+      const mas = masAbierto && host.querySelector('.dir-g-mas'); if (mas) mas.open = true;
+      // cambiar de vista o de grupo: se repinta sin mover la pantalla
+      const verVista = v => { dirVistaGuardar(v); const yy = window.scrollY; desplazado = true; render(d, false); window.scrollTo(0, yy); avMarcar(host); };
+      host.querySelectorAll('[data-dir-vista]').forEach(b => { b.onclick = () => verVista(b.dataset.dirVista); });
+      host.querySelectorAll('[data-grupo-editar]').forEach(b => { b.onclick = () => grupoEditar(c, '*', () => verVista('grupo')); });
       host.querySelectorAll('[data-tj]').forEach(b => { b.onclick = () => tarjetaAbrir(c, b.dataset.tj); });
       if (typeof analisisCargar === 'function') analisisCargar().then(A => { const a = A[String(c.id)], z = host.querySelector('[data-ana-club]'); if (a && a.club && z && !z.innerHTML) z.innerHTML = `<details class="ana-club"><summary>Análisis de la jornada del club</summary>${anaCronicaHTML(a.club, {club: true})}<p class="tiny muted">Análisis hecho por Claude con los resultados de la jornada (solo cifras reales).</p></details>`; });      // resumen de la jornada en imagen
       if (sesEst) host.querySelectorAll('details.dir-sesion, details.dir-todas').forEach(x => { const k = (x.querySelector('summary') || x).textContent.trim().slice(0, 30); if (sesEst.has(k)) x.open = sesEst.get(k); });
@@ -1431,7 +1440,7 @@ function vistaDirecto(app, p) {
       host.insertAdjacentHTML('beforeend', `<button type="button" class="dir-ir-ya">${ico('flecha-abajo')}${suyo && !nadando ? 'Ver qué se está nadando ahora' : `Ir a ${suyo ? 'su prueba' : 'la serie'} en curso`}</button>`);
       host.querySelector('.dir-ir-ya').onclick = () => suyo && !nadando ? (location.hash = `#directo?c=${Number(c.id)}`) : dirIrActual(host, true, !suyo);
       // solo al ABRIR y mientras no se haya tocado la pantalla; se usa la altura de ANTES de repintar (al repintar la página se encoge y el scroll baja a 0 sin que el usuario haya hecho nada)
-      if (!desplazado && y < 120 && DIR_TOQUE === toque0) { desplazado = true; dirIrActual(host, false, !suyo); }
+      if (!desplazado && !enGrupo && y < 120 && DIR_TOQUE === toque0) { desplazado = true; dirIrActual(host, false, !suyo); }
     }
     if (forzar) desplazado = true;      // los refrescos del directo nunca recolocan la pantalla
     if (DIR_Y !== null) { const yy = DIR_Y; DIR_Y = null; [0, 80, 300, 700].forEach(t => setTimeout(() => window.scrollTo(0, yy), t)); }   // al elegir un día/filtro: la pantalla se queda donde estaba
