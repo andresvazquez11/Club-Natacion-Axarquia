@@ -139,18 +139,20 @@ const TABLERO = (() => {
   const marcaTe = () => $$('[data-te]').forEach(b => { b.classList.toggle('on', b.dataset.te === V.te); b.setAttribute('aria-pressed', b.dataset.te === V.te); });
 
   /* cada estilo es un gajo: por dentro, hasta donde llegaba la temporada pasada; el borde encendido, lo que ha ganado en esta; la línea de puntos, lo normal a su edad */
+  /* puntos de más (verde) o de menos (amarillo) frente a lo normal a su edad: el número que va junto a cada estilo */
+  const frente = e => e.r && e.nor ? e.r.pts - e.nor.pts : null, signo = x => x > 0 ? '+' + x : x < 0 ? '−' + -x : '=';
   const gana = e => e.r && e.pas && e.r.te === T && e.r.pts > e.pas.pts ? e.r.pts - e.pas.pts : 0;
   function rueda() {
     const C = [170, 165], RM = 116, tope = Math.max(...V.ES.map(e => e.r ? e.r.pts : 0)), mx = 1.02 * Math.max(tope, Math.min(tope * 1.3, Math.max(0, ...V.ES.map(e => e.nor ? e.nor.pts : 0)))), A = Math.PI * 2 / 5;
     const pt = (a, r) => [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r].map(v => v.toFixed(1)), R = v => RM * v / mx; let q = '', d = '', n = '';
-    V.ES.forEach((e, i) => { const a0 = -Math.PI / 2 + i * A - A / 2, a1 = a0 + A, r = e.r ? R(e.r.pts) : 0, [tx, ty] = pt((a0 + a1) / 2, 141), c = `var(--tbe-${e.n.toLowerCase()})`, g = gana(e), t = `<text x="${tx}" y="${ty}">${e.r ? e.r.pts : '–'}${g ? `<tspan class="mas" dx="4">+${g}</tspan>` : ''}</text><text class="no" x="${tx}" y="${+ty + 15}">${e.n}</text>`;
+    V.ES.forEach((e, i) => { const a0 = -Math.PI / 2 + i * A - A / 2, a1 = a0 + A, r = e.r ? R(e.r.pts) : 0, [tx, ty] = pt((a0 + a1) / 2, 141), c = `var(--tbe-${e.n.toLowerCase()})`, g = gana(e), x = frente(e), t = `<text x="${tx}" y="${ty}">${e.r ? e.r.pts : '–'}${x === null ? '' : `<tspan class="dif${x < 0 ? ' menos' : ''}" dx="4">${signo(x)}</tspan>`}</text><text class="no" x="${tx}" y="${+ty + 15}">${e.n}</text>`;
       if (!e.r) { q += `<g class="et">${t}</g>`; return; } const p = `M${C}L${pt(a0, r)}A${r} ${r} 0 0 1 ${pt(a1, r)}Z`, ra = g ? R(e.pas.pts) : 0;
       d += `<radialGradient id="tbg${i}" gradientUnits="userSpaceOnUse" cx="${C[0]}" cy="${C[1]}" r="${RM}"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" style="stop-color:${c}" stop-opacity=".72"/><stop offset="1" style="stop-color:${c}" stop-opacity=".66"/></radialGradient>`;
       q += `<g class="q" data-q="${i}" role="button" tabindex="0" aria-label="${esc(cuenta(e))}"><path d="${p}" style="fill:${c}" filter="url(#tbbl)" opacity=".6"/><path d="${p}" fill="url(#tbg${i})" class="b"/>${g ? `<path class="gan" d="M${pt(a0, ra)}L${pt(a0, r)}A${r} ${r} 0 0 1 ${pt(a1, r)}L${pt(a1, ra)}A${ra} ${ra} 0 0 0 ${pt(a0, ra)}Z" style="fill:${c}"/>` : ''}<path d="M${C}L${pt(a0, 150)}L${pt((a0 + a1) / 2, 165)}L${pt(a1, 150)}Z" fill="transparent"/></g><g class="et" pointer-events="none">${t}</g>`;
       if (e.nor && R(e.nor.pts) <= RM + 1) { const rn = R(e.nor.pts), h = 5 / rn, arco = `M${pt(a0 + h, rn)}A${rn.toFixed(1)} ${rn.toFixed(1)} 0 0 1 ${pt(a1 - h, rn)}`; n += `<g class="nor" data-n="${i}"><path class="nor-f" d="${arco}"/><path class="nor-l" d="${arco}"/></g>`; } });
     const paso = [25, 50, 100, 200, 250].find(k => mx / k <= 4.2) || 300, aros = []; for (let v = paso; v < mx; v += paso) aros.push(v);
     const sv = $('.tb-rueda'); sv.innerHTML = `<defs><filter id="tbbl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>${d}</defs>${aros.map(v => `<circle class="aro" cx="${C[0]}" cy="${C[1]}" r="${R(v).toFixed(1)}"/>`).join('')}${q}<g class="nors" pointer-events="none">${n}</g>`;
-    $('.tb-ley').innerHTML = (V.ES.some(gana) ? '<li><i class="l-gan"></i>Ganado esta temporada</li>' : '') + (n ? `<li><i class="l-nor"></i>Lo normal a los ${2027 - X.s.y} años</li>` : '');
+    $('.tb-ley').innerHTML = (V.ES.some(gana) ? '<li><i class="l-gan"></i>Ganado esta temporada</li>' : '') + (n ? `<li><i class="l-nor"></i>Lo normal a los ${2027 - X.s.y} años</li>` : '') + (V.ES.some(e => e.nor) ? '<li class="l-dif"><span><b class="good">+</b> / <b class="bad">−</b></span>Puntos por encima o por debajo de lo normal</li>' : '');
     pie(V.ES.reduce((a, b) => (b.r ? b.r.pts : 0) > (a.r ? a.r.pts : 0) ? b : a));
     sv.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.q')) { e.preventDefault(); tocaRueda(e.target.closest('.q')); } };
   }
@@ -160,11 +162,11 @@ const TABLERO = (() => {
     if (g) L.push(`${g} ${pl(g, 'punto', 'puntos')} más que la temporada pasada (${e.pas.pts}).`);
     else if (e.r.te !== T) L.push('Es de la temporada pasada: en esta aún no la ha superado.');
     else if (e.pas) L.push(e.r.pts === e.pas.pts ? 'Igual que la temporada pasada.' : `La temporada pasada llegó a ${e.pas.pts}.`);
-    if (e.nor) { const x = e.r.pts - e.nor.pts; L.push(`Lo normal a los ${2027 - X.s.y} años es acabar la temporada en ${fmt(e.nor.t)} (${e.nor.pts} puntos). ${x > 0 ? 'Ya va por delante.' : x < 0 ? `Le ${pl(-x, 'falta', 'faltan')} ${-x}.` : 'Va justo ahí.'}`); }
+    if (e.nor) { const x = e.r.pts - e.nor.pts; L.push(`Lo normal a los ${2027 - X.s.y} años es acabar la temporada en ${fmt(e.nor.t)} (${e.nor.pts} puntos).`, x > 0 ? `Va ${x} ${pl(x, 'punto', 'puntos')} por encima: ${seg(e.nor.t - e.r.t)} más rápido.` : x < 0 ? `Le ${pl(-x, 'falta', 'faltan')} ${-x} ${pl(-x, 'punto', 'puntos')}: bajar ${seg(e.r.t - e.nor.t)}.` : 'Va justo ahí.'); }
     return L;
   }
   const cuenta = e => [`${e.n}: ${e.r.pts} puntos.`, ...compara(e)].join(' ');
-  const pie = e => { $('.tb-pie').innerHTML = `<b>${e.n}: ${e.r.pts} puntos</b><br>${e.r.ev}, ${fmt(e.r.t)} ${tag(e.r.p)} ${dia(e.r.f)}${compara(e).map(t => `<span class="tb-cmp">${t}</span>`).join('')}`; };
+  const pie = e => { $('.tb-pie').innerHTML = `<b>${e.n}: ${e.r.pts} puntos</b><br>${e.r.ev}, ${fmt(e.r.t)} ${tag(e.r.p)} ${dia(e.r.f)}${compara(e).map((t, i, L) => `<span class="tb-cmp${e.nor && i === L.length - 1 ? frente(e) < 0 ? ' bad' : ' good' : ''}">${t}</span>`).join('')}`; };
   function tocaRueda(g) { $('.tb-rueda').classList.add('sel'); $$('.tb-rueda .q').forEach(x => x.classList.toggle('on', x === g)); $$('.tb-rueda .nor').forEach(x => x.classList.toggle('on', x.dataset.n === g.dataset.q)); g.style.transformOrigin = '170px 165px'; an(g, [{transform: 'scale(1)'}, {transform: 'scale(1.1)', offset: .4}, {transform: 'none'}], {duration: 450}); pie(V.ES[g.dataset.q]); forma($('.tb-pie')); }
 
   function cabMej() {
