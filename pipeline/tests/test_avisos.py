@@ -265,6 +265,20 @@ class TestFinalesAB(unittest.TestCase):
         mapa = A.cats_por_nac([elim, fin])
         self.assertEqual(A.letra_final(fin, fin['filas'][0], mapa), '')      # una sola serie en su categoría: final única
         self.assertEqual(A.letra_final(fin, fin['filas'][1], mapa), '')
+    def test_tarde_no_avisa_por_la_manana(self):
+        def d(manana, tarde1=None, sesion2='2', hora2='16:00', fecha2='2026-11-28'):
+            b = prueba('p2', 2, '100 Libre', [fila(1, 4, 'Luis Gil', None, tarde1), fila(2, 4, 'BENICIO VAZQUEZ', '6200218')], sesion2, hora2)
+            b['fecha'] = fecha2
+            return comp([prueba('p1', 1, '100 Braza', [fila(i + 1, 4, 'Ana Perez', None, t) for i, t in enumerate(manana)]), b])
+        def antes(x, hora=10):
+            return [y['titulo'] for y in A.calcular(x, {'comps': {'77': '2026-11-28'}}, '2026-11-28', hora)[0] if y['tipo'] == 'antes']
+        self.assertEqual(antes(d([9000, None, None, None])), [])                           # quedan 3 de la mañana + 1 de la tarde
+        self.assertEqual(antes(d([9000, 9000, 9000, None])), ['Benicio nada pronto'])
+        self.assertEqual(antes(d([9000, None, None, None], 7000)), ['Benicio sale ahora'])   # la tarde ya empezó: lo que falta de la mañana es un resultado sin publicar
+        self.assertEqual(antes(d([9000, None, None, None]), 16), ['Benicio nada pronto'])    # ya es la hora de la tarde
+        self.assertEqual(antes(d([9000, None, None, None], None, 'FAN 2', '10:05')), ['Benicio nada pronto'])   # en paralelo: cada grupo lleva su cuenta
+        self.assertEqual(antes(d([9000, 9000, 9000, 9000], None, '2', '10:00', '2026-11-29')), [])      # nada mañana: hoy no se avisa
+
     def test_texto_con_final_unica(self):
         from pipeline import avisos as A
         self.assertEqual(A.texto_pases(4, 6, 4, 3), '14 pases a final (4 Final A, 6 Final B, 4 en final única (sin A ni B)), 3 sin plaza')
