@@ -8,7 +8,7 @@
    d y cs van en centésimas. La previsión no pasa por aquí: siempre con .p-pv (amarillo, cursiva y otra letra). */
 const tFmt = cs => { cs = Math.round(cs); const m = Math.floor(cs / 6000), s = Math.floor(cs % 6000 / 100), c = cs % 100, dos = x => String(x).padStart(2, '0'); return (m ? m + ':' + dos(s) : s) + ',' + dos(c); };
 const tNum = (n, dec = 2) => Number(n).toFixed(dec).replace('.', ',');
-const tSeg = cs => tNum(Math.abs(cs) / 100) + '\u00a0s';
+const tSeg = cs => Math.abs(Math.round(cs)) >= 6000 ? tFmt(Math.abs(cs)) : tNum(Math.abs(cs) / 100) + '\u00a0s';      // desde un minuto, «1:18,90» y no «78,90 s»
 const tSg = d => d < 0 ? '−' : d > 0 ? '+' : '';
 const tDif = d => tSg(d) + tSeg(d);
 const difCls = d => d < 0 ? 'good d-mj' : d > 0 ? 'bad d-pe' : '';

@@ -2747,6 +2747,7 @@ html.clara .chip-f.w{background:#fff0e4}
 /* franjas por edad: el número de cada línea, encima de su franja */
 .pnl svg text.p-frj{font-size:11px;font-weight:600;fill:var(--p-tx);paint-order:stroke;stroke:var(--p-sup);stroke-width:3px;stroke-linejoin:round}
 .pnl .p-ley i.p-disc{width:14px;height:3px;border-radius:0;background:radial-gradient(circle,var(--c) 1.4px,transparent 1.6px) 0 50%/5px 3px repeat-x}
+.p-nw{white-space:nowrap}
 
 </style>
 </head>
@@ -2806,7 +2807,7 @@ if(DATA._filas){
    d y cs van en centésimas. La previsión no pasa por aquí: siempre con .p-pv (amarillo, cursiva y otra letra). */
 const tFmt = cs => { cs = Math.round(cs); const m = Math.floor(cs / 6000), s = Math.floor(cs % 6000 / 100), c = cs % 100, dos = x => String(x).padStart(2, '0'); return (m ? m + ':' + dos(s) : s) + ',' + dos(c); };
 const tNum = (n, dec = 2) => Number(n).toFixed(dec).replace('.', ',');
-const tSeg = cs => tNum(Math.abs(cs) / 100) + '\u00a0s';
+const tSeg = cs => Math.abs(Math.round(cs)) >= 6000 ? tFmt(Math.abs(cs)) : tNum(Math.abs(cs) / 100) + '\u00a0s';      // desde un minuto, «1:18,90» y no «78,90 s»
 const tSg = d => d < 0 ? '−' : d > 0 ? '+' : '';
 const tDif = d => tSg(d) + tSeg(d);
 const difCls = d => d < 0 ? 'good d-mj' : d > 0 ? 'bad d-pe' : '';
@@ -5002,6 +5003,7 @@ const PANEL = (() => {
     return svg(W, H, 'Comparación de tiempos, los rápidos abajo', `<line x1="14" x2="14" y1="${y0}" y2="${y1}" stroke="var(--p-via)" stroke-width="3" stroke-linecap="round"/>${L.map(([c, t, me], i) => `<path d="M24 ${Y(c)}L42 ${ys[i]}H50" fill="none" stroke="var(--p-tx3)" opacity=".5"/><circle class="p-pt" cx="14" cy="${Y(c)}" r="${me ? 8 : 5.5}" fill="${me ? 'var(--p-yo)' : 'var(--p-otro)'}"/><text class="f" x="58" y="${ys[i]}" style="font-size:${me ? 18 : 15}px">${fmt(c)}</text><text x="58" y="${ys[i] + 15}">${t}${me ? '' : c < yo ? ', a ' + seg(c - yo) : ', ' + seg(c - yo) + ' más lento'}</text>`).join('')}`, 'style="max-width:100%"');
   }
   function tramos(h, r, dist) {
+    if (r.par.length >= 8) return tramosLargos(h, r, dist);      // con tantos tramos las barras no se entienden: líneas
     const n = r.par.length, tr = p => p.map((t, i) => t - (i ? p[i - 1] : 0)), a = tr(r.par), b = r.gan && r.gan.length === n && r.gan[n - 1] !== r.cs ? tr(r.gan) : null, im = /Estilos/.test(r.ev) && n === 4, nm = i => im ? ['Mariposa', 'Espalda', 'Braza', 'Libre'][i] : `${Math.round(dist * i / n)}-${Math.round(dist * (i + 1) / n)} m`;
     let f = ''; if (b) { const q = a.map((x, i) => [x / b[i], i]).sort((x, y) => x[0] - y[0]), c = q[0][1], l = q[n - 1][1]; f = c === l ? '' : `Su tramo más cercano al de quien ganó fue <b>${nm(c).toLowerCase()}</b> (${difH(a[c] - b[c])}) y donde más tiempo se fue, <b>${nm(l).toLowerCase()}</b> (${difH(a[l] - b[l])}).`; }
     else if (n === 2) f = `La segunda mitad fue ${seg(a[1] - a[0])} más ${a[1] > a[0] ? 'lenta' : 'rápida'} que la primera.`;
@@ -5011,6 +5013,21 @@ const PANEL = (() => {
     g.innerHTML = svg(W, H, 'Tiempo de cada tramo', `<line x1="0" x2="${W}" y1="${y1}" y2="${y1}" stroke="var(--p-via)"/>${a.map((v, i) => { const cx = paso * (i + .5), d = b ? r.par[i] - r.gan[i] : null, ver = i % cad === 0 || i === n - 1 && cad === 1;
       return `<g data-tip="${nm(i)}: ${fmt(v)}${b ? `\nQuien ganó: ${fmt(b[i])}\nAl acabar el tramo iba a ${seg(d)}` : ''}"><rect x="${cx - paso / 2}" y="0" width="${paso}" height="${H}" fill="transparent"/>${bar(b ? cx - bw - 1 : cx - bw / 2, v, 'var(--p-yo)')}${b ? bar(cx + 1, b[i], 'var(--p-otro)') : ''}
         ${num ? `<text class="f" x="${b ? cx - 3 : cx}" y="${Y(v) - 7}" text-anchor="${b ? 'end' : 'middle'}">${fmt(v)}</text>${b ? `<text x="${cx + 3}" y="${Y(b[i]) - 7}">${fmt(b[i])}</text>` : ''}` : ''}${ver ? `<text x="${cx}" y="${y1 + 17}" text-anchor="middle">${paso * cad < 60 ? nm(i).replace(/^\d+-/, '').replace('Mariposa', 'Marip.') : nm(i)}</text>${b ? `<text class="f" x="${cx}" y="${y1 + 38}" text-anchor="middle" style="fill:var(--${d > 0 ? 'bad' : 'good'})">${d > 0 ? '+' : '−'}${seg(d).replace(paso * cad < 62 ? ' s' : '~', '')}</text>` : ''}` : ''}</g>`; }).join('')}${b ? `<text x="${W / 2}" y="${H - 4}" text-anchor="middle">lo que le sacaba quien ganó, sumado</text>` : ''}`);
+  }
+  /* pruebas largas (400, 800 y 1500): una línea por nadador, un punto por tramo; abajo = más rápido, como en las demás gráficas. Al deslizar se lee cada tramo */
+  function tramosLargos(h, r, dist) {
+    const n = r.par.length, tr = p => p.map((t, i) => t - (i ? p[i - 1] : 0)), a = tr(r.par), b = r.gan && r.gan.length === n && r.gan[n - 1] !== r.cs ? tr(r.gan) : null, yo = esc(nom(S.s.n)), m = i => Math.round(dist * i / n), nm = i => `<span class="p-nw">${m(i)} a ${m(i + 1)} m</span>`;
+    let f = ''; if (b) { const q = a.map((x, i) => [x - b[i], i]).sort((x, y) => x[0] - y[0]), c = q[0][1], l = q[n - 1][1]; f = `Su tramo más cercano al de quien ganó fue de <b>${nm(c)}</b> (${difH(a[c] - b[c])}) y donde más tiempo se fue, de <b>${nm(l)}</b> (${difH(a[l] - b[l])}).`; }
+    h.innerHTML = `<h4>La carrera por tramos</h4><p class="p-sub">Lo que tardó en cada ${m(1)} m. Cuanto más abajo, más rápido.</p>${b ? leyenda([['var(--p-yo)', yo], ['var(--p-otro)', 'Quien ganó']]) : ''}<p class="p-lee" data-lee></p><div class="p-gr"></div>${f ? `<p class="p-frase">${f}</p>` : ''}`;
+    const im = /Estilos/.test(r.ev) && n % 4 === 0, g = $('.p-gr', h), W = ancho(g), H = im ? 262 : 244, x0 = 46, x1 = W - 16, y0 = 12, y1 = H - (im ? 48 : 30), vs = [...a, ...(b || [])], mn = Math.min(...vs), mx = Math.max(...vs), pad = Math.max(60, (mx - mn) * .12), lo = mn - pad, hi = mx + pad;
+    const X = i => x0 + 8 + i / (n - 1) * (x1 - x0 - 8), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0), P = v => v.map((c, i) => X(i) + ' ' + Y(c)), rr = n > 16 ? 2.5 : 4, cada = [100, 200, 300, 500].find(k => k / dist * (x1 - x0) >= 38) || 500;
+    const lin = (v, c, w) => `<path d="M${P(v).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${v.map((x, i) => `<circle class="p-pt" cx="${X(i)}" cy="${Y(x)}" r="${rr}" fill="${c}" style="stroke-width:1.5"/>`).join('')}`;
+    g.innerHTML = svg(W, H, `Tiempo de cada ${m(1)} m de ${nom(S.s.n)}${b ? ' y de quien ganó' : ''}`, `${ejeY(lo, hi, Y, x0, x1)}${b ? `<path d="M${P(a).join('L')}L${P(b).reverse().join('L')}Z" fill="var(--p-otro)" opacity=".16"/>${lin(b, 'var(--p-otro)', 2.5)}` : ''}${lin(a, 'var(--p-yo)', 3)}
+      ${a.map((_, i) => m(i + 1) % cada ? '' : `<text x="${X(i)}" y="${y1 + 19}" text-anchor="${i === n - 1 ? 'end' : 'middle'}"${i === n - 1 ? ' dx="10"' : ''}>${m(i + 1)}${i === n - 1 ? ' m' : ''}</text>`).join('')}
+      ${im ? ['Mariposa', 'Espalda', 'Braza', 'Libre'].map((t, k) => { const i = X(k * n / 4) - 6, j = X((k + 1) * n / 4 - 1) + 6; return `<path class="p-cat" d="M${i} ${H - 20}H${j}"/><text class="p-cat" x="${(i + j) / 2}" y="${H - 6}" text-anchor="middle">${t}</text>`; }).join('') : ''}`);
+    const lee = $('[data-lee]', h);
+    deslizar(g, a.map((_, i) => X(i)), n - 1, y0, y1, i => { const d = b && a[i] - b[i], t = b && r.par[i] - r.gan[i];
+      lee.innerHTML = `De ${nm(i)}: ${yo} <b>${fmt(a[i])}</b>${b ? `, quien ganó <b>${fmt(b[i])}</b> (${difH(d)}). ${i === n - 1 ? 'Al final' : `A los ${m(i + 1)} m`}, ${t > 0 ? 'le sacaba en total' : 'iba por delante'} ${difH(t)}.` : `. Pasó por los ${m(i + 1)} m en <b>${fmt(r.par[i])}</b>.`}`; });
   }
   function veces(h, r) {
     const M = S.s.evs[r.ev].filter(m => m[2] === r.pool), b = Math.min(...M.map(m => m[1]));
