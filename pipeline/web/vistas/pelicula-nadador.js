@@ -41,11 +41,24 @@ const PELN = (() => {
     if (a && b && b[0] - a[0] <= 1) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (b && b[0] - x < ENTRA) return b[1] * suave(1 - (b[0] - x) / ENTRA); return a && x - a[0] < SALE ? a[1] : null; }
   /* la prueba que no nada en toda la temporada siguiente no desaparece de golpe: se apaga, baja al final y lo dice durante unos meses. 0 = sigue; de 0 a 1, yéndose */
   function yendose(k, x) { const a = k.filter(q => q[0] <= x + 1e-9).pop(), b = k.find(q => q[0] > x + 1e-9); return !a || x - a[0] < 1e-6 || (b && (b[0] - a[0] <= 1 || b[0] - x < ENTRA)) ? 0 : lim((x - a[0]) / SALE); }
-  /* lo que se cuenta y cuándo: quién va primera (si dura más de mes y medio) y, al final de cada temporada, el gran salto */
-  function relato(S, K, x0) {
-    const n = S.length, E = Object.keys(K), prim = x => E.map(e => [e, valorEn(K[e], x)]).filter(q => q[1] !== null && !yendose(K[q[0]], x)).sort((a, b) => b[1] - a[1])[0]?.[0], F = frases(S), R = [[x0, `Con ${S[0].e} años, sus primeras carreras`]]; let l = null;
-    for (let x = x0 + .1; x < n - .15; x += .02) { const p = prim(x); if (p && p !== l && [.04, .08, .12].every(d => prim(x + d) === p)) { R.push([x, l ? `${prueba(p).replace(/^./, c => c.toUpperCase())} pasa a ser su mejor prueba` : `Su mejor prueba es ${prueba(p)}`]); l = p; } }
-    F.forEach((t, i) => { if (t.startsWith('Gran salto')) R.push([i + .82, t]); const p = i && prim(i + .25); if (p) R.push([i + .25, `Con ${S[i].e} años, su mejor prueba es ${prueba(p)}`]); }); return R.sort((a, b) => a[0] - b[0]);
+  /* el orden de las barras, mes a mes: una prueba solo adelanta a otra si se nota (3 puntos). Con el tope en 97, si no, se cruzarían sin parar pruebas empatadas y marea. Al final, el orden exacto */
+  const MESES = 12;
+  function ordenes(S, K) {
+    const n = S.length, E = Object.keys(K), O = []; let L = []; for (let q = 0; q <= n * MESES; q++) { const x = q / MESES, V = {}; for (const e of E) { const v = valorEn(K[e], x); if (v !== null) { const w = valorEn(K[e], Math.min(n, x + 2 / MESES)); V[e] = {v: Math.min(97, v), va: yendose(K[e], x) > 0, fin: Math.min(97, w === null ? v : w)}; } }
+      L = L.filter(e => V[e]); for (const e of E.filter(e => V[e] && !L.includes(e)).sort((a, b) => V[b].fin - V[a].fin)) { let k = L.findIndex(z => V[z].va || V[z].v < V[e].v); L.splice(k < 0 ? L.length : k, 0, e); }   // la que entra va ya a su sitio, no trepa desde abajo
+      /* adelanta si gana por 3 y dentro de dos meses sigue por delante; con 8 o más, siempre: el orden nunca contradice a los números */
+      const pasa = (a, b) => { if (V[a].va !== V[b].va) return V[a].va; const d = V[b].v - V[a].v; return d >= 8 || (d >= 3 && V[b].fin > V[a].fin); }; for (let c = true, t = 0; c && t < 60; t++) { c = false; for (let k = 0; k + 1 < L.length; k++) if (pasa(L[k], L[k + 1])) { [L[k], L[k + 1]] = [L[k + 1], L[k]]; c = true; } }
+      if (q === n * MESES) L = [...orden(S[n - 1].p)]; O.push([...L]); } return O;
+  }
+  const catDe = s => PELI.catEdad(s.e);
+  /* lo que se cuenta y cuándo: el cambio de categoría, quién va primera (si dura más de dos meses) y, al final de cada temporada, el gran salto */
+  function relato(S, K, x0, O = ordenes(S, K)) {
+    const n = S.length, prim = q => (O[q] || [])[0], R = [[x0, `${catDe(S[0])} con ${S[0].e} años: sus primeras carreras`]]; let l = null;
+    for (let q = Math.ceil((x0 + .1) * MESES); q < n * MESES - 2; q++) { const p = prim(q), x = q / MESES; if (p && p !== l && [1, 2].every(d => prim(q + d) === p)) { if (!l || x % 1 > .3) R.push([x, l ? `${prueba(p).replace(/^./, c => c.toUpperCase())} pasa a ser su mejor prueba` : `Su mejor prueba es ${prueba(p)}`]); l = p; } }
+    frases(S).forEach((t, i) => { if (t.startsWith('Gran salto')) R.push([i + .8, t]); if (!i) return; if (catDe(S[i]) !== catDe(S[i - 1])) R.push([i, `Cambia de categoría: ya es ${catDe(S[i]).toLowerCase()}`]); const p = prim(i * MESES + 4); if (p) R.push([i + 4 / MESES, `Su mejor prueba es ${prueba(p)}`]); });
+    /* «su mejor prueba» solo si de verdad es la que más gana ese día; si no, están igualadas. Y ninguna frase dura menos de un cuarto de temporada */
+    const arriba = (x, t) => { if (!/mejor prueba/.test(t)) return t; const L = Object.keys(K).filter(e => !yendose(K[e], x)).map(e => Math.min(97, valorEn(K[e], x) || 0)).sort((a, b) => b - a), v = Math.round(Math.min(97, valorEn(K[prim(Math.round(x * MESES))], x) || 0)); return v < Math.round(L[0]) || Math.round(L[1] || 0) >= v ? 'Varias pruebas igualadas arriba' : t; };
+    const T = R.map(([x, t]) => [x, arriba(x, t)]).sort((a, b) => a[0] - b[0]); return T.filter(([x, t], i) => i === 0 || /categoría/.test(t) || !(T[i + 1] && T[i + 1][0] - x < .25)).filter(([, t], i, A) => !i || t !== A[i - 1][1]);
   }
   /* entrada en el resumen, solo si la temporada pasada nadó tres pruebas (sale de los datos de la página, para que nada se mueva después) */
   const hay = (s, hoy) => { const ya = temp(hoy || new Date().toISOString().slice(0, 10)), an = String(+ya.slice(0, 2) - 1).padStart(2, '0') + ya.slice(0, 2); return (s.ev || []).filter(e => (e.h || []).some(h => temp(h[0]) === an)).length > 2; };
@@ -55,13 +68,13 @@ const PELN = (() => {
   async function vista(app, s0) {
     const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, movil = window.innerWidth < 900, TOPE = 34, ENT = .3, MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     app.innerHTML = `<div class="peli-top"><a class="volver" href="${fichaHref(s0)}">${ico('flecha-atras')}${esc(corto(s0))}</a><h1>En qué destaca</h1></div>
-      <div class="pnl peli peln"><div class="p-caja"><p class="peli-q"></p><div class="peli-cab"><div><b class="peli-t"></b><small class="peli-me"></small></div><p class="peli-f"></p></div><div class="peli-c"></div>
+      <div class="pnl peli peln"><div class="p-caja"><p class="peli-q"></p><div class="peli-cab"><div><b class="peli-t"></b><small class="peli-me"></small><small class="peln-mes"></small></div><p class="peli-f"></p></div><div class="peli-c"></div>
       <div class="peli-m"><button type="button" class="peli-p"></button><button type="button" class="peli-an"></button><button type="button" class="peli-si"></button><input type="range" min="0" max="1000" step="1" aria-label="Temporada"><button type="button" class="peli-modo">Paso a paso</button></div></div></div>`;
     const $ = q => app.querySelector(q), raiz = $('.peli'), cj = $('.peli-c'), sl = $('input'), bt = $('.peli-p'), aviso = t => { $('.p-caja').innerHTML = `<p>${t}</p>`; };
     let D; try { D = await PANEL.datos(s0.id); } catch (e) { if (raiz.isConnected) aviso('No se han podido cargar sus datos. Prueba otra vez con conexión.'); return; } if (!raiz.isConnected) return;
     const S = temporadas(D), n = S.length; if (!vale(S)) return aviso('Todavía no tiene bastantes pruebas en una temporada completa para compararlas.');
     $('.peli-q').textContent = `De cada 100 ${D.s.g === 'F' ? 'chicas' : 'chicos'} de su edad en España, a ${D.s.g === 'F' ? 'cuántas' : 'cuántos'} gana en cada prueba.`;
-    const K = claves(D, S), x0 = Math.max(0, Math.min(...Object.values(K).map(k => k[0][0])) - ENTRA), RE = relato(S, K, x0), CADA = lim(44 / n, 3, 6), FI = final(S), DUR = ENT + (n - x0) * CADA + 1.6, TOP = orden(S[n - 1].p).slice(0, 3), fin_ = i => i === n - 1 ? DUR : ENT + (i + 1 - x0) * CADA - .01;
+    const K = claves(D, S), x0 = Math.max(0, Math.min(...Object.values(K).map(k => k[0][0])) - ENTRA), OR = ordenes(S, K), RE = relato(S, K, x0, OR), CADA = lim(80 / n, 7, 10), FI = final(S), DUR = ENT + (n - x0) * CADA + 1.6, TOP = orden(S[n - 1].p).slice(0, 3), fin_ = i => i === n - 1 ? DUR : ENT + (i + 1 - x0) * CADA - .01;
     let T = 0, va = false, pasos = false, meta = null, ult = 0, raf = 0, W = 0, dpr = 1, cv, g, tinta, tema, VIS, FILA, ALTO, F = new Map(), P = [], fr = '', te = -1, lider = null;
     const enX = () => lim(x0 + (T - ENT) / CADA, x0, n), donde = () => Math.min(n - 1, Math.floor(enX()));
     const valor = ev => { const or = valorEn(K[ev], enX()); return or === null ? null : {or, v: Math.min(97, or), va: yendose(K[ev], enX())}; };
@@ -76,18 +89,19 @@ const PELN = (() => {
       bt.innerHTML = va ? '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'; bt.setAttribute('aria-label', va ? 'Parar' : T >= DUR ? 'Ver otra vez' : 'Seguir');
       const a = $('.peli-an'), z = $('.peli-si'); a.disabled = !i; a.textContent = i ? `‹ ${tl(S[i - 1].t)}` : '‹'; z.disabled = sig >= n; z.textContent = sig < n ? `${tl(S[sig].t)} ›` : 'Fin'; };
     function cabecera() {
-      const x = enX(), i = donde(), fin = T >= DUR - 1.4, t = fin ? FI.txt : RE.filter(q => q[0] <= x + 1e-6).pop()[1], d = new Date((ini(S[i].t) + Math.min(364, (x - i) * 365)) * 864e5), m = `${MES[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${S[i].e} años`, em = $('.peli-me'); if (em.textContent !== m) { em.textContent = m; sl.setAttribute('aria-valuetext', m); }
+      const x = enX(), i = donde(), fin = T >= DUR - 1.4, t = fin ? FI.txt : RE.filter(q => q[0] <= x + 1e-6).pop()[1], d = new Date((ini(S[i].t) + Math.min(364, (x - i) * 365)) * 864e5), m = `${catDe(S[i])}, ${S[i].e} años`, mm = `${MES[d.getUTCMonth()]} ${d.getUTCFullYear()}`, em = $('.peli-me'); if (em.textContent !== m) { em.textContent = m; sl.setAttribute('aria-valuetext', `${m}, ${mm}`); } if ($('.peln-mes').textContent !== mm) $('.peln-mes').textContent = mm;
       if (te !== i) { te = i; $('.peli-t').textContent = tl(S[i].t); if (va) $('.peli-t').animate([{transform: 'translateY(9px)', opacity: .2}, {transform: 'none', opacity: 1}], {duration: 320, easing: 'cubic-bezier(.2,.9,.3,1)'}); }
       if (t !== fr) { fr = t; const e = $('.peli-f'); e.textContent = t; e.classList.toggle('lid', fin); if (va) e.animate([{transform: 'translateX(18px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)'}); }
     }
     const chispa = (x, y, c, k) => { for (let i = 0; i < k; i++) { const a = Math.random() * 6.28, v = 30 + Math.random() * 130; P.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, l: 1, c, r: .8 + Math.random() * 1.8}); } };
+    const sitio = ev => { const x = enX(), L = OR[x >= n - .02 ? n * MESES : Math.floor(x * MESES)], k = L.indexOf(ev); return k < 0 ? 99 : k; };
     function pinta(dt) {
       if (tema !== document.documentElement.className) colores(); cabecera(); const salta = !dt || quieto, fin = suave((T - DUR + 1.1) / .6), hueco = 86, x0 = 0, ancho = v => ALTO + (W - hueco - ALTO) * v / 100; let vivo = false;
-      const V = TODAS.map(ev => [ev, valor(ev)]).filter(x => x[1]).sort((a, b) => (a[1].va > 0) - (b[1].va > 0) || b[1].or - a[1].or).slice(0, VIS), dentro = new Set(V.map(x => x[0]));
+      const V = TODAS.map(ev => [ev, valor(ev)]).filter(x => x[1]).sort((a, b) => sitio(a[0]) - sitio(b[0])).slice(0, VIS), dentro = new Set(V.map(x => x[0]));
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, TOPE + VIS * FILA + 4); g.textBaseline = 'middle'; g.textAlign = 'center';
       const xn = ancho(50), al = V.length * FILA; g.font = `700 12.5px ${tinta.fam}`; g.fillStyle = tinta.tx2; g.fillText('Lo normal', xn, 11); g.strokeStyle = tinta.tx2; g.globalAlpha = .7; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(xn, 22); g.lineTo(xn, TOPE + al); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
-      V.forEach(([ev, v], k) => { let f = F.get(ev); if (!f) F.set(ev, f = {ev, y: salta ? k : Math.min(VIS, k + 1.2), vy: 0, o: salta ? 1 : 0}); f.v = v.v; f.va = v.va; f.k = k; if (salta) { f.y = k; f.vy = 0; f.o = 1; } else { for (let q = Math.ceil(dt / .012), h = dt / q; q--;) { f.vy += ((k - f.y) * 90 - f.vy * 17) * h; f.y += f.vy * h; } f.o = Math.min(1, f.o + dt * 3.5); if (Math.abs(k - f.y) + Math.abs(f.vy) > .004 || f.o < 1) vivo = true; } });
-      F.forEach((f, ev) => { if (dentro.has(ev)) return; f.o -= salta ? 1 : dt * 3.5; f.k = 99; if (f.o <= 0) F.delete(ev); else vivo = true; });
+      V.forEach(([ev, v], k) => { let f = F.get(ev); if (!f) F.set(ev, f = {ev, y: salta ? k : Math.min(VIS, k + 1.2), vy: 0, o: salta ? 1 : 0}); f.v = v.v; f.va = v.va; f.k = k; if (salta) { f.y = k; f.vy = 0; f.o = 1; } else { for (let q = Math.ceil(dt / .012), h = dt / q; q--;) { f.vy += ((k - f.y) * 22 - f.vy * 9.4) * h; f.y += f.vy * h; } f.o = Math.min(1, f.o + dt * 1.6); if (Math.abs(k - f.y) + Math.abs(f.vy) > .004 || f.o < 1) vivo = true; } });
+      F.forEach((f, ev) => { if (dentro.has(ev)) return; f.o -= salta ? 1 : dt * 1.6; f.k = 99; if (f.o <= 0) F.delete(ev); else vivo = true; });
       [...F.values()].sort((a, b) => b.k - a.k).forEach(f => { const [o, c] = COL[estilo(f.ev)], y = TOPE + f.y * FILA + (FILA - ALTO) / 2, w = ancho(f.v), my = y + ALTO / 2, mejor = TOP.includes(f.ev), u = FI.u && FI.u.ev === f.ev ? FI.u : null, ap = f.o * (mejor || u ? 1 : 1 - fin * .45) * lim((1 - f.va) * 5), gris = lim(f.va * 9); g.globalAlpha = ap;
         const gr = g.createLinearGradient(x0, 0, w, 0); gr.addColorStop(0, o); gr.addColorStop(1, c); g.fillStyle = gr; g.beginPath(); g.roundRect(x0, y, w, ALTO, 9); g.fill(); if (gris) { g.globalAlpha = ap * gris; g.fillStyle = '#4a5d75'; g.beginPath(); g.roundRect(x0, y, w, ALTO, 9); g.fill(); g.globalAlpha = ap; } g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.roundRect(x0, y, w, ALTO / 2, [9, 9, 0, 0]); g.fill();
         if (mejor && fin > 0) { g.globalAlpha = ap * fin; g.strokeStyle = tinta.yo; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x0 + 1.25, y + 1.25, w - 2.5, ALTO - 2.5, 8); g.stroke(); g.globalAlpha = ap; }
@@ -109,5 +123,5 @@ const PELN = (() => {
     const gira = () => { if (!raiz.isConnected) return window.removeEventListener('resize', gira); if (cj.clientWidth !== W) { monta(); pinta(0); } }; window.addEventListener('resize', gira);
     monta(); T = quieto ? DUR : 0; va = !quieto; mandos(); pinta(0); if (va) pide();
   }
-  return {vista, portada, hay, gana, temporadas, orden, vale, subida, frases, final, claves, valorEn, yendose, relato, temp};
+  return {vista, portada, hay, gana, temporadas, orden, vale, subida, frases, final, claves, valorEn, yendose, ordenes, relato, temp};
 })();

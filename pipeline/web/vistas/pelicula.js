@@ -9,10 +9,12 @@ const PELI = (() => {
   const dia = f => Math.round(Date.parse(f + 'T00:00:00Z') / 864e5), abre = h => dia(`20${h.t.slice(0, 2)}-09-01`), cierra = h => dia(`20${h.t.slice(2)}-08-31`), COLA = 30, torneo = t => String(t).replace(/^[ivxlcdm]+\s+(?=c)/i, '').replace(/\bCto\.?\s+(de\s+)?/i, 'Campeonato de '), sale = h => cierra(h) - 14;   // sale: cuando se despiden los que no siguen, con los campeonatos ya terminados
   const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), suave = x => x * x * (3 - 2 * x), lista = L => L.length > 1 ? `${L.slice(0, -1).join(', ')} ${/^h?i(?!e)/i.test(L[L.length - 1]) ? 'e' : 'y'} ${L[L.length - 1]}` : L[0];
   /* corredores [{k, n, ids, te: [ganado cada temporada], L: [[a, b, recto]]}]: cada logro sube la barra poco a poco entre los días a y b */
+  /* categoría por la edad que se cumple en la temporada: coincide con la que guarda el historial en todas las temporadas */
+  const catEdad = e => CATS[e <= 9 ? 0 : e <= 11 ? 1 : e <= 13 ? 2 : e <= 15 ? 3 : e <= 18 ? 4 : 5][1];
   function corredores(H, que) {
     const M = new Map(), N = H.length, mete = (k, n) => { if (!M.has(k)) M.set(k, {k, n, ids: new Set(), te: Array(N).fill(0), L: []}); return M.get(k); };
     if (que === 'cat') CATS.forEach(([k, n]) => mete(k, n));
-    H.forEach((h, i) => { const de = new Map(h.det.nad.map(x => [x[0], x])), suma = (p, a, b, r) => { const x = de.get(p); if (!x) return; const c = que === 'cat' ? M.get(x[4]) : mete(quien(x), x[1]); if (!c) return; c.ids.add(p); c.te[i]++; c.L.push([a, b, r]); };
+    H.forEach((h, i) => { const de = new Map(h.det.nad.map(x => [x[0], x])), suma = (p, a, b, r) => { const x = de.get(p); if (!x) return; const c = que === 'cat' ? M.get(x[4]) : mete(quien(x), x[1]); if (!c) return; if (que !== 'cat') c.y = x[2]; c.ids.add(p); c.te[i]++; c.L.push([a, b, r]); };
       if (que === 'top') h.det.t10.forEach(x => suma(x[0], abre(h), cierra(h), 1)); else h.det.cto.forEach(x => { if (x[3] <= 3) { const d = dia(x[0]); suma(x[1], d - 75, Math.min(d + 8, sale(h)), 0); } }); });
     return [...M.values()].filter(c => c.L.length);
   }
@@ -120,7 +122,7 @@ const PELI = (() => {
       // rayas de la escala: se van corriendo a la izquierda según crecen las barras
       const p = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(k => esc_ / k <= 5) || 500; g.font = `600 12px ${tinta.fam}`; g.textAlign = 'center'; for (let v = p; v < esc_ * 1.02; v += p) { const x = ancho(v); g.globalAlpha = lim((esc_ * 1.06 - v) / (esc_ * .1)) * .75; g.fillStyle = tinta.via; g.fillRect(x - .5, 22, 1, n * FILA + 8); g.fillStyle = tinta.tx2; g.fillText(v, x, 11); } g.globalAlpha = 1;
       V.forEach(([c, v], k) => { let f = F.get(c.k); if (!f) F.set(c.k, f = {c, y: salta ? k : n + .3, vy: 0, o: salta ? 1 : 0, v, al: 0, ri: 0}); f.k = k;
-        if (salta) { f.y = k; f.vy = 0; f.o = 1; f.al = 0; } else { for (let q = Math.ceil(s / .012), h = s / q; q--;) { f.vy += ((k - f.y) * 105 - f.vy * 17) * h; f.y += f.vy * h; } f.o = Math.min(1, f.o + s * 4); const sube = lim(-f.vy / 2.2); f.al += (sube - f.al) * (1 - Math.exp(-s * 9)); f.ri += (lim((v - f.v) / s / 9) - f.ri) * (1 - Math.exp(-s * 6)); if (Math.abs(k - f.y) + Math.abs(f.vy) > .004 || f.al > .01 || f.ri > .01 || f.o < 1) vivo = true; }
+        if (salta) { f.y = k; f.vy = 0; f.o = 1; f.al = 0; } else { for (let q = Math.ceil(s / .012), h = s / q; q--;) { f.vy += ((k - f.y) * 32 - f.vy * 11) * h; f.y += f.vy * h; } f.o = Math.min(1, f.o + s * 2); const sube = lim(-f.vy / 1.6); f.al += (sube - f.al) * (1 - Math.exp(-s * 9)); f.ri += (lim((v - f.v) / s / 9) - f.ri) * (1 - Math.exp(-s * 6)); if (Math.abs(k - f.y) + Math.abs(f.vy) > .004 || f.al > .01 || f.ri > .01 || f.o < 1) vivo = true; }
         f.v = v; });
       F.forEach((f, k) => { if (dentro.has(f.c)) return; f.o -= salta ? 1 : s * 4; f.y += (n + .6 - f.y) * (salta ? 1 : 1 - Math.exp(-s * 6)); f.v = valor(f.c, T); f.al = f.ri = 0; f.k = 99; if (f.o <= 0) F.delete(k); else vivo = true; });
       const L = [...F.values()].sort((a, b) => a.al - b.al || b.k - a.k); let pr = null;
@@ -131,7 +133,7 @@ const PELI = (() => {
         g.save(); g.clip(); g.fillStyle = `rgba(255,255,255,${.13 * luz})`; g.fillRect(0, y, w, ALTO * .42);
         if (f.ri > .04) { const bx = ((T * 9 + f.c.col * 60) % (w + 120)) - 60, b = g.createLinearGradient(bx - 46, 0, bx + 46, 0); b.addColorStop(0, 'rgba(255,255,255,0)'); b.addColorStop(.5, `rgba(255,255,255,${.38 * f.ri})`); b.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b; g.fillRect(0, y, w, ALTO); } g.restore();
         // el nombre: oscuro o claro fuera de la barra según el modo, y siempre blanco dentro
-        const tn = limpio(f.c), corta = w - ALTO - 14; g.font = `700 14.5px ${tinta.fam}`; g.textAlign = 'left'; f.tw ||= g.measureText(tn).width; const yn = my + 1 - 7 * di, pie = x0 => { if (!di) return; const a = g.globalAlpha; g.globalAlpha = a * di * .9; g.font = `600 12px ${tinta.fam}`; g.fillText(pt, x0, my + 9, W - x0 - 4); g.globalAlpha = a; g.font = `700 14.5px ${tinta.fam}`; }, cabe = Math.max(f.tw, di ? (g.font = `600 12px ${tinta.fam}`, g.measureText(pt).width) : 0) < corta; g.font = `700 14.5px ${tinta.fam}`; f.fu = f.fu === undefined ? (cabe ? 0 : 1) : salta ? (cabe ? 0 : 1) : lim(f.fu + (cabe ? -1 : 1) * s * 5); if (f.fu > 0 && f.fu < 1) vivo = true;
+        const tn = limpio(f.c), corta = w - ALTO - 14; g.font = `700 14.5px ${tinta.fam}`; g.textAlign = 'left'; f.tw ||= g.measureText(tn).width; const ce = f.c.y ? catEdad(2000 + +H[donde()].t.slice(2) - f.c.y) : '', yn = my + 1 - 7 * (ce ? 1 : di), pie = x0 => { if (!di && !ce) return; const a = g.globalAlpha; g.font = `600 12px ${tinta.fam}`; if (di) { g.globalAlpha = a * di * .9; g.fillText(pt, x0, my + 9, W - x0 - 4); } if (ce && di < 1) { g.globalAlpha = a * (1 - di) * .9; g.fillText(ce, x0, my + 9); } g.globalAlpha = a; g.font = `700 14.5px ${tinta.fam}`; }, cabe = Math.max(f.tw, di ? (g.font = `600 12px ${tinta.fam}`, g.measureText(pt).width) : 0, ce ? (g.font = `600 12px ${tinta.fam}`, g.measureText(ce).width) : 0) < corta; g.font = `700 14.5px ${tinta.fam}`; f.fu = f.fu === undefined ? (cabe ? 0 : 1) : salta ? (cabe ? 0 : 1) : lim(f.fu + (cabe ? -1 : 1) * s * 5); if (f.fu > 0 && f.fu < 1) vivo = true;
         const gv = Math.round(f.v); g.font = `800 ${(17 + f.ri * 2.5).toFixed(1)}px ${tinta.fam}`; g.fillStyle = tinta.tx; g.fillText(gv, x + 8, my + 1); const vw = g.measureText(gv).width; g.font = `700 14.5px ${tinta.fam}`;
         if (f.fu < 1) { g.globalAlpha = lim(f.o) * (1 - f.fu); g.fillStyle = '#fff'; g.fillText(tn, 11, yn); pie(11); } if (f.fu > 0) { g.globalAlpha = lim(f.o) * f.fu; g.fillStyle = tinta.tx; g.fillText(tn, x + 16 + vw, yn); pie(x + 16 + vw); } g.globalAlpha = lim(f.o);
         // la cabeza de la barra: iniciales, con aro amarillo si sigue en el club
@@ -188,7 +190,7 @@ return false; }
       return efectos(s);
     }
     const pinta = s => { if (tema !== document.documentElement.className) colores(); cabecera(); return tipo === 'gen' ? gente(s) : tipo === 'club' ? club(s) : tipo === 'esp' ? espana(s) : carrera(s); };
-    function paso(ahora) { raf = 0; if (!raiz.isConnected) return; const s = ult ? Math.min(.1, (ahora - ult) / 1000) : .016; ult = ahora; if (va) { T = Math.min(D1, T + s * (D1 - D0) / (tipo === 'club' || tipo === 'gen' ? 46 : tipo === 'esp' ? 38 : 50)); if (meta !== null && T >= meta) { T = meta; meta = null; va = false; boton(); mandos(); } if (T >= D1) { va = false; boton(); mandos(); } } if (pinta(s) || va) pide(); else ult = 0; }
+    function paso(ahora) { raf = 0; if (!raiz.isConnected) return; const s = ult ? Math.min(.1, (ahora - ult) / 1000) : .016; ult = ahora; if (va) { T = Math.min(D1, T + s * (D1 - D0) / (tipo === 'club' || tipo === 'gen' ? 60 : tipo === 'esp' ? 50 : 75)); if (meta !== null && T >= meta) { T = meta; meta = null; va = false; boton(); mandos(); } if (T >= D1) { va = false; boton(); mandos(); } } if (pinta(s) || va) pide(); else ult = 0; }
     const pide = () => { if (!raf) raf = requestAnimationFrame(paso); };
     function elige(k) { const i = tipo ? donde() : 0; tipo = k; meta = null; ver = ''; frase = -2; T = pasos ? final_(i) : quieto ? D1 : D0; monta(); va = !quieto && !pasos; boton(); pinta(0); mandos(); if (va) pide(); }
     $('.peli-modo').onclick = () => { if (!tipo) return; pasos = !pasos; ver = ''; va = false; meta = null; if (pasos) { T = D0; monta(); pinta(0); avanza(1); } else { if (T >= D1) { T = D0; monta(); } va = !quieto; boton(); mandos(); pide(); } };
@@ -216,5 +218,5 @@ return false; }
     colores(); try { const n = (await PANEL.datos('club')).nivel; if (n.hist.length === N && n.hist.every((x, i) => x.t === H[i].t)) NV = n.hist; fuera = n.fuera && !Array.isArray(n.fuera) ? n.fuera : null; } catch (e) { /* sin esos datos van las demás vistas */ } if (!raiz.isConnected) return; if (!NV) $('[data-v="esp"]').remove();
     const pide_ = location.hash.split(/[/?]/)[2], hay = [...app.querySelectorAll('[data-v]')].map(b => b.dataset.v); elige(tipo || (hay.includes(pide_) ? pide_ : hay[0]));
   }
-  return {vista, portada, VISTAS, hitosGen, despide, calles, adelanta, hitosEsp, corredores, valor, hitos, hitosClub, cerradas, abre, cierra, COLA};
+  return {catEdad, vista, portada, VISTAS, hitosGen, despide, calles, adelanta, hitosEsp, corredores, valor, hitos, hitosClub, cerradas, abre, cierra, COLA};
 })();
