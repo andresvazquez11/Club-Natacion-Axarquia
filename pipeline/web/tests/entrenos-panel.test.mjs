@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
-const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'graficos.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js', 'vistas/entrenamientos.js', 'vistas/entrenos-editar.js', 'vistas/entrenos-panel.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } });
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'graficos.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js', 'vistas/entrenamientos.js', 'vistas/entrenos-editar.js', 'vistas/entrenos-comparar.js', 'vistas/entrenos-panel.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } });
 const ev = (expr, ...args) => { ctx.__a = args; const r = evalIn(ctx, `JSON.stringify(${expr}(...__a))`); return r === undefined ? undefined : JSON.parse(r); };
 const t = (nId, dia, ronda, cs, mas = {}) => ({ id: nId + dia + ronda, nId, n: nId, rfen: null, dia, fecha: Date.parse(dia + 'T17:00:00Z'), sesId: 's' + dia, ronda, ev: '100 Libre', cs, ...mas });
 
@@ -44,4 +44,20 @@ test('cada entrenador, lo suyo: filtro por entrenador y permiso para corregir', 
   evalIn(ctx, `ENT.user = {email: 'X@c'}; ENT.nombre = 'Xana'; ENT.admin = false; ENT.datos = {sesiones: [{id: '1', coachEmail: 'x@c'}, {id: '2', coachEmail: 'y@c', coach: 'Xana'}, {id: '3', coach: 'Xana'}], nadadores: [], resultados: []}`);
   assert.deepEqual(['1', '2', '3', 'no'].map(i => ev('ENTE.puede', i)), [true, false, true, false]);
   evalIn(ctx, 'ENT.admin = true'); assert.equal(ev('ENTE.puede', '2'), true);
+});
+
+test('comparar: con el entreno anterior de la misma prueba y la misma salida, y con su mejor de antes', () => {
+  const T = [t('a', '2026-10-01', 1, 7800), t('a', '2026-10-05', 1, 8100), t('a', '2026-10-05', 2, 8300), t('a', '2026-10-08', 1, 7000, { inicio: 'plataforma' }), t('a', '2026-10-09', 1, 5000, { ev: '50 Libre' })];
+  const H = [t('a', '2026-10-12', 1, 8000), t('a', '2026-10-12', 2, 8100)], R = ev('ENTC.refs', [...T, ...H], H, {});
+  assert.deepEqual([R.hoy.media, R.hoy.mejor, R.ult.media, R.ult.dia, R.ent.cs], [8050, 8000, 8200, '2026-10-05', 7800]);
+  assert.equal(ev('ENTC.lado', R, 'ult').d, -150); assert.equal(ev('ENTC.lado', R, 'ent').d, 200); assert.equal(ev('ENTC.lado', R, 'comp'), null);
+  assert.equal(ev('ENTC.refs', H, H, {}).ult, null);
+  assert.deepEqual(ev('ENTP.destacados', [...T, ...H], H, {}).mejor, []);   // el 1:10 fue desde plataforma y el 1:18 sigue siendo su mejor desde el agua
+});
+
+test('de un entreno a otro: una columna por día y el cambio del primero al último', () => {
+  const T = [t('a', '2026-10-01', 1, 8000), t('a', '2026-10-01', 2, 8200), t('b', '2026-10-05', 1, 9000), t('a', '2026-10-08', 1, 7900)], M = ev('ENTC.matriz', T, '100 Libre', 'mejor');
+  assert.deepEqual(M.D, ['2026-10-01', '2026-10-05', '2026-10-08']);
+  assert.deepEqual(M.F.map(x => [x.nId, x.c, x.d]), [['a', [8000, null, 7900], -100], ['b', [null, 9000, null], null]]);
+  assert.equal(ev('ENTC.matriz', T, '100 Libre', 'media').F[0].d, -200);
 });

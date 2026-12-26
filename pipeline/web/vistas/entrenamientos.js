@@ -1211,7 +1211,7 @@ function pintarEntrenamientos(host, f) {
     : !F.length ? '<div class="vacio">Sin tiempos con estos filtros.</div>' : '';
   const ents = R.entrenamientos.map(e => `
     <details class="ent-ses${e.tiempos.some(t => t.comp) ? ' ent-ses-comp' : ''}"><summary><b>${dfmt(entDia(e.fecha))}</b>${e.tiempos.some(t => t.comp) ? ' <span class="tag ent-comp">Simulación de competición</span>' : ''} <b>${e.hora}${e.fin ? '–' + entHora(e.fin) : ''}</b> <span class="muted">${esc(e.coach)}</span>${e.sim ? '<span class="tag ent-sim">Simulación</span>' : ''}
-      <span class="ent-ses-r">${e.pruebas.map(ev => `${franja(ev)}${esc(ev)}`).join(' ') || 'Sin prueba'} · ${e.nads} nad. · ${e.tiempos.length} tiempos · <a href="${hrefDe({dia: entDia(e.fecha), ses: e.sesId, sa: '', sb: '', gs: '', gf: ''})}">Ver por series</a></span></summary>
+      <span class="ent-ses-r">${e.pruebas.map(ev => `${franja(ev)}${esc(ev)}`).join(' ') || 'Sin prueba'} · ${e.nads} nad. · ${e.tiempos.length} tiempos · <a href="${hrefDe({dia: entDia(e.fecha), ses: e.sesId, v: '', sa: '', sb: '', gs: '', gf: ''})}">Ver por series</a></span></summary>
       <table class="rt"><tr><th>Nadador</th><th>Prueba</th><th class="num">Tiempo</th></tr>
       ${[...e.tiempos].sort((a, b) => a.ronda - b.ronda || a.cs - b.cs).map(t => `<tr class="${t.rfen ? 'click' : ''}${t.comp ? ' ent-fila-comp' : ''}"${t.rfen ? ` data-href="#nadador/${t.rfen}"` : ''}>
         <td><b>${esc(t.n)}</b>${entAn(t.y)}${t.rfen ? ' <span class="tiny muted">· ver ficha</span>' : ''}${entCompararHTML(entComparar(T, t))}</td><td>${t.ev ? franja(t.ev) + esc(t.ev) : '—'}<span class="tiny muted"> · serie ${esc(t.ronda)}${t.horaSerie ? ' · ' + t.horaSerie : ''}${t.calle ? ' · ' + esc(t.calle) : ''}</span>${entCompTag(t)}</td><td class="num"><b>${fmt(t.cs)}</b></td></tr>`).join('')}</table>
@@ -1243,15 +1243,15 @@ function pintarEntrenamientos(host, f) {
       <p class="tiny muted">Cada columna es un entrenamiento (el día del mes); el cuadrado relleno indica que vino, aunque no nadara. Se ven los últimos ${colS.length}. Pulsa un nombre para abrir su ficha.</p>
     </details>`;
   const grupo = !gev ? '' : `
-    <div class="card"><div class="h">${ico('tendencia')}Cómo va el grupo en cada prueba · ${esc(catNom)}</div>
+    <div class="pnl en"><div class="p-caja"><h2>De un entreno a otro</h2><p class="p-sub">Elige una prueba y mira cómo cambia cada uno.</p>${chipsHTML('gev', R.pruebas.map(x => [x.ev, esc(x.ev)]), gev)}<div data-comp-grupo></div></div></div>
+    <details class="card ent-asist"><summary><span class="h" style="margin:0">El grupo entero en ${esc(gev)}</span><span class="dir-chev" aria-hidden="true">›</span></summary>
       ${gev ? `
-        ${chipsHTML('gev', R.pruebas.map(x => [x.ev, `${franja(x.ev)}${esc(x.ev)}`, x.n]), gev)}
         ${gKpis([['Mediana', fmt(ultimo.mediana), `${dfmt(ultimo.dia)}${glos('mediana')}`], ['Más rápido', fmt(ultimo.min), ''], ['Más lento', fmt(ultimo.max), ''], ['Diferencia', `${((ultimo.max - ultimo.min) / 100).toFixed(1).replace('.', ',')} s`, `${ultimo.n} nadadores`]])}
         ${DG.dias.length > 1 ? entGraficoDispersion(DG, gev) : entListaGrupoDia(DG, gev)}
         ${DG.dias.length > 1 ? `<p class="tiny muted" style="margin-top:6px">Mediana del grupo: ${fmt(primero.mediana)} el ${dfmt(primero.dia)} → ${fmt(ultimo.mediana)} el ${dfmt(ultimo.dia)}
           (${entPct((ultimo.mediana - primero.mediana) / primero.mediana * 100)}). Diferencia entre el más rápido y el más lento: ${fmt(primero.max - primero.min)} → ${fmt(ultimo.max - ultimo.min)}.</p>` : ''}` : ''}
       ${(pg => pg ? `<details class="ent-sec"><summary><b>Mejores tiempos</b><span class="ent-sec-r">${esc(gev)} · ${pg.nads.length} nadadores: mejor tiempo de cada uno, su mejora y su marca de competición</span><span class="dir-chev" aria-hidden="true">›</span></summary>${tablaPrueba(pg)}</details>` : '')(R.pruebas.find(x => x.ev === gev))}
-    </div>`;
+    </details>`;
 
   // Comparar series: una prueba, un periodo (por defecto el entreno que se está viendo) y TODAS las series del periodo
   const evDia = (() => { const c = {}; TD.forEach(t => { if (t.ev) c[t.ev] = (c[t.ev] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0]; })();
@@ -1308,7 +1308,7 @@ function pintarEntrenamientos(host, f) {
   if (graficaDia) entMontarSimulacro(host, graficaDia.tabla);
   host.querySelectorAll('details[data-sec]').forEach(d => d.addEventListener('toggle', () => { if (d.open) entRecordar({pt: d.dataset.sec}); }));
   if (resDia && !f.v) ENTP.montaDia(host, T, resDia, tabla);
-  ENTP.montaForma(host, FO); host.querySelectorAll('[data-dia]').forEach(b => { b.onclick = () => go({dia: b.dataset.dia, ses: '', sa: '', sb: '', gs: '', gf: '', pr: '', cev: '', cd: '', ch: ''}); });
+  ENTC.montaGrupo(host, F, gev); ENTP.montaForma(host, FO); host.querySelectorAll('[data-dia]').forEach(b => { b.onclick = () => go({dia: b.dataset.dia, ses: '', sa: '', sb: '', gs: '', gf: '', pr: '', cev: '', cd: '', ch: ''}); });
   if (comparaDatos && !f.v) entMontarComparar(host, comparaDatos);
   const irC = host.querySelector('[data-ir-comparar]'), cC = host.querySelector('#ent-comparar');
   if (irC && cC) irC.onclick = () => irAElemento(cC);
