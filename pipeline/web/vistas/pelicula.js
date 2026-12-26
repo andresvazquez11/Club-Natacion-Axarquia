@@ -43,9 +43,9 @@ const PELI = (() => {
       if (max(pod)) L.push(`más podios que nunca (${pod(h)})`); if (niv && i && niv[i].es[0] < Math.min(...niv.slice(0, i).map(x => x.es[0]))) L.push(`el mejor puesto de España hasta entonces (${niv[i].es[0]}º)`); if (max(x => x.n)) L.push(`más nadadores que nunca (${h.n})`);
       const t = L.length ? L.slice(0, 2).join(' y ') : i ? `llegan ${h.altas} nadadores y se van ${h.bajas}` : `${h.n} nadadores y ${pod(h)} podios`; return t[0].toUpperCase() + t.slice(1); });
   }
-  const VISTAS = [['pod', 'Podios', '¿Quién ha ganado más podios con el club?', 'Carrera de podios'], ['top', 'Top 10', '¿Quién ha estado más veces entre los 10 mejores de España de su año?', 'Carrera del top 10'],
+  const VISTAS = [['esp', 'España', 'Qué porcentaje de nadadores es más rápido que lo normal para su edad.', 'Frente a otros clubes'], ['pod', 'Podios', '¿Quién ha ganado más podios con el club?', 'Carrera de podios'], ['top', 'Top 10', '¿Quién ha estado más veces entre los 10 mejores de España de su año?', 'Carrera del top 10'],
     ['cat', 'Categorías', '¿Qué categoría ha traído más podios?', 'Podios por categoría'], ['gen', 'Llegan', 'Cada punto es un nadador. En amarillo, los que suben.', 'Llegan y se van'],
-    ['club', 'Cifras', 'Cómo ha crecido el club, temporada a temporada.', 'El club en cifras'], ['esp', 'España', 'Qué porcentaje de nadadores es más rápido que lo normal para su edad.', 'Frente a otros clubes']];
+    ['club', 'Cifras', 'Cómo ha crecido el club, temporada a temporada.', 'El club en cifras']];
   const hitosGen = H => H.map((h, i) => { const d = i && h.n - H[i - 1].n; return !i ? `Empezamos con ${h.n} nadadores` : `Llegan ${h.altas} y se van ${h.bajas}: ${d ? `${Math.abs(d)} ${d > 0 ? 'más' : 'menos'} que el año anterior` : 'los mismos que el año anterior'}`; });
   /* la fila de la página Club: todas las animaciones juntas, cada una entra directa a la suya */
   const barra = (y, w, c, i) => `<rect class="b" style="animation-delay:${i * .12}s" x="0" y="${y}" width="${w}" height="8" rx="3" fill="${c}"/>`, MINI = {
@@ -206,7 +206,7 @@ return false; }
       const id = tipo !== 'cat' && [...c.ids].find(z => SW[z]); PANEL.lista(limpio(c), `${c.L.length} ${tipo === 'top' ? 'top 10' : 'podios'} con el club${c.fin ? `. ${c.fin.a ? `Se fue al ${c.fin.a} con ${c.fin.e} años` : c.fin.t}` : ''}${c.fin2 ? ` y se retiró allí` : ''}.`, id ? [{F: [{a: 'Ver su ficha completa', go: () => PANEL.irFicha(id)}]}, ...G] : G); };
     const gira = () => { if (!raiz.isConnected) { window.removeEventListener('resize', gira); return; } if (tipo && cj.clientWidth !== W) { monta(); pinta(0); } }; window.addEventListener('resize', gira);
     colores(); try { const n = (await PANEL.datos('club')).nivel; if (n.hist.length === N && n.hist.every((x, i) => x.t === H[i].t)) NV = n.hist; fuera = n.fuera && !Array.isArray(n.fuera) ? n.fuera : null; } catch (e) { /* sin esos datos van las demás vistas */ } if (!raiz.isConnected) return; if (!NV) $('[data-v="esp"]').remove();
-    const pide_ = location.hash.split(/[/?]/)[2]; elige(tipo || (app.querySelector(`[data-v="${VISTAS.some(v => v[0] === pide_) ? pide_ : 'pod'}"]`) ? VISTAS.some(v => v[0] === pide_) ? pide_ : 'pod' : 'pod'));
+    const pide_ = location.hash.split(/[/?]/)[2], hay = [...app.querySelectorAll('[data-v]')].map(b => b.dataset.v); elige(tipo || (hay.includes(pide_) ? pide_ : hay[0]));
   }
   return {vista, portada, VISTAS, hitosGen, despide, calles, adelanta, hitosEsp, corredores, valor, hitos, hitosClub, cerradas, abre, cierra, COLA};
 })();
