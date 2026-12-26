@@ -1,7 +1,7 @@
 ---
 version: 1
 name: CNA-design
-description: Sistema visual del Club Natación Axarquía. Web de estadísticas para padres y entrenadores que se siente "dentro de una piscina", pero con la seriedad de una web de competición. Modo por defecto "Agua clara" (luminoso, turquesa, tarjetas tipo cristal) y modo opcional "Acuático" (piscina real de noche, paneles oscuros legibles). El amarillo del logo es el único acento cálido.
+description: Sistema visual del Club Natación Axarquía. Web de estadísticas para padres y entrenadores que se siente "dentro de una piscina", pero con la seriedad de una web de competición. Modo por defecto "Acuático" (piscina real de noche, paneles oscuros legibles) y modo opcional "Agua clara" (la misma piscina a pleno sol, tarjetas blancas). El amarillo del logo es el único acento cálido.
 ---
 
 # DESIGN.md · Club Natación Axarquía
@@ -20,23 +20,24 @@ Un agente o diseñador que lo lea debe poder construir una pantalla nueva que pa
 
 | | Agua clara (botón «Claro») | Acuático (por defecto) |
 |---|---|---|
-| Idea | Agua turquesa a pleno sol | Piscina de competición, agua profunda |
-| Fondo | degradado `#6fd6ec → #a8e9f6 → #e6f9fd → #f7fdff` con luces pastel que derivan despacio | azulejos del fondo vistos a través del agua, reflejos de luz finos, **línea negra del carril** y luces aurora (turquesa, violeta, azul, rosa); base `#05365f → #032a4d` |
-| Superficie de datos | blanco 84 % + desenfoque, borde `#dff3f8` | `rgba(3,22,44,.82)` + desenfoque, borde `rgba(255,255,255,.08)` |
-| Texto principal | `#08303c` | `#eaf6ff` |
-| Texto secundario | `#3d6976` | `#bcd8ea` |
-| Etiquetas de sección | `#2a6f82` | `#8fd0f2` |
-| Números grandes | `#0a5fe0` | `#ffffff` |
-| Enlaces / iconos activos | `#0a6cff` | `#8fd0f2` (activo en barra: `#ffd400`) |
-| Barra inferior | blanco 96 % | `rgba(2,16,32,.95)` |
+| Idea | La misma piscina, a pleno sol | Piscina de competición, agua profunda |
+| Fondo | azulejos `#8fdcf1` con junta blanca, reflejos de sol y carril azul `#1666a8` suave; sin manchas violetas ni rosas | azulejos del fondo vistos a través del agua, reflejos de luz finos, **línea negra del carril** y luces aurora (turquesa, violeta, azul, rosa); base `#05365f → #032a4d` |
+| Cabecera | azul marino del club `#0a2a66 → #0b479f`, letra blanca, botón de modo amarillo | `#050f2b` |
+| Superficie de datos | blanco liso, sombra azulada; **nada de letra suelta sobre los azulejos** | `rgba(3,22,44,.82)` + desenfoque, borde `rgba(255,255,255,.08)` |
+| Portada | foto con su color, velo azul y título en blanco | foto con velo azul noche |
+| Texto principal | `#07264a` | `#eaf6ff` |
+| Texto secundario | `#36546b` | `#bcd8ea` |
+| Botón elegido | azul liso `#0b4db3`, letra blanca | degradado `#6ee7ff → #a78bfa` |
+| Enlaces | `#0a4fb0` | `#7fe3ff` (activo en barra: `#ffd400`) |
+| Barra inferior | blanca; el activo, azul con raya amarilla | `#050f2b` |
 
 El modo elegido se recuerda en el dispositivo; sin elección, se abre en Acuático. **La piscina, el cristal y las luces son la identidad de la web (decidido por el usuario el 22-dic-2026): no aplanarlos.** En el ordenador el agua se mueve y se agita al tocar; en el móvil el fondo está quieto (calentaba el teléfono) y quieto también con `prefers-reduced-motion`. Los gráficos se dibujan al verse, con un destello en la punta de la línea (`vivo.js`, `graficos.js`).
 
 ## 3. Color
 
 - **Acento del club:** amarillo `#ffd400` (sale del logo). Solo para lo importante: botón de modo, podios, top de España/Andalucía, aro del avatar. Nunca para fondos grandes.
-- **Mejora / positivo:** `#0a7a43` sobre `#dcf7ea` (claro) · `#5ee6a8` sobre `rgba(52,211,153,.15)` (acuático).
-- **Empeora / lo que falta:** naranja `#b5460b` (claro) · `#ff9466` (acuático). El amarillo ya no significa «peor».
+- **Mejora / positivo:** `#0a7040` sobre `#dcf7ea` (claro) · `#5ee6a8` sobre `rgba(52,211,153,.15)` (acuático).
+- **Empeora / lo que falta:** naranja `#b24300` (claro) · `#ff9466` (acuático). El amarillo ya no significa «peor».
 - **Aviso** (entrenos, simulacros): `#8c5f00` (claro) · `#ffd400` (acuático).
 
 ### Reglas de los tiempos (decididas por el usuario el 26-dic-2026; valen para TODA la página y para lo que se añada)

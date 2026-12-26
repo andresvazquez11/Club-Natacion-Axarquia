@@ -515,3 +515,51 @@ canvas.tb-polvo{position:absolute;pointer-events:none;z-index:5;max-width:none}
 html .p-fila b.d-mj,html .p-fila b.d-pe{display:inline;margin:0;white-space:nowrap}
 /* La campana tiene su propio hueco: nunca encima del nombre */
 html .sub-cab:has(>.av-b){padding-right:70px}
+
+/* ═══ Modo claro: la piscina a pleno sol (26-dic-2026) ═══
+   La misma piscina que el acuático (azulejos, reflejos y carril) con luz de día; tarjetas blancas, azul marino y amarillo del club. Las reglas de los tiempos no cambian. */
+html.clara{--bg:#a5e3f4;--surf:rgba(255,255,255,.95);--surf-bd:#fff;--inset:#edf5fb;--ln:#d3e3ee;--shadow:0 1px 2px rgba(6,52,104,.12),0 10px 26px rgba(6,62,122,.17);
+  --ink:#07264a;--ink2:#36546b;--ink3:#3f5d73;--lab:#36546b;--link:#0a4fb0;--big:#0a4fb0;--on-bg:#0b4db3;--on-ink:#fff;--nav-bg:#fff;--cab-bg:#fff;--nav-bd:#cfe0ec;--nav-ink:#4d6a7f;--nav-on:#0b4db3;--field-bd:#b9cfde;--modo-bg:#ffd400;--modo-ink:#07264a;
+  --p-tx:#07264a;--p-tx2:#36546b;--p-tx3:#48667b;--p-sup2:#e8f2fa;--p-via:#c8dbe8}
+html.clara .agua{background:#a5e3f4}
+html.clara .agua .agua-luz{opacity:.8;mix-blend-mode:normal}
+html.clara .agua .agua-carril{opacity:.42}
+html.clara .agua .agua-hondo{background:radial-gradient(90% 46% at 82% 0%,rgba(255,255,255,.6),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.12) 0%,rgba(60,180,225,.12) 50%,rgba(20,130,200,.3) 100%)}
+html.clara body::after{display:none}
+html.clara .card,html.clara .acc,html.clara .pr,html.clara .tabs a{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* cabecera del club */
+html.clara .cab{background:linear-gradient(90deg,#0a2a66,#0b479f);border-bottom:0;box-shadow:0 2px 12px rgba(6,40,90,.28)}
+html.clara .cab .brand,html.clara .cab .brand small{color:#fff}
+html.clara .cab .cab-bus .search{background:#fff;border-color:transparent}
+html.clara .cab > a:not(.brand),html.clara .cab > button:not(.modo-b){color:#fff}
+@media (min-width:900px){html.clara .nav a{color:#d5e5fa}html.clara .nav a.on,html.clara .nav a:not(.on):hover{background:rgba(255,255,255,.16);color:#fff}html.clara .nav a.on{box-shadow:inset 0 -3px 0 #ffd400}html.clara .nav{background:none}}
+@media (max-width:899px){html.clara .nav{box-shadow:0 -4px 18px rgba(6,62,122,.14)}html.clara .nav a.on{box-shadow:inset 0 3px 0 -0px #ffd400;border-radius:0 0 12px 12px;background:linear-gradient(180deg,#fff6cc,transparent 70%)}}
+/* portada: la foto con su color y el título en blanco sobre azul */
+html.clara .portada::after{background:linear-gradient(180deg,transparent 22%,rgba(7,58,122,.78) 78%,rgba(7,58,122,.0) 100%)}
+html.clara .portada-tit h1{color:#fff}html.clara .portada-tit small,html.clara .portada-tit p{color:#e3f1ff}
+/* botones y pestañas: azul del club, sin violeta */
+html.clara .tabs a.on,html.clara .chip.on{background:#0b4db3;color:#fff;box-shadow:0 5px 14px rgba(8,66,150,.34)}
+html.clara .tabs a:not(.on),html.clara .seg{background:#fff;border-color:#fff;box-shadow:0 1px 2px rgba(6,52,104,.12),0 4px 12px rgba(6,62,122,.12)}
+html.clara .acc .ico{color:#0b4db3;filter:none}
+/* nada de letra suelta sobre los azulejos: lo que iba sin tarjeta lleva su fondo blanco */
+html.clara{--surf:rgba(255,255,255,.98);--good:#08683a;--bad:#a43d06}
+html.clara .main :is(.ana-mini,.conv-nota,.dir-susc,.dir-mas):not(.card *,.p-caja *,.dir-c *,.acc *,.ana-mini *,.dir-mas *){background:rgba(255,255,255,.95);border:1px solid #fff;border-radius:16px;padding:6px 14px;box-shadow:0 1px 2px rgba(6,52,104,.1),0 4px 12px rgba(6,62,122,.1)}
+html.clara .main :is(p.tiny,p.small,p.muted,.hc-pie,.hc-dato-mas,.dir-toda):not(.card *,.p-caja *,.dir-c *,.acc *,.ana-mini *,.dir-mas *,.conv-nota *,.dir-susc *,.portada *,.tb *,.pnl *,details *,li *,a *){background:rgba(255,255,255,.86);border-radius:10px;padding:5px 10px;width:fit-content;max-width:100%}
+/* colores que venían del fondo oscuro y en claro no se leían */
+html.clara{--muted:#4a6477}
+html.clara .kc-a,html.clara .kpis>.kpi:nth-child(5n+1){--kc:#8a6500}html.clara .kc-b,html.clara .kpis>.kpi:nth-child(5n+2){--kc:#1a66ad}html.clara .kc-c,html.clara .kpis>.kpi:nth-child(5n+3){--kc:#08704a}html.clara .kc-d,html.clara .kpis>.kpi:nth-child(5n+4){--kc:#ad4f08}html.clara .kc-e,html.clara .kpis>.kpi:nth-child(5n+5){--kc:#6a3fc6}
+html.clara .hc-b>em{color:#8a6500}
+html.clara .dir-cat.mia{color:#fff}
+html.clara .dir-nad.mia{background:#fff3c2}html.clara .dir-nad.on,html.clara .dir-nad.on.mia{background:#ffd400;color:#07264a}html.clara .dir-nad.on.mia i{color:#07264a}
+html.clara .dir-pt b,html.clara .dir-pt small{opacity:1}html.clara .dir-pt i{opacity:1}html.clara a.ent-acc{opacity:1}
+html.clara .dir-pt-mor b,html.clara .dir-pt-mor i{color:#7a2fc4;opacity:1}html.clara .tt-mor{background:#8a35d6}
+html.clara .cal-e.terminada{opacity:1;background:#50697c}html.clara .cal-e.terminada small{opacity:1}html.clara .cal-ag.terminada{opacity:.92}
+html.clara .cal-prox-f{color:#07264a;background:#d5f2e2}
+html.clara .p-pt-b i{text-shadow:0 1px 2px rgba(4,20,44,.55)}
+html.clara .chip.on .n{opacity:1}html.clara span.dt.old{opacity:.9}html.clara small.dir-pc{opacity:1}
+/* acentos: enlaces en azul y marcos en el amarillo del club, nunca en marrón */
+html.clara{--surf:#fff;--bad:#b24300;--good:#0a7040;--warn:#8a6100}
+html.clara :is(.tb-leer button,.tb-mas){color:var(--link)}
+html.clara :is(.dir-elegir,.dir-nad.mia,.dir-nad.on,.cc-actual,.cc-fila.on,.dir-g-px,.fam .on,.ent-tabs button.on,.ana-nad,.ana-nueva){border-color:#f2c200}
+html.clara :is(#app,#modal) .av-b{color:var(--link);border-color:var(--link)}html.clara .dir-btn-mio{background:#ffd400;border-color:#ffd400;color:#07264a}
+html.clara .chip-f.w{background:#fff0e4}
