@@ -1,0 +1,9 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import vm from 'node:vm';
+const lee = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+const PELI = vm.runInNewContext(lee('../vistas/pelicula.js') + ';PELI'), html = lee('../../../temporada.html'), DATA = vm.runInNewContext('(' + html.match(/const DATA = (\{.*?\});\n/s)[1] + ')'), H = PELI.cerradas(DATA.historia), N = H.length;
+test('los podios de la carrera son los de cada temporada, sin perder ninguno', () => { const C = PELI.acumulada(H, 'pod'); let s = 0; H.forEach((h, i) => { s += h.det.cto.filter(c => c[3] <= 3).length; assert.equal(C.reduce((a, c) => a + c.v[i], 0), s); }); });
+test('lo acumulado nunca baja', () => { for (const q of ['pod', 'top']) for (const c of PELI.acumulada(H, q)) for (let i = 1; i < N; i++) assert.ok(c.v[i] >= c.v[i - 1]); });
+test('las categorías suman todos los nadadores', () => { const C = PELI.categorias(H); H.forEach((h, i) => assert.equal(C.reduce((a, c) => a + c.v[i], 0), h.n)); });
+test('al acabar cada temporada la barra vale justo su dato', () => { for (const c of PELI.categorias(H)) { assert.equal(PELI.en(c.v, 0), 0); c.v.forEach((v, i) => assert.ok(Math.abs(PELI.en(c.v, i + 1) - v) < 1e-9)); } });
+test('hay frase para cada temporada y la en curso no entra', () => { assert.ok(!H.some(h => h.curso)); const n = c => c.n; H.forEach((h, i) => { for (const q of ['pod', 'top']) assert.ok(PELI.titular(PELI.acumulada(H, q), i, q, n)); assert.ok(PELI.titular(PELI.categorias(H), i, 'cat', n)); assert.doesNotMatch(PELI.titularClub(H, i), /null|undefined|NaN/); }); });
+if (process.env.VER) H.forEach((h, i) => console.log(h.t, '|', ...['pod', 'top'].map(q => PELI.titular(PELI.acumulada(H, q), i, q, c => c.n) + ' |'), PELI.titular(PELI.categorias(H), i, 'cat', c => c.n), '|', PELI.titularClub(H, i)));

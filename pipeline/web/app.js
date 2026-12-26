@@ -70,8 +70,8 @@ function seccionVisita(h, ben, sw) {
     return {path: `${mio ? 'mi-nadador' : 'otro-nadador'}/${sub}`, title: `${mio ? 'Mi nadador' : 'Ficha de otro nadador'} · ${NOM_SECC[sub] || sub}`};
   }
   if (r.sec === 'club') {
-    const tab = ['nadadores', 'relevos', 'records', 'historia'].includes(r.parts[2]) ? r.parts[2] : 'portada';
-    return {path: `club/${tab}`, title: `Club · ${{portada: 'Portada', nadadores: 'Nadadores', relevos: 'Relevos', records: 'Récords', historia: 'Historia'}[tab]}`};
+    const tab = ['nadadores', 'relevos', 'records', 'historia'].includes(r.parts[2]) ? r.parts[2] : r.parts[1] === 'pelicula' ? 'pelicula' : 'portada';
+    return {path: `club/${tab}`, title: `Club · ${{portada: 'Portada', nadadores: 'Nadadores', relevos: 'Relevos', records: 'Récords', historia: 'Historia', pelicula: 'La película'}[tab]}`};
   }
   const T = {campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', elegir: 'Elegir nadador', ayuda: 'Ayuda'};
   return {path: r.sec, title: T[r.sec] || r.sec};

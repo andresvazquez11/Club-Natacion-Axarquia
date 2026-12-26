@@ -24,6 +24,7 @@ function swCard(s, k) {
 const CLUB_TABS = [['nadadores', 'Nadadores'], ['relevos', 'Relevos'], ['records', 'Histórico'], ['historia', 'Temporadas']];
 function vistaClub(app, p) {
   if (!p.cat && !p.tab) return clubInicio(app);
+  if (p.cat === 'pelicula') return PELI.vista(app);
   const tab = CLUB_TABS.find(t => t[0] === p.tab) ? p.tab : 'nadadores';
   const cats = tab === 'relevos' ? DATA.cats.filter(c => REL.cats.find(r => r.key === c.key)) : DATA.cats;
   const c = cats.find(x => x.key === p.cat) || cats.find(x => x.key === (BEN && BEN.cat)) || cats.find(x => x.key === 'ALE') || cats[0];
@@ -478,7 +479,8 @@ function clubInicio(app) {
   const cat = (DATA.cats.find(x => x.key === (BEN && BEN.cat)) || DATA.cats.find(x => x.key === 'ALE') || DATA.cats[0]).key;
   const accesos = [['Nadadores', 'grupo', `#club/${cat}`, 'Cada nadador por categoría, con sus marcas y puestos'], ['Relevos', 'relevo', `#club/${cat}/relevos`, 'Equipos de relevos y sus mejores tiempos'],
     ['Ranking histórico', 'medalla', `#club/${cat}/records`, 'Los más rápidos del club en cada prueba'], ['Temporadas', 'tendencia', `#club/${cat}/historia`, 'Cómo ha crecido el club temporada a temporada'],
-    ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España'], ['La historia del CNA', 'historia', '#historia', 'Lectura: hitos, récords que resisten y leyendas del club']]
+    ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España'], ['La historia del CNA', 'historia', '#historia', 'Lectura: hitos, récords que resisten y leyendas del club'],
+    ['La película del club', 'barras', '#club/pelicula', 'Podios, categorías y nadadores, temporada a temporada y en movimiento']]
     .map(([l, i, h, d]) => `<a class="acc" href="${h}">${ico(i)}<span class="acc-t"><b>${l}</b><small>${d}</small></span></a>`).join('');
   // tendencia de cada número en las temporadas cerradas (historia del club): minigráfica y media de las 5 últimas
   const temps = (DATA.historia || []).filter(h => !h.curso);
