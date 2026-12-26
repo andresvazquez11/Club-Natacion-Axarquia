@@ -476,7 +476,13 @@ const PANEL = (() => {
       <details><summary>Ver los clubes y cómo se calcula</summary>
         <div class="p-seg">${[['es', 'España'], ['an', 'Andalucía']].map(([k, l]) => `<button data-niv="${k}">${l}</button>`).join('')}</div><ol class="p-nvc-t"></ol>
         <div class="p-nvc-c"><div><h3>Por categoría</h3><ul>${filas(N.cats)}</ul></div><div><h3>Por estilo</h3><ul>${filas(N.ests)}</ul></div></div><p class="p-nota">Puestos de España.</p>
-        <h3>Cómo se calcula</h3><p class="p-nota">Es una cuenta nuestra con el ranking de la RFEN de la temporada ${N.temp}, no una clasificación oficial. De cada nadador de 8 a 18 años se mira a cuántos de su edad y sexo gana en cada prueba, y se hace la media del club. Solo entran clubes con ${N.min.club} nadadores o más (${N.min.cat} por categoría y ${N.min.est} por estilo). Del nuestro cuentan ${N.nad}: ${N.conRapida} tienen alguna marca entre el 10 % más rápido, y en total son ${N.marcas[0]} de ${N.marcas[1].toLocaleString('es', {useGrouping: 'always'})} marcas.</p></details></div>`;
+        <h3>Cómo se calcula</h3>${[
+          '<b>Se comparan tiempos, no puestos.</b> El tiempo de cada nadador en cada prueba se compara con los de todos los de su edad y sexo en España.',
+          `Un ${N.media} % quiere decir que, de media, es más rápido que ${N.media} de cada 100. La nota del club es la media de todos sus nadadores.`,
+          'Por estilo es igual, pero solo con las pruebas de ese estilo.',
+          `En nuestro club cuentan ${N.nad} nadadores y ${N.marcas[1].toLocaleString('es', {useGrouping: 'always'})} marcas. De esas marcas, ${N.marcas[0]} están entre el 10 % más rápido, y son de ${N.conRapida} nadadores distintos.`,
+          `Solo entran los clubes con ${N.min.club} nadadores o más. Por categoría hacen falta ${N.min.cat}, y por estilo, ${N.min.est}.`,
+          `Es una cuenta nuestra con el ranking de la RFEN de la temporada ${N.temp}, de 8 a 18 años. No es una clasificación oficial.`].map(t => `<p class="p-nota">${t}</p>`).join('')}</details></div>`;
     const pon = k => { $('.p-nvc-t', host).innerHTML = tab(k); $$('.p-seg [data-niv]', host).forEach(b => b.classList.toggle('on', b.dataset.niv === k)); }; pon('es');
     host.onclick = e => { const b = e.target.closest('[data-niv]'); if (!b) return; pon(b.dataset.niv); $('details', host).open = true; };
   }

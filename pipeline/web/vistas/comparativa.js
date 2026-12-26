@@ -28,11 +28,11 @@ function cmpPanelHTML(scope, suf, lv) {
     return `<button class="cmp-mt" data-stat="${st}|${scope}"><b>${v.toLocaleString('es')}${u}</b> ${posB(rk[0])}<span class="lbl">${lbl} · el mejor club: ${rk[2].toLocaleString('es')}${u}</span><div class="meter"><i style="width:${pct}%"></i></div><span class="vd">Ver detalle ›</span></button>`; };
   return `<div class="cmp-head"><div class="cmp-pos lv-${lv}">${L.pos}º<small> de ${L.t}</small></div>
       <div class="cmp-txt"><b>C.N. Axarquía es el ${L.pos}º club ${ent}${suf}</b><p class="small" style="margin-top:4px;color:var(--ink2)">${msg}</p></div></div>
-    <div class="cmp-m">${met(me[4], 'Presencias en el top-8', r.t8, '', 'pos|' + lv + '8')}${met(me[5], 'Pruebas nº1', r.n1, '', 'pos|' + lv + '1')}${met(me[3], 'Nadadores en ranking', r.sw, '', 'sw|' + lv)}${met(me[6], 'Nivel medio', r.avg, ' pts', 'avg|' + lv)}</div>
-    <div style="margin-top:12px;max-height:420px;overflow-y:auto"><table class="rt"><tr><th>#</th><th>Club</th><th class="num">Nad.</th><th class="num">Top-8</th><th class="num">Nº1</th><th class="num">Nivel</th></tr>
+    <div class="cmp-m">${met(me[4], 'Presencias en el top-8', r.t8, '', 'pos|' + lv + '8')}${met(me[5], 'Pruebas nº1', r.n1, '', 'pos|' + lv + '1')}${met(me[3], 'Nadadores en ranking', r.sw, '', 'sw|' + lv)}${met(me[6], 'Puntos World Aquatics de media', r.avg, ' pts', 'avg|' + lv)}</div>
+    <div style="margin-top:12px;max-height:420px;overflow-y:auto"><table class="rt"><tr><th>#</th><th>Club</th><th class="num">Nad.</th><th class="num">Top-8</th><th class="num">Nº1</th><th class="num">Puntos</th></tr>
     ${L.rows.map((x, k) => (k > 0 && x[0] - L.rows[k - 1][0] > 1 ? '<tr class="sep"><td colspan="6">· · ·</td></tr>' : '') +
       `<tr class="${x[7] ? 'me' : ''}"><td>${posB(x[0])}</td><td style="white-space:normal"><b>${esc(x[1])}</b>${lv === 'ma' ? '' : `<div class="tiny muted">${esc(x[2])}</div>`}</td><td class="num">${x[3]}</td><td class="num">${x[4]}</td><td class="num">${x[5]}</td><td class="num">${x[6]}</td></tr>`).join('')}</table></div>
-    <p class="tiny muted" style="margin-top:8px">Orden: cuántas veces mete cada club a un nadador entre los 8 mejores de su año en cada prueba. Nivel = media de puntos World Aquatics de la mejor marca de cada nadador.</p>`;
+    <p class="tiny muted" style="margin-top:8px">Orden: cuántas veces mete cada club a un nadador entre los 8 mejores de su año en cada prueba. Puntos = media de puntos World Aquatics de la mejor marca de cada nadador. No tienen en cuenta la edad, así que un club con nadadores mayores suma más.</p>`;
 }
 function cmpCard(scope, suf, titulo, intro) {
   if (!cmpDe(scope)) return '';
@@ -111,8 +111,8 @@ function openStat(st, mantenerScroll) {
     const R = S.map(s => [s, verPts ? s.evPts : s.evEs]).filter(x => x[1]);
     R.sort((a, b) => ORDEN_NAD[ord](a[0], b[0]));
     const media = R.length ? Math.round(R.reduce((a, x) => a + x[1].pts, 0) / R.length) : 0;
-    title = kind === 'avg' ? `Nivel medio: ${media} pts World Aquatics${donde}` : `${S0.length} nadadores del club en el ranking${donde}`;
-    if (filtrado) title = kind === 'avg' ? `Nivel medio: ${media} pts · ${R.length} nadadores${donde}` : `${R.length} de ${S0.length} nadadores del club${donde}`;
+    title = kind === 'avg' ? `Media: ${media} pts World Aquatics${donde}` : `${S0.length} nadadores del club en el ranking${donde}`;
+    if (filtrado) title = kind === 'avg' ? `Media: ${media} pts · ${R.length} nadadores${donde}` : `${R.length} de ${S0.length} nadadores del club${donde}`;
     intro = (kind === 'avg' ? 'Media de los puntos World Aquatics de la mejor marca de cada nadador.' : 'Nadadores del club con marca, con su mejor prueba y sus puestos entre los nacidos en su año.') +
       (kind === 'avg' ? ' De más a menos puntos.' : ' Arriba los más importantes: primero los que han nadado un <b>Campeonato de España</b> ${FLAG_ES}, después por su <b>mejor puesto en el ranking de España</b> y, a igualdad, por puntos.') +
       ' Pulsa un nadador para ver la evolución de esa prueba.';
