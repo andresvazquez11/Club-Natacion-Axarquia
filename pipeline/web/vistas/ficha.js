@@ -868,6 +868,7 @@ function resumenHTML(s, cat) {
   return `${portada}
     ${fichaTabsHTML(s, 'resumen')}
     ${familiaHTML(s)}
+    ${PELN.portada(s)}
     ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
     <div data-tablero></div>
@@ -926,6 +927,7 @@ function pintarAnalisisJornada(app, s) {
   });
 }
 function vistaFicha(app, s, sub, params) {
+  if (sub === 'pelicula') return PELN.vista(app, s, params);
   if(sub==='marcas'&&(params.analisis||params.ev))PISC=({'25m':'25','50m':'50'})[params.pl]||'jun';
   const cat = s.cat ? catOf(s.cat) : null;
   if (sub !== 'resumen' && !['resultados', 'progreso'].includes(sub) && !accesosDe(s).some(a => a[0] === sub)) {   // no aplica a este nadador: a su pantalla principal

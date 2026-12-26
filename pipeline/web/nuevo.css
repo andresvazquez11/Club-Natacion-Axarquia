@@ -618,3 +618,5 @@ html.clara .chip-f.w{background:#fff0e4}
 .peli .peli-sig{text-align:center}@media (min-width:900px){.peli .peli-sig{flex:none;min-width:220px}.acabo .peli-m{justify-content:flex-start}}
 @media (max-width:899px) and (max-height:720px){.peli-top{margin-bottom:6px}.peli-v{margin-bottom:6px}.peli .p-caja{padding-top:8px}.peli-q{margin-bottom:4px}.peli-cab{margin-bottom:2px;min-height:58px}.peli-ge{margin-bottom:4px}.peli-ge b{font-size:24px}}
 @media (max-width:379px){.peli .peli-v button{font-size:12px;padding:0 3px}}
+/* En qué destaca (pelicula-nadador.js) */
+.peli-por.peln-por{padding:0}.peli-por.peln-por a{border:0;background:none;padding:12px 14px;gap:14px;flex-direction:row;align-items:center}.peln-por span{flex:1}.peln-por b{display:block;font-size:16px}.peln-por small{display:block;margin-top:3px;font-size:13.5px;color:var(--p-tx2)}.peln-por i{font-style:normal;font-size:22px;color:var(--p-tx2)}
