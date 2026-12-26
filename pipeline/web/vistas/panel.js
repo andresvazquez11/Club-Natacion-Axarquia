@@ -30,11 +30,11 @@ const PANEL = (() => {
   const zonaE = (c, cs) => { const i = c.slice(0, 6).findIndex(v => cs <= v); return i < 0 ? 0 : 6 - i; };
   // en proporción: los tiempos rápidos van muy juntos y con la escala de siempre sus franjas no se distinguían
   const escalaE = (lo, hi, y0, y1) => c => y1 - Math.log(c / lo) / Math.log(hi / lo) * (y1 - y0);
-  function franjasEdad(C, eds, X, Y, W, x1) {
+  function franjasEdad(C, eds, X, Y, W, x1, pts = []) {   // pts: los puntos dibujados [x, y], para que «más rápidos» no los tape
     const l = j => eds.map(e => X(e) + ' ' + Y(C[e][j])), u = C[eds[eds.length - 1]], yr = [0, 1, 2, 4, 5].map(k => Y(u[k])); for (let k = 1; k < 5; k++) yr[k] = Math.min(yr[k], yr[k - 1] - 12.5);
     const t = (x, y, s) => `<text class="p-frj" x="${x}" y="${y}" text-anchor="end">${s}</text>`;
     return {fondo: [.7, .5, .34, .22, .13].map((o, k) => `<path d="M${l(k).join('L')}L${l(k + 1).reverse().join('L')}Z" fill="var(--p-banda)" opacity="${o}"/>`).join('') + `<path d="M${l(3).join('L')}" class="p-ref" fill="none" stroke="var(--p-claro)"/>`,
-      rot: ['3 %', '10 %', '25 %', '25 %', '10 %'].map((s, k) => t(W, yr[k] + 4, s)).join('') + t(x1, Y(u[5]) - 16, 'más lentos ↑') + t(x1, Y(u[0]) + 15, 'más rápidos ↓')};
+      rot: ['3 %', '10 %', '25 %', '25 %', '10 %'].map((s, k) => t(W, yr[k] + 4, s)).join('') + t(x1, Y(u[5]) - 16, 'más lentos ↑') + t(x1, Math.max(Y(u[0]) + 15, ...pts.filter(p => p[0] > x1 - 92).map(p => p[1] + 20)), 'más rápidos ↓')};
   }
   const leyenda = L => `<div class="p-ley">${L.filter(Boolean).map(([c, t, k]) => `<span><i class="${k || ''}" style="--c:${c}"></i>${t}</span>`).join('')}</div>`;
   const datos = f => fetch(`panel/${f}.json`, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -275,17 +275,17 @@ const PANEL = (() => {
       <div class="p-cara" data-lee></div><div class="p-gr"></div>
       <p class="p-nota">Cada punto es su mejor marca de esa temporada. Es un ejemplo de cómo se puede llegar, no una previsión: cada nadador tiene su ritmo.${cam.some(x => x.o) ? ` Punto hueco: la nadó en ${pc(otr)} y aquí va convertida.` : ''}</p></div>`;
     const g = $('.p-gr', h), W = ancho(g), H = mv() ? 369 : 409, x0 = 52, x1 = W - 30, y0 = 12, y1 = H - 49, vs = [...eds.flatMap(e => [C[e][0], C[e][5]]), ...cam.map(x => x.cs), ...mio.map(x => x.m[1])], lo = Math.min(...vs) * .945, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = escalaE(lo, hi, y0, y1);
-    const F = franjasEdad(C, eds, X, Y, W, x1), lin = (P, c, w) => `<path d="M${P.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p[0])}" cy="${Y(p[1])}" r="5.5" style="${p[2] ? `fill:var(--p-sup);stroke:${c};stroke-width:2.5` : `fill:${c}`}"/>`).join('')}`;
+    const F = franjasEdad(C, eds, X, Y, W, x1, [...cam.map(x => [X(x.e), Y(x.cs)]), ...mio.map(x => [X(x.e), Y(x.m[1])])]), lin = (P, c, w) => `<path d="M${P.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p[0])}" cy="${Y(p[1])}" r="5.5" style="${p[2] ? `fill:var(--p-sup);stroke:${c};stroke-width:2.5` : `fill:${c}`}"/>`).join('')}`;
     g.innerHTML = svg(W, H, `Marcas de ${r.n} en ${ev} a cada edad`, `${ejeY(lo, hi, Y, x0, x1)}${F.fondo}${ejeEdad(eds, X, H, edad, x1)}${lin(cam.map(x => [x.e, x.cs, x.o]), 'var(--p-otro)', 3)}${mio.length ? lin(mio.map(x => [x.e, x.m[1], x.m[7]]), 'var(--p-yo)', 3) : ''}${F.rot}`);
     // cara a cara a la edad elegida: el tiempo de cada uno y la diferencia ya calculada. Empieza en la última edad en que la nadaron los dos
     const lee = $('[data-lee]', h), dos = cam.filter(x => mio.some(y => y.e === x.e)).pop(), i0 = eds.indexOf(dos ? dos.e : igual ? edad : cam[iM].e);
-    const fila = (c, k, n, sub, t, o, d) => `<tr><th scope="row"><i class="${k}" style="--c:${c}"></i><span>${n}${sub ? `<small>${sub}</small>` : ''}</span></th><td class="t">${t}${o ? `<small>${fmt(o.cs)} en ${pc(o.pool)}</small>` : ''}</td><td class="d">${d}</td></tr>`;
+    const fila = (c, k, n, te, sub, t, o, d) => `<tr><th scope="row"><i class="${k}" style="--c:${c}"></i><span>${n}${te ? `<small class="te">Temporada ${nomT(te)}</small>` : ''}${sub ? `<small>${sub}</small>` : ''}</span></th><td class="t">${t}${o ? `<small>${fmt(o.cs)} en ${pc(o.pool)}</small>` : ''}</td><td class="d">${d}</td></tr>`;
     const va = (q, x, y) => { const d = x - y; return `<small>${q}</small>` + (Math.abs(d) < 1 ? 'igual' : `${difH(d)} más ${d < 0 ? 'rápido' : 'lento'}`); };
     deslizar(g, eds.map(X), Math.max(0, i0), y0, y1, i => { const e = eds[i], a = cam.find(x => x.e === e), b = mio.find(x => x.e === e), nr = C[e][3], tb = b && b.m[1];
       lee.innerHTML = `<table><caption>A los ${e} años</caption><tbody>${
-        fila('var(--p-yo)', '', esc(yo), b ? ZC[zonaE(C[e], tb)] : '', b ? ap(b.m[7]) + fmt(tb) : '–', b && b.m[7], b ? '' : e > edad ? 'aún no tiene esa edad' : 'no la nadó')}${
-        fila('var(--p-otro)', '', esc(n1), a ? ZC[zona(a)] : '', a ? ap(a.o) + fmt(a.cs) : '–', a && a.o, !a ? 'no la nadó' : b ? va(`${esc(yo)} va`, tb, a.cs) : va('frente a lo normal', a.cs, nr))}${
-        fila('var(--p-claro)', 'p-disc', 'Lo normal', '', fmt(nr), null, b ? va(`${esc(yo)} va`, tb, nr) : '')}</tbody></table>`; });
+        fila('var(--p-yo)', '', esc(yo), b && b.t, b ? ZC[zonaE(C[e], tb)] : '', b ? ap(b.m[7]) + fmt(tb) : '–', b && b.m[7], b ? '' : e > edad ? 'aún no tiene esa edad' : 'no la nadó')}${
+        fila('var(--p-otro)', '', esc(n1), a && a.t, a ? ZC[zona(a)] : '', a ? ap(a.o) + fmt(a.cs) : '–', a && a.o, !a ? 'no la nadó' : b ? va(`${esc(yo)} va`, tb, a.cs) : va('frente a lo normal', a.cs, nr))}${
+        fila('var(--p-claro)', 'p-disc', 'Lo normal', D.temps[D.temps.indexOf(T) - 1], '', fmt(nr), null, b ? va(`${esc(yo)} va`, tb, nr) : '')}</tbody></table>`; });
   }
 
   /* ── 2a. evolución: todas las temporadas sobre el mismo calendario ── */
@@ -347,7 +347,7 @@ const PANEL = (() => {
       ${leyenda([['var(--p-yo)', esc(nom(s.n))], ['var(--p-claro)', 'lo normal', 'p-disc'], ...(R ? [['var(--p-yo)', 'su previsión (cálculo)', 'p-b1']] : [])])}<p class="p-lee" data-lee></p><div class="p-gr"></div><p class="p-nota">${mv() ? 'Desliza el dedo' : 'Pasa el ratón'} por la gráfica para ver cada edad. Cuanto más abajo, más rápido. La edad es la que cumple en la temporada; debajo, su categoría según las edades de ahora. Son nadadores que compiten, no niños en general.${notaMez(V)}</p>${comoConv(V)}</div>
       <div class="p-caja"><h3>Sus saltos hasta ahora</h3><p class="p-sub">Lo que bajó de un año al siguiente, comparado con quienes tenían su edad y una marca parecida.</p>${sal.length ? `` + sal.map(([t, e, a, b, p, pl]) => `<div class="p-hist"><b>A los ${e} años (${nomT(t)})</b><em>${difH(b - a)}</em><span>${fmt(a)} → ${fmt(b)}${V.mez ? ` en ${pc(pl)}` : ''}</span><span class="d">${p >= 90 ? 'Fuera de lo normal: ' : ''}${de10(p)}</span></div>`).join('') : '<p class="p-sub">Hacen falta dos temporadas seguidas en esta prueba.</p>'}</div></div>`;
     const g = $('.p-gr', h), W = ancho(g), H = mv() ? 369 : 409, x0 = 52, x1 = W - 30, y0 = 10, y1 = H - 49, vs = [...eds.flatMap(e => [C[e][0], C[e][5]]), ...pts.map(p => p.m[1]), ...(R ? [R.a, R.b] : [])], lo = Math.min(...vs) * .945, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = escalaE(lo, hi, y0, y1), P = pts.filter(p => p.e >= e0 && p.e <= e1);
-    const F = franjasEdad(C, eds, X, Y, W, x1);
+    const F = franjasEdad(C, eds, X, Y, W, x1, P.map(p => [X(p.e), Y(p.m[1])]));
     g.innerHTML = svg(W, H, `Marcas normales por edad en ${ev}`, `${ejeY(lo, hi, Y, x0, x1)}${F.fondo}
       ${ejeEdad(eds, X, H, edad, x1)}${R && edad >= e0 && edad <= e1 ? barraPrev(X(edad), Y, R) : ''}
       <path d="${P.length ? 'M' : ''}${P.map(p => X(p.e) + ' ' + Y(p.m[1])).join('L')}" fill="none" stroke="var(--p-yo)" stroke-width="3" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p.e)}" cy="${Y(p.m[1])}" r="6" ${p.m[7] ? 'style="fill:var(--p-sup);stroke:var(--p-yo);stroke-width:2.5"' : 'fill="var(--p-yo)"'}/>`).join('')}${F.rot}`);
