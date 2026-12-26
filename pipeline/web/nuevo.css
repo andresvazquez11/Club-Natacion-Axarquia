@@ -630,3 +630,5 @@ html.clara .chip-f.w{background:#fff0e4}
 /* cinco animaciones: en el móvil la primera va a todo el ancho y las demás de dos en dos; en el ordenador, las cinco en fila */
 @media (max-width:899px){.peli-por:not(.peln-por) a:first-child{grid-column:1/-1}}
 @media (min-width:900px){.peli-por:not(.peln-por)>div{grid-template-columns:repeat(5,1fr)}}
+/* el mapa del club: una franja por categoría, con su puntuación del medio */
+.p-mcat{cursor:pointer}.p-mcat rect{fill:transparent}.p-mcat rect.par{fill:var(--p-sup2)}.p-mcat.sel rect{fill:var(--p-sup2);stroke:var(--p-otro);stroke-width:1.5}.p-mcat text{font-weight:600}.p-mcat text.n{font-weight:800;font-size:16px;fill:var(--p-tx)}.p-mitad{stroke:var(--p-tx);stroke-width:2.5;stroke-linecap:round;pointer-events:none}.p-quien{min-height:6em}
