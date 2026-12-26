@@ -578,3 +578,4 @@ html.clara .chip-f.w{background:#fff0e4}
 .p-nvc-c{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.p-nvc-c li{display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px solid var(--surf-bd);white-space:nowrap}
 .cmp-otro{font:inherit;color:inherit;background:none;border:0;padding:8px 4px;margin:-8px 0;text-decoration:underline;cursor:pointer}.cmp-m > :first-child:nth-last-child(3){grid-column:1/-1}
 @media (min-width:761px){.cmp-m:has(> :nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}.cmp-m > :first-child:nth-last-child(3){grid-column:auto}}
+.rt th.cmp-th{white-space:normal;line-height:1.2;max-width:74px}

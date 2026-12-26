@@ -22,17 +22,18 @@ function cmpPanelHTML(scope, suf, lv) {
   const L = C.lv[lv], me = L.rows.find(x => x[7]), up = L.rows.find(x => x[0] === L.pos - 1), r = L.r;
   const ent = {ma: 'de la provincia de Málaga', an: 'de Andalucía', es: 'de España'}[lv];
   const msg = L.pos === 1
-    ? (L.rows[1] ? `<b>Mejor club ${ent}${suf}</b>. El segundo, ${esc(L.rows[1][1])}, suma ${L.rows[1][4]} presencias en el top-8 frente a las ${me[4]} del club.` : `<b>Único club ${ent}</b> con nadadores${suf}.`)
-    : `Para subir al ${L.pos - 1}º puesto, por delante de <b>${esc(up[1])}</b>, faltan <b>${up[4] - me[4] + 1}</b> presencias más en el top-8.`;
+    ? (L.rows[1] ? `<b>Mejor club ${ent}${suf}</b>. El segundo, ${esc(L.rows[1][1])}, ha estado ${L.rows[1][4]} veces entre los 8 primeros, y el nuestro, ${me[4]}.` : `<b>Único club ${ent}</b> con nadadores${suf}.`)
+    : `Para subir al ${L.pos - 1}º puesto, por delante de <b>${esc(up[1])}</b>, ${up[4] === me[4] ? 'falta <b>1</b> vez' : `faltan <b>${up[4] - me[4] + 1}</b> veces`} más entre los 8 primeros.`;
   const met = (v, lbl, rk, u, st) => { const pct = rk[2] ? Math.round(v / rk[2] * 100) : 0;
     return `<button class="cmp-mt" data-stat="${st}|${scope}"><b>${v.toLocaleString('es')}${u}</b> ${posB(rk[0])}<span class="lbl">${lbl} · el mejor club: ${rk[2].toLocaleString('es')}${u}</span><div class="meter"><i style="width:${pct}%"></i></div><span class="vd">Ver detalle ›</span></button>`; };
   return `<div class="cmp-head"><div class="cmp-pos lv-${lv}">${L.pos}º<small> de ${L.t}</small></div>
       <div class="cmp-txt"><b>C.N. Axarquía es el ${L.pos}º club ${ent}${suf}</b><p class="small" style="margin-top:4px;color:var(--ink2)">${msg}</p></div></div>
-    <div class="cmp-m">${met(me[4], 'Presencias en el top-8', r.t8, '', 'pos|' + lv + '8')}${met(me[5], 'Pruebas nº1', r.n1, '', 'pos|' + lv + '1')}${met(me[3], 'Nadadores en ranking', r.sw, '', 'sw|' + lv)}</div>
-    <div style="margin-top:12px;max-height:420px;overflow-y:auto"><table class="rt"><tr><th>#</th><th>Club</th><th class="num">Nad.</th><th class="num">Top-8</th><th class="num">Nº1</th></tr>
+    <div class="cmp-m">${met(me[4], 'Veces entre los 8 primeros', r.t8, '', 'pos|' + lv + '8')}${met(me[5], 'Veces el primero', r.n1, '', 'pos|' + lv + '1')}${met(me[3], 'Nadadores en ranking', r.sw, '', 'sw|' + lv)}</div>
+    <p class="small" style="margin-top:12px;color:var(--ink2)"><b>Cómo se cuenta.</b> Si un nadador tiene el 5º mejor tiempo ${ent} entre los de su año y sexo en 50 Libre, su club suma 1 en «Entre los 8». Si tiene el mejor, suma también 1 en «Primero». Cada nadador puede sumar en varias pruebas.</p>
+    <div style="margin-top:12px;max-height:420px;overflow-y:auto"><table class="rt"><tr><th>#</th><th>Club</th><th class="num">Nad.</th><th class="num cmp-th">Entre los 8</th><th class="num cmp-th">Primero</th></tr>
     ${L.rows.map((x, k) => (k > 0 && x[0] - L.rows[k - 1][0] > 1 ? '<tr class="sep"><td colspan="5">· · ·</td></tr>' : '') +
       `<tr class="${x[7] ? 'me' : ''}"><td>${posB(x[0])}</td><td style="white-space:normal"><b>${esc(x[1])}</b>${lv === 'ma' ? '' : `<div class="tiny muted">${esc(x[2])}</div>`}</td><td class="num">${x[3]}</td><td class="num">${x[4]}</td><td class="num">${x[5]}</td></tr>`).join('')}</table></div>
-    <p class="tiny muted" style="margin-top:8px">Orden: cuántas veces mete cada club a un nadador entre los 8 mejores de su año en cada prueba.</p>
+    <p class="tiny muted" style="margin-top:8px">Van ordenados por «Entre los 8». Cuenta la mejor marca de cada nadador en las temporadas 25-26 y 26-27 juntas.</p>
     <p class="tiny muted" style="margin-top:6px">Otro dato: el club tiene ${me[6]} puntos World Aquatics de media (${r.avg[0]}º de ${r.avg[1]}). No tienen en cuenta la edad, así que salen más altos en los clubes con nadadores mayores. <button class="cmp-otro" data-stat="avg|${lv}|${scope}">Ver detalle</button></p>`;
 }
 function cmpCard(scope, suf, titulo, intro) {
@@ -84,7 +85,7 @@ function openStat(st, mantenerScroll) {
     title = `${R.length} pruebas ${nom} del ranking de ${LVN[lv]}${donde}`;
     let n0 = 0; S0.forEach(s => s.ev.forEach(e => { const r = (e.rk.y || {})[lv]; if (r && r[0] <= mx) n0++; }));
     if (filtrado) title = `${R.length} de ${n0} pruebas ${nom} del ranking de ${LVN[lv]}${donde}`;
-    intro = `Pruebas en las que un nadador del club está ${nom} del <b>ranking de ${LVN[lv]} de la temporada</b> (mejor marca de cada nadador, entre los nacidos en su mismo año). No es el puesto en un campeonato: eso está en «podios en campeonatos». Pulsa una línea para desplegarla y ver su evolución.`;
+    intro = `Pruebas en las que un nadador del club está ${nom} del <b>ranking de ${LVN[lv]}</b> (mejor marca de cada nadador en las temporadas 25-26 y 26-27, entre los nacidos en su mismo año). No es el puesto en un campeonato: eso está en «podios en campeonatos». Pulsa una línea para desplegarla y ver su evolución.`;
     rank = (scope || !['es10', 'an3', 'ma1'].includes(lvx)) ? rk(mx === 1 ? 'n1' : 't8') : top({es10: 't10', an3: 'pod', ma1: 'oro'}[lvx]);
     body = R.length ? rkLista(R.map(([s, e, r]) => rkFila({
         pos: posB(r[0], r[1]), nom: esc(s.n), sub: `${franja(e.e)}${e.e} <span class="of">${e.pool}</span>`, marca: fmt(e.cs),
