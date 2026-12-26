@@ -67,10 +67,10 @@ const TABLERO = (() => {
   }
   /* con qué se compara cada estilo. pas: su mejor carrera de la temporada pasada. nor: los puntos que daría, en esa misma prueba y piscina,
      el tiempo normal a su edad (la mediana, la misma que usa la gráfica de panel.js); los puntos van con el cubo del tiempo */
-  function comparar(ES, R, s, curvas) {
+  function comparar(ES, R, s, franjas) {
     return ES.map(e => { if (!e.r) return {...e, pas: null, nor: null};
-      const q = R.filter(r => r.te === TA && r.ev.endsWith(e.n) && r.pts > 0), c = ((curvas || {})[`${s.g}|${e.r.ev}|${e.r.p}`] || {})[2027 - s.y];
-      return {...e, pas: q.length ? q.reduce((a, b) => b.pts > a.pts ? b : a) : null, nor: c && c[2] ? {t: c[2], pts: Math.round(e.r.pts * (e.r.t / c[2]) ** 3)} : null}; });
+      const q = R.filter(r => r.te === TA && r.ev.endsWith(e.n) && r.pts > 0), c = ((franjas || {})[`${s.g}|${e.r.ev}|${e.r.p}`] || {})[2027 - s.y];
+      return {...e, pas: q.length ? q.reduce((a, b) => b.pts > a.pts ? b : a) : null, nor: c && c[3] ? {t: c[3], pts: Math.round(e.r.pts * (e.r.t / c[3]) ** 3)} : null}; });
   }
   const rango = (a, b) => { const [d, m] = [+a.slice(8), MESL[a.slice(5, 7) - 1]], [e, n] = [+b.slice(8), MESL[b.slice(5, 7) - 1]]; return a === b ? `${d} de ${m}` : m === n ? `${d} al ${e} de ${m}` : `${d} de ${m} al ${e} de ${n}`; };
   /* nombre corto y con sus palabras: «XXXV Campeonato Andalucía Alevín invierno» → «Campeonato de Andalucía Alevín de invierno» */
@@ -114,7 +114,7 @@ const TABLERO = (() => {
   const caja = (k, tit, dentro, x = '') => `<section class="tb-c${k === "obj" ? "" : " tb-" + k}" data-tb="${k}"><div class="tb-cab"><h2>${tit}</h2>${x}</div>${dentro}</section>`;
 
   function montar(host, x) {
-    H = host; X = x; const {s, D} = x, R = carreras(s), N = nuevas(R), ES = comparar(estilos(R, D.hoy), R, s, D.curvas), O = metas(s, D, x.estadoMeta, x.abre), rel = x.rel || [], nT = numeros(s, R, T, D.hoy, rel), nA = numeros(s, R, TA, D.hoy, rel), hoy = new Date(), hd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+    H = host; X = x; const {s, D} = x, R = carreras(s), N = nuevas(R), ES = comparar(estilos(R, D.hoy), R, s, D.franjas), O = metas(s, D, x.estadoMeta, x.abre), rel = x.rel || [], nT = numeros(s, R, T, D.hoy, rel), nA = numeros(s, R, TA, D.hoy, rel), hoy = new Date(), hd = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
     V = {R, N, ES, nums: {[T]: nT, [TA]: nA}, te: nT ? T : TA, hd, PX: D.prox.filter(p => p[1] >= hd), key: null, ult: 0, turno: {}};
     const con = ES.some(e => e.r), hayN = nT || nA;
     host.className = `tb${O.length ? '' : ' sin-obj'}${hayN ? '' : ' sin-num'}${con ? '' : ' sin-rue'}`;

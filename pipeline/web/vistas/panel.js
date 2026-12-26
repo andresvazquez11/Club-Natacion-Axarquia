@@ -24,6 +24,18 @@ const PANEL = (() => {
   const ejeEdad = (eds, X, H, edad, x1) => { const e0 = eds[0], e1 = eds[eds.length - 1], m = (X(e1) - X(e0)) / (e1 - e0) / 2 - 3;
     return eds.map(e => `<text x="${X(e)}" y="${H - 27}" text-anchor="middle" ${e === edad ? 'class="f"' : ''}>${e}</text>`).join('') + CAT_EDAD.filter(c => c[1] >= e0 && c[0] <= e1).map(([a, b, n]) => { const i = X(Math.max(a, e0)) - m, j = Math.min(X(Math.min(b, e1)) + m, x1 + 9), on = edad >= a && edad <= b ? ' on' : '', t = j - i < 48 ? n.slice(0, 4).replace(/\.?$/, '.') : n;
       return `<path class="p-cat${on}" d="M${i} ${H - 20}H${j}"/><text class="p-cat${on}" x="${(i + j) / 2}" y="${H - 7}" text-anchor="middle">${t}</text>`; }).join(''); };
+  /* franjas por edad, iguales en todas las gráficas. C[edad] = tiempos del 3, 10, 25, 50 (lo normal), 75 y 90 % más rápido de su edad (panel.mjs).
+     Dos franjas por encima de lo normal y tres por debajo; el número de cada línea va en un margen estrecho a la derecha y no hay leyenda que leer */
+  const ZN = ['todavía por detrás de lo normal', 'todavía por detrás de lo normal', 'cerca de lo normal', 'en la mitad más rápida', 'entre el 25 % más rápido', 'entre el 10 % más rápido', 'entre el 3 % más rápido'], ZC = ['por detrás de lo normal', 'por detrás de lo normal', 'cerca de lo normal', 'mitad más rápida', '25 % más rápido', '10 % más rápido', '3 % más rápido'];
+  const zonaE = (c, cs) => { const i = c.slice(0, 6).findIndex(v => cs <= v); return i < 0 ? 0 : 6 - i; };
+  // en proporción: los tiempos rápidos van muy juntos y con la escala de siempre sus franjas no se distinguían
+  const escalaE = (lo, hi, y0, y1) => c => y1 - Math.log(c / lo) / Math.log(hi / lo) * (y1 - y0);
+  function franjasEdad(C, eds, X, Y, W, x1) {
+    const l = j => eds.map(e => X(e) + ' ' + Y(C[e][j])), u = C[eds[eds.length - 1]], yr = [0, 1, 2, 4, 5].map(k => Y(u[k])); for (let k = 1; k < 5; k++) yr[k] = Math.min(yr[k], yr[k - 1] - 12.5);
+    const t = (x, y, s) => `<text class="p-frj" x="${x}" y="${y}" text-anchor="end">${s}</text>`;
+    return {fondo: [.7, .5, .34, .22, .13].map((o, k) => `<path d="M${l(k).join('L')}L${l(k + 1).reverse().join('L')}Z" fill="var(--p-banda)" opacity="${o}"/>`).join('') + `<path d="M${l(3).join('L')}" class="p-ref" fill="none" stroke="var(--p-claro)"/>`,
+      rot: ['3 %', '10 %', '25 %', '25 %', '10 %'].map((s, k) => t(W, yr[k] + 4, s)).join('') + t(x1, Y(u[5]) - 16, 'más lentos ↑') + t(x1, Y(u[0]) + 15, 'más rápidos ↓')};
+  }
   const leyenda = L => `<div class="p-ley">${L.filter(Boolean).map(([c, t, k]) => `<span><i class="${k || ''}" style="--c:${c}"></i>${t}</span>`).join('')}</div>`;
   const datos = f => fetch(`panel/${f}.json`, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 
@@ -143,9 +155,9 @@ const PANEL = (() => {
         <small>${c.puesto ? c.puesto + 'º ' : ''}${pTag(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + difH(d) : d === 0 ? 'Iguala su marca' : 'A ' + difH(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`}`;
     if (!r) { $('.p-cars', host).scrollLeft = xs; aLaVista($('.p-cars', host)); } const h = z('car');
     if (!r) { h.innerHTML = `<div class="p-caja"><p class="p-sub" style="margin:0">No nadó ${S.ev} en esta competición. Elige una de las que sí nadó para ver la carrera.</p></div>`; return; }
-    const dist = parseInt(r.ev), edad = 2027 - s.y, cur = D.curvas[`${s.g}|${r.ev}|${r.pool}`], esp = s.ctos.find(c => c.amb === 'es' && c.min && c.min[r.ev]), me = esp && esp.min[r.ev][r.pool], meta = me ? Math.max(me[0] || 0, me[1] || 0) : 0;
+    const dist = parseInt(r.ev), edad = 2027 - s.y, cur = D.franjas[`${s.g}|${r.ev}|${r.pool}`], esp = s.ctos.find(c => c.amb === 'es' && c.min && c.min[r.ev]), me = esp && esp.min[r.ev][r.pool], meta = me ? Math.max(me[0] || 0, me[1] || 0) : 0;
     h.innerHTML = `<div class="p-caja"><h3 class="p-tt">${r.ev} <b>${fmt(r.cs)}</b> ${pTag(r.pool)}</h3>
-      <div class="p-dos"><div><h4>Dónde queda ese tiempo</h4>${escala([[r.cs, 'Esta vez', 1], r.antes && [r.antes, 'Su mejor de antes'], cur && cur[edad] && [cur[edad][2], `Lo normal a los ${edad} años`], meta && [meta, 'Mínima de España'], r.gan && [r.gan[r.gan.length - 1], 'Quien ganó']].filter(Boolean))}</div>
+      <div class="p-dos"><div><h4>Dónde queda ese tiempo</h4>${escala([[r.cs, 'Esta vez', 1], r.antes && [r.antes, 'Su mejor de antes'], cur && cur[edad] && [cur[edad][3], `Lo normal a los ${edad} años`], meta && [meta, 'Mínima de España'], r.gan && [r.gan[r.gan.length - 1], 'Quien ganó']].filter(Boolean))}</div>
       <div data-z="tra"></div></div></div>`;
     const t = z('tra'); if (r.par && r.par.length > 1) tramos(t, r, dist); else veces(t, r);
   }
@@ -187,7 +199,7 @@ const PANEL = (() => {
     const M = (s.evs[ev] || []).filter(m => m[4] === T && (m[2] === po || V.todo)).map(m => ({d: diaTemp(m[0], T), f: m[0], cs: m[2] === po ? m[1] : PNL.pasar(m[1], m[2], po, s.g, ev), o: m[2] === po ? null : {cs: m[1], pool: m[2]}, c: m[5]})).filter(m => m.cs)
       // un punto por competición, con su mejor tiempo: las series y la final salían como dos puntos el mismo día y no se entendía
       .reduce((L, m) => { const a = L[L.length - 1]; if (a && a.c === m.c && m.d - a.d < 6) L[L.length - 1] = {...(m.cs < a.cs ? m : a), L: [...a.L, m]}; else L.push({...m, L: [m]}); return L; }, []), u = M[M.length - 1], mas = M.flatMap(m => m.L).filter(m => !m.o).reduce((a, m) => !a || m.cs < a.cs ? m : a, null);
-    const zona = u && [0, 1, 3, 4].map(j => en(u.d, j)), n = u ? u.cs <= zona[0] ? 0 : u.cs <= zona[1] ? 1 : u.cs <= zona[2] ? 2 : u.cs <= zona[3] ? 3 : 4 : null, q = s.fan[ev + '|' + po].q, r10 = q[2], r90 = q[18], cam = md.fin - md.pre, cE = (D.curvas[`${s.g}|${ev}|${po}`] || {})[2027 - s.y], yo = esc(nom(s.n)), edad = 2027 - s.y, normal = cE ? cE[2] : null, pas = md.pas || null;
+    const zona = u && [0, 1, 3, 4].map(j => en(u.d, j)), n = u ? u.cs <= zona[0] ? 0 : u.cs <= zona[1] ? 1 : u.cs <= zona[2] ? 2 : u.cs <= zona[3] ? 3 : 4 : null, q = s.fan[ev + '|' + po].q, r10 = q[2], r90 = q[18], cam = md.fin - md.pre, cE = (D.franjas[`${s.g}|${ev}|${po}`] || {})[2027 - s.y], yo = esc(nom(s.n)), edad = 2027 - s.y, normal = cE ? cE[3] : null, pas = md.pas || null;
     // la línea de su edad entra en la gráfica salvo que quede tan lejos que aplaste todo lo demás (entonces se dice en el texto)
     const vs = [...B.flatMap(b => [b[0], b[4]]), ...M.map(m => m.cs), r10, r90, ...(pas ? [pas] : [])], a0 = Math.min(...vs), a1 = Math.max(...vs), conEdad = !!normal && Math.max(normal - a1, a0 - normal) <= (a1 - a0) * .8;
     const b0 = conEdad ? Math.min(a0, normal) : a0, b1 = conEdad ? Math.max(a1, normal) : a1;
@@ -233,30 +245,30 @@ const PANEL = (() => {
 
   /* ── el camino de un referente del club en la misma prueba, sobre las mismas curvas por edad ── */
   function referente() {
-    const s = S.s, ev = S.ev, h = z('ref'), L = s.ref[ev] || [], V = vista(), C = D.curvas[s.g + '|' + ev + '|' + V.base]; h.hidden = !L.length || !C; if (h.hidden) { h.innerHTML = ''; return; }
+    const s = S.s, ev = S.ev, h = z('ref'), L = s.ref[ev] || [], V = vista(), C = D.franjas[s.g + '|' + ev + '|' + V.base]; h.hidden = !L.length || !C; if (h.hidden) { h.innerHTML = ''; return; }
     const r = L[S.ref] || L[0], ir = L.indexOf(r), nr = x => x.n.split(' ').slice(0, -1).join(' ') || x.n, n1 = nr(r), yo = nom(s.n), edad = 2027 - s.y, eds = Object.keys(C).map(Number), e0 = Math.min(...eds), e1 = Math.max(...eds), otr = otra(V.base), iB = V.base === '25m' ? 1 : 3, iO = 4 - iB;
     const cam = r.h.map(x => { const a = x[iB] || null, b = V.todo && x[iO] ? PNL.pasar(x[iO], otr, V.base, s.g, ev) : null, u = b && (!a || b < a); return a || b ? {t: x[0], e: 2000 + +x[0].slice(2) - r.y, cs: u ? b : a, f: u ? x[iO + 1] : x[iB + 1], o: u ? {cs: x[iO], pool: otr} : null} : null; }).filter(x => x && x.e >= e0 && x.e <= e1);
     if (cam.length < 3) { h.hidden = true; h.innerHTML = ''; return; }
-    const mio = D.temps.map(t => ({t, e: 2000 + +t.slice(2) - s.y, m: mejor(V.v, ev, V.base, {t})})).filter(x => x.m && x.e >= e0 && x.e <= e1), zona = x => { const c = C[x.e]; return x.cs <= c[0] ? 4 : x.cs <= c[1] ? 3 : x.cs <= c[2] ? 2 : x.cs <= c[3] ? 1 : 0; }, ZN = ['por detrás de lo normal', 'cerca de lo normal', 'en la mitad más rápida', 'entre el 25 % más rápido', 'entre el 10 % más rápido'];
+    const mio = D.temps.map(t => ({t, e: 2000 + +t.slice(2) - s.y, m: mejor(V.v, ev, V.base, {t})})).filter(x => x.m && x.e >= e0 && x.e <= e1), zona = x => zonaE(C[x.e], x.cs);
     const Z = cam.map(zona), mx = Math.max(...Z), iM = Z.indexOf(mx), igual = cam.find(x => x.e === edad), md = previsto(V), pri = cam[0], ult = cam[cam.length - 1];
     const cuento = iM === 0 ? `Desde los ${pri.e} años ya estaba <b>${ZN[mx]}</b> de su edad.` : `A los ${pri.e} años estaba <b>${ZN[Z[0]]}</b>. A los ${cam[iM].e} ya nadaba <b>${ZN[mx]}</b> de su edad.`;
     h.innerHTML = `<h2>Cómo fue el camino de ${esc(n1)}</h2><p class="p-sub">Uno de los referentes del club en ${ev}${r.act ? ', y sigue nadando con nosotros' : `. Su última marca en esta prueba es de la ${nomT(r.h[r.h.length - 1][0])}`}.</p><div class="p-caja">
       ${L.length > 1 ? `<div class="p-seg p-refs">${L.map((x, i) => `<button data-ref="${i}" class="${i === ir ? 'on' : ''}" aria-pressed="${i === ir}">${esc(nr(x))}</button>`).join('')}</div>` : ''}
       <h3>${ev}, de los ${pri.e} a los ${ult.e} años ${V.todo && cam.some(x => x.o) ? '<span class="pool-tag">25 y 50 m juntas</span>' : pTag(V.base)}</h3><div class="p-gran">${cuento}</div>
       ${igual ? `<p class="p-frase">A los ${edad} años, la edad de ${esc(yo)}, acabó la temporada en <b>${ap(igual.o)}${fmt(igual.cs)}</b>.${md && Math.abs(md.fin / igual.cs - 1) < .1 ? ` A ${esc(yo)} se le calcula para este año ${pv(md.fin)}.` : ''}</p>` : ''}
-      <div class="p-cara" data-lee></div><div class="p-gr"></div>${leyenda([['var(--p-banda)', 'la mitad central de su edad', 'p-b1'], ['var(--p-banda)', '8 de cada 10', 'p-b2']])}
+      <div class="p-cara" data-lee></div><div class="p-gr"></div>
       <p class="p-nota">Cada punto es su mejor marca de esa temporada. Es un ejemplo de cómo se puede llegar, no una previsión: cada nadador tiene su ritmo.${cam.some(x => x.o) ? ` Punto hueco: la nadó en ${pc(otr)} y aquí va convertida.` : ''}</p></div>`;
-    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 329 : 389, x0 = 52, x1 = W - 14, y0 = 12, y1 = H - 49, vs = [...eds.flatMap(e => [C[e][0], C[e][4]]), ...cam.map(x => x.cs), ...mio.map(x => x.m[1])], lo = Math.min(...vs) * .98, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0);
-    const ban = (a, b, o) => `<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][a])).join('L')}L${[...eds].reverse().map(e => X(e) + ' ' + Y(C[e][b])).join('L')}Z" fill="var(--p-banda)" opacity="${o}"/>`, lin = (P, c, w) => `<path d="M${P.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p[0])}" cy="${Y(p[1])}" r="5.5" style="${p[2] ? `fill:var(--p-sup);stroke:${c};stroke-width:2.5` : `fill:${c}`}"/>`).join('')}`;
-    g.innerHTML = svg(W, H, `Marcas de ${r.n} en ${ev} a cada edad`, `${ejeY(lo, hi, Y, x0, x1)}${ban(0, 4, .18)}${ban(1, 3, .26)}<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][2])).join('L')}" class="p-ref" fill="none" stroke="var(--p-claro)"/>${ejeEdad(eds, X, H, edad, x1)}${lin(cam.map(x => [x.e, x.cs, x.o]), 'var(--p-otro)', 3)}${mio.length ? lin(mio.map(x => [x.e, x.m[1], x.m[7]]), 'var(--p-yo)', 3) : ''}`);
+    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 369 : 409, x0 = 52, x1 = W - 30, y0 = 12, y1 = H - 49, vs = [...eds.flatMap(e => [C[e][0], C[e][5]]), ...cam.map(x => x.cs), ...mio.map(x => x.m[1])], lo = Math.min(...vs) * .945, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = escalaE(lo, hi, y0, y1);
+    const F = franjasEdad(C, eds, X, Y, W, x1), lin = (P, c, w) => `<path d="M${P.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p[0])}" cy="${Y(p[1])}" r="5.5" style="${p[2] ? `fill:var(--p-sup);stroke:${c};stroke-width:2.5` : `fill:${c}`}"/>`).join('')}`;
+    g.innerHTML = svg(W, H, `Marcas de ${r.n} en ${ev} a cada edad`, `${ejeY(lo, hi, Y, x0, x1)}${F.fondo}${ejeEdad(eds, X, H, edad, x1)}${lin(cam.map(x => [x.e, x.cs, x.o]), 'var(--p-otro)', 3)}${mio.length ? lin(mio.map(x => [x.e, x.m[1], x.m[7]]), 'var(--p-yo)', 3) : ''}${F.rot}`);
     // cara a cara a la edad elegida: el tiempo de cada uno y la diferencia ya calculada. Empieza en la última edad en que la nadaron los dos
     const lee = $('[data-lee]', h), dos = cam.filter(x => mio.some(y => y.e === x.e)).pop(), i0 = eds.indexOf(dos ? dos.e : igual ? edad : cam[iM].e);
     const fila = (c, k, n, sub, t, o, d) => `<tr><th scope="row"><i class="${k}" style="--c:${c}"></i><span>${n}${sub ? `<small>${sub}</small>` : ''}</span></th><td class="t">${t}${o ? `<small>${fmt(o.cs)} en ${pc(o.pool)}</small>` : ''}</td><td class="d">${d}</td></tr>`;
     const va = (q, x, y) => { const d = x - y; return `<small>${q}</small>` + (Math.abs(d) < 1 ? 'igual' : `${difH(d)} más ${d < 0 ? 'rápido' : 'lento'}`); };
-    deslizar(g, eds.map(X), Math.max(0, i0), y0, y1, i => { const e = eds[i], a = cam.find(x => x.e === e), b = mio.find(x => x.e === e), nr = C[e][2], tb = b && b.m[1];
+    deslizar(g, eds.map(X), Math.max(0, i0), y0, y1, i => { const e = eds[i], a = cam.find(x => x.e === e), b = mio.find(x => x.e === e), nr = C[e][3], tb = b && b.m[1];
       lee.innerHTML = `<table><caption>A los ${e} años</caption><tbody>${
-        fila('var(--p-yo)', '', esc(yo), b && b.t === T ? 'de momento' : '', b ? ap(b.m[7]) + fmt(tb) : '–', b && b.m[7], b ? '' : e > edad ? 'aún no tiene esa edad' : 'no la nadó')}${
-        fila('var(--p-otro)', '', esc(n1), '', a ? ap(a.o) + fmt(a.cs) : '–', a && a.o, !a ? 'no la nadó' : b ? va(`${esc(yo)} va`, tb, a.cs) : va('frente a lo normal', a.cs, nr))}${
+        fila('var(--p-yo)', '', esc(yo), b ? ZC[zonaE(C[e], tb)] : '', b ? ap(b.m[7]) + fmt(tb) : '–', b && b.m[7], b ? '' : e > edad ? 'aún no tiene esa edad' : 'no la nadó')}${
+        fila('var(--p-otro)', '', esc(n1), a ? ZC[zona(a)] : '', a ? ap(a.o) + fmt(a.cs) : '–', a && a.o, !a ? 'no la nadó' : b ? va(`${esc(yo)} va`, tb, a.cs) : va('frente a lo normal', a.cs, nr))}${
         fila('var(--p-claro)', 'p-disc', 'Lo normal', '', fmt(nr), null, b ? va(`${esc(yo)} va`, tb, nr) : '')}</tbody></table>`; });
   }
 
@@ -306,27 +318,27 @@ const PANEL = (() => {
   /* ── 2c. lo normal a cada edad y sus saltos ── */
   const de10 = p => p >= 90 ? 'más que 9 de cada 10' : p >= 75 ? 'más que 3 de cada 4' : p >= 60 ? 'algo más de lo normal' : p >= 40 ? 'lo normal' : p >= 25 ? 'algo menos de lo normal' : 'menos de lo normal';
   function crecer() {
-    const s = S.s, ev = S.ev, V = vista(), C = D.curvas[s.g + '|' + ev + '|' + V.base], h = z('edad'), edad = 2027 - s.y, tip = V.tip;
+    const s = S.s, ev = S.ev, V = vista(), C = D.franjas[s.g + '|' + ev + '|' + V.base], h = z('edad'), edad = 2027 - s.y, tip = V.tip;
     // sus saltos: con las dos piscinas juntas, el de la piscina en la que acabó mejor cada temporada (siempre con marcas reales)
     const sj = {}; for (const p of V.todo ? ['25m', '50m'] : [V.base]) for (const x of s.saltos[ev + '|' + p] || []) { const q = V.paso(x[3], p) ?? x[3]; if (!sj[x[0]] || q < sj[x[0]].q) sj[x[0]] = {q, p, x}; }
     const sal = Object.keys(sj).sort().reverse().map(t => [...sj[t].x.slice(0, 5), sj[t].p]);
     const eds = C ? Object.keys(C).map(Number) : [], pts = D.temps.map(t => ({t, e: 2000 + +t.slice(2) - s.y, m: mejor(V.v, ev, V.base, {t})})).filter(x => x.m);
-    const cab = `<h2>Cómo progresa para su edad</h2><p class="p-sub">Como las curvas de crecimiento del pediatra, pero con tiempos. Calculado con ${D.nPar.toLocaleString('es')} comparaciones de un año al siguiente, de ${D.nNad.toLocaleString('es')} nadadores desde 2013.</p>`;
+    const cab = `<h2>Cómo progresa para su edad</h2><p class="p-sub">Como las curvas de crecimiento del pediatra, pero con tiempos. Las franjas salen de todos los que nadaron cada prueba en España la temporada pasada; los saltos, de ${D.nPar.toLocaleString('es')} comparaciones de un año al siguiente, de ${D.nNad.toLocaleString('es')} nadadores desde 2013.</p>`;
     if (!C || !pts.length) { h.innerHTML = cab + `<div class="p-caja"><p class="p-sub" style="margin:0">No hay bastantes datos de ${ev} en ${pm(V.base)} para dibujar la curva.</p></div>`; return; }
     const act = pts.find(p => p.t === T), ed = C[edad], R = hoyFin() ? null : previsto(V), e0 = Math.min(...eds), e1 = Math.max(...eds);
-    const donde = act && ed ? (act.m[1] <= ed[0] ? 'entre el 10 % más rápido' : act.m[1] <= ed[1] ? 'entre el 25 % más rápido' : act.m[1] <= ed[2] ? 'en la mitad más rápida' : act.m[1] <= ed[3] ? 'en la mitad de atrás, cerca de lo normal' : 'todavía por detrás de lo normal') : null;
-    h.innerHTML = cab + `<div class="p-g p-g2"><div class="p-caja"><h3>${ev}, de los ${e0} a los ${e1} años ${V.tag}</h3><div class="p-gran">${donde ? `Con <b>${ap(act.m[7])}${fmt(act.m[1])}</b> ya está <b>${donde}</b> de su edad.` : `Esta temporada aún no la ha nadado${V.todo ? '' : ` en ${pm(V.base)}`}.`}</div>
-      ${leyenda([['var(--p-yo)', esc(nom(s.n))], ['var(--p-claro)', 'lo normal'], ['var(--p-banda)', 'la mitad central', 'p-b1'], ['var(--p-banda)', '8 de cada 10', 'p-b2'], ...(R ? [['var(--p-yo)', 'su previsión (cálculo)', 'p-b1']] : [])])}<p class="p-lee" data-lee></p><div class="p-gr"></div><p class="p-nota">${mv() ? 'Desliza el dedo' : 'Pasa el ratón'} por la gráfica para ver cada edad. Cuanto más abajo, más rápido. La edad es la que cumple en la temporada; debajo, su categoría según las edades de ahora. Son nadadores que compiten, no niños en general.${notaMez(V)}</p>${comoConv(V)}</div>
+    const donde = act && ed ? ZN[zonaE(ed, act.m[1])] : null;
+    h.innerHTML = cab + `<div class="p-g p-g2"><div class="p-caja"><h3>${ev}, de los ${e0} a los ${e1} años ${V.tag}</h3><div class="p-gran">${donde ? `Con <b>${ap(act.m[7])}${fmt(act.m[1])}</b> ${zonaE(ed, act.m[1]) > 2 ? 'ya está' : 'está'} <b>${donde}</b> de su edad.` : `Esta temporada aún no la ha nadado${V.todo ? '' : ` en ${pm(V.base)}`}.`}</div>
+      ${leyenda([['var(--p-yo)', esc(nom(s.n))], ['var(--p-claro)', 'lo normal', 'p-disc'], ...(R ? [['var(--p-yo)', 'su previsión (cálculo)', 'p-b1']] : [])])}<p class="p-lee" data-lee></p><div class="p-gr"></div><p class="p-nota">${mv() ? 'Desliza el dedo' : 'Pasa el ratón'} por la gráfica para ver cada edad. Cuanto más abajo, más rápido. La edad es la que cumple en la temporada; debajo, su categoría según las edades de ahora. Son nadadores que compiten, no niños en general.${notaMez(V)}</p>${comoConv(V)}</div>
       <div class="p-caja"><h3>Sus saltos hasta ahora</h3><p class="p-sub">Lo que bajó de un año al siguiente, comparado con quienes tenían su edad y una marca parecida.</p>${sal.length ? `` + sal.map(([t, e, a, b, p, pl]) => `<div class="p-hist"><b>A los ${e} años (${nomT(t)})</b><em>${difH(b - a)}</em><span>${fmt(a)} → ${fmt(b)}${V.mez ? ` en ${pc(pl)}` : ''}</span><span class="d">${p >= 90 ? 'Fuera de lo normal: ' : ''}${de10(p)}</span></div>`).join('') : '<p class="p-sub">Hacen falta dos temporadas seguidas en esta prueba.</p>'}</div></div>`;
-    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 319 : 389, x0 = 52, x1 = W - 12, y0 = 10, y1 = H - 49, vs = [...eds.flatMap(e => [C[e][0], C[e][4]]), ...pts.map(p => p.m[1]), ...(R ? [R.a, R.b] : [])], lo = Math.min(...vs) * .98, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0), P = pts.filter(p => p.e >= e0 && p.e <= e1);
-    const banda = (a, b, o) => `<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][a])).join('L')}L${[...eds].reverse().map(e => X(e) + ' ' + Y(C[e][b])).join('L')}Z" fill="var(--p-banda)" opacity="${o}"/>`;
-    g.innerHTML = svg(W, H, `Marcas normales por edad en ${ev}`, `${ejeY(lo, hi, Y, x0, x1)}${banda(0, 4, .18)}${banda(1, 3, .26)}<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][2])).join('L')}" fill="none" stroke="var(--p-claro)" stroke-width="2"/>
+    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 369 : 409, x0 = 52, x1 = W - 30, y0 = 10, y1 = H - 49, vs = [...eds.flatMap(e => [C[e][0], C[e][5]]), ...pts.map(p => p.m[1]), ...(R ? [R.a, R.b] : [])], lo = Math.min(...vs) * .945, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = escalaE(lo, hi, y0, y1), P = pts.filter(p => p.e >= e0 && p.e <= e1);
+    const F = franjasEdad(C, eds, X, Y, W, x1);
+    g.innerHTML = svg(W, H, `Marcas normales por edad en ${ev}`, `${ejeY(lo, hi, Y, x0, x1)}${F.fondo}
       ${ejeEdad(eds, X, H, edad, x1)}${R && edad >= e0 && edad <= e1 ? barraPrev(X(edad), Y, R) : ''}
-      <path d="${P.length ? 'M' : ''}${P.map(p => X(p.e) + ' ' + Y(p.m[1])).join('L')}" fill="none" stroke="var(--p-yo)" stroke-width="3" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p.e)}" cy="${Y(p.m[1])}" r="6" ${p.m[7] ? 'style="fill:var(--p-sup);stroke:var(--p-yo);stroke-width:2.5"' : 'fill="var(--p-yo)"'}/>`).join('')}`);
+      <path d="${P.length ? 'M' : ''}${P.map(p => X(p.e) + ' ' + Y(p.m[1])).join('L')}" fill="none" stroke="var(--p-yo)" stroke-width="3" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p.e)}" cy="${Y(p.m[1])}" r="6" ${p.m[7] ? 'style="fill:var(--p-sup);stroke:var(--p-yo);stroke-width:2.5"' : 'fill="var(--p-yo)"'}/>`).join('')}${F.rot}`);
     const lee = $('[data-lee]', h), ult = P.length ? Math.max(...P.map(p => p.e)) : edad;
     deslizar(g, eds.map(X), Math.max(0, eds.indexOf(ult)), y0, y1, i => {
-      const e = eds[i], p = P.find(p => p.e === e), n = C[e][2], d = p && p.m[1] - n;
-      lee.innerHTML = (p ? `A los ${e} años (${nomT(p.t)}) hizo <b>${ap(p.m[7])}${fmt(p.m[1])}</b>${real(p.m[7])}. ` : `A los ${e} años${e === edad ? ', esta temporada, aún sin marca' : ''}. `) + `Lo normal es <b>${fmt(n)}</b>${p ? (d < 0 ? `: iba ${difH(d)} más rápido` : d > 0 ? `: iba ${difH(d)} por detrás` : ', justo lo suyo') : ''}.` + (e === edad && R ? ` Su previsión para final de temporada es ${pv(R.fin)}, entre ${pv(R.a)} y ${pv(R.b)}.` : ` El 10 % más rápido baja de ${fmt(C[e][0])}.`);
+      const e = eds[i], p = P.find(p => p.e === e), n = C[e][3], d = p && p.m[1] - n;
+      lee.innerHTML = (p ? `A los ${e} años (${nomT(p.t)}) hizo <b>${ap(p.m[7])}${fmt(p.m[1])}</b>${real(p.m[7])}. ` : `A los ${e} años${e === edad ? ', esta temporada, aún sin marca' : ''}. `) + `Lo normal es <b>${fmt(n)}</b>${p ? (d < 0 ? `: iba ${difH(d)} más rápido` : d > 0 ? `: iba ${difH(d)} por detrás` : ', justo lo suyo') : ''}.` + (e === edad && R ? ` Su previsión para final de temporada es ${pv(R.fin)}, entre ${pv(R.a)} y ${pv(R.b)}.` : ` El 10 % más rápido baja de ${fmt(C[e][1])}.`);
     });
   }
 

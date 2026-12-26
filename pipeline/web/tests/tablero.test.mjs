@@ -40,7 +40,7 @@ test('todos los nadadores: cada marca nueva es de verdad la mejor hasta ese día
   }
 });
 test('la rueda compara con su temporada pasada y con lo normal a su edad en esa misma prueba y piscina', () => {
-  const R = C.carreras(s), ES = C.comparar(C.estilos(R, '2026-12-20'), R, { ...s, y: 2015 }, { 'M|50 Libre|25m': { 12: [0, 0, 3400] }, 'M|100 Braza|25m': { 12: [0, 0, 8000] } }), de = n => ES.find(e => e.n === n);
+  const R = C.carreras(s), ES = C.comparar(C.estilos(R, '2026-12-20'), R, { ...s, y: 2015 }, { 'M|50 Libre|25m': { 12: [0, 0, 0, 3400] }, 'M|100 Braza|25m': { 12: [0, 0, 0, 8000] } }), de = n => ES.find(e => e.n === n);
   assert.equal(de('Libre').r.pts, 220); assert.equal(de('Libre').pas.pts, 200); assert.equal(de('Libre').nor.pts, Math.round(220 * (3250 / 3400) ** 3));
   assert.equal(de('Braza').pas, null); assert.equal(de('Braza').nor, null, 'su mejor braza es de 50 m: no vale la referencia de 25 m'); assert.equal(de('Espalda').r, null);
 });

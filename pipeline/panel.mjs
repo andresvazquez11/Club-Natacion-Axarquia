@@ -1,6 +1,6 @@
 // Datos del panel del nadador y del club: panel/<id>.json (uno por nadador, se carga solo el que se mira) y panel/club.json.
 // Se ejecuta DESPUÉS de generar.py y de prevision.py (lee prevision.json, referentes.json, club.html, historial.json, comparar.json, parciales.json, analisis.json y directo.json). Uso: node pipeline/panel.mjs
-import fs from 'fs'; import vm from 'vm'; import path from 'path';
+import fs from 'fs'; import zlib from 'zlib'; import vm from 'vm'; import path from 'path';
 const AQUI = import.meta.dirname, W = process.argv[2] || path.join(AQUI, '..'), SAL = path.join(W, 'panel'), rd = f => fs.readFileSync(path.join(W, f), 'utf8'), js = f => JSON.parse(rd(f));
 const html = rd('club.html'), ini = html.match(/(?:const|let|var)\s+DATA\s*=\s*/);
 const DATA = (() => { let i = ini.index + ini[0].length, d = 0, q = false, j = i; for (;; j++) { const c = html[j]; if (q) { if (c === '\\') j++; else if (c === '"') q = false; } else if (c === '"') q = true; else if (c === '{' || c === '[') d++; else if ((c === '}' || c === ']') && --d === 0) break; } return JSON.parse(html.slice(i, j + 1)); })();
@@ -21,10 +21,14 @@ for (const [id, t] of Object.entries(C.t)) { const [, , g, y] = C.d[id];
 // nadadores de su edad que venían de una marca parecida: lo que bajaron en un año (en % de su marca)
 function parecidos(g, ev, pool, edad, prev) { const base = PAREJAS.get([g, ev, pool, edad].join('|')) || []; let n = []; for (const w of [.015, .025, .04, .06]) { n = base.filter(x => Math.abs(x[0] / prev - 1) <= w); if (n.length >= 40) break; } return n.length < 40 ? null : n.map(x => 1 - x[1] / x[0]).sort((a, b) => a - b); }
 const cu = (v, p) => v[Math.round(p * (v.length - 1))];
-// curvas por edad: reparto de la mejor marca de cada temporada de todos los nadadores
-const CUR = {}; for (const [id, t] of Object.entries(C.t)) { const [, , g, y] = C.d[id]; for (const T0 of TEMPS.slice(0, -1)) for (const ev in t[T0] || {}) [0, 1].forEach(k => { const v = t[T0][ev][k], e = 2000 + +T0.slice(2) - y; if (v && e >= 8 && e <= 18) ((CUR[`${g}|${ev}|${k ? '50m' : '25m'}`] ||= {})[e] ||= []).push(v); }); }
-for (const k in CUR) { for (const e in CUR[k]) { const v = CUR[k][e].sort((a, b) => a - b); if (v.length < 40) delete CUR[k][e]; else CUR[k][e] = [.1, .25, .5, .75, .9].map(p => cu(v, p)).concat(v.length); } if (Object.keys(CUR[k]).length < 3) delete CUR[k]; }
-const out = {curvas: CUR, nPar: [...PAREJAS.values()].reduce((a, l) => a + l.length, 0), nNad: Object.keys(C.d).length, hoy: HOY, cal: CAL, wr: DATA.wr, nad: [], temps: TEMPS};
+// franjas por edad: qué tiempo hace el 3, 10, 25, 50 (lo normal), 75 y 90 % más rápido, con TODOS los nadadores del ranking de la 25-26.
+// No usar comparar.json para esto: solo tiene a los de «Comparar» (los mejores de cada año más los de Málaga) y lo normal salía demasiado rápido
+const EDAD = {}, FRJ = {};   // EDAD: todas las mejores marcas de cada edad, ordenadas
+{ const mej = {}; for (const m of JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(AQUI, 'base_2526.json.gz'))))) { const e = 2026 - m.fecha_nacimiento, v = +m.valor_original; if (!v || e < 8 || e > 18) continue; const d = ((mej[`${m.genero}|${m.estilo}|${m.id_tipo_piscina}`] ||= {})[e] ||= {}); if (!(d[m.profile_id] <= v)) d[m.profile_id] = v; }
+  for (const k in mej) { const f = {}; EDAD[k] = {}; for (const e in mej[k]) { const v = EDAD[k][e] = Object.values(mej[k][e]).sort((a, b) => a - b); if (v.length >= 100) f[e] = [.03, .1, .25, .5, .75, .9].map(p => cu(v, p)).concat(v.length); } if (Object.keys(f).length >= 3) FRJ[k] = f; } }
+// a cuántos de su edad dejaría atrás con ese tiempo, en %
+const porDelante = (k, e, cs) => { const v = (EDAD[k] || {})[e] || []; return v.length >= 60 ? Math.round(100 * (1 - v.filter(x => x < cs).length / v.length)) : null; };
+const out = {nPar: [...PAREJAS.values()].reduce((a, l) => a + l.length, 0), nNad: Object.keys(C.d).length, hoy: HOY, cal: CAL, wr: DATA.wr, nad: [], temps: TEMPS};
 out.prox = DIR.competiciones.filter(c => c.desde > HOY).sort((a, b) => a.desde < b.desde ? -1 : 1).map(c => [c.desde, c.hasta, c.titulo, c.lugar || '', c.ambito]);
 
 for (const s of DATA.swimmers) {
@@ -34,12 +38,12 @@ for (const s of DATA.swimmers) {
   Object.values(evs).forEach(l => l.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : b[1] - a[1]));
   const mejor = (ev, pool, t) => { const v = (evs[ev] || []).filter(m => m[2] === pool && m[4] === t).map(m => m[1]); return v.length ? Math.min(...v) : null; };
   const fan = {};
-  const mod = {}; for (const [k, m] of Object.entries(MOD.n[id] || {})) if (evs[k.split('|')[0]]) { fan[k] = {n: MOD.nNad, q: m.q}; mod[k] = {pre: m.pre, fin: m.fin, b: m.b || null, pct: m.pct ?? null, pas: m.pas || null}; }
+  const mod = {}; for (const [k, m] of Object.entries(MOD.n[id] || {})) if (evs[k.split('|')[0]]) { fan[k] = {n: MOD.nNad, q: m.q}; mod[k] = {pre: m.pre, fin: m.fin, b: m.b || null, pct: porDelante(`${s.g}|${k}`, 2027 - s.y, m.fin), pas: m.pas || null}; }
   // referentes del club en cada prueba: al menos dos años mayores que él y que ya nadaban a su edad o antes
   const ref = {}; for (const ev in evs) { const l = (REF[`${s.g}|${ev}`] || []).filter(r => r.y <= s.y - 2 && !r.ids.includes(id)); if (!l.length) continue;
     // a quien va por detrás de lo normal se le enseñan primero los que a su edad estaban más cerca de él: un ejemplo alcanzable
-    const k = ['25m', '50m'].map(p => [p, Math.min(mejor(ev, p, T) || Infinity, mejor(ev, p, TA) || Infinity)]).find(x => x[1] < Infinity), c = k && (CUR[`${s.g}|${ev}|${k[0]}`] || {})[2027 - s.y];
-    if (c && k[1] > c[2]) { const j = k[0] === '25m' ? 1 : 3, dif = r => Math.min(...r.h.filter(x => x[j] && Math.abs(2000 + +x[0].slice(2) - r.y - (2027 - s.y)) <= 1).map(x => Math.abs(x[j] / k[1] - 1)), 9); l.sort((a, b) => dif(a) - dif(b)); }
+    const k = ['25m', '50m'].map(p => [p, Math.min(mejor(ev, p, T) || Infinity, mejor(ev, p, TA) || Infinity)]).find(x => x[1] < Infinity), c = k && (FRJ[`${s.g}|${ev}|${k[0]}`] || {})[2027 - s.y];
+    if (c && k[1] > c[3]) { const j = k[0] === '25m' ? 1 : 3, dif = r => Math.min(...r.h.filter(x => x[j] && Math.abs(2000 + +x[0].slice(2) - r.y - (2027 - s.y)) <= 1).map(x => Math.abs(x[j] / k[1] - 1)), 9); l.sort((a, b) => dif(a) - dif(b)); }
     ref[ev] = l.slice(0, 3).map(({n, y, act, h}) => ({n, y, act, h})); }
   // sus saltos de una temporada a la siguiente, comparados con los de su edad y nivel; y lo normal para esta temporada
   const saltos = {}, tipico = {};
@@ -75,9 +79,9 @@ for (const s of DATA.swimmers) {
 fs.mkdirSync(SAL, {recursive: true});
 const comun = {hoy: out.hoy, modDias: MOD.dias, modFecha: MOD.fecha, cal: out.cal, temps: TEMPS, nPar: out.nPar, nNad: out.nNad}; let kb = 0;
 for (const s of out.nad) {
-  const evs = Object.keys(s.evs), curvas = {}, w = {}; for (const ev of evs) { w[ev] = (DATA.wr[s.g] || {})[ev]; for (const p of ['25m', '50m']) { const k = `${s.g}|${ev}|${p}`; if (CUR[k]) curvas[k] = CUR[k]; } }
+  const evs = Object.keys(s.evs), franjas = {}, w = {}; for (const ev of evs) { w[ev] = (DATA.wr[s.g] || {})[ev]; for (const p of ['25m', '50m']) { const k = `${s.g}|${ev}|${p}`; if (FRJ[k]) franjas[k] = FRJ[k]; } }
   for (const c of s.ctos) for (const ev of (c.rk ? c.rk.pruebas : [])) w[ev] = (DATA.wr[s.g] || {})[ev];
-  const t = JSON.stringify({...comun, wr: {[s.g]: w}, curvas, prox: out.prox.filter(p => PNL.leToca(s, p[2])), s}); kb += t.length; fs.writeFileSync(path.join(SAL, s.id + '.json'), t);
+  const t = JSON.stringify({...comun, wr: {[s.g]: w}, curvas: {}, franjas, prox: out.prox.filter(p => PNL.leToca(s, p[2])), s}); kb += t.length; fs.writeFileSync(path.join(SAL, s.id + '.json'), t);
 }
 const CT = new Map(); for (const s of out.nad) for (const c of s.ctos) { if (!c.rk && !c.min) continue; const o = CT.get(c.id) || {id: c.id, nombre: c.nombre, d1: c.d1, amb: c.amb, rk: !!c.rk, t: 0, ok: []}; o.t++; if (c.rk ? c.rk.me && c.rk.me.pts >= c.rk.corte : PNL.filas(s, c, CAL).some(r => r.ok)) o.ok.push(s.id); CT.set(c.id, o); }
 fs.writeFileSync(path.join(SAL, 'club.json'), JSON.stringify({hoy: HOY, nPar: out.nPar, nNad: out.nNad, prox: out.prox.map(p => [...p, PNL.piscinaDe(p[2])]), ctos: [...CT.values()].sort((a, b) => a.d1 < b.d1 ? -1 : 1),
