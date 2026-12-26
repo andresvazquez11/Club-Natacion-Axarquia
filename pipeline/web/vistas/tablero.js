@@ -184,7 +184,7 @@ const TABLERO = (() => {
 
   function cabMej() {
     const {te, L, mejores} = V.N, vis = L.slice(0, TOPE), c = $('.tb-mej');
-    c.innerHTML = `<div class="tb-lis"><div class="tb-cab"><h2>${mejores ? 'Sus mejores marcas, por puntos' : te === T ? 'Sus marcas nuevas de esta temporada' : `Sus marcas nuevas de la ${nomT(te)}`}</h2></div><ul class="tb-mj">${vis.map((m, i) => `<li><button type="button" data-ev="${m.ev}" data-pool="${m.p}" data-i="${i}"><span><b>${m.ev}</b><small>${mejores ? dia(m.f) : `${diaC(m.f)}, ${m.a ? `antes ${fmt(m.a)}` : 'primera vez'}`}</small></span><span class="der"><span class="tm">${fmt(m.t)}</span> ${tag(m.p)}<small${mejores ? ' class="pts"' : ''}>${mejores ? `${m.pts} puntos` : m.a ? difH(m.t - m.a) : 'nueva'}</small></span></button></li>`).join('')}</ul>${L.length > TOPE ? `<a class="tb-mas" href="${fichaHref(X.sw, 'marcas')}">Ver todas sus marcas</a>` : ''}</div>
+    c.innerHTML = `<div class="tb-lis"><div class="tb-cab"><h2>${mejores ? 'Sus mejores marcas, por puntos' : te === T ? 'Sus marcas nuevas de esta temporada' : `Sus marcas nuevas de la ${nomT(te)}`}</h2></div><p class="tb-toca">Toca una prueba para ver su camino en la gráfica.</p><ul class="tb-mj">${vis.map((m, i) => `<li><button type="button" data-ev="${m.ev}" data-pool="${m.p}" data-i="${i}"><span><b>${m.ev}</b><small>${mejores ? dia(m.f) : `${diaC(m.f)}, ${m.a ? `antes ${fmt(m.a)}` : 'primera vez'}`}</small></span><span class="der"><span class="tm">${fmt(m.t)}</span> ${tag(m.p)}<small${mejores ? ' class="pts"' : ''}>${mejores ? `${m.pts} puntos` : m.a ? difH(m.t - m.a) : 'nueva'}</small></span></button></li>`).join('')}</ul>${L.length > TOPE ? `<a class="tb-mas" href="${fichaHref(X.sw, 'marcas')}">Ver todas sus marcas</a>` : ''}</div>
       <div class="tb-gra"><div class="tb-cab"><h2 class="tb-gt"></h2><span class="tb-gp"></span></div><p class="tb-gs"></p><div class="tb-evo"></div><p class="tb-lee"></p></div>`;
   }
   function semana() {
@@ -233,7 +233,7 @@ const TABLERO = (() => {
   /* su camino en la prueba elegida, solo con las marcas de una piscina */
   function grafica(mover) {
     const ev = X.S.ev, L = V.R.filter(r => r.ev === ev && r.p === V.pool), h = $('.tb-evo'), W = Math.max(250, Math.round(h.clientWidth || 320)), HH = window.innerWidth > 1019 ? 290 : 220, lee = $('.tb-lee'), sub = $('.tb-gs');
-    $('.tb-gt').textContent = `Su camino en ${ev}`; $('.tb-gp').innerHTML = tag(V.pool); sub.textContent = '';
+    $('.tb-gt').innerHTML = `<small>Su camino en</small> ${ev}`; $('.tb-gp').innerHTML = tag(V.pool); sub.textContent = '';
     if (L.length < 2) { h.innerHTML = `<svg viewBox="0 0 ${W} 120" width="${W}" height="120" role="img" aria-label="Una sola marca: ${fmt(L[0].t)}"><text class="g" x="${W / 2}" y="46" text-anchor="middle">${fmt(L[0].t)}</text><circle class="mej" cx="${W / 2}" cy="70" r="6.5"/></svg>`; lee.textContent = `${dia(L[0].f)}. Es su primera marca en esta piscina: cuando la repita, aquí se verá cómo va bajando.`; return; }
     const {G, por} = agrupar(L, Math.floor((W - 62) / HUECO) + 1), n = G.length, c = G.map(g => g.r.t), mn = Math.min(...c), mx = Math.max(...c), bi = c.indexOf(mn), xs = repartir(G.map(g => Date.parse(g.r.f)), 26, W - 36, HUECO), y = v => HH - 56 - (v - mn) / (mx - mn || 1) * (HH - 96), P = G.map((g, i) => [xs[i], y(g.r.t)].map(v => +v.toFixed(1))), d = 'M' + P.map(p => p.join(' ')).join('L'), u = n - 1, izq = P[bi][0] < 90;
     sub.textContent = `Cuanto más abajo, más rápido.${n < L.length ? ` Cada punto es su mejor tiempo ${POR[por][0]}.` : ''}`;

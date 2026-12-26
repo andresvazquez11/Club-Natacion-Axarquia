@@ -2760,6 +2760,10 @@ html.clara .chip-f.w{background:#fff0e4}
 @media (min-width:761px){.cmp-m:has(> :nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}.cmp-m > :first-child:nth-last-child(3){grid-column:auto}}
 .rt th.cmp-th{white-space:normal;line-height:1.2;max-width:74px}
 .p-nvc-c li small{display:block;font-size:13px;line-height:1.3}.p-nvc-c li b{text-align:right}
+/* las marcas y la gráfica, cada una en su tarjeta: la prueba de la gráfica no tiene por qué ser ninguna de las de la lista */
+.tb .tb-mej{display:grid;gap:14px;padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.tb-mej>.tb-lis,.tb-mej>.tb-gra{min-width:0;margin:0;border:1px solid var(--surf-bd);border-radius:20px;padding:16px;background:var(--tb-fon);box-shadow:var(--shadow)}
+.tb .tb-gt{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--p-tx)}.tb-gt small{display:block;font-size:13.5px;font-weight:700;letter-spacing:0;line-height:1.3;color:var(--p-tx2)}.tb-toca{font-size:13px;line-height:1.35;color:var(--p-tx2);margin:-8px 0 8px}
+@media (min-width:1020px){.tb-mej>.tb-lis,.tb-mej>.tb-gra{padding:20px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
 
 </style>
 </head>
@@ -4748,7 +4752,7 @@ const TABLERO = (() => {
 
   function cabMej() {
     const {te, L, mejores} = V.N, vis = L.slice(0, TOPE), c = $('.tb-mej');
-    c.innerHTML = `<div class="tb-lis"><div class="tb-cab"><h2>${mejores ? 'Sus mejores marcas, por puntos' : te === T ? 'Sus marcas nuevas de esta temporada' : `Sus marcas nuevas de la ${nomT(te)}`}</h2></div><ul class="tb-mj">${vis.map((m, i) => `<li><button type="button" data-ev="${m.ev}" data-pool="${m.p}" data-i="${i}"><span><b>${m.ev}</b><small>${mejores ? dia(m.f) : `${diaC(m.f)}, ${m.a ? `antes ${fmt(m.a)}` : 'primera vez'}`}</small></span><span class="der"><span class="tm">${fmt(m.t)}</span> ${tag(m.p)}<small${mejores ? ' class="pts"' : ''}>${mejores ? `${m.pts} puntos` : m.a ? difH(m.t - m.a) : 'nueva'}</small></span></button></li>`).join('')}</ul>${L.length > TOPE ? `<a class="tb-mas" href="${fichaHref(X.sw, 'marcas')}">Ver todas sus marcas</a>` : ''}</div>
+    c.innerHTML = `<div class="tb-lis"><div class="tb-cab"><h2>${mejores ? 'Sus mejores marcas, por puntos' : te === T ? 'Sus marcas nuevas de esta temporada' : `Sus marcas nuevas de la ${nomT(te)}`}</h2></div><p class="tb-toca">Toca una prueba para ver su camino en la gráfica.</p><ul class="tb-mj">${vis.map((m, i) => `<li><button type="button" data-ev="${m.ev}" data-pool="${m.p}" data-i="${i}"><span><b>${m.ev}</b><small>${mejores ? dia(m.f) : `${diaC(m.f)}, ${m.a ? `antes ${fmt(m.a)}` : 'primera vez'}`}</small></span><span class="der"><span class="tm">${fmt(m.t)}</span> ${tag(m.p)}<small${mejores ? ' class="pts"' : ''}>${mejores ? `${m.pts} puntos` : m.a ? difH(m.t - m.a) : 'nueva'}</small></span></button></li>`).join('')}</ul>${L.length > TOPE ? `<a class="tb-mas" href="${fichaHref(X.sw, 'marcas')}">Ver todas sus marcas</a>` : ''}</div>
       <div class="tb-gra"><div class="tb-cab"><h2 class="tb-gt"></h2><span class="tb-gp"></span></div><p class="tb-gs"></p><div class="tb-evo"></div><p class="tb-lee"></p></div>`;
   }
   function semana() {
@@ -4797,7 +4801,7 @@ const TABLERO = (() => {
   /* su camino en la prueba elegida, solo con las marcas de una piscina */
   function grafica(mover) {
     const ev = X.S.ev, L = V.R.filter(r => r.ev === ev && r.p === V.pool), h = $('.tb-evo'), W = Math.max(250, Math.round(h.clientWidth || 320)), HH = window.innerWidth > 1019 ? 290 : 220, lee = $('.tb-lee'), sub = $('.tb-gs');
-    $('.tb-gt').textContent = `Su camino en ${ev}`; $('.tb-gp').innerHTML = tag(V.pool); sub.textContent = '';
+    $('.tb-gt').innerHTML = `<small>Su camino en</small> ${ev}`; $('.tb-gp').innerHTML = tag(V.pool); sub.textContent = '';
     if (L.length < 2) { h.innerHTML = `<svg viewBox="0 0 ${W} 120" width="${W}" height="120" role="img" aria-label="Una sola marca: ${fmt(L[0].t)}"><text class="g" x="${W / 2}" y="46" text-anchor="middle">${fmt(L[0].t)}</text><circle class="mej" cx="${W / 2}" cy="70" r="6.5"/></svg>`; lee.textContent = `${dia(L[0].f)}. Es su primera marca en esta piscina: cuando la repita, aquí se verá cómo va bajando.`; return; }
     const {G, por} = agrupar(L, Math.floor((W - 62) / HUECO) + 1), n = G.length, c = G.map(g => g.r.t), mn = Math.min(...c), mx = Math.max(...c), bi = c.indexOf(mn), xs = repartir(G.map(g => Date.parse(g.r.f)), 26, W - 36, HUECO), y = v => HH - 56 - (v - mn) / (mx - mn || 1) * (HH - 96), P = G.map((g, i) => [xs[i], y(g.r.t)].map(v => +v.toFixed(1))), d = 'M' + P.map(p => p.join(' ')).join('L'), u = n - 1, izq = P[bi][0] < 90;
     sub.textContent = `Cuanto más abajo, más rápido.${n < L.length ? ` Cada punto es su mejor tiempo ${POR[por][0]}.` : ''}`;
