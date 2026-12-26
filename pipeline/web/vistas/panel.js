@@ -478,7 +478,7 @@ const PANEL = (() => {
         <div class="p-nvc-c"><div><h3>Por categoría</h3><ul>${filas(N.cats)}</ul></div><div><h3>Por estilo</h3><ul>${filas(N.ests)}</ul></div></div><p class="p-nota">Puestos de España.</p>
         <h3>Cómo se calcula</h3>${[
           '<b>Lo normal</b> es el tiempo que queda justo en medio. La mitad de los de esa edad y sexo nada más rápido, y la otra mitad, más lento.',
-          'De cada nadador se miran todas sus pruebas juntas. Si va por delante de la mitad de los de su edad, cuenta como más rápido que lo normal.',
+          'Un nadador puede ir mejor que lo normal en unas pruebas y peor en otras. Se hace la media de todas las que nada. Si le sale mejor que lo normal, cuenta.',
           `En nuestro club son ${N.mas} de ${N.nad}, un ${N.pct} %. En toda España son un ${N.esp} %, porque muchos niños compiten en pocas pruebas y suelen ir más lentos.`,
           'Por estilo es igual, pero solo con las pruebas de ese estilo.',
           `Solo entran los clubes con ${N.min.club} nadadores o más. Por categoría hacen falta ${N.min.cat}, y por estilo, ${N.min.est}.`,
