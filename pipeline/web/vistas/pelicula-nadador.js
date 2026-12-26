@@ -29,7 +29,7 @@ const PELN = (() => {
   const final = S => { const u = subida(S); return {txt: `Sus mejores pruebas: ${lista(orden(S[S.length - 1].p).slice(0, 3).map(prueba))}`, u}; };
   /* mes a mes. El eje x cuenta temporadas con datos: 1,5 es la mitad de la segunda. Cada prueba tiene un valor el día de cada competición (su mejor marca de los últimos 12 meses)
      y otro al acabar la temporada, que es el definitivo; entre medias la barra avanza seguida. La edad con la que se compara también crece poco a poco durante el año */
-  const dia = f => Date.parse(f + 'T12:00:00Z') / 864e5, ini = t => dia(`20${t.slice(0, 2)}-09-01`), ENTRA = .13;
+  const dia = f => Date.parse(f + 'T12:00:00Z') / 864e5, ini = t => dia(`20${t.slice(0, 2)}-09-01`), ENTRA = .13, SALE = .42;
   function claves(D, S) {
     const K = {}, g = D.s.g; for (const [ev, L] of Object.entries(D.s.evs)) { const k = [];
       S.forEach((q, i) => { if (!q.p[ev]) return; const b = ['25m', '50m'].find(b => (D.franjas[`${g}|${ev}|${b}`] || {})[q.e]), Fr = D.franjas[`${g}|${ev}|${b}`], A = Fr[q.e - 1] || Fr[q.e], Z = Fr[q.e];
@@ -38,10 +38,12 @@ const PELN = (() => {
       if (k.length) K[ev] = k; } return K;
   }
   function valorEn(k, x) { let j = -1; while (j + 1 < k.length && k[j + 1][0] <= x + 1e-9) j++; const a = k[j], b = k[j + 1];
-    if (a && b && b[0] - a[0] <= 1) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (b && b[0] - x < ENTRA) return b[1] * suave(1 - (b[0] - x) / ENTRA); return a && x - a[0] < .04 ? a[1] : null; }
+    if (a && b && b[0] - a[0] <= 1) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (b && b[0] - x < ENTRA) return b[1] * suave(1 - (b[0] - x) / ENTRA); return a && x - a[0] < SALE ? a[1] : null; }
+  /* la prueba que no nada en toda la temporada siguiente no desaparece de golpe: se apaga, baja al final y lo dice durante unos meses. 0 = sigue; de 0 a 1, yéndose */
+  function yendose(k, x) { const a = k.filter(q => q[0] <= x + 1e-9).pop(), b = k.find(q => q[0] > x + 1e-9); return !a || x - a[0] < 1e-6 || (b && (b[0] - a[0] <= 1 || b[0] - x < ENTRA)) ? 0 : lim((x - a[0]) / SALE); }
   /* lo que se cuenta y cuándo: quién va primera (si dura más de mes y medio) y, al final de cada temporada, el gran salto */
   function relato(S, K, x0) {
-    const n = S.length, E = Object.keys(K), prim = x => E.map(e => [e, valorEn(K[e], x)]).filter(q => q[1] !== null).sort((a, b) => b[1] - a[1])[0]?.[0], F = frases(S), R = [[x0, `Con ${S[0].e} años, sus primeras carreras`]]; let l = null;
+    const n = S.length, E = Object.keys(K), prim = x => E.map(e => [e, valorEn(K[e], x)]).filter(q => q[1] !== null && !yendose(K[q[0]], x)).sort((a, b) => b[1] - a[1])[0]?.[0], F = frases(S), R = [[x0, `Con ${S[0].e} años, sus primeras carreras`]]; let l = null;
     for (let x = x0 + .1; x < n - .15; x += .02) { const p = prim(x); if (p && p !== l && [.04, .08, .12].every(d => prim(x + d) === p)) { R.push([x, l ? `${prueba(p).replace(/^./, c => c.toUpperCase())} pasa a ser su mejor prueba` : `Su mejor prueba es ${prueba(p)}`]); l = p; } }
     F.forEach((t, i) => { if (t.startsWith('Gran salto')) R.push([i + .82, t]); const p = i && prim(i + .25); if (p) R.push([i + .25, `Con ${S[i].e} años, su mejor prueba es ${prueba(p)}`]); }); return R.sort((a, b) => a[0] - b[0]);
   }
@@ -62,12 +64,12 @@ const PELN = (() => {
     const K = claves(D, S), x0 = Math.max(0, Math.min(...Object.values(K).map(k => k[0][0])) - ENTRA), RE = relato(S, K, x0), CADA = lim(44 / n, 3, 6), FI = final(S), DUR = ENT + (n - x0) * CADA + 1.6, TOP = orden(S[n - 1].p).slice(0, 3), fin_ = i => i === n - 1 ? DUR : ENT + (i + 1 - x0) * CADA - .01;
     let T = 0, va = false, pasos = false, meta = null, ult = 0, raf = 0, W = 0, dpr = 1, cv, g, tinta, tema, VIS, FILA, ALTO, F = new Map(), P = [], fr = '', te = -1, lider = null;
     const enX = () => lim(x0 + (T - ENT) / CADA, x0, n), donde = () => Math.min(n - 1, Math.floor(enX()));
-    const valor = ev => { const or = valorEn(K[ev], enX()); return or === null ? null : {or, v: Math.min(97, or)}; };
+    const valor = ev => { const or = valorEn(K[ev], enX()); return or === null ? null : {or, v: Math.min(97, or), va: yendose(K[ev], enX())}; };
     const TODAS = Object.keys(K);
     const colores = () => { const c = getComputedStyle(raiz), v = q => c.getPropertyValue(q).trim(); tema = document.documentElement.className; tinta = {tx: v('--p-tx'), tx2: v('--p-tx2'), via: v('--p-via'), yo: v('--p-yo'), fam: c.fontFamily}; };
     function monta() {
       colores(); F = new Map(); P = []; fr = ''; te = -1; lider = null; cj.innerHTML = '<canvas role="img"></canvas>'; cj.style.minHeight = 0; cv = cj.firstChild; g = cv.getContext('2d'); W = cj.clientWidth; dpr = Math.min(2.5, window.devicePixelRatio || 1); cv.style.height = '0px'; cv.setAttribute('aria-label', `${FI.txt}.`);
-      const m = $('.peli-m').getBoundingClientRect(), nav = document.querySelector('.nav'), q = nav && nav.getBoundingClientRect(), AL = window.innerHeight - (m.bottom + window.scrollY) - (q && q.top > window.innerHeight / 2 ? q.height : 0) - (movil ? 14 : 26), mx = Math.max(...S.map(x => Object.keys(x.p).length));
+      const m = $('.peli-m').getBoundingClientRect(), nav = document.querySelector('.nav'), q = nav && nav.getBoundingClientRect(), AL = window.innerHeight - (m.bottom + window.scrollY) - (q && q.top > window.innerHeight / 2 ? q.height : 0) - (movil ? 14 : 26), mx = Math.max(...Array.from({length: n * 20 + 1}, (_, q) => TODAS.filter(e => valorEn(K[e], q / 20) !== null).length));
       VIS = Math.max(3, Math.min(mx, movil ? 9 : 11, Math.floor((AL - TOPE - 4) / 34))); FILA = lim(Math.floor((AL - TOPE - 4) / VIS), 34, 50); ALTO = Math.min(38, FILA - 7); const H = TOPE + VIS * FILA + 4; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
     }
     const mandos = () => { const i = donde(), acabada = T >= fin_(i) - .01, sig = acabada ? i + 1 : i; raiz.classList.toggle('pasos', pasos); sl.value = Math.round(T / DUR * 1000); $('.peli-modo').textContent = pasos ? 'Vídeo' : 'Paso a paso';
@@ -81,15 +83,15 @@ const PELN = (() => {
     const chispa = (x, y, c, k) => { for (let i = 0; i < k; i++) { const a = Math.random() * 6.28, v = 30 + Math.random() * 130; P.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, l: 1, c, r: .8 + Math.random() * 1.8}); } };
     function pinta(dt) {
       if (tema !== document.documentElement.className) colores(); cabecera(); const salta = !dt || quieto, fin = suave((T - DUR + 1.1) / .6), hueco = 86, x0 = 0, ancho = v => ALTO + (W - hueco - ALTO) * v / 100; let vivo = false;
-      const V = TODAS.map(ev => [ev, valor(ev)]).filter(x => x[1]).sort((a, b) => b[1].or - a[1].or).slice(0, VIS), dentro = new Set(V.map(x => x[0]));
+      const V = TODAS.map(ev => [ev, valor(ev)]).filter(x => x[1]).sort((a, b) => (a[1].va > 0) - (b[1].va > 0) || b[1].or - a[1].or).slice(0, VIS), dentro = new Set(V.map(x => x[0]));
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, TOPE + VIS * FILA + 4); g.textBaseline = 'middle'; g.textAlign = 'center';
       const xn = ancho(50), al = V.length * FILA; g.font = `700 12.5px ${tinta.fam}`; g.fillStyle = tinta.tx2; g.fillText('Lo normal', xn, 11); g.strokeStyle = tinta.tx2; g.globalAlpha = .7; g.lineWidth = 1.5; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(xn, 22); g.lineTo(xn, TOPE + al); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
-      V.forEach(([ev, v], k) => { let f = F.get(ev); if (!f) F.set(ev, f = {ev, y: salta ? k : Math.min(VIS, k + 1.2), vy: 0, o: salta ? 1 : 0}); f.v = v.v; f.k = k; if (salta) { f.y = k; f.vy = 0; f.o = 1; } else { for (let q = Math.ceil(dt / .012), h = dt / q; q--;) { f.vy += ((k - f.y) * 90 - f.vy * 17) * h; f.y += f.vy * h; } f.o = Math.min(1, f.o + dt * 3.5); if (Math.abs(k - f.y) + Math.abs(f.vy) > .004 || f.o < 1) vivo = true; } });
+      V.forEach(([ev, v], k) => { let f = F.get(ev); if (!f) F.set(ev, f = {ev, y: salta ? k : Math.min(VIS, k + 1.2), vy: 0, o: salta ? 1 : 0}); f.v = v.v; f.va = v.va; f.k = k; if (salta) { f.y = k; f.vy = 0; f.o = 1; } else { for (let q = Math.ceil(dt / .012), h = dt / q; q--;) { f.vy += ((k - f.y) * 90 - f.vy * 17) * h; f.y += f.vy * h; } f.o = Math.min(1, f.o + dt * 3.5); if (Math.abs(k - f.y) + Math.abs(f.vy) > .004 || f.o < 1) vivo = true; } });
       F.forEach((f, ev) => { if (dentro.has(ev)) return; f.o -= salta ? 1 : dt * 3.5; f.k = 99; if (f.o <= 0) F.delete(ev); else vivo = true; });
-      [...F.values()].sort((a, b) => b.k - a.k).forEach(f => { const [o, c] = COL[estilo(f.ev)], y = TOPE + f.y * FILA + (FILA - ALTO) / 2, w = ancho(f.v), my = y + ALTO / 2, mejor = TOP.includes(f.ev), u = FI.u && FI.u.ev === f.ev ? FI.u : null, ap = f.o * (mejor || u ? 1 : 1 - fin * .45); g.globalAlpha = ap;
-        const gr = g.createLinearGradient(x0, 0, w, 0); gr.addColorStop(0, o); gr.addColorStop(1, c); g.fillStyle = gr; g.beginPath(); g.roundRect(x0, y, w, ALTO, 9); g.fill(); g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.roundRect(x0, y, w, ALTO / 2, [9, 9, 0, 0]); g.fill();
+      [...F.values()].sort((a, b) => b.k - a.k).forEach(f => { const [o, c] = COL[estilo(f.ev)], y = TOPE + f.y * FILA + (FILA - ALTO) / 2, w = ancho(f.v), my = y + ALTO / 2, mejor = TOP.includes(f.ev), u = FI.u && FI.u.ev === f.ev ? FI.u : null, ap = f.o * (mejor || u ? 1 : 1 - fin * .45) * lim((1 - f.va) * 5), gris = lim(f.va * 9); g.globalAlpha = ap;
+        const gr = g.createLinearGradient(x0, 0, w, 0); gr.addColorStop(0, o); gr.addColorStop(1, c); g.fillStyle = gr; g.beginPath(); g.roundRect(x0, y, w, ALTO, 9); g.fill(); if (gris) { g.globalAlpha = ap * gris; g.fillStyle = '#4a5d75'; g.beginPath(); g.roundRect(x0, y, w, ALTO, 9); g.fill(); g.globalAlpha = ap; } g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.roundRect(x0, y, w, ALTO / 2, [9, 9, 0, 0]); g.fill();
         if (mejor && fin > 0) { g.globalAlpha = ap * fin; g.strokeStyle = tinta.yo; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x0 + 1.25, y + 1.25, w - 2.5, ALTO - 2.5, 8); g.stroke(); g.globalAlpha = ap; }
-        g.textAlign = 'left'; g.font = `700 14.5px ${tinta.fam}`; const an = g.measureText(f.ev).width, cabe = an + 20 < w; g.fillStyle = cabe ? '#fff' : tinta.tx; if (cabe) { g.shadowColor = 'rgba(0,15,40,.65)'; g.shadowBlur = 4; } g.fillText(f.ev, cabe ? 11 : w + 42, my + 1); g.shadowBlur = 0;
+        g.textAlign = 'left'; g.font = `700 14.5px ${tinta.fam}`; const an = g.measureText(f.ev).width, cabe = an + 20 < w; g.fillStyle = cabe ? '#fff' : tinta.tx; if (cabe) { g.shadowColor = 'rgba(0,15,40,.65)'; g.shadowBlur = 4; } if (gris) { const t2 = 'Esta temporada no la nada', den = w > 168; g.fillStyle = den ? '#fff' : tinta.tx; g.shadowBlur = 0; g.font = `700 13.5px ${tinta.fam}`; g.fillText(f.ev, den ? 11 : w + 42, my - 6); g.font = `600 11.5px ${tinta.fam}`; g.fillText(t2, den ? 11 : w + 42, my + 8); } else g.fillText(f.ev, cabe ? 11 : w + 42, my + 1); g.shadowBlur = 0;
         g.fillStyle = tinta.tx; g.font = `800 18px ${tinta.fam}`; g.fillText(Math.round(f.v), w + 9, my + 1); if (u && fin > 0 && w > an + 170) { g.globalAlpha = ap * fin; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,15,40,.8)'; g.shadowBlur = 5; g.textAlign = 'right'; g.font = `700 13px ${tinta.fam}`; g.fillText(`+${u.d} desde la ${tl(u.t)}`, w - 10, my + 1); g.shadowBlur = 0; } g.globalAlpha = 1; });
       if (V.length) { const l = V[0][0]; if (lider && l !== lider && dt && va) { const w = ancho(V[0][1].v); chispa(w - 8, TOPE + FILA / 2, COL[estilo(l)][1], 22); } lider = l; }
       P = P.filter(q => (q.l -= dt * 1.2) > 0); P.forEach(q => { q.vy += 95 * dt; q.x += q.vx * dt; q.y += q.vy * dt; g.globalAlpha = q.l; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 6.29); g.fill(); }); g.globalAlpha = 1; return vivo || P.length > 0;
@@ -107,5 +109,5 @@ const PELN = (() => {
     const gira = () => { if (!raiz.isConnected) return window.removeEventListener('resize', gira); if (cj.clientWidth !== W) { monta(); pinta(0); } }; window.addEventListener('resize', gira);
     monta(); T = quieto ? DUR : 0; va = !quieto; mandos(); pinta(0); if (va) pide();
   }
-  return {vista, portada, hay, gana, temporadas, orden, vale, subida, frases, final, claves, valorEn, relato, temp};
+  return {vista, portada, hay, gana, temporadas, orden, vale, subida, frases, final, claves, valorEn, yendose, relato, temp};
 })();
