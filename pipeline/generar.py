@@ -19,6 +19,8 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import piscinas as PI             # conversión entre piscinas (tabla de la RFEN)
 from sitio import url_sitio      # dirección de la web (sitio.json)
+import identidad                 # números de la RFEN que son la misma persona
+from identidad import clave_persona
 from collections import defaultdict
 from datetime import date, datetime
 
@@ -28,6 +30,7 @@ RAW_DIR  = os.environ.get('CNA_BASE', os.path.join(BASE_DIR, 'RAW_2526'))   # ca
 RAW_NEW  = os.environ.get('CNA_NEW', os.path.join(BASE_DIR, 'RAW_2627'))
 HTML_OUT = os.environ.get('CNA_OUT', os.path.expanduser('~/Desktop/CNA_Temporada_26-27.html'))
 # Historial de 6 temporadas y fotos semanales del ranking
+EXTRACTO = os.path.join(BASE_DIR, 'club_historico.json.gz')
 HIST_BASE = os.path.join(BASE_DIR, 'historial_base.json.gz')
 MARCAS_2526 = os.path.join(BASE_DIR, 'marcas_2526.json.gz')
 CLUB_OUT = os.environ.get('CNA_CLUB_OUT', os.path.join(os.path.dirname(os.path.abspath(HTML_OUT)), 'club.html'))   # 25-26 cerrada: no hace falta volver a descargarla
@@ -125,12 +128,12 @@ def load(raw_dir):
     if raw_dir.endswith('.gz'):
         import gzip
         with gzip.open(raw_dir, 'rt', encoding='utf-8') as fh:
-            return json.load(fh)
+            return identidad.unir(json.load(fh))
     rows = []
     for f in glob.glob(os.path.join(raw_dir, '*.json')):
         with open(f, encoding='utf-8') as fh:
             rows.extend(json.load(fh))
-    return rows
+    return identidad.unir(rows)
 
 
 DIRECTO = os.environ.get('CNA_DIRECTO', os.path.join(os.path.dirname(BASE_DIR), 'directo.json'))
@@ -238,6 +241,11 @@ def escribir_rankings_piscina(best_rk_pool, info, ambitos):
 def main():
     rows = [dict(r, _ss='25-26') for r in load(RAW_DIR)]
     rows_new = [dict(r, _ss='26-27') for r in load(RAW_NEW)] if os.path.exists(RAW_NEW) else []
+    if rows_new and os.path.exists(EXTRACTO):      # números que la RFEN ha cambiado esta temporada
+        import historial as H
+        cambio = identidad.nuevos(rows_new, [r for L in H.cargar(EXTRACTO).values() for r in L])
+        identidad.unir(rows_new, cambio)
+        if cambio: print(f'Números de la RFEN cambiados, unidos: {cambio}')
     rows += rows_new
     if os.path.exists(DIRECTO):
         with open(DIRECTO, encoding='utf-8') as fh:
@@ -744,13 +752,6 @@ CAT_NOM = {'PRE': 'prebenjamines', 'BEN': 'benjamines', 'ALE': 'alevines', 'INF'
 
 
 BASE_2526_GZ = os.path.join(BASE_DIR, 'base_2526.json.gz')
-
-
-def clave_persona(nombre, y):
-    """La RFEN a veces cambia el código (profile_id) de un nadador: mismo nombre (sin tildes ni orden) y año de nacimiento = misma persona."""
-    import unicodedata
-    n = unicodedata.normalize('NFD', str(nombre)).encode('ascii', 'ignore').decode().lower().split()
-    return ' '.join(sorted(n)) + '|' + str(y)
 
 
 def movimientos_club(rows_new, pids_prev, pids_now, fin_prev, fin_now):

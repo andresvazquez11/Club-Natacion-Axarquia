@@ -27,9 +27,14 @@ const SW = Object.assign(Object.create(null), Object.fromEntries(DATA.swimmers.m
    · club.html (la que se comparte): cada familia elige al suyo y queda guardado en su dispositivo;
      también se puede mandar un enlace con ?nadador=ID para que ya venga elegido. */
 const ESTRELLA_LS = 'cna_estrella';
+/* La RFEN cambia a veces el número de un nadador. Quien lo guardó o abre un enlace con el otro número sigue viendo al mismo (pipeline/identidades.json) */
+const MISMO_NUM = {'7091647': '3135314'};
+const mismoNum = t => String(t).replace(/(?<!\d)\d{7}(?!\d)/g, n => MISMO_NUM[n] || n);
+try { ['cna_estrella', 'cna_familia', 'cna_avisos', 'cna_grupo'].forEach(k => { const v = localStorage.getItem(k); if (v && mismoNum(v) !== v) localStorage.setItem(k, mismoNum(v)); }); } catch (e) { /* sin almacenamiento */ }
+try { if (mismoNum(location.hash) !== location.hash) history.replaceState(null, '', location.pathname + location.search + mismoNum(location.hash)); } catch (e) { /* nada */ }
 function idEstrella() {
   if (DATA.estrella_fija) return String(DATA.estrella_fija);
-  const q = new URLSearchParams(location.search).get('nadador');
+  const q = new URLSearchParams(location.search).get('nadador') && mismoNum(new URLSearchParams(location.search).get('nadador'));
   if (q && Object.hasOwn(SW, q)) { try { localStorage.setItem(ESTRELLA_LS, q); } catch (e) {} return q; }
   try {
     const v = localStorage.getItem(ESTRELLA_LS);

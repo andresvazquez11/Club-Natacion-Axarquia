@@ -93,6 +93,8 @@ def revisar(dos, t, modo, anterior=None):
         limpio = re.sub(r'\d+:\d\d,\d\d|\d+,\d+|\b\d\d-\d\d\b', ' ', txt)
         for m in re.finditer(r'(?<![\d,:])(\d{1,6}(?:\.\d{3})*)(?![\d,:])', limpio):
             n = int(m.group(1).replace('.', ''))
+            if re.search(r'\bunos $', limpio[:m.start()]) and n == round((dos.get('datos') or {}).get('nadadores_total') or 0, -1):
+                continue      # «unos 380 nadadores distintos»: el total del club, redondeado
             if n > 20 and n not in I and n not in DISTANCIAS and not (2012 <= n <= 2030):
                 av.append(f'{clave}: número no encontrado en los datos: {m.group(1)}')
         if EMOJI.search(txt):

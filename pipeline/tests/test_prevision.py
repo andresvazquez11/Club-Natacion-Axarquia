@@ -40,7 +40,7 @@ class Prevision(unittest.TestCase):
         self.assertGreater(n, 300)
 
     def test_dos_codigos_misma_persona(self):
-        O, F, al = M.club(self.C, self.H, self.ch, self.temp); self.assertEqual(al.get('6314845'), '7082096')          # Leonardo: su historial no se corta
+        O, F, al = M.club(self.C, self.H, self.ch, self.temp); self.assertNotIn('6314845', al)          # Leonardo ya llega unido (pipeline/identidad.py): su historial no se corta
         self.assertIn(M.S.index('2425'), O['7082096']); self.assertNotIn('6314845', O)
 
     def test_antes_de_la_primera_competicion(self):

@@ -10,6 +10,7 @@ Lo usan:
 
 Formato de las marcas de entrada: las filas de la API de la RFEN (las mismas que usa generar.py).
 """
+import identidad
 import bisect, glob, gzip, html, json, os, re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -65,12 +66,13 @@ def cargar(ruta):
         return []
     if ruta.endswith('.gz'):
         with gzip.open(ruta, 'rt', encoding='utf-8') as f:
-            return json.load(f)
+            d = json.load(f)
+        return identidad.unir(d) if isinstance(d, list) else d
     filas = []
     for p in glob.glob(os.path.join(ruta, '*.json')):
         with open(p, encoding='utf-8') as f:
             filas.extend(json.load(f))
-    return filas
+    return identidad.unir(filas)
 
 
 def _comp(r):

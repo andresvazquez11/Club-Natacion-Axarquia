@@ -407,7 +407,17 @@ def resumen_texto(pares, pb=None):
     return '; '.join(una(p, f) for p, f in lista[:4]) + (f' y {resto} más' if resto > 0 else '') + '.' + (f" ★ = mejor marca personal ({nb})." if nb else '') + ' Toca para ver el resumen completo.'
 
 
+def con_otros_numeros(mensajes):
+    """Quien se apuntó con otro número de la RFEN del mismo nadador (identidades.json) también recibe el aviso."""
+    import identidad
+    otros = {}
+    for a, b in identidad.MISMO.items():
+        otros.setdefault(str(b), []).append(str(a))
+    return [dict(m, ids=list(m['ids']) + [o for i in m['ids'] for o in otros.get(str(i), [])]) if m.get('ids') else m for m in mensajes]
+
+
 def enviar(mensajes, clave):
+    mensajes = con_otros_numeros(mensajes)
     for i in range(0, len(mensajes), 50):
         r = urllib.request.Request(PROXY + '/?push=enviar', data=json.dumps({'mensajes': mensajes[i:i + 50]}).encode(), method='POST',
                                    headers={'Content-Type': 'application/json', 'X-Clave-Avisos': clave, 'User-Agent': UA})
