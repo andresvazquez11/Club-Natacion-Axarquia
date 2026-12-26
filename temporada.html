@@ -5327,7 +5327,7 @@ const PANEL = (() => {
         <div class="p-nvc-c"><div><h3>Por categoría</h3><ul>${filas(N.cats)}</ul></div><div><h3>Por estilo</h3><ul>${filas(N.ests)}</ul></div></div><p class="p-nota">Puestos de España.</p>
         <h3>Cómo se calcula</h3>${[
           '<b>Se comparan tiempos, no puestos.</b> El tiempo de cada nadador en cada prueba se compara con los de todos los de su edad y sexo en España.',
-          `Un ${N.media} % quiere decir que, de media, es más rápido que ${N.media} de cada 100. La nota del club es la media de todos sus nadadores.`,
+          `Imagina a 100 niños de la misma edad nadando la misma prueba. Un nadador nuestro, de media, es más rápido que ${N.media} de ellos. Por eso el club tiene un ${N.media} %.`,
           'Por estilo es igual, pero solo con las pruebas de ese estilo.',
           `En nuestro club cuentan ${N.nad} nadadores y ${N.marcas[1].toLocaleString('es', {useGrouping: 'always'})} marcas. De esas marcas, ${N.marcas[0]} están entre el 10 % más rápido, y son de ${N.conRapida} nadadores distintos.`,
           `Solo entran los clubes con ${N.min.club} nadadores o más. Por categoría hacen falta ${N.min.cat}, y por estilo, ${N.min.est}.`,
