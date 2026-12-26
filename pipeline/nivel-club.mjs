@@ -13,7 +13,7 @@ export function nivelClub(base, fin = 2026, temp = '25-26') {
     const k = `${m.genero}|${m.estilo}|${m.id_tipo_piscina}|${e}`; if (!G.has(k)) G.set(k, new Map()); const d = G.get(k); d.set(m.profile_id, Math.min(d.get(m.profile_id) ?? Infinity, v)); P.set(m.profile_id, {id: m.profile_id, n: m.nombre, g: m.genero, club: m.club, prov: m.provincia || '', e, x: []}); }
   let marcas = 0, rapidas = 0;
   for (const [k, d] of G) { if (d.size < 100) continue; const v = [...d.values()].sort((a, b) => a - b), n = v.length, ini = new Map(), fin = new Map(); v.forEach((t, i) => { if (!ini.has(t)) ini.set(t, i); fin.set(t, i + 1); });
-    const est = k.split('|')[1].split(' ').pop(); for (const [p, t] of d) { const q = P.get(p); q.x.push([100 * (1 - (ini.get(t) + fin.get(t)) / 2 / n), est]); q.b = Math.min(q.b ?? 1, (ini.get(t) + 1) / n); if (CNA(q.club)) { marcas++; if (ini.get(t) < n * .1) rapidas++; } } }
+    const est = k.split('|')[1].split(' ').pop(); for (const [p, t] of d) { const q = P.get(p); q.x.push([100 * (1 - (ini.get(t) + fin.get(t)) / 2 / n), est, k.split('|')[1], k.split('|')[2], ini.get(t) + 1, n, t]); q.b = Math.min(q.b ?? 1, (ini.get(t) + 1) / n); if (CNA(q.club)) { marcas++; if (ini.get(t) < n * .1) rapidas++; } } }
   const N = [...P.values()].filter(p => p.x.length); N.forEach(p => { p.m = media(p.x.map(x => x[0])); });
   const pr = {}; N.forEach(p => { const c = pr[p.club] ||= [0, 0]; c[0]++; if (AND.test(p.prov)) c[1]++; }); const esAnd = c => pr[c][1] > pr[c][0] / 2;
   const tabla = (L, val, min) => { const C = {}; for (const p of L) { const v = val(p); if (v !== null) (C[p.club] ||= []).push(v > 50 ? 1 : 0); }
@@ -23,13 +23,15 @@ export function nivelClub(base, fin = 2026, temp = '25-26') {
   const es = tabla(N, m, MIN.club), yo = es.T.find(x => CNA(x[0])); if (!yo) return null;
   const nuestros = N.filter(p => CNA(p.club));
   // destacados: el sitio de cada uno entre todos los de su edad y sexo, con todas sus pruebas juntas. q = .03 → entre el 3 % más rápido
-  const ES = {}; N.forEach(p => (ES[p.g + p.e] ||= []).push(p)); Object.values(ES).forEach(L => L.sort((a, b) => b.m - a.m).forEach((p, i) => { p.q = (i + 1) / L.length; }));
+  const ES = {}; N.forEach(p => (ES[p.g + p.e] ||= []).push(p)); Object.values(ES).forEach(L => L.sort((a, b) => b.m - a.m).forEach((p, i) => { p.q = (i + 1) / L.length; p.pos = i + 1; p.tot = L.length; }));
   const en = c => p => p.q <= c ? 100 : 0, d3 = tabla(N, en(.03), MIN.club), d10 = tabla(N, en(.1), MIN.club), de = (T, re) => T.find(x => re.test(x[0])), rival = T => RIV.map(([n, re]) => { const x = de(T, re); return x ? [n, +x[1].toFixed(1), x[2], x[3], Math.round(x[1] * x[2] / 100)] : null; }).filter(Boolean);
   const dest = {n: d3.mas, nad: d3.nad, pos: d3.pos, t: d3.t, una: nuestros.filter(p => p.b <= .03).length, n10: d10.mas, pos10: d10.pos, riv: rival(d3.T), lista: nuestros.filter(p => p.q <= .03).sort((a, b) => a.q - b.q).map(p => [p.id, p.e]),
     cats: CATS.map(([l, a, z]) => fila(l, tabla(N.filter(p => p.e >= a && p.e <= z), en(.1), MIN.cat))).filter(Boolean)};
-  return {temp, dest, riv: rival(es.T), min: MIN, pct: Math.round(yo[1]), nad: yo[2], mas: nuestros.filter(p => p.m > 50).length, esp: Math.round(100 * N.filter(p => p.m > 50).length / N.length), es: corta(es), an: corta(tabla(N.filter(p => esAnd(p.club)), m, MIN.club)), marcas: [rapidas, marcas],
+  // el detalle de cada nadador nuestro va aparte (panel/nivel.json) y solo se carga al pulsar
+  const det = nuestros.map(p => ({id: p.id, e: p.e, m: +p.m.toFixed(4), q: +(100 * p.q).toFixed(4), b: +(100 * p.b).toFixed(4), pos: p.pos, tot: p.tot, x: p.x.map(x => [x[2], x[3], x[4], x[5], x[6], +x[0].toFixed(3)]).sort((a, b) => a[2] / a[3] - b[2] / b[3])}));
+  return {temp, det, dest, riv: rival(es.T), min: MIN, pct: Math.round(yo[1]), nad: yo[2], mas: nuestros.filter(p => p.m > 50).length, esp: Math.round(100 * N.filter(p => p.m > 50).length / N.length), es: corta(es), an: corta(tabla(N.filter(p => esAnd(p.club)), m, MIN.club)), marcas: [rapidas, marcas],
     cats: CATS.map(([l, a, z]) => fila(l, tabla(N.filter(p => p.e >= a && p.e <= z), m, MIN.cat))).filter(Boolean),
     ests: ESTS.map(s => fila(s, tabla(N, p => { const v = p.x.filter(x => x[1] === s); return v.length ? media(v.map(x => x[0])) : null; }, MIN.est))).filter(Boolean)};
 }
 // una temporada en corto, para la evolución: [% y cuántos, puesto en España y Andalucía, destacados, los otros clubes]
-export const resumen = (n, t) => ({t, pct: n.pct, mas: n.mas, nad: n.nad, esp: n.esp, es: [n.es.pos, n.es.t], an: [n.an.pos, n.an.t], d3: n.dest.n, riv: Object.fromEntries(n.riv.map(x => [x[0], [Math.round(x[1]), x[3]]]))});
+export const resumen = (n, t) => ({t, pct: n.pct, mas: n.mas, nad: n.nad, esp: n.esp, es: [n.es.pos, n.es.t], an: [n.an.pos, n.an.t], d3: n.dest.n, riv: Object.fromEntries(n.riv.map(x => [x[0], [Math.round(x[1]), x[3], x[4], x[2]]]))});

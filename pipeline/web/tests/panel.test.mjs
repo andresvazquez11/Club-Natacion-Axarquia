@@ -19,7 +19,7 @@ test('la liga se nada en 25 m y los campeonatos de Andalucía en 50 m, con sus e
 
 test('todos los nadadores: los escalones son números y van en la piscina de cada competición', () => {
   let n = 0;
-  for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) {
+  for (const f of fs.readdirSync(PAN).filter(f => /^\d+\.json$/.test(f))) {
     const D = leer(f), s = D.s, casos = [[null, '2027-07-31', null, Object.keys(s.evs)]];
     for (const c of s.ctos) if (c.min) for (const ev in c.min) {
       const m = c.min[ev], x = p => Math.max(m[p][0] || 0, m[p][1] || 0) || null;
@@ -47,7 +47,7 @@ test('club.json: campeonatos con recuentos posibles y nadadores que existen', ()
 
 test('las dos piscinas juntas: solo se convierten las de 50 m, sin cifras rotas y conservando la marca real', () => {
   let n = 0;
-  for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) { const D = leer(f), s = D.s;
+  for (const f of fs.readdirSync(PAN).filter(f => /^\d+\.json$/.test(f))) { const D = leer(f), s = D.s;
     for (const ev in s.evs) { const j = P.junta(s, ev), hay25 = s.evs[ev].some(m => m[2] === '25m');
       assert.equal(j.base, hay25 ? '25m' : '50m');
       for (const m of j.evs[ev]) { assert.equal(m[2], j.base); assert.ok(Number.isFinite(m[1])); if (m[7]) { n++; assert.equal(m[7].pool, '50m'); assert.ok(m[1] < m[7].cs, `${f} ${ev}`); } } } }
@@ -56,7 +56,7 @@ test('las dos piscinas juntas: solo se convierten las de 50 m, sin cifras rotas 
 
 test('próxima cita: el tiempo a apuntar se compara con uno de la misma piscina y nunca es peor', () => {
   let conv = 0;
-  for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) {
+  for (const f of fs.readdirSync(PAN).filter(f => /^\d+\.json$/.test(f))) {
     const D = leer(f), q = P.proxima(D.s, D); if (!q) continue;
     for (const l of q.L) {
       assert.ok(l.hoy > 0 && l.nor <= l.hoy, `${f} ${l.ev}`);
@@ -69,7 +69,7 @@ test('próxima cita: el tiempo a apuntar se compara con uno de la misma piscina 
 });
 
 test('última vez de cada prueba: es la carrera más reciente de esa prueba y se compara con lo que tenía antes', () => {
-  for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) {
+  for (const f of fs.readdirSync(PAN).filter(f => /^\d+\.json$/.test(f))) {
     const s = leer(f).s, U = P.ultima(s);
     for (const ev in s.evs) for (const pool of [undefined, '25m', '50m']) {
       const L = s.evs[ev].filter(m => !pool || m[2] === pool), V = P.ultima(s, ev, pool);
@@ -84,7 +84,7 @@ test('última vez de cada prueba: es la carrera más reciente de esa prueba y se
 });
 
 test('campeonatos por puntos: la carrera que se enseña en cada prueba es la que da esos puntos, sea de 25 o de 50 m', () => {
-  let n = 0; for (const f of fs.readdirSync(PAN).filter(f => f !== 'club.json')) { const D = leer(f), s = D.s;
+  let n = 0; for (const f of fs.readdirSync(PAN).filter(f => /^\d+\.json$/.test(f))) { const D = leer(f), s = D.s;
     for (const c of s.ctos) if (c.rk && c.rk.me) c.rk.pruebas.forEach((ev, i) => { const x = c.rk.me.ev[i]; if (!x) return; n++;
       const m = P.carreraPts(D.wr, s, ev, c.desde, x); assert.ok(m && m[0] >= c.desde, `${f} ${ev}`);
       assert.ok(Math.min(Math.abs(P.puntos(D.wr, s.g, ev, m[2], m[1]) - x), Math.abs(m[3] - x)) <= 1, `${f} ${c.id} ${ev}: ${m[1]} no da ${x} puntos`);

@@ -25,8 +25,8 @@ const cu = (v, p) => v[Math.round(p * (v.length - 1))];
 // franjas por edad: qué tiempo hace el 3, 10, 25, 50 (lo normal), 75 y 90 % más rápido, con TODOS los nadadores del ranking de la 25-26.
 // No usar comparar.json para esto: solo tiene a los de «Comparar» (los mejores de cada año más los de Málaga) y lo normal salía demasiado rápido
 const EDAD = {}, FRJ = {};   // EDAD: todas las mejores marcas de cada edad, ordenadas
-let NIVEL = null;
-{ const mej = {}, BASE = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(AQUI, 'base_2526.json.gz')))); NIVEL = nivelClub(BASE); { const h = JSON.parse(fs.readFileSync(path.join(AQUI, 'nivel_historia.json'))); NIVEL.hist = [...h.temps, resumen(NIVEL, '2526')]; NIVEL.fuera = h.fuera; } for (const m of BASE) { const e = 2026 - m.fecha_nacimiento, v = +m.valor_original; if (!v || e < 8 || e > 18) continue; const d = ((mej[`${m.genero}|${m.estilo}|${m.id_tipo_piscina}`] ||= {})[e] ||= {}); if (!(d[m.profile_id] <= v)) d[m.profile_id] = v; }
+let NIVEL = null, DETN = null;
+{ const mej = {}, BASE = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(AQUI, 'base_2526.json.gz')))); NIVEL = nivelClub(BASE); { const h = JSON.parse(fs.readFileSync(path.join(AQUI, 'nivel_historia.json'))); NIVEL.hist = [...h.temps, resumen(NIVEL, '2526')]; NIVEL.fuera = h.fuera; DETN = NIVEL.det; delete NIVEL.det; } for (const m of BASE) { const e = 2026 - m.fecha_nacimiento, v = +m.valor_original; if (!v || e < 8 || e > 18) continue; const d = ((mej[`${m.genero}|${m.estilo}|${m.id_tipo_piscina}`] ||= {})[e] ||= {}); if (!(d[m.profile_id] <= v)) d[m.profile_id] = v; }
   for (const k in mej) { const f = {}; EDAD[k] = {}; for (const e in mej[k]) { const v = EDAD[k][e] = Object.values(mej[k][e]).sort((a, b) => a - b); if (v.length >= 100) f[e] = [.03, .1, .25, .5, .75, .9].map(p => cu(v, p)).concat(v.length); } if (Object.keys(f).length >= 3) FRJ[k] = f; } }
 // a cuántos de su edad dejaría atrás con ese tiempo, en %
 const porDelante = (k, e, cs) => { const v = (EDAD[k] || {})[e] || []; return v.length >= 60 ? Math.round(100 * (1 - v.filter(x => x < cs).length / v.length)) : null; };
@@ -86,6 +86,7 @@ for (const s of out.nad) {
   const t = JSON.stringify({...comun, wr: {[s.g]: w}, curvas: {}, franjas, prox: out.prox.filter(p => PNL.leToca(s, p[2])), s}); kb += t.length; fs.writeFileSync(path.join(SAL, s.id + '.json'), t);
 }
 const CT = new Map(); for (const s of out.nad) for (const c of s.ctos) { if (!c.rk && !c.min) continue; const o = CT.get(c.id) || {id: c.id, nombre: c.nombre, d1: c.d1, amb: c.amb, rk: !!c.rk, t: 0, ok: []}; o.t++; if (c.rk ? c.rk.me && c.rk.me.pts >= c.rk.corte : PNL.filas(s, c, CAL).some(r => r.ok)) o.ok.push(s.id); CT.set(c.id, o); }
+fs.writeFileSync(path.join(SAL, 'nivel.json'), JSON.stringify(DETN));
 fs.writeFileSync(path.join(SAL, 'club.json'), JSON.stringify({hoy: HOY, nivel: NIVEL, nPar: out.nPar, nNad: out.nNad, prox: out.prox.map(p => [...p, PNL.piscinaDe(p[2])]), ctos: [...CT.values()].sort((a, b) => a.d1 < b.d1 ? -1 : 1),
   nad: out.nad.map(s => { const h = PNL.haceUnAnyo(s, HOY); return {id: s.id, dest: s.dest, anyo: [h.n, h.mejor, +h.media.toFixed(2)]}; })}));
 console.log(`panel: ${out.nad.length} nadadores, ${Math.round(kb / 1024)} KB en total, ${Math.round(kb / 1024 / out.nad.length)} KB de media; ${CT.size} campeonatos`);
