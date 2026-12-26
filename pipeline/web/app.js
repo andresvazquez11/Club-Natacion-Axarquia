@@ -259,17 +259,27 @@ function arrancar() {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';   // la altura al volver la pone la web (ver «Volver al punto exacto»)
   document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('a,button,[data-id],summary'); if (el) TOCADO = {el, t: Date.now()}; }, true);
   window.addEventListener('hashchange', route);
-  /* Safari del iPhone: tras cerrar el teclado (o al cambiar sus barras) la barra inferior fija a veces se queda a media pantalla, con la altura del teclado.
-     Al cambiar la zona visible se le obliga a recalcular su sitio (se oculta un instante y se vuelve a pintar) y se empuja el scroll un píxel. */
-  const barraInferior = document.getElementById('nav');
-  if (barraInferior) {
-    let t = 0;
-    const reponer = () => { clearTimeout(t); t = setTimeout(() => {
-      barraInferior.style.display = 'none'; void barraInferior.offsetHeight; barraInferior.style.display = '';
-      window.scrollTo(window.scrollX, window.scrollY);
-    }, 120); };
+  /* iPhone: si la página se va (otra app u otra pantalla) con el teclado abierto o cerrándose, Safari puede dejar la cabecera y la barra inferior subidas la altura del teclado,
+     y al volver no avisa de ningún cambio. Por eso se recolocan también al volver y al cambiar de pantalla, varias veces (Safari tarda en asentarse), y con un desplazamiento
+     de verdad de 1 px: mover la página al sitio donde ya está no hace nada. Mientras se escribe o hay un dedo en la pantalla no se toca. */
+  const fijas = ['cab', 'nav'].map(i => document.getElementById(i)).filter(Boolean);
+  if (fijas.length) {
+    let t = 0, tandas = [], dedo = false;
+    const escribe = () => { const a = document.activeElement; return !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName); };
+    const pintarFijas = () => fijas.forEach(b => { b.style.display = 'none'; void b.offsetHeight; b.style.display = ''; });
+    const reponer = () => { clearTimeout(t); t = setTimeout(() => { if (!escribe()) pintarFijas(); }, 120); };
+    const empujar = () => { if (dedo || escribe() || document.hidden) return; const y = window.scrollY, d = y > 0 ? -1 : 1;
+      pintarFijas(); window.scrollTo(window.scrollX, y + d); requestAnimationFrame(() => { if (Math.abs(window.scrollY - y - d) < 1) window.scrollTo(window.scrollX, y); }); };
+    const recolocar = () => { tandas.forEach(clearTimeout); tandas = [60, 350, 900].map(ms => setTimeout(empujar, ms)); };
+    const tactil = window.matchMedia && matchMedia('(pointer:coarse)').matches;
     if (window.visualViewport) { visualViewport.addEventListener('resize', reponer); visualViewport.addEventListener('scroll', reponer); }
-    document.addEventListener('focusout', e => { if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) setTimeout(reponer, 250); });
+    if (tactil) {
+      ['touchstart', 'touchend', 'touchcancel'].forEach(e => document.addEventListener(e, x => { dedo = x.touches.length > 0; }, {passive: true}));
+      document.addEventListener('focusout', recolocar);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) recolocar(); else if (escribe()) document.activeElement.blur(); });   // al irse se cierra el teclado (lo escrito se queda)
+      window.addEventListener('pageshow', recolocar); window.addEventListener('orientationchange', recolocar);
+      window.addEventListener('hashchange', () => { if (escribe() && document.activeElement.closest('#cab')) document.activeElement.blur(); recolocar(); });
+    }
   }
   /* Efectos: la pantalla nueva sale del botón tocado; deslizar a la derecha (no desde el borde, que es del navegador) vuelve a la anterior */
   const appEl = document.getElementById('app'), baseRuta = h => String(h || '').split('?')[0].split('/').slice(0, 2).join('/');

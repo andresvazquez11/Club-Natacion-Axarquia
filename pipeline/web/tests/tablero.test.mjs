@@ -53,3 +53,17 @@ test('el detalle de cada tarjeta cuadra con su número, en todos los nadadores y
       for (const x of d) for (const y of filas(x)) assert.ok(y.r || y.rel, f + te); }
   }
 });
+test('el camino se adapta a lo que hay: caben todos los puntos, no se pierde ninguna carrera y la mejor sigue estando', () => {
+  for (const f of fs.readdirSync(path.join(RAIZ, 'panel')).filter(x => /^\d+\.json$/.test(x))) {
+    const R = C.carreras(JSON.parse(fs.readFileSync(path.join(RAIZ, 'panel', f))).s);
+    for (const k of new Set(R.map(r => r.ev + '|' + r.p))) for (const W of [250, 336, 520]) {
+      const L = R.filter(r => r.ev + '|' + r.p === k), {G} = C.agrupar(L, Math.floor((W - 62) / 19) + 1), X = C.repartir(G.map(g => Date.parse(g.r.f)), 26, W - 36, 19);
+      assert.equal(G.reduce((a, g) => a + g.L.length, 0), L.length, f + k); assert.equal(Math.min(...G.map(g => g.r.t)), Math.min(...L.map(r => r.t)), f + k);
+      for (const g of G) assert.equal(g.r.t, Math.min(...g.L.map(r => r.t)), f + k);
+      for (let i = 1; i < X.length; i++) assert.ok(X[i] - X[i - 1] > 15, `${f} ${k} ${W}: puntos a ${X[i] - X[i - 1]}`); assert.ok(X[X.length - 1] <= W - 35.9, `${f} ${k} se sale`);
+    }
+  }
+});
+test('las series y la final de una competición son un solo punto, con el mejor de los dos tiempos', () => {
+  const r = (f, t, c) => ({ f, t, c, te: '2526' }), g = C.agrupar([r('2026-01-10', 9100, 'A'), r('2026-01-11', 9000, 'A'), r('2026-01-18', 9200, 'B')], 9); assert.equal(g.por, 'comp'); assert.deepEqual([...g.G.map(x => x.r.t)], [9000, 9200]);
+});

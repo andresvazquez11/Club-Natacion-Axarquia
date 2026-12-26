@@ -101,3 +101,13 @@ test('modelo de predicción y referentes: franjas ordenadas, previsión nunca pe
     for (const [ev, l] of Object.entries(s.ref)) for (const r of l) { rf++; assert.ok(r.y <= s.y - 2, `${s.n} ${ev}: ${r.n}`); assert.ok(r.h.length >= 4); } }
   assert.ok(fr > 500 && rf > 500, `${fr} franjas y ${rf} referentes`);
 });
+
+test('con las dos piscinas juntas, la previsión nunca sale más lenta que lo que ya ha nadado este año', () => {
+  let n = 0, cambian = 0;
+  for (const f of fs.readdirSync(PAN).filter(f => /^\d+\.json$/.test(f))) { const D = leer(f), s = D.s;
+    for (const ev in s.evs) for (const base of ['25m', '50m']) { const ps = [base, base === '25m' ? '50m' : '25m'].filter(p => s.mod[ev + '|' + p]); if (!ps.length) continue;
+      const a = p => (x => x == null ? null : p === base ? x : P.pasar(x, p, base, s.g, ev)), p = P.piscinaPrev(s, ev, ps, base, '2627'), fin = a(p)(s.mod[ev + '|' + p].fin);
+      if (p !== ps[0]) cambian++;
+      for (const q of ps) { const m = P.mejor(s, ev, q, {t: '2627'}); if (!m || m[0] > D.modFecha) continue; n++; assert.ok(fin <= a(q)(m[1]) + 1, `${s.n} ${ev} en ${base}: prevé ${fin} y ya ha hecho ${a(q)(m[1])}`); } } }
+  assert.ok(n > 100 && cambian > 0, `${n} comprobadas, ${cambian} cambian de piscina`);
+});

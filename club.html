@@ -2183,10 +2183,10 @@ html.acuatico{--bg:#032a4d;--surf:rgba(4,20,56,.6);--surf-bd:rgba(150,205,255,.4
   --ink:#eaf6ff;--ink2:#bcd8ea;--ink3:#9dc0d6;--lab:#9fe8ff;--link:#7fe3ff;--on-bg:linear-gradient(135deg,#6ee7ff,#a78bfa);--on-ink:#06113a;--nav-bg:#050f2b;--cab-bg:#050f2b;--nav-bd:rgba(255,255,255,.1);--nav-ink:#9dc0d6;--nav-on:#ffd400;
   --field:#0a2c4d;--field-bd:rgba(255,255,255,.14);--field-ink:#bcd8ea;--graf-fondo:#06213c;
   --e-libre:#3b8cff;--e-espalda:#17b39f;--e-braza:#e0861a;--e-mariposa:#a866ea;--e-estilos:#94a3b8;
-  --p-sup:#06213c;--p-sup2:rgba(150,205,255,.12);--p-tx:#eaf6ff;--p-tx2:#bcd8ea;--p-tx3:#93b9d1;--p-via:#1f4c70;--p-yo:#ffd400;--p-otro:#5fb4e8;--p-req:#ff9466;--p-t1:#a9d3ec;--p-t2:#5f9dc4;--p-t3:#3f7093;--p-banda:#5fb4e8;--p-claro:#d5ecfa;--p-sel:#1b5a8c;--p-am:#ffd400}
+  --p-sup:#06213c;--p-sup2:rgba(150,205,255,.12);--p-tx:#eaf6ff;--p-tx2:#bcd8ea;--p-tx3:#93b9d1;--p-via:#1f4c70;--p-yo:#ffd400;--p-otro:#5fb4e8;--p-req:#ff9466;--p-t1:#a9d3ec;--p-t2:#5f9dc4;--p-t3:#3f7093;--p-banda:#5fb4e8;--p-claro:#d5ecfa;--p-sel:#1b5a8c;--p-am:#ffd400;--p-pre:#c3b1ff}
 html.clara{--bg:#f7fdff;--surf:rgba(255,255,255,.72);--surf-bd:rgba(255,255,255,.95);--solid:#fff;--inset:#eff6fa;--ln:#d6e4ec;--shadow:0 10px 30px rgba(40,110,210,.16),inset 0 1px 0 #fff;
   --ink:#0a2a3f;--ink2:#41606f;--ink3:#4f6d7b;--lab:#41606f;--link:#0a5fc4;--on-bg:linear-gradient(135deg,#0a5fe0,#6a48f0);--on-ink:#fff;--nav-bg:#fbfeff;--cab-bg:#fbfeff;--nav-bd:#d3e2ea;--nav-ink:#5b7886;--nav-on:#0a5fc4;--field:#fff;--field-bd:#c5d8e2;--graf-fondo:#fff;
-  --p-sup:#fff;--p-sup2:#eaf3f9;--p-tx:#0a2a3f;--p-tx2:#41606f;--p-tx3:#567381;--p-via:#cfdfe8;--p-yo:#0a5fe0;--p-otro:#7fa3b5;--p-req:#c8500e;--p-t1:#5f8296;--p-t2:#94b0be;--p-t3:#b9ccd6;--p-banda:#4a93c4;--p-claro:#1f4a63;--p-sel:#0a5fc4;--p-am:#9a6400}
+  --p-sup:#fff;--p-sup2:#eaf3f9;--p-tx:#0a2a3f;--p-tx2:#41606f;--p-tx3:#567381;--p-via:#cfdfe8;--p-yo:#0a5fe0;--p-otro:#7fa3b5;--p-req:#c8500e;--p-t1:#5f8296;--p-t2:#94b0be;--p-t3:#b9ccd6;--p-banda:#4a93c4;--p-claro:#1f4a63;--p-sel:#0a5fc4;--p-am:#9a6400;--p-pre:#6b3fc9}
 html{--r:18px;--r-acc:16px;scroll-padding-top:calc(var(--cab-h) + 64px)}
 body{font-variant-numeric:tabular-nums}
 .h{font-size:16px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--ink);margin-bottom:10px}
@@ -2588,8 +2588,10 @@ html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#
 }
 @media (max-width:380px){.p-chu{column-gap:5px!important;font-size:13px}.p-chu span small{font-size:10.5px}}
 @media (max-width:699px){.p-chu{grid-template-columns:minmax(0,1.15fr) minmax(0,1.1fr) minmax(0,.95fr) minmax(0,.9fr)}}
-.p-prev{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;padding:9px 12px;margin:0 0 12px;border-radius:12px;background:color-mix(in srgb,var(--p-yo) 13%,transparent)}.p-prev span{font-size:13px;font-weight:600;color:var(--p-tx)}.p-prev i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;background:var(--p-yo);opacity:.6}.p-prev b{font-size:20px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--p-tx)}.p-prev small{grid-column:1/-1;font-size:12.5px;color:var(--p-tx2)}
-@media (max-width:699px){.p-prev{grid-template-columns:1fr}}
+/* Tiempos NO nadados (previstos o esperados): color y letra propios en toda la ficha */
+.p-pv{font-family:ui-serif,"New York","Times New Roman",serif;font-style:italic;font-weight:600;color:var(--p-pre);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.p-prev,.p-cpre{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding:9px 12px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--p-pre) 65%,transparent);background:color-mix(in srgb,var(--p-pre) 9%,transparent)}.p-prev{margin:0 0 12px}
+.p-prev > span:first-child,.p-cpre > span:first-child{font-size:13px;font-weight:600;color:var(--p-tx);line-height:1.3}.p-prev em,.p-cpre em{font-style:normal;color:var(--p-pre)}.p-prev em{display:block;font-size:12px;font-weight:500}.p-prev > .p-pv,.p-cpre > .p-pv{font-size:21px}.p-prev > small,.p-cpre > small{grid-column:1/-1;font-size:12.5px;color:var(--p-tx2);margin-top:3px;line-height:1.35}
 @media (max-width:380px){.p-ts > div{grid-template-columns:66px 68px minmax(0,1fr);gap:0 6px}.p-ts .d{white-space:normal;font-size:12px}}
 .p-rk button.n{background:none;border:0;padding:4px 0;margin:0;font:inherit;font-weight:600;color:inherit;text-align:left;cursor:pointer;min-height:40px}.p-rk button.n > span{display:block;position:relative;padding-right:18px}.p-rk button.n small{display:block;font-size:12px;font-weight:500;color:var(--p-tx3);line-height:1.3}
 .p-rk button.n > span::after{content:"";position:absolute;right:2px;top:6px;width:7px;height:7px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .18s}.p-rk button.n[aria-expanded=true] > span::after{transform:translateY(4px) rotate(-135deg)}
@@ -2666,6 +2668,22 @@ canvas.tb-polvo{position:absolute;pointer-events:none;z-index:5;max-width:none}
 .p-eti{pointer-events:none}
 .pnl svg .p-eti text{font-size:12.5px;font-weight:800;fill:var(--p-req);paint-order:stroke;stroke:var(--p-sup);stroke-width:3px;stroke-linejoin:round}
 .p-como{margin-top:10px}.p-como summary{cursor:pointer;color:var(--link);font-size:13.5px;font-weight:600;padding:6px 0}.p-como .p-nota{margin-top:4px}
+
+/* «Su temporada»: delante lo nadado; debajo, en su caja a rayas, la previsión */
+.p-mej .p-car{grid-template-columns:4px minmax(0,1fr) auto;row-gap:10px}.p-real{text-align:right}.p-mej .p-real b{font-size:22px;color:var(--p-tx)}.p-mej .p-real small{display:block;font-size:12px;line-height:1.3;color:var(--p-tx2)}.p-cpre{grid-column:2/-1}.p-mej .p-cpre small:last-child{text-align:left}.p-mejn{grid-column:1/-1;margin:0;display:flex;gap:10px;align-items:baseline;text-shadow:none;padding:10px 14px;border-radius:12px;background:var(--surf)}
+.p-guia .g-pre{height:3px;margin-top:8px;background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 10px)}
+/* «De dónde viene»: la temporada elegida para comparar */
+.p-ts [data-cmp]{cursor:pointer}.p-ts .no .t i{background:none;box-shadow:inset 0 0 0 2px var(--p-tx3)}.p-ts .no b{color:var(--p-tx2)}.p-ts .cmp{box-shadow:inset 0 0 0 1.5px var(--p-t1)}.p-elige{margin:8px 0 10px}
+@media (max-width:699px){.p-ts .cmp{box-shadow:none;background:color-mix(in srgb,var(--p-t1) 15%,transparent)}}
+.pnl svg text.p-evt{font-size:12.5px;font-weight:800;fill:var(--p-t1);paint-order:stroke;stroke:var(--p-sup);stroke-width:3px;stroke-linejoin:round}
+.tb-gs{font-size:13px;color:var(--p-tx2);margin:2px 0 0;line-height:1.35}.tb-evo .te{stroke-dasharray:2 4}
+.p-cual{margin:0 0 12px;padding:9px 12px;border-radius:12px;background:var(--p-sup2);font-size:13.5px;line-height:1.4;color:var(--p-tx2)}.p-cual b{color:var(--p-tx)}
+/* los campeonatos se quedan a la vista, bajo la barra de pruebas, mientras se lee su parte */
+#p-objetivos .p-metas{position:sticky;top:calc(var(--cab-h) + var(--p-pr-h,58px) - 1px);z-index:11;margin:0 calc(-1 * var(--gut)) 14px;padding:8px var(--gut);background:var(--cab-bg);border-bottom:1px solid var(--nav-bd)}
+.pnl .p-para{margin:0 0 2px;font-size:12.5px;font-weight:700;color:var(--p-am)}
+/* categoría bajo las edades: discreta, y algo más viva la de esta temporada */
+.pnl svg path.p-cat{stroke:var(--p-tx3);stroke-width:1.5;stroke-linecap:round;opacity:.4;fill:none}.pnl svg text.p-cat{font-size:10.5px;fill:var(--p-tx3)}
+.pnl svg path.p-cat.on{stroke:var(--p-yo);opacity:1}.pnl svg text.p-cat.on{fill:var(--p-tx);font-weight:700}
 
 </style>
 </head>
@@ -4308,6 +4326,12 @@ document.addEventListener('click', ev => {
   /* equivalencia entre piscinas: tabla de la RFEN (piscinas.js) */
   const pasar = pasarPiscina;
   const otra = p => p === '25m' ? '50m' : '25m';
+  /* Hay una previsión para cada piscina y cada una solo cuenta con lo nadado en ella. Mirando las dos juntas vale la de la piscina en la que ha hecho su mejor marca del año:
+     con la otra, lo previsto podía salir más lento que lo que ya ha nadado */
+  function piscinaPrev(s, ev, pools, base, t) {
+    const v = p => { const m = mejor(s, ev, p, {t}); return m ? (p === base ? m[1] : pasar(m[1], p, base, s.g, ev)) || Infinity : Infinity; };
+    return pools.reduce((a, p) => !a || v(p) < v(a) ? p : a, null);
+  }
   /* las dos piscinas juntas: todas las marcas de una prueba en 25 m (o en 50 m si solo ha nadado en esa). Las pasadas de una a otra llevan la real en m[7] = {cs, pool} */
   function junta(s, ev) {
     const M = s.evs[ev] || [], base = M.some(m => m[2] === '25m') || !M.length ? '25m' : '50m';
@@ -4399,7 +4423,7 @@ document.addEventListener('click', ev => {
       return {...r, antes: a ? a[1] : null, antesF: a ? a[0] : null, par: p ? p[5] : null, puesto: p ? p[6] : null, gan: p && p[9] ? p[9][1] : null}; });
     return {comp: u.comp, fecha: ini, lugar: u.lugar, pool: u.pool, carreras, txt: par ? par.txt : null};
   }
-  G.PNL = {junta, piscinaDe, pasar, otra, proxima, haceUnAnyo, plan, ritmo, MES_MEJORA, leToca, uno, fmt, seg, dia, diaC, nomT, dias, diaTemp, fechaTemp, mejor, prob, marcaProb, nivel, deCada, filas, consejos, puntos, carreraPts, ultima, interp};
+  G.PNL = {junta, piscinaPrev, piscinaDe, pasar, otra, proxima, haceUnAnyo, plan, ritmo, MES_MEJORA, leToca, uno, fmt, seg, dia, diaC, nomT, dias, diaTemp, fechaTemp, mejor, prob, marcaProb, nivel, deCada, filas, consejos, puntos, carreraPts, ultima, interp};
 })(typeof window === 'undefined' ? globalThis : window);
 
 /* ── vistas/tablero.js ── */
@@ -4419,6 +4443,19 @@ const TABLERO = (() => {
     const L = Object.entries(s.evs).flatMap(([ev, l]) => l.map(m => ({ev, f: m[0], t: m[1], p: m[2], pts: m[3] || 0, te: m[4], c: m[5]}))).sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : b.t - a.t), m = {};
     L.forEach(r => { const k = r.ev + '|' + r.p; r.a = m[k] === undefined ? null : m[k]; r.mm = r.a !== null && r.t < r.a; if (r.a === null || r.t < r.a) m[k] = r.t; });
     return L;
+  }
+  /* Gráfica del camino, según lo que haya que enseñar: un punto por competición (series y final son la misma) y, si aún no caben, por mes, por trimestre o por temporada. El punto es siempre su mejor tiempo de ese grupo */
+  const HUECO = 19, POR = {comp: ['de cada competición', ''], mes: ['de cada mes', 'de ese mes'], tri: ['de cada trimestre', 'de ese trimestre'], temp: ['de cada temporada', 'de esa temporada']};
+  function agrupar(L, max) {
+    const junta = igual => L.reduce((G, r) => { const g = G[G.length - 1]; if (g && igual(g.L[g.L.length - 1], r)) { g.L.push(r); if (r.t < g.r.t) g.r = r; } else G.push({r, L: [r]}); return G; }, []);
+    const mes = r => (+r.f.slice(0, 4)) * 12 + +r.f.slice(5, 7) - 9, F = {comp: (a, b) => a.c === b.c && a.te === b.te && Date.parse(b.f) - Date.parse(a.f) < 6 * 864e5, mes: (a, b) => mes(a) === mes(b), tri: (a, b) => Math.floor(mes(a) / 3) === Math.floor(mes(b) / 3), temp: (a, b) => a.te === b.te};
+    let r; for (const por of Object.keys(F)) { r = {por, G: junta(F[por])}; if (r.G.length <= max) break; } return r;
+  }
+  /* sitio de cada punto: según su fecha, pero nunca a menos de «hueco» del anterior (los parones largos ceden el sitio) */
+  function repartir(t, x0, x1, hueco) {
+    const D = t.slice(1).map((v, i) => v - t[i]), A = x1 - x0, h = Math.min(hueco, A / Math.max(1, D.length)), suma = k => D.reduce((a, d) => a + Math.max(h, d * k), 0);
+    let lo = 0, hi = A / Math.max(1, t[t.length - 1] - t[0]); for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (suma(m) > A) hi = m; else lo = m; }
+    const X = [x0]; D.forEach(d => X.push(X[X.length - 1] + Math.max(h, d * lo))); return X;
   }
   /* rel: fechas de sus relevos. También son carreras suyas, así que suman en las carreras y en los días.
      Los equipos de relevos están guardados desde julio de 2026 (carreras/): en la 25-26 se dice, porque faltan los de antes */
@@ -4577,7 +4614,7 @@ const TABLERO = (() => {
   function cabMej() {
     const {te, L, mejores} = V.N, vis = L.slice(0, TOPE), c = $('.tb-mej');
     c.innerHTML = `<div class="tb-lis"><div class="tb-cab"><h2>${mejores ? 'Sus mejores marcas, por puntos' : te === T ? 'Sus marcas nuevas de esta temporada' : `Sus marcas nuevas de la ${nomT(te)}`}</h2></div><ul class="tb-mj">${vis.map((m, i) => `<li><button type="button" data-ev="${m.ev}" data-pool="${m.p}" data-i="${i}"><span><b>${m.ev}</b><small>${mejores ? dia(m.f) : `${diaC(m.f)}, ${m.a ? `antes ${fmt(m.a)}` : 'primera vez'}`}</small></span><span class="der"><span class="tm">${fmt(m.t)}</span> ${tag(m.p)}<small${mejores ? ' class="pts"' : ''}>${mejores ? `${m.pts} puntos` : m.a ? '−' + seg(m.a - m.t) : 'nueva'}</small></span></button></li>`).join('')}</ul>${L.length > TOPE ? `<a class="tb-mas" href="${fichaHref(X.sw, 'marcas')}">Ver todas sus marcas</a>` : ''}</div>
-      <div class="tb-gra"><div class="tb-cab"><h2 class="tb-gt"></h2><span class="tb-gp"></span></div><div class="tb-evo"></div><p class="tb-lee"></p></div>`;
+      <div class="tb-gra"><div class="tb-cab"><h2 class="tb-gt"></h2><span class="tb-gp"></span></div><p class="tb-gs"></p><div class="tb-evo"></div><p class="tb-lee"></p></div>`;
   }
   function semana() {
     const P = V.PX, h = $('.tb-falta'); if (!P.length) { h.innerHTML = '<p class="tb-suave">Todavía no hay más competiciones publicadas para su categoría.</p>'; return; }
@@ -4624,14 +4661,20 @@ const TABLERO = (() => {
   }
   /* su camino en la prueba elegida, solo con las marcas de una piscina */
   function grafica(mover) {
-    const ev = X.S.ev, L = V.R.filter(r => r.ev === ev && r.p === V.pool), h = $('.tb-evo'), W = Math.max(250, Math.round(h.clientWidth || 320)), HH = window.innerWidth > 1019 ? 290 : 200, lee = $('.tb-lee');
-    $('.tb-gt').textContent = `Su camino en ${ev}`; $('.tb-gp').innerHTML = tag(V.pool);
+    const ev = X.S.ev, L = V.R.filter(r => r.ev === ev && r.p === V.pool), h = $('.tb-evo'), W = Math.max(250, Math.round(h.clientWidth || 320)), HH = window.innerWidth > 1019 ? 290 : 220, lee = $('.tb-lee'), sub = $('.tb-gs');
+    $('.tb-gt').textContent = `Su camino en ${ev}`; $('.tb-gp').innerHTML = tag(V.pool); sub.textContent = '';
     if (L.length < 2) { h.innerHTML = `<svg viewBox="0 0 ${W} 120" width="${W}" height="120" role="img" aria-label="Una sola marca: ${fmt(L[0].t)}"><text class="g" x="${W / 2}" y="46" text-anchor="middle">${fmt(L[0].t)}</text><circle class="mej" cx="${W / 2}" cy="70" r="6.5"/></svg>`; lee.textContent = `${dia(L[0].f)}. Es su primera marca en esta piscina: cuando la repita, aquí se verá cómo va bajando.`; return; }
-    const t = L.map(r => Date.parse(r.f)), c = L.map(r => r.t), mn = Math.min(...c), mx = Math.max(...c), bi = c.indexOf(mn), x = v => 26 + (v - t[0]) / (t[t.length - 1] - t[0] || 1) * (W - 62), y = v => HH - 56 - (v - mn) / (mx - mn || 1) * (HH - 96), P = L.map((r, i) => [x(t[i]), y(r.t)].map(v => +v.toFixed(1))), d = 'M' + P.map(p => p.join(' ')).join('L'), u = P.length - 1, izq = P[bi][0] < 90;
-    h.innerHTML = `<svg viewBox="0 0 ${W} ${HH}" width="${W}" height="${HH}" role="img" aria-label="Sus ${L.length} carreras de ${ev} en ${pc(V.pool)}, los tiempos rápidos abajo"><defs><linearGradient id="tbar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--p-yo)" stop-opacity=".3"/><stop offset="1" stop-color="var(--p-yo)" stop-opacity="0"/></linearGradient></defs>
-      ${[40, (HH - 16) / 2, HH - 56].map(v => `<path class="rej" d="M0 ${v}H${W}"/>`).join('')}<path class="ar" d="${d}L${P[u][0]} ${HH - 32}L${P[0][0]} ${HH - 32}Z" fill="url(#tbar)"/><path class="li" d="${d}"/>${P.map((p, i) => `<circle class="${i === bi ? 'mej' : 'pu'}" cx="${p[0]}" cy="${p[1]}" r="${i === bi ? 6.5 : L.length > 25 ? 3 : 4.5}"/>`).join('')}
-      ${bi ? `<text class="g" x="${Math.max(2, P[0][0] - 22)}" y="${P[0][1] - 14}">${fmt(c[0])}</text>` : ''}<text class="g" x="${izq ? Math.max(2, P[bi][0] - 22) : Math.min(W - 2, P[bi][0] + 24)}" y="${P[bi][1] + 25}" text-anchor="${izq ? 'start' : 'end'}">${fmt(mn)}</text><text x="2" y="${HH - 3}">${dia(L[0].f)}</text><text x="${W - 2}" y="${HH - 3}" text-anchor="end">${dia(L[u].f)}</text></svg>`;
-    X.deslizar(h, P.map(p => p[0]), bi, 24, HH - 56, i => { const r = L[i]; lee.innerHTML = `<b>${fmt(r.t)}</b>, ${dia(r.f)}. ${esc(nombre(r.c || ''))}${i === bi ? ', su mejor marca' : ''}`; });
+    const {G, por} = agrupar(L, Math.floor((W - 62) / HUECO) + 1), n = G.length, c = G.map(g => g.r.t), mn = Math.min(...c), mx = Math.max(...c), bi = c.indexOf(mn), xs = repartir(G.map(g => Date.parse(g.r.f)), 26, W - 36, HUECO), y = v => HH - 56 - (v - mn) / (mx - mn || 1) * (HH - 96), P = G.map((g, i) => [xs[i], y(g.r.t)].map(v => +v.toFixed(1))), d = 'M' + P.map(p => p.join(' ')).join('L'), u = n - 1, izq = P[bi][0] < 90;
+    sub.textContent = `Cuanto más abajo, más rápido.${n < L.length ? ` Cada punto es su mejor tiempo ${POR[por][0]}.` : ''}`;
+    // temporadas: una raya fina entre una y otra, y su nombre debajo si cabe
+    const tr = []; G.forEach((g, i) => { const z = tr[tr.length - 1]; if (z && z.te === g.r.te) z.b = i; else tr.push({te: g.r.te, a: i, b: i}); });
+    let fin = -99; const tes = tr.map((z, i) => { const x0 = i ? (xs[z.a - 1] + xs[z.a]) / 2 : 0, x1 = i < tr.length - 1 ? (xs[z.b] + xs[z.b + 1]) / 2 : W, m = Math.max(17, Math.min(W - 17, (x0 + x1) / 2)), cabe = m - 17 > fin + 4; if (cabe) fin = m + 17;
+      return `${i ? `<path class="rej te" d="M${x0.toFixed(1)} 24V${HH - 32}"/>` : ''}${cabe ? `<text x="${m.toFixed(1)}" y="${HH - 8}" text-anchor="middle">${nomT(z.te)}</text>` : ''}`; }).join('');
+    const y1 = Math.min(...P.filter(p => p[0] < P[0][0] + 44).map(p => p[1])) - 14;
+    h.innerHTML = `<svg viewBox="0 0 ${W} ${HH}" width="${W}" height="${HH}" role="img" aria-label="Su camino en ${ev} en ${pc(V.pool)}, ${L.length} carreras, los tiempos rápidos abajo"><defs><linearGradient id="tbar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--p-yo)" stop-opacity=".3"/><stop offset="1" stop-color="var(--p-yo)" stop-opacity="0"/></linearGradient></defs>
+      ${[40, (HH - 16) / 2, HH - 56].map(v => `<path class="rej" d="M0 ${v}H${W}"/>`).join('')}${tes}<path class="ar" d="${d}L${P[u][0]} ${HH - 32}L${P[0][0]} ${HH - 32}Z" fill="url(#tbar)"/><path class="li" d="${d}"/>${P.map((p, i) => `<circle class="${i === bi ? 'mej' : 'pu'}" cx="${p[0]}" cy="${p[1]}" r="${i === bi ? 6.5 : 4.5}"/>`).join('')}
+      ${bi ? `<text class="g" x="${Math.max(2, P[0][0] - 22)}" y="${y1}">${fmt(c[0])}</text>` : ''}<text class="g" x="${izq ? Math.max(2, P[bi][0] - 22) : Math.min(W - 2, P[bi][0] + 24)}" y="${P[bi][1] + 25}" text-anchor="${izq ? 'start' : 'end'}">${fmt(mn)}</text></svg>`;
+    X.deslizar(h, P.map(p => p[0]), bi, 24, HH - 56, i => { const {r, L: M} = G[i], k = M.length; lee.innerHTML = `<b>${fmt(r.t)}</b>, ${dia(r.f)}. ${esc(nombre(r.c || ''))}${i === bi ? ', su mejor marca' : ''}${k < 2 ? '' : por === 'comp' ? `. La nadó ${k} veces: ${M.map(m => fmt(m.t)).join(' y ').replace(/ y (?=.* y )/g, ', ')}` : `. La mejor de ${k} carreras ${POR[por][1]}`}`; });
     if (mover) linea();
   }
   function linea() {
@@ -4666,7 +4709,7 @@ const TABLERO = (() => {
     ver = new IntersectionObserver(O => { for (const o of O) if (o.isIntersecting) { ver.unobserve(o.target); const c = o.target, t = (n++ % 7) * 90; setTimeout(() => { c.style.opacity = ''; if (V !== v || !H.isConnected) return; an(c, [{opacity: 0, transform: 'translateY(26px) scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 600}); ENTRA[c.dataset.tb](); }, t); setTimeout(() => { n = 0; }, 900); } }, {threshold: .12});
     L.forEach(c => ver.observe(c));
   }
-  return {montar, pintar, cita, cuentas: {carreras, numeros, detalle, nuevas, estilos, comparar, nombre, rango, metas}};
+  return {montar, pintar, cita, cuentas: {agrupar, repartir, carreras, numeros, detalle, nuevas, estilos, comparar, nombre, rango, metas}};
 })();
 
 /* ── vistas/panel.js ── */
@@ -4683,6 +4726,7 @@ const PANEL = (() => {
   const plano = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const corto = t => String(t).replace(/^(Final )?[XVLI]+ /, '$1').replace(/Campeonato (de )?/, 'Cto. ').replace(/Prebenjamín – Benjamín( – Alevín)?/, '').replace(/ - Málaga$/, '').replace(/ – Zona oriental/i, '').replace(/\s+/g, ' ').trim();
   const abre = c => c.nombre.replace(/^[XVLI]+ /, '').replace(/Campeonato de /, '').replace(/\s*\(.*?\)/g, '').replace(/ · nacidos.*/, '');
+  const para = c => `<p class="p-para">Para el ${esc(c.nombre.replace(/^[XVLI]+ /, '').replace(/\s*\(.*?\)/g, '').replace(/ · nacidos.*/, ''))}</p>`;      // de qué campeonato habla cada bloque
   const S = {}; let D = null, R = null, TB = null;                    // S: lo elegido en pantalla · D: datos del nadador · R: su contenedor
   const $ = (q, e = R) => e.querySelector(q), $$ = (q, e = R) => [...e.querySelectorAll(q)];
   // En el móvil las tarjetas se deslizan: la elegida tiene que quedar a la vista.
@@ -4690,6 +4734,11 @@ const PANEL = (() => {
   const mv = () => window.innerWidth < 700, ancho = el => Math.max(260, Math.round(el.clientWidth || 340));
   const svg = (W, H, txt, c, x = '') => `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(txt)}" ${x}>${c}</svg>`;
   const ejeY = (lo, hi, Y, x0, x1) => { const p = [20, 50, 100, 200, 500, 1000, 2000, 3000, 6000].find(k => (hi - lo) / k <= 6) || 12000; let o = ''; for (let v = Math.ceil(lo / p) * p; v < hi; v += p) o += `<line class="p-rej" x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${x0 - 7}" y="${Y(v) + 4}" text-anchor="end">${fmt(v).replace('.00', '')}</text>`; return o; };
+  // debajo de las edades, en pequeño, la categoría que les toca (las de generar.py: iguales para niños y niñas); resaltada, la de ahora
+  const CAT_EDAD = [[7, 9, 'Preb.'], [10, 11, 'Benjamín'], [12, 13, 'Alevín'], [14, 15, 'Infantil'], [16, 18, 'Júnior']];
+  const ejeEdad = (eds, X, H, edad, x1) => { const e0 = eds[0], e1 = eds[eds.length - 1], m = (X(e1) - X(e0)) / (e1 - e0) / 2 - 3;
+    return eds.map(e => `<text x="${X(e)}" y="${H - 27}" text-anchor="middle" ${e === edad ? 'class="f"' : ''}>${e}</text>`).join('') + CAT_EDAD.filter(c => c[1] >= e0 && c[0] <= e1).map(([a, b, n]) => { const i = X(Math.max(a, e0)) - m, j = Math.min(X(Math.min(b, e1)) + m, x1 + 9), on = edad >= a && edad <= b ? ' on' : '', t = j - i < 48 ? n.slice(0, 4).replace(/\.?$/, '.') : n;
+      return `<path class="p-cat${on}" d="M${i} ${H - 20}H${j}"/><text class="p-cat${on}" x="${(i + j) / 2}" y="${H - 7}" text-anchor="middle">${t}</text>`; }).join(''); };
   const leyenda = L => `<div class="p-ley">${L.filter(Boolean).map(([c, t, k]) => `<span><i class="${k || ''}" style="--c:${c}"></i>${t}</span>`).join('')}</div>`;
   const datos = f => fetch(`panel/${f}.json`, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 
@@ -4739,8 +4788,11 @@ const PANEL = (() => {
     return {v: j, base, mez, todo, src, tip: tp ? [paso(tp[0], src), ...tp.slice(1)] : null, eqSrc: src !== base, paso, tag: todo && mez ? '<span class="pool-tag">25 y 50 m juntas</span>' : pTag(base)};
   }
   /* la previsión de final de temporada, igual en todas las gráficas: la más probable y entre qué tiempos acaban 8 de cada 10 (en la piscina que se mira; si solo la hay en la otra, convertida) */
-  function previsto(V) { const s = S.s, p = [V.base, otra(V.base)].find(p => s.fan[S.ev + '|' + p]); if (!p) return null; const q = s.fan[S.ev + '|' + p].q, m = s.mod[S.ev + '|' + p], [fin, a, b] = [m ? m.fin : q[10], q[2], q[18]].map(c => p === V.base ? c : PNL.pasar(c, p, V.base, s.g, S.ev)); return fin && a && b ? {fin, a, b} : null; }
+  function previsto(V) { const s = S.s, p = PNL.piscinaPrev(s, S.ev, [V.base, otra(V.base)].filter(p => s.fan[S.ev + '|' + p]).slice(0, V.todo ? 2 : 1), V.base, T); if (!p) return null; const q = s.fan[S.ev + '|' + p].q, m = s.mod[S.ev + '|' + p], [fin, a, b] = [m ? m.fin : q[10], q[2], q[18]].map(c => p === V.base ? c : PNL.pasar(c, p, V.base, s.g, S.ev)); return fin && a && b ? {fin, a, b} : null; }
   const hoyFin = () => diaTemp(D.hoy, T) >= 330;      // acabada la temporada ya no hay nada que prever
+  /* Todo tiempo que NO ha nadado (previsto o esperado) va siempre así: en lila, en cursiva y con otra letra. Los nadados, nunca. En las gráficas la previsión es amarilla como el nadador, pero a rayas */
+  const pv = cs => `<span class="p-pv">${fmt(cs)}</span>`;
+  const cajaPrev = (fin, txt) => `<div class="p-prev"><span>Previsión para final de temporada<em>Es un cálculo, todavía no lo ha nadado</em></span>${pv(fin)}<small>${txt}</small></div>`;
   const barraPrev = (x, Y, R) => `<line x1="${x}" x2="${x}" y1="${Y(R.a)}" y2="${Y(R.b)}" stroke="var(--p-yo)" stroke-width="5" opacity=".45" stroke-linecap="round"/><circle cx="${x}" cy="${Y(R.fin)}" r="6" fill="var(--p-sup)" stroke="var(--p-yo)" stroke-width="2.5"/>`;
   const otra = PNL.otra, real = o => o ? ` <span class="p-eq">(calculado: hizo ${fmt(o.cs)} en ${pc(o.pool)}${o.pool === '50m' ? ` − ${segPiscinas(S.s.g, S.ev).toFixed(2)} s` : ''})</span>` : '', ap = o => o ? '≈\u00a0' : '';
   const notaMez = V => V.mez ? ` Punto hueco: la nadó en 50 m y aquí se le restan ${segPiscinas(S.s.g, S.ev).toFixed(2)} s para pasarla a 25 m. Para ver solo las reales, elige 25 m o 50 m arriba.` : '';
@@ -4755,12 +4807,33 @@ const PANEL = (() => {
     const mover = e => { const b = sv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W; ir(xs.reduce((m, v, i) => Math.abs(v - x) < Math.abs(xs[m] - x) ? i : m, 0)); };
     sv.style.touchAction = 'pan-y'; sv.append(cur, zo); zo.onpointermove = mover; zo.onpointerdown = mover; zo.onpointerleave = e => { if (e.pointerType === 'mouse') ir(i0); }; ir(i0);
   }
+  /* Al elegir una prueba se rehacen todos los bloques y los de arriba cambian de alto: sin esto la página se movía bajo el dedo.
+     Se deja en su sitio lo que se ha tocado (o, si se tocó la barra fija de pruebas, el bloque que se estaba leyendo) */
+  function quieta(b, hacer) {
+    const caja = b.closest('[data-z]'), barra = caja && caja.dataset.z === 'pru', cl = b.classList[0], mas = !!b.closest('details.p-mas'), arriba = e => e.getBoundingClientRect().top;
+    let sigue = () => b.isConnected ? b : caja && $(`${cl ? '.' + cl : ''}[data-ev="${b.dataset.ev}"]`, caja), y = arriba(b), ancla = null;
+    if (barra) {      // se sujeta la gráfica que se está mirando; si no hay ninguna a la vista, el primer bloque bajo la barra. Con la barra aún sin pegar arriba se sujeta la propia barra
+      const q = caja.getBoundingClientRect(), fija = q.top < 90, bajo = q.bottom, ve = e => { const r = e.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, innerHeight - 70) - Math.max(r.top, bajo)); };
+      const Z = $$('[data-z]').filter(e => e !== caja && e.dataset.z !== 'metas' && !e.parentElement.closest('[data-z]')), ref = fija && Z.find(e => ve(e) > 8), gs = fija ? Z.flatMap(z => $$('.p-gr', z).map((g, i) => ({z, i, g, v: ve(g)}))) : [], g = gs.reduce((a, x) => x.v > 90 && (!a || x.v > a.v) ? x : a, null);
+      const an = S.ancla, sigo = an && fija && an.z.isConnected && Math.abs(scrollY - an.sy) < 3;      // no ha movido la página desde el cambio anterior: sigue mirando la misma gráfica, aunque la prueba de en medio no la tuviera
+      if (!fija) y = q.top;
+      const G0 = sigo ? an : g && {z: g.z, i: g.i, y: arriba(g.g)}, yg = G0 && G0.y, yr = ref && arriba(ref), vale = e => e && e.isConnected && e.getClientRects().length;
+      sigue = !fija ? () => caja : () => { const n = G0 && $$('.p-gr', G0.z)[G0.i]; if (vale(n)) { y = yg; return n; } const e = G0 ? G0.z : ref; if (vale(e)) { y = G0 ? bajo + 12 : yr; return e; }      // esa prueba no tiene esa gráfica: el bloque, o el siguiente, desde el principio
+        const k = Z.slice(Z.indexOf(e) + 1).find(vale); y = bajo + 12; return k || null; }; ancla = G0; }
+    hacer();
+    if (mas && caja) $$('details.p-mas', caja).forEach(m => { m.open = true; });      // la prueba tocada estaba en «Ver las otras»: que no se cierre
+    const ajusta = () => { const e = sigue(), d = e && e.isConnected && e.getClientRects().length ? arriba(e) - y : 0; if (Math.abs(d) > 1) window.scrollBy({top: d, behavior: 'instant'}); };
+    let sy; const apunta = () => { sy = scrollY; S.ancla = ancla && {...ancla, sy: scrollY}; };
+    ajusta(); apunta(); requestAnimationFrame(() => { if (Math.abs(scrollY - sy) < 2) { ajusta(); apunta(); } });      // otra vez antes de que se vea: la web retoca algunos textos nada más pintarlos (lenguajeFamilias)
+  }
   function clic(e) {
     const rf = e.target.closest('[data-ref]'); if (rf) { S.ref = +rf.dataset.ref; referente(); return; }
     const b = e.target.closest('[data-ev],[data-pool],[data-amb],[data-meta],[data-ir]'); if (!b) return; const d = b.dataset;
-    if (d.meta) { S.meta = d.meta; metas(); plegables(R); } else if (d.amb) { S.amb = +d.amb; posicion(); }
-    else if (d.ev) { S.ev = d.ev; S.rp = d.pool || null; if (S.pool !== 'todo' && !(S.s.evs[S.ev] || []).some(m => m[2] === S.pool)) S.pool = 'todo'; pintar(); }
-    else if (d.pool) { S.pool = d.pool; pintar(); }
+    if (d.meta) { const M = z('metas'), pegada = M.getBoundingClientRect().bottom > z('obj').getBoundingClientRect().top + 4; S.meta = d.meta; metas(); plegables(R);
+      if (pegada) window.scrollBy({top: z('obj').getBoundingClientRect().top - M.getBoundingClientRect().bottom - 12, behavior: 'instant'}); }      // con la barra ya pegada arriba, el campeonato nuevo se ve desde el principio
+    else if (d.amb) { S.amb = +d.amb; posicion(); }
+    else if (d.ev) { S.ev = d.ev; S.rp = d.pool || null; if (S.pool !== 'todo' && !(S.s.evs[S.ev] || []).some(m => m[2] === S.pool)) S.pool = 'todo'; quieta(b, pintar); }
+    else if (d.pool) { S.pool = d.pool; quieta(b, pintar); }
     if (d.ir) { const el = document.getElementById(d.ir); if (el) { e.preventDefault(); abrir(el, true); el.scrollIntoView({behavior: 'smooth', block: 'start'}); } }
   }
   function pintar() {
@@ -4818,13 +4891,17 @@ const PANEL = (() => {
   function mejores() {
     const L = Object.entries(S.s.mod).map(([k, m]) => ({ev: k.split('|')[0], pool: k.split('|')[1], ...m})), max = (l, f) => l.reduce((a, b) => !a || f(b) > f(a) ? b : a, null), h = z('mej');
     const a = max(L.filter(m => m.pct !== null), m => m.pct), g = m => 1 - m.fin / m.pas, b = max(L.filter(m => m.pas && m.fin < m.pas), g);
-    const t = (et, m, p) => `<button class="p-car${m.ev === S.ev ? ' on' : ''}" data-ev="${m.ev}" data-pool="${m.pool}">${fr(m.ev)}<span class="n"><small>${et}</small>${m.ev} ${pTag(m.pool)}</span><b>${fmt(m.fin)}</b><small>${p}</small><small>previsto</small></button>`;
-    h.hidden = !a && !b; h.innerHTML = (a ? t('La que mejor se le da para su edad', a, a.pct >= 50 ? `Más rápido que el ${Math.min(99, a.pct)} % de su edad` : 'Donde más cerca está de los de su edad') : '') + (b ? t('La que más progresa', b, `Año pasado ${fmt(b.pas)}, un ${(100 * g(b)).toFixed(1).replace('.', ',')} % menos`) : '');
+    // siempre delante, lo que ha nadado de verdad: este año en esa piscina; si no, el año pasado; si no, en la otra piscina
+    const nadado = m => { const en = (p, t) => mejor(S.s, m.ev, p, {t}), o = otra(m.pool), [r, q] = [[en(m.pool, T), 'este año'], [en(m.pool, TA), 'el año pasado'], [en(o, T), 'este año'], [en(o, TA), 'el año pasado']].find(x => x[0]) || []; return r ? `<span class="p-real"><b>${fmt(r[1])}</b>${r[2] === m.pool ? '' : ' ' + pTag(r[2])}<small>su mejor marca<br>${q}, ${(q === 'este año' ? diaC : dia)(r[0])}</small></span>` : '<span class="p-real"><small>aún sin marca</small></span>'; };
+    const t = (et, m, p) => `<button class="p-car${m.ev === S.ev ? ' on' : ''}" data-ev="${m.ev}" data-pool="${m.pool}">${fr(m.ev)}<span class="n"><small>${et}</small>${m.ev} ${pTag(m.pool)}</span>${nadado(m)}<span class="p-cpre"><span><em>Previsión</em> para final de temporada</span>${pv(m.fin)}<small>${p}</small></span></button>`;
+    h.hidden = !a && !b; h.innerHTML = (a ? t('La que mejor se le da para su edad', a, a.pct >= 50 ? `Si lo cumple, iría por delante del ${Math.min(99, a.pct)} % de su edad.` : 'Es donde más cerca quedaría de los de su edad.') : '') + (b ? t('La que más progresa', b, `Si lo cumple, bajaría ${seg(b.pas - b.fin)} su mejor marca del año pasado (${fmt(b.pas)}).`) : '') + `<p class="p-nota p-mejn"><span>Los tiempos <span class="p-pv">escritos así</span> son <b>cálculos</b>, no marcas: salen de lo que ya ha nadado y de cómo progresan los nadadores de su edad y su nivel.</span></p>`;
   }
   function franja() {
-    const s = S.s, ev = S.ev, h = z('fra'), V = vista(), po = [V.base, ...(V.todo ? [otra(V.base)] : [])].find(p => s.mod[ev + '|' + p] && s.mod[ev + '|' + p].b), md = po && s.mod[ev + '|' + po]; h.hidden = !po; if (!po) return;
+    const s = S.s, ev = S.ev, h = z('fra'), V = vista(), po = PNL.piscinaPrev(s, ev, [V.base, ...(V.todo ? [otra(V.base)] : [])].filter(p => s.mod[ev + '|' + p] && s.mod[ev + '|' + p].b), V.base, T), md = po && s.mod[ev + '|' + po]; h.hidden = !po; if (!po) return;
     const hoyD = diaTemp(D.hoy, T), ds = D.modDias, B = md.b, en = (d, j) => { const x = Math.max(ds[0], Math.min(ds[ds.length - 1], d)); let i = 0; while (i < ds.length - 2 && ds[i + 1] < x) i++; return B[i][j] + (B[i + 1][j] - B[i][j]) * (x - ds[i]) / (ds[i + 1] - ds[i]); };
-    const M = (s.evs[ev] || []).filter(m => m[4] === T && (m[2] === po || V.todo)).map(m => ({d: diaTemp(m[0], T), f: m[0], cs: m[2] === po ? m[1] : PNL.pasar(m[1], m[2], po, s.g, ev), o: m[2] === po ? null : {cs: m[1], pool: m[2]}, c: m[5]})).filter(m => m.cs), u = M[M.length - 1];
+    const M = (s.evs[ev] || []).filter(m => m[4] === T && (m[2] === po || V.todo)).map(m => ({d: diaTemp(m[0], T), f: m[0], cs: m[2] === po ? m[1] : PNL.pasar(m[1], m[2], po, s.g, ev), o: m[2] === po ? null : {cs: m[1], pool: m[2]}, c: m[5]})).filter(m => m.cs)
+      // un punto por competición, con su mejor tiempo: las series y la final salían como dos puntos el mismo día y no se entendía
+      .reduce((L, m) => { const a = L[L.length - 1]; if (a && a.c === m.c && m.d - a.d < 6) L[L.length - 1] = {...(m.cs < a.cs ? m : a), L: [...a.L, m]}; else L.push({...m, L: [m]}); return L; }, []), u = M[M.length - 1], mas = M.flatMap(m => m.L).filter(m => !m.o).reduce((a, m) => !a || m.cs < a.cs ? m : a, null);
     const zona = u && [0, 1, 3, 4].map(j => en(u.d, j)), n = u ? u.cs <= zona[0] ? 0 : u.cs <= zona[1] ? 1 : u.cs <= zona[2] ? 2 : u.cs <= zona[3] ? 3 : 4 : null, q = s.fan[ev + '|' + po].q, r10 = q[2], r90 = q[18], cam = md.fin - md.pre, cE = (D.curvas[`${s.g}|${ev}|${po}`] || {})[2027 - s.y], yo = esc(nom(s.n)), edad = 2027 - s.y, normal = cE ? cE[2] : null, pas = md.pas || null;
     // la línea de su edad entra en la gráfica salvo que quede tan lejos que aplaste todo lo demás (entonces se dice en el texto)
     const vs = [...B.flatMap(b => [b[0], b[4]]), ...M.map(m => m.cs), r10, r90, ...(pas ? [pas] : [])], a0 = Math.min(...vs), a1 = Math.max(...vs), conEdad = !!normal && Math.max(normal - a1, a0 - normal) <= (a1 - a0) * .8;
@@ -4833,15 +4910,16 @@ const PANEL = (() => {
     const dif = (a, b) => Math.abs(a - b) < 5 ? 'igual que' : `${seg(a - b)} más ${a < b ? 'rápido' : 'lento'} que`;
     const frente = u && (normal || pas) ? ` Es un tiempo ${[normal && `${dif(u.cs, normal)} lo normal a los ${edad} años (${fmt(normal)})`, pas && `${dif(u.cs, pas)} su mejor marca del año pasado (${fmt(pas)})`].filter(Boolean).join(' y ')}.` : '';
     const guia = L => `<ul class="p-guia">${L.filter(Boolean).map(([k, c, t]) => `<li><i class="${k}" style="--c:${c}"></i><span>${t}</span></li>`).join('')}</ul>`;
-    h.innerHTML = `<h3>¿Va como se esperaba en ${ev}? ${pTag(po)}</h3><div class="p-gran">${u ? `<b class="${QF[n][0]}">${QF[n][1]}</b>: el ${diaC(u.f)} hizo <b>${ap(u.o)}${fmt(u.cs)}</b> y por esas fechas se esperaba de ${yo} alrededor de ${fmt(en(u.d, 2))}.${frente}` : 'Esta temporada aún no la ha nadado. La franja azul enseña lo que se espera cada mes.'}</div>
-      <div class="p-prev"><span><i></i>Previsión para final de temporada</span><b>${fmt(md.fin)}</b><small>lo normal es que acabe entre ${fmt(r10)} y ${fmt(r90)}${u && Math.abs(cam) >= 10 ? `. En septiembre era ${fmt(md.pre)}; con lo que lleva nadado, ${cam < 0 ? 'mejora' : 'se retrasa'} ${seg(cam)}` : ''}</small></div>
+    h.innerHTML = `<h3>¿Va como se esperaba en ${ev}? ${pTag(po)}</h3><div class="p-gran">${u ? `<b class="${QF[n][0]}">${QF[n][1]}</b>: el ${diaC(u.f)} hizo <b>${ap(u.o)}${fmt(u.cs)}</b> y por esas fechas se esperaba de ${yo} alrededor de ${pv(en(u.d, 2))}.${frente}` : 'Esta temporada aún no la ha nadado. La franja azul enseña lo que se espera cada mes.'}</div>
+      ${cajaPrev(md.fin, `${mas ? `Este año ya ha hecho <b>${fmt(mas.cs)}</b>: ${mas.cs - md.fin > 0 ? `la previsión es que aún baje ${seg(mas.cs - md.fin)}` : 'ya está en lo previsto'}. ` : ''}Lo normal es que acabe entre ${pv(r10)} y ${pv(r90)}.${u && Math.abs(cam) >= 10 ? ` En septiembre se calculaba ${pv(md.pre)}: ahora, ${seg(cam)} más ${cam < 0 ? 'rápido' : 'lento'}.` : ''}`)}
       <p class="p-lee" data-lee></p><div class="p-gr"></div>
       <p class="p-guia-t"><b>Cómo leer la gráfica.</b> Cuanto más abajo, más rápido.</p>
       ${guia([normal && ['g-lin', 'var(--p-req)', `<b>Lo normal a los ${edad} años: ${fmt(normal)}.</b> La mitad de ${s.g === 'F' ? 'las nadadoras' : 'los nadadores'} de su edad acaba la temporada más rápido y la otra mitad más lento. Es la única línea que habla de los demás.`],
         pas && ['g-pto g-pas', 'var(--p-t1)', `<b>Mejor marca de ${yo} el año pasado: ${fmt(pas)}.</b> Va al principio, antes de que empiece esta temporada.`],
         ['g-esp', 'var(--p-banda)', `<b>Lo que se esperaba de ${yo}</b> cada mes (línea) y su margen normal (franja). Si su punto cae en la parte más marcada, va como se esperaba; más abajo, va mejor; más arriba, le está costando más.`],
-        ['g-pto', 'var(--p-yo)', `<b>Lo que ${u ? 'ha nadado' : 'nade'} ${yo} este año</b>${u && u.d < 330 ? ' y, a rayas, hasta dónde se calcula hoy que llegará' : '; la barra del final es su previsión de hoy'}.`]])}
-      <p class="p-nota">Una carrera suelta puede salir floja: lo que cuenta es la tendencia.${normal && !conEdad ? ` La línea de lo normal a su edad (${fmt(normal)}) queda fuera de la gráfica, muy ${normal > a1 ? 'por encima' : 'por debajo'}.` : ''}${M.some(m => m.o) ? ` Punto hueco: nadada en ${pc(otra(po))} y convertida.` : ''}</p><details class="p-como"><summary>¿De dónde sale lo que se esperaba de ${yo}?</summary><p class="p-nota">De sus propias marcas y de cómo suelen progresar los nadadores de su edad que tenían un nivel parecido. La franja es el margen: 8 de cada 10 veces el tiempo cae dentro, y la mitad de las veces en la parte más marcada. ${u ? 'Se calculó antes de que la nadara este año y ya no cambia; la previsión amarilla sí se mueve con cada marca nueva' : 'Hasta que la nade se va ajustando con lo que hace en las demás pruebas'}. El cálculo no sabe de entrenos, estirones ni enfermedades.</p></details>`;
+        ['g-pto', 'var(--p-yo)', `<b>Lo que ${u ? 'ha nadado' : 'nade'} ${yo} este año</b>: un punto por competición, con su mejor tiempo.`],
+        ['g-pre', 'var(--p-yo)', `<b>Previsión de hoy</b>, ${u && u.d < 330 ? 'a rayas: hasta dónde se calcula que llegará' : 'en la barra del final'}. Es un cálculo, no un tiempo nadado: por eso su número va siempre ${pv(md.fin)}, en lila y cursiva.`]])}
+      <p class="p-nota">Una carrera suelta puede salir floja: lo que cuenta es la tendencia.${normal && !conEdad ? ` La línea de lo normal a su edad (${fmt(normal)}) queda fuera de la gráfica, muy ${normal > a1 ? 'por encima' : 'por debajo'}.` : ''}${M.some(m => m.o) ? ` Punto hueco: nadada en ${pc(otra(po))} y convertida.` : ''}</p><details class="p-como"><summary>¿De dónde sale lo que se esperaba de ${yo}?</summary><p class="p-nota">De sus propias marcas y de cómo suelen progresar los nadadores de su edad que tenían un nivel parecido. La franja es el margen: 8 de cada 10 veces el tiempo cae dentro, y la mitad de las veces en la parte más marcada. ${u ? 'Se calculó antes de que la nadara este año y ya no cambia; la previsión sí se mueve con cada marca nueva' : 'Hasta que la nade se va ajustando con lo que hace en las demás pruebas'}. El cálculo no sabe de entrenos, estirones ni enfermedades.</p></details>`;
     const g = $('.p-gr', h), W = ancho(g), H = mv() ? 300 : 340, x0 = 52, xt = pas ? x0 + 24 : x0, xp = x0 + 12, x1 = W - 14, y0 = 14, y1 = H - 30, d0 = ds[0], d1 = 345, lo = b0 - (b1 - b0) * .05, hi = b1 + (b1 - b0) * .07;
     const ant = pas ? 1 : 0, X = d => xt + (Math.max(d0, Math.min(d1, d)) - d0) / (d1 - d0) * (x1 - xt), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0), ban = (a, b, o) => `<path d="M${ds.map((d, i) => X(d) + ' ' + Y(B[i][a])).join('L')}L${ds.map((d, i) => X(d) + ' ' + Y(B[i][b])).reverse().join('L')}Z" fill="var(--p-banda)" opacity="${o}"/>`;
     // lo normal a su edad es una línea de toda la temporada; su marca del año pasado, un punto en una franja propia antes de que empiece esta. Cada una con su nombre o su tiempo pegado
@@ -4863,7 +4941,7 @@ const PANEL = (() => {
       if (mej) e.setAttribute('transform', `translate(${mej.x} ${mej.y})`); };
     const pasos = [...new Set([...ds.map(d => Math.min(d, 330)), ...M.map(m => Math.max(d0, m.d))])].sort((a, b) => a - b).concat(d1), lee = $('[data-lee]', h);
     deslizar(g, [...(pas ? [xp] : []), ...pasos.map(X)], ant + (u ? pasos.indexOf(Math.max(d0, u.d)) : Math.max(0, pasos.findIndex(d => d >= hoyD))), y0, y1, i => { if (i < ant) { lee.innerHTML = `Temporada pasada: la mejor marca de ${yo} fue <b>${fmt(pas)}</b>.`; return; } const d = pasos[i - ant], m = M.find(m => Math.max(d0, m.d) === d);
-      lee.innerHTML = d === d1 ? `Final de temporada: <b>${fmt(md.fin)}</b>, entre ${fmt(r10)} y ${fmt(r90)}.` : `${diaC(fechaTemp(d, T))}: de ${yo} ${d > hoyD ? 'se espera' : 'se esperaba'} <b>${fmt(en(d, 2))}</b>, con un margen normal de ${fmt(en(d, 0))} a ${fmt(en(d, 4))}.${m ? ` Hizo <b>${ap(m.o)}${fmt(m.cs)}</b>${m.o ? ` (${fmt(m.o.cs)} en ${pc(m.o.pool)})` : ''}, ${esc(corto(m.c))}.` : ''}`; });
+      lee.innerHTML = d === d1 ? `Previsión para final de temporada: ${pv(md.fin)}, entre ${pv(r10)} y ${pv(r90)}.` : `${diaC(fechaTemp(d, T))}: de ${yo} ${d > hoyD ? 'se espera' : 'se esperaba'} ${pv(en(d, 2))}, con un margen normal de ${pv(en(d, 0))} a ${pv(en(d, 4))}.${m ? ` Hizo <b>${ap(m.o)}${fmt(m.cs)}</b>${m.o ? ` (${fmt(m.o.cs)} en ${pc(m.o.pool)})` : ''}, ${esc(corto(m.c))}.${m.L.length > 1 ? ` La nadó ${m.L.length} veces: ${m.L.map(x => fmt(x.o ? x.o.cs : x.cs)).join(' y ').replace(/ y (?=.* y )/g, ', ')}. El punto es la mejor.` : ''}` : ''}`; });
     const sv = g.firstElementChild; $$('.p-eti', sv).forEach(e => sv.insertBefore(e, sv.lastElementChild)); etiqueta();   // por encima de la raya que se desliza y por debajo de la zona que recibe el dedo
     if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => sv.isConnected && etiqueta());
   }
@@ -4875,17 +4953,17 @@ const PANEL = (() => {
     const cam = r.h.map(x => { const a = x[iB] || null, b = V.todo && x[iO] ? PNL.pasar(x[iO], otr, V.base, s.g, ev) : null, u = b && (!a || b < a); return a || b ? {t: x[0], e: 2000 + +x[0].slice(2) - r.y, cs: u ? b : a, f: u ? x[iO + 1] : x[iB + 1], o: u ? {cs: x[iO], pool: otr} : null} : null; }).filter(x => x && x.e >= e0 && x.e <= e1);
     if (cam.length < 3) { h.hidden = true; h.innerHTML = ''; return; }
     const mio = D.temps.map(t => ({t, e: 2000 + +t.slice(2) - s.y, m: mejor(V.v, ev, V.base, {t})})).filter(x => x.m && x.e >= e0 && x.e <= e1), zona = x => { const c = C[x.e]; return x.cs <= c[0] ? 4 : x.cs <= c[1] ? 3 : x.cs <= c[2] ? 2 : x.cs <= c[3] ? 1 : 0; }, ZN = ['por detrás de lo normal', 'cerca de lo normal', 'en la mitad más rápida', 'entre el 25 % más rápido', 'entre el 10 % más rápido'];
-    const Z = cam.map(zona), mx = Math.max(...Z), iM = Z.indexOf(mx), igual = cam.find(x => x.e === edad), md = s.mod[ev + '|' + V.base], pri = cam[0], ult = cam[cam.length - 1];
+    const Z = cam.map(zona), mx = Math.max(...Z), iM = Z.indexOf(mx), igual = cam.find(x => x.e === edad), md = previsto(V), pri = cam[0], ult = cam[cam.length - 1];
     const cuento = iM === 0 ? `Desde los ${pri.e} años ya estaba <b>${ZN[mx]}</b> de su edad.` : `A los ${pri.e} años estaba <b>${ZN[Z[0]]}</b>. A los ${cam[iM].e} ya nadaba <b>${ZN[mx]}</b> de su edad.`;
     h.innerHTML = `<h2>Cómo fue el camino de ${esc(n1)}</h2><p class="p-sub">Uno de los referentes del club en ${ev}${r.act ? ', y sigue nadando con nosotros' : `. Su última marca en esta prueba es de la ${nomT(r.h[r.h.length - 1][0])}`}.</p><div class="p-caja">
       ${L.length > 1 ? `<div class="p-seg p-refs">${L.map((x, i) => `<button data-ref="${i}" class="${i === ir ? 'on' : ''}" aria-pressed="${i === ir}">${esc(nr(x))}</button>`).join('')}</div>` : ''}
       <h3>${ev}, de los ${pri.e} a los ${ult.e} años ${V.todo && cam.some(x => x.o) ? '<span class="pool-tag">25 y 50 m juntas</span>' : pTag(V.base)}</h3><div class="p-gran">${cuento}</div>
-      ${igual ? `<p class="p-frase">A los ${edad} años, la edad de ${esc(yo)}, acabó la temporada en <b>${ap(igual.o)}${fmt(igual.cs)}</b>.${md && Math.abs(md.fin / igual.cs - 1) < .1 ? ` A ${esc(yo)} se le calcula <b>${fmt(md.fin)}</b>.` : ''}</p>` : ''}
+      ${igual ? `<p class="p-frase">A los ${edad} años, la edad de ${esc(yo)}, acabó la temporada en <b>${ap(igual.o)}${fmt(igual.cs)}</b>.${md && Math.abs(md.fin / igual.cs - 1) < .1 ? ` A ${esc(yo)} se le calcula para este año ${pv(md.fin)}.` : ''}</p>` : ''}
       <div class="p-cara" data-lee></div><div class="p-gr"></div>${leyenda([['var(--p-banda)', 'la mitad central de su edad', 'p-b1'], ['var(--p-banda)', '8 de cada 10', 'p-b2']])}
       <p class="p-nota">Cada punto es su mejor marca de esa temporada. Es un ejemplo de cómo se puede llegar, no una previsión: cada nadador tiene su ritmo.${cam.some(x => x.o) ? ` Punto hueco: la nadó en ${pc(otr)} y aquí va convertida.` : ''}</p></div>`;
-    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 310 : 370, x0 = 52, x1 = W - 14, y0 = 12, y1 = H - 30, vs = [...eds.flatMap(e => [C[e][0], C[e][4]]), ...cam.map(x => x.cs), ...mio.map(x => x.m[1])], lo = Math.min(...vs) * .98, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0);
+    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 329 : 389, x0 = 52, x1 = W - 14, y0 = 12, y1 = H - 49, vs = [...eds.flatMap(e => [C[e][0], C[e][4]]), ...cam.map(x => x.cs), ...mio.map(x => x.m[1])], lo = Math.min(...vs) * .98, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0);
     const ban = (a, b, o) => `<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][a])).join('L')}L${[...eds].reverse().map(e => X(e) + ' ' + Y(C[e][b])).join('L')}Z" fill="var(--p-banda)" opacity="${o}"/>`, lin = (P, c, w) => `<path d="M${P.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p[0])}" cy="${Y(p[1])}" r="5.5" style="${p[2] ? `fill:var(--p-sup);stroke:${c};stroke-width:2.5` : `fill:${c}`}"/>`).join('')}`;
-    g.innerHTML = svg(W, H, `Marcas de ${r.n} en ${ev} a cada edad`, `${ejeY(lo, hi, Y, x0, x1)}${ban(0, 4, .18)}${ban(1, 3, .26)}<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][2])).join('L')}" fill="none" stroke="var(--p-claro)" stroke-width="2"/>${eds.map(e => `<text x="${X(e)}" y="${H - 8}" text-anchor="middle" ${e === edad ? 'class="f"' : ''}>${e}</text>`).join('')}${lin(cam.map(x => [x.e, x.cs, x.o]), 'var(--p-req)', 3)}${mio.length ? lin(mio.map(x => [x.e, x.m[1], x.m[7]]), 'var(--p-yo)', 3) : ''}`);
+    g.innerHTML = svg(W, H, `Marcas de ${r.n} en ${ev} a cada edad`, `${ejeY(lo, hi, Y, x0, x1)}${ban(0, 4, .18)}${ban(1, 3, .26)}<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][2])).join('L')}" fill="none" stroke="var(--p-claro)" stroke-width="2"/>${ejeEdad(eds, X, H, edad, x1)}${lin(cam.map(x => [x.e, x.cs, x.o]), 'var(--p-req)', 3)}${mio.length ? lin(mio.map(x => [x.e, x.m[1], x.m[7]]), 'var(--p-yo)', 3) : ''}`);
     // cara a cara a la edad elegida: el tiempo de cada uno y la diferencia ya calculada. Empieza en la última edad en que la nadaron los dos
     const lee = $('[data-lee]', h), dos = cam.filter(x => mio.some(y => y.e === x.e)).pop(), i0 = eds.indexOf(dos ? dos.e : igual ? edad : cam[iM].e);
     const fila = (c, k, n, sub, t, o, d) => `<tr><th scope="row"><i class="${k}" style="--c:${c}"></i><span>${n}${sub ? `<small>${sub}</small>` : ''}</span></th><td class="t">${t}${o ? `<small>${fmt(o.cs)} en ${pc(o.pool)}</small>` : ''}</td><td class="d">${d}</td></tr>`;
@@ -4903,22 +4981,27 @@ const PANEL = (() => {
     if (!M.length) { h.innerHTML = `<h3>De dónde viene en ${ev}</h3><p class="p-sub">Sin marcas en esta piscina.</p>`; return; }
     const ts0 = [...new Set(M.map(m => m[4]))].sort(), ts = ts0.slice(ts0.includes(T) ? -4 : -3), hoyD = diaTemp(D.hoy, T), mAct = mejor(V.v, ev, V.base, {t: T}), R = hoyFin() ? null : previsto(V), ver = !!R, pAnt = mejor(V.v, ev, V.base, {t: TA}), sale = mAct ? mAct[1] : pAnt ? pAnt[1] : R && R.fin;
     // lo que se espera al acabar la temporada; si ya lo ha hecho, se dice
-    const prev = !ver || !z('fra').hidden ? '' : `<div class="p-prev"><span><i></i>Previsión para final de temporada</span><b>${fmt(R.fin)}</b><small>lo normal es que acabe entre ${fmt(R.a)} y ${fmt(R.b)}</small></div>`;
-    const ser = ts.map(t => { const l = M.filter(m => m[4] === t).map(m => [diaTemp(m[0], t), m[1], m[7]]); let b = [0, Infinity]; return {t, l, e: l.map(x => { if (x[1] < b[1]) b = x; return [x[0], b[1], b[2]]; })}; }), act = ts.includes(T);
-    const cT = i => ser[i].t === T ? 'var(--p-yo)' : `var(--p-t${Math.min(3, ser.length - 1 - i + (act ? 0 : 1))})`, fin = x => x.e[x.e.length - 1];
-    h.innerHTML = `<h3>De dónde viene en ${ev} ${V.tag}</h3><div class="p-gran" data-z="gr"></div><div class="p-ts" data-z="ts" style="--n:${ser.length}"></div>${prev}<div class="p-gr"></div>
-      <p class="p-nota">Cada línea es su mejor marca hasta ese día y cada punto, una carrera. Cuanto más abajo, más rápido. ${mv() ? 'Desliza el dedo' : 'Pasa el ratón'} para ver qué tiempo tenía ese mismo día en cada temporada.${notaMez(V)}${ver ? ` La previsión para final de temporada es <b>${fmt(R.fin)}</b> y lo normal es que acabe entre ${fmt(R.a)} y ${fmt(R.b)}, según el modelo del club.` : ''}</p>${comoConv(V)}`;
-    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 270 : 330, x0 = 52, x1 = W - 10, y0 = 12, y1 = H - 30, vals = [...ser.flatMap(x => x.l.map(l => l[1])), ...(ver ? [R.a, R.b, sale] : [])]; let lo = Math.min(...vals), hi = Math.max(...vals); const ma = Math.max(40, (hi - lo) * .08); lo -= ma; hi += ma;
+    const prev = !ver || !z('fra').hidden ? '' : cajaPrev(R.fin, `Lo normal es que acabe entre ${pv(R.a)} y ${pv(R.b)}.`);
+    const ser = ts.map(t => { const l = M.filter(m => m[4] === t).map(m => [diaTemp(m[0], t), m[1], m[7]]); let b = [0, Infinity]; return {t, l, e: l.map(x => { if (x[1] < b[1]) b = x; return [x[0], b[1], b[2]]; })}; }), act = ts.includes(T), viejas = ts.filter(t => t !== T);
+    // en la gráfica, esta temporada y UNA de las otras (se elige tocando su fila): con todas a la vez no se entendía
+    const cmp = viejas.includes(S.cmp) ? S.cmp : viejas[viejas.length - 1], enG = ser.filter(x => x.t === T || x.t === cmp), cT = x => x.t === T ? 'var(--p-yo)' : 'var(--p-t1)', fin = x => x.e[x.e.length - 1];
+    h.innerHTML = `<h3>De dónde viene en ${ev} ${V.tag}</h3><div class="p-gran" data-z="gr"></div><div class="p-ts" data-z="ts" style="--n:${ser.length}"></div>${viejas.length > 1 ? `<p class="p-nota p-elige">Toca una temporada para compararla con ${act ? 'la de ahora' : 'las demás'} en la gráfica.</p>` : ''}${prev}<div class="p-gr"></div>
+      <p class="p-nota">Cada línea es su mejor marca hasta ese día y cada punto, un día en que la bajó. Cuanto más abajo, más rápido. ${mv() ? 'Desliza el dedo' : 'Pasa el ratón'} para ver qué tiempo tenía ese mismo día en cada temporada.${notaMez(V)}${ver ? ` A rayas, la previsión para final de temporada: ${pv(R.fin)}, entre ${pv(R.a)} y ${pv(R.b)}. Es un cálculo del modelo del club, no un tiempo nadado.` : ''}</p>${comoConv(V)}`;
+    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 270 : 330, x0 = 52, x1 = W - 10, y0 = 12, y1 = H - 30, vals = [...enG.flatMap(x => x.e.map(l => l[1])), ...(ver ? [R.a, R.b, sale] : [])]; let lo = Math.min(...vals), hi = Math.max(...vals); const ma = Math.max(40, (hi - lo) * .08); lo -= ma; hi += ma;
     const X = d => x0 + Math.max(0, Math.min(364, d)) / 364 * (x1 - x0), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0);
-    const linea = (x, i) => { let d = ''; x.e.forEach(([q, c], k) => { d += k ? `H${X(q)}V${Y(c)}` : `M${X(q)} ${Y(c)}`; }); d += `H${X(Math.max(x.t === T ? hoyD : 364, x.e[x.e.length - 1][0]))}`; return `<path d="${d}" fill="none" stroke="${cT(i)}" stroke-width="${x.t === T ? 3 : 2}" stroke-linejoin="round"/>${x.l.map(([q, c, o]) => `<circle ${o ? 'class="p-hu"' : 'class="p-pt"'} cx="${X(q)}" cy="${Y(c)}" r="${x.t === T ? 5.5 : 4}" ${o ? `fill="var(--p-sup)" stroke="${cT(i)}" stroke-width="2"` : `fill="${cT(i)}"`}/>`).join('')}`; };
+    // solo los días en que bajó su marca; dos seguidos (series y final) cuentan como uno
+    const baja = x => x.e.filter((p, k) => !k || p[1] < x.e[k - 1][1]).filter((p, k, A) => !A[k + 1] || A[k + 1][0] - p[0] > 4);
+    const linea = x => { let d = ''; const e = baja(x); e.forEach(([q, c], k) => { d += k ? `H${X(q)}V${Y(c)}` : `M${X(q)} ${Y(c)}`; }); d += `H${X(Math.max(x.t === T ? hoyD : 364, x.e[x.e.length - 1][0]))}`; return `<path d="${d}" fill="none" stroke="${cT(x)}" stroke-width="${x.t === T ? 3 : 2}" stroke-linejoin="round"/>${e.map(([q, c, o]) => `<circle ${o ? 'class="p-hu"' : 'class="p-pt"'} cx="${X(q)}" cy="${Y(c)}" r="${x.t === T ? 5.5 : 4}" ${o ? `fill="var(--p-sup)" stroke="${cT(x)}" stroke-width="2"` : `fill="${cT(x)}"`}/>`).join('')}${x.t === T ? '' : `<text class="p-evt" x="${x1 - 14}" y="${Y(fin(x)[1]) - 8}" text-anchor="end">${nomT(x.t)}</text>`}`; };
     g.innerHTML = svg(W, H, `Mejor marca a lo largo de cada temporada en ${ev}`, `${ejeY(lo, hi, Y, x0, x1)}${MESES.map((m, i) => mv() && i % 2 ? '' : `<text x="${X(i * 30.4 + 15)}" y="${H - 8}" text-anchor="middle">${m}</text>`).join('')}
-      ${ver ? `<path d="M${X(hoyD)} ${Y(sale)}L${X(364)} ${Y(R.a)}V${Y(R.b)}Z" fill="var(--p-yo)" opacity=".14"/>${barraPrev(X(364) - 3, Y, R)}` : ''}${ser.map(linea).join('')}<line class="p-cur" y1="${y0}" y2="${y1}" stroke="var(--p-tx)" opacity=".6"/>${ser.map((x, i) => `<circle class="p-cur" data-cp="${i}" r="6" fill="${cT(i)}" stroke="var(--p-tx)" stroke-width="2.5"/>`).join('')}<rect x="${x0}" y="0" width="${x1 - x0}" height="${H}" fill="transparent"/>`, 'style="touch-action:pan-y"');
+      ${ver ? `<path d="M${X(hoyD)} ${Y(sale)}L${X(364)} ${Y(R.a)}V${Y(R.b)}Z" fill="var(--p-yo)" opacity=".14"/><path d="M${X(hoyD)} ${Y(sale)}L${X(364) - 3} ${Y(R.fin)}" fill="none" stroke="var(--p-yo)" stroke-width="2" stroke-dasharray="5 5"/>${barraPrev(X(364) - 3, Y, R)}` : ''}${enG.map(linea).join('')}<line class="p-cur" y1="${y0}" y2="${y1}" stroke="var(--p-tx)" opacity=".6"/>${enG.map((x, i) => `<circle class="p-cur" data-cp="${i}" r="6" fill="${cT(x)}" stroke="var(--p-tx)" stroke-width="2.5"/>`).join('')}<rect x="${x0}" y="0" width="${x1 - x0}" height="${H}" fill="transparent"/>`, 'style="touch-action:pan-y"');
     const cur = $('.p-cur', g), cps = $$('[data-cp]', g), gr = z('gr'), en = d => { cur.setAttribute('x1', X(d)); cur.setAttribute('x2', X(d));
       const hasta = x => { const e = x.e.filter(p => p[0] <= d); return e.length ? e[e.length - 1] : null; }, f = diaC(fechaTemp(d, T)), a = ser.find(x => x.t === T), fut = d > hoyD, v = a ? fut ? fin(a) : hasta(a) : null;   // en fechas que aún no han llegado se compara con su marca de hoy
-      ser.forEach((x, i) => { const w = x.t === T && fut ? null : hasta(x), c = cps[i]; c.style.display = w ? '' : 'none'; if (w) { c.setAttribute('cx', X(d)); c.setAttribute('cy', Y(w[1])); } });
+      enG.forEach((x, i) => { const w = x.t === T && fut ? null : hasta(x), c = cps[i]; c.style.display = w ? '' : 'none'; if (w) { c.setAttribute('cx', X(d)); c.setAttribute('cy', Y(w[1])); } });
       gr.innerHTML = `<b>${f}</b>: ${fut ? a ? 'lo que tenía ese día otros años, frente a su marca de hoy.' : 'lo que tenía ese día otros años.' : ser.length > (a ? 1 : 0) ? 'el tiempo que tenía ese mismo día cada temporada.' : 'es su primera temporada en esta prueba.'}`;
       z('ts').innerHTML = [...ser].reverse().map(x => { const yo = x.t === T, w = yo ? v : hasta(x), q = w && v && !yo ? w[1] - v[1] : null, u = fin(x);
-        return `<div class="${yo ? 'yo' : ''}" style="--c:${cT(ser.indexOf(x))}"><span class="t"><i></i>${nomT(x.t)}</span><b>${w ? ap(w[2]) + fmt(w[1]) : '—'}</b><span class="d">${!w ? 'aún sin nadarla' : yo ? fut ? 'marca de hoy' : 'esta temporada' : q === null ? '' : q > 0 ? `<em class="p-m">ahora ${seg(q)} más rápido</em>` : q < 0 ? (fut ? `hoy le faltan ${seg(-q)}` : `ahora ${seg(-q)} por detrás`) : 'igual que ahora'}</span><small>${[yo ? '' : `acabó en ${ap(u[2])}${fmt(u[1])}`, w && w[2] ? `hizo ${fmt(w[2].cs)} en ${pc(w[2].pool)}` : ''].filter(Boolean).join(' · ')}</small></div>`; }).join(''); };
+        const el = !yo && viejas.length > 1; return `<div class="${yo ? 'yo' : x.t === cmp ? 'cmp' : 'no'}"${el ? ` data-cmp="${x.t}" role="button" tabindex="0" aria-pressed="${x.t === cmp}"` : ''} style="--c:${cT(x)}"><span class="t"><i></i>${nomT(x.t)}</span><b>${w ? ap(w[2]) + fmt(w[1]) : '—'}</b><span class="d">${!w ? 'aún sin nadarla' : yo ? fut ? 'marca de hoy' : 'esta temporada' : q === null ? '' : q > 0 ? `<em class="p-m">ahora ${seg(q)} más rápido</em>` : q < 0 ? (fut ? `hoy le faltan ${seg(-q)}` : `ahora ${seg(-q)} por detrás`) : 'igual que ahora'}</span><small>${[yo ? '' : `acabó en ${ap(u[2])}${fmt(u[1])}`, w && w[2] ? `hizo ${fmt(w[2].cs)} en ${pc(w[2].pool)}` : ''].filter(Boolean).join(' · ')}</small></div>`; }).join(''); };
+    const elige = e => { const b = e.target.closest('[data-cmp]'); if (!b || b.dataset.cmp === cmp) return; S.cmp = b.dataset.cmp; evolucion(); const f = $(`[data-cmp="${S.cmp}"]`, h); if (f && e.type === 'keydown') f.focus(); };
+    z('ts').onclick = elige; z('ts').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elige(e); } };
     en(hoyD); const mover = e => { const b = g.firstElementChild.getBoundingClientRect(); en(Math.round(Math.max(0, Math.min(364, ((e.clientX - b.left) / b.width * W - x0) / (x1 - x0) * 364)))); }, zo = $('rect', g); zo.onpointermove = mover; zo.onpointerdown = mover; zo.onpointerleave = e => { if (e.pointerType === 'mouse') en(hoyD); };
   }
 
@@ -4948,17 +5031,17 @@ const PANEL = (() => {
     const act = pts.find(p => p.t === T), ed = C[edad], R = hoyFin() ? null : previsto(V), e0 = Math.min(...eds), e1 = Math.max(...eds);
     const donde = act && ed ? (act.m[1] <= ed[0] ? 'entre el 10 % más rápido' : act.m[1] <= ed[1] ? 'entre el 25 % más rápido' : act.m[1] <= ed[2] ? 'en la mitad más rápida' : act.m[1] <= ed[3] ? 'en la mitad de atrás, cerca de lo normal' : 'todavía por detrás de lo normal') : null;
     h.innerHTML = cab + `<div class="p-g p-g2"><div class="p-caja"><h3>${ev}, de los ${e0} a los ${e1} años ${V.tag}</h3><div class="p-gran">${donde ? `Con <b>${ap(act.m[7])}${fmt(act.m[1])}</b> ya está <b>${donde}</b> de su edad.` : `Esta temporada aún no la ha nadado${V.todo ? '' : ` en ${pm(V.base)}`}.`}</div>
-      ${leyenda([['var(--p-yo)', esc(nom(s.n))], ['var(--p-claro)', 'lo normal'], ['var(--p-banda)', 'la mitad central', 'p-b1'], ['var(--p-banda)', '8 de cada 10', 'p-b2'], ...(R ? [['var(--p-yo)', 'su previsión', 'p-b1']] : [])])}<p class="p-lee" data-lee></p><div class="p-gr"></div><p class="p-nota">${mv() ? 'Desliza el dedo' : 'Pasa el ratón'} por la gráfica para ver cada edad. Cuanto más abajo, más rápido. La edad es la que cumple en la temporada. Son nadadores que compiten, no niños en general.${notaMez(V)}</p>${comoConv(V)}</div>
+      ${leyenda([['var(--p-yo)', esc(nom(s.n))], ['var(--p-claro)', 'lo normal'], ['var(--p-banda)', 'la mitad central', 'p-b1'], ['var(--p-banda)', '8 de cada 10', 'p-b2'], ...(R ? [['var(--p-yo)', 'su previsión (cálculo)', 'p-b1']] : [])])}<p class="p-lee" data-lee></p><div class="p-gr"></div><p class="p-nota">${mv() ? 'Desliza el dedo' : 'Pasa el ratón'} por la gráfica para ver cada edad. Cuanto más abajo, más rápido. La edad es la que cumple en la temporada; debajo, su categoría según las edades de ahora. Son nadadores que compiten, no niños en general.${notaMez(V)}</p>${comoConv(V)}</div>
       <div class="p-caja"><h3>Sus saltos hasta ahora</h3><p class="p-sub">Lo que bajó de un año al siguiente, comparado con quienes tenían su edad y una marca parecida.</p>${sal.length ? `` + sal.map(([t, e, a, b, p, pl]) => `<div class="p-hist"><b>A los ${e} años (${nomT(t)})</b><em class="${p >= 90 ? 'p-am' : ''}">${b < a ? '−' : '+'}${seg(b - a)}</em><span>${fmt(a)} → ${fmt(b)}${V.mez ? ` en ${pc(pl)}` : ''}</span><span class="d">${p >= 90 ? 'Fuera de lo normal: ' : ''}${de10(p)}</span></div>`).join('') : '<p class="p-sub">Hacen falta dos temporadas seguidas en esta prueba.</p>'}</div></div>`;
-    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 300 : 370, x0 = 52, x1 = W - 12, y0 = 10, y1 = H - 30, vs = [...eds.flatMap(e => [C[e][0], C[e][4]]), ...pts.map(p => p.m[1]), ...(R ? [R.a, R.b] : [])], lo = Math.min(...vs) * .98, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0), P = pts.filter(p => p.e >= e0 && p.e <= e1);
+    const g = $('.p-gr', h), W = ancho(g), H = mv() ? 319 : 389, x0 = 52, x1 = W - 12, y0 = 10, y1 = H - 49, vs = [...eds.flatMap(e => [C[e][0], C[e][4]]), ...pts.map(p => p.m[1]), ...(R ? [R.a, R.b] : [])], lo = Math.min(...vs) * .98, hi = Math.max(...vs) * 1.01, X = e => x0 + 6 + (e - e0) / (e1 - e0) * (x1 - x0 - 6), Y = c => y1 - (c - lo) / (hi - lo) * (y1 - y0), P = pts.filter(p => p.e >= e0 && p.e <= e1);
     const banda = (a, b, o) => `<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][a])).join('L')}L${[...eds].reverse().map(e => X(e) + ' ' + Y(C[e][b])).join('L')}Z" fill="var(--p-banda)" opacity="${o}"/>`;
     g.innerHTML = svg(W, H, `Marcas normales por edad en ${ev}`, `${ejeY(lo, hi, Y, x0, x1)}${banda(0, 4, .18)}${banda(1, 3, .26)}<path d="M${eds.map(e => X(e) + ' ' + Y(C[e][2])).join('L')}" fill="none" stroke="var(--p-claro)" stroke-width="2"/>
-      ${eds.map(e => `<text x="${X(e)}" y="${H - 8}" text-anchor="middle" ${e === edad ? 'class="f"' : ''}>${e}</text>`).join('')}${R && edad >= e0 && edad <= e1 ? barraPrev(X(edad), Y, R) : ''}
+      ${ejeEdad(eds, X, H, edad, x1)}${R && edad >= e0 && edad <= e1 ? barraPrev(X(edad), Y, R) : ''}
       <path d="${P.length ? 'M' : ''}${P.map(p => X(p.e) + ' ' + Y(p.m[1])).join('L')}" fill="none" stroke="var(--p-yo)" stroke-width="3" stroke-linejoin="round"/>${P.map(p => `<circle class="p-pt" cx="${X(p.e)}" cy="${Y(p.m[1])}" r="6" ${p.m[7] ? 'style="fill:var(--p-sup);stroke:var(--p-yo);stroke-width:2.5"' : 'fill="var(--p-yo)"'}/>`).join('')}`);
     const lee = $('[data-lee]', h), ult = P.length ? Math.max(...P.map(p => p.e)) : edad;
     deslizar(g, eds.map(X), Math.max(0, eds.indexOf(ult)), y0, y1, i => {
       const e = eds[i], p = P.find(p => p.e === e), n = C[e][2], d = p && p.m[1] - n;
-      lee.innerHTML = (p ? `A los ${e} años (${nomT(p.t)}) hizo <b>${ap(p.m[7])}${fmt(p.m[1])}</b>${real(p.m[7])}. ` : `A los ${e} años${e === edad ? ', esta temporada, aún sin marca' : ''}. `) + `Lo normal es <b>${fmt(n)}</b>${p ? (d < 0 ? `: iba <b class="p-m">${seg(d)} más rápido</b>` : d > 0 ? `: iba ${seg(d)} por detrás` : ', justo lo suyo') : ''}.` + (e === edad && R ? ` Su previsión para final de temporada es <b>${fmt(R.fin)}</b>, entre ${fmt(R.a)} y ${fmt(R.b)}.` : ` El 10 % más rápido baja de ${fmt(C[e][0])}.`);
+      lee.innerHTML = (p ? `A los ${e} años (${nomT(p.t)}) hizo <b>${ap(p.m[7])}${fmt(p.m[1])}</b>${real(p.m[7])}. ` : `A los ${e} años${e === edad ? ', esta temporada, aún sin marca' : ''}. `) + `Lo normal es <b>${fmt(n)}</b>${p ? (d < 0 ? `: iba <b class="p-m">${seg(d)} más rápido</b>` : d > 0 ? `: iba ${seg(d)} por detrás` : ', justo lo suyo') : ''}.` + (e === edad && R ? ` Su previsión para final de temporada es ${pv(R.fin)}, entre ${pv(R.a)} y ${pv(R.b)}.` : ` El 10 % más rápido baja de ${fmt(C[e][0])}.`);
     });
   }
 
@@ -4971,7 +5054,7 @@ const PANEL = (() => {
   function metas() {
     const s = S.s, L = s.ctos, h = z('obj'), M = z('metas'), xs = M.scrollLeft; if (!L.length) { $('#p-objetivos').hidden = true; return; }
     if (!S.meta) S.meta = L[0].id;
-    M.innerHTML = L.map(c => `<button class="p-meta${c.id === S.meta ? ' on' : ''}" data-meta="${c.id}" aria-pressed="${c.id === S.meta}">${esc(abre(c))}</button>`).join(''); M.scrollLeft = xs; aLaVista(M);
+    M.innerHTML = L.map(c => `<button class="p-meta${c.id === S.meta ? ' on' : ''}" data-meta="${c.id}" aria-pressed="${c.id === S.meta}">${esc(abre(c))}</button>`).join(''); M.scrollLeft = xs; aLaVista(M); R.style.setProperty('--p-pr-h', z('pru').offsetHeight + 'px');
     const c = L.find(x => x.id === S.meta) || L[0], E = z('esc'); E.hidden = !(c.rk || c.min);
     if (c.rk) { porRanking(c, h); escalones(c, E); } else if (c.min) { porMinima(c, h); escalones(c, E); }
     else h.innerHTML = `<div class="p-caja"><h3>${esc(c.nombre)}</h3><p class="p-sub" style="margin:8px 0 0">${c.ft ? esc(c.ft) : dia(c.d1)}. ${esc(c.regla || estadoMeta(s, c)[1] + '.')} ${esc(c.lugar)}</p></div>`;
@@ -4979,12 +5062,16 @@ const PANEL = (() => {
   const mejorOtraVez = (ev) => `<button class="p-lb" data-ev="${ev}" data-ir="p-temporada">Ver su evolución</button>`;
   function porMinima(c, h) {
     const s = S.s, F = filas(s, c, D.cal), con = consejos(F), vis = F.filter(r => r.ok || r.pct !== null || r.vieja || s.evs[r.ev]), max = 25, X = p => Math.max(2, 100 - Math.min(max, Math.max(0, p)) / max * 98), ok = F.filter(r => r.ok), cierra = c.ins || c.hasta || c.d1, sel = vis.find(r => r.ev === S.ev) || con[0] && con[0].r || vis[0], cerc = vis.find(r => r.pct !== null);
+    // Andalucía tiene mínima A (entra) y B (entra si quedan plazas); en España hay una sola por prueba, con un tiempo para cada piscina
+    const dosM = Object.values(c.min).some(p => ['25m', '50m'].some(k => p[k][0] && p[k][1])), la = r => c.min[r.ev][r.pool][0] && c.min[r.ev][r.pool][1] ? ' B' : '';
+    const logrado = r => { const A = la(r) ? c.min[r.ev][r.pool][0] : r.meta; return r.ok === 'B' && la(r) ? `para la A faltan ${seg(r.marca - A)}` : `le sobran ${seg(A - r.marca)}`; };
+    const cuales = dosM ? '<b>Hay dos mínimas.</b> Con la <b>A</b> entra; con la <b>B</b>, que es más fácil, solo si quedan plazas libres. Donde pone cuánto falta, es para la B.' : '<b>Hay una sola mínima por prueba</b>, sin A ni B. Cada piscina, la de 25 m y la de 50 m, tiene su tiempo y vale hacerla en cualquiera de las dos.';
     const fila = r => { const v = !r.ok && r.pct === null && r.vieja, n = nivel(r.p); return `<button class="p-fila${sel && r.ev === sel.ev ? ' on' : ''}" data-ev="${r.ev}"><span class="n">${fr(r.ev)}${r.ev}</span><span class="p-nado" data-tip="${r.marca ? `Su marca válida: ${fmt(r.marca)}\n${dia(r.fecha)}, ${pc(r.pool)}\nMínima: ${fmt(r.meta)}` : v ? `Su mejor marca, ${fmt(r.vieja.cs)}, es del ${dia(r.vieja.f)}\nYa no cuenta por fecha\nMínima: ${fmt(r.vieja.meta)}` : 'Sin marca'}"><i class="${r.ok ? 'ok' : v ? 'v' : ''}" style="left:${r.ok ? 100 : X(r.pct !== null ? r.pct : v ? r.vieja.pct : 99)}%"></i></span>
-      <span class="q">${r.ok ? `<b>${fmt(r.marca)}</b><small>le sobran ${seg(r.sobra)}</small>` : r.pct !== null ? `<b>faltan ${seg(r.gap)}</b><small>${fmt(r.marca)} → ${fmt(r.meta)}</small>` : `<b>sin marca válida</b><small>mínima ${fmt(r.meta)}</small>`}</span><span class="p-niv ${r.ok ? 'okk' : n[0]}">${r.ok ? 'Mínima' + (c.min[r.ev]['25m'][1] && c.min[r.ev]['25m'][0] ? ' ' + r.ok : '') : r.p === null ? 'Sin datos' : uno(r.p)}</span></button>`; }, TOPE = mv() ? 6 : 12;
-    h.innerHTML = `<div class="p-g p-g3"><div class="p-caja"><h3>${esc(c.nombre)}</h3><p class="p-sub">${c.ft ? esc(c.ft) : diaC(c.d1) + ' al ' + dia(c.d2)}${c.lugar ? ', ' + esc(c.lugar) : ''}. Cuentan las marcas desde el ${dia(c.desde || '2026-01-01')}${c.ins ? ` y la inscripción cierra el ${dia(c.ins)}` : c.hasta ? ` hasta el ${dia(c.hasta)}` : ''}.</p>
+      <span class="q">${r.ok ? `<b>${fmt(r.marca)}</b><small>${logrado(r)}</small>` : r.pct !== null ? `<b>faltan ${seg(r.gap)}</b><small>${fmt(r.marca)} → ${fmt(r.meta)}${la(r)}</small>` : `<b>sin marca válida</b><small>mínima${la(r)} ${fmt(r.meta)}</small>`}</span><span class="p-niv ${r.ok ? 'okk' : n[0]}">${r.ok ? 'Mínima' + (c.min[r.ev]['25m'][1] && c.min[r.ev]['25m'][0] ? ' ' + r.ok : '') : r.p === null ? 'Sin datos' : uno(r.p)}</span></button>`; }, TOPE = mv() ? 6 : 12;
+    h.innerHTML = `<div class="p-g p-g3"><div class="p-caja"><h3>${esc(c.nombre)}</h3><p class="p-sub">${c.ft ? esc(c.ft) : diaC(c.d1) + ' al ' + dia(c.d2)}${c.lugar ? ', ' + esc(c.lugar) : ''}. Cuentan las marcas desde el ${dia(c.desde || '2026-01-01')}${c.ins ? ` y la inscripción cierra el ${dia(c.ins)}` : c.hasta ? ` hasta el ${dia(c.hasta)}` : ''}.</p><p class="p-cual">${cuales}</p>
       ${vis.slice(0, TOPE).map(fila).join('') || '<p class="p-sub">Todavía no ha nadado ninguna de las pruebas de este campeonato.</p>'}${vis.length > TOPE ? `<details class="p-mas"><summary>Ver las otras ${vis.length - TOPE} pruebas</summary>${vis.slice(TOPE).map(fila).join('')}</details>` : ''}
-      <p class="p-nota">La pared de la derecha es la mínima y el punto, su marca válida (hueco: marca antigua que ya no cuenta). «1 de cada 7» no dice que no vaya a llegar: dice que, de siete nadadores con su misma marca y edad, uno lo consiguió en una temporada.</p></div>
-      <div class="p-caja"><h3>Qué le conviene nadar</h3>${con.length ? `<ul class="p-cons">${con.map(({ev, tipo, r}) => `<li><b>${ev}</b><span>${tipo === 'ya' ? `Ya hizo ${fmt(r.vieja.cs)}, que vale la mínima (${fmt(r.vieja.meta)}), pero es del ${dia(r.vieja.f)}. Solo tiene que repetirlo dentro de plazo.` : `${r.gap ? `Le faltan ${seg(r.gap)}. ` : 'No tiene marca válida. '}De ${r.n} nadadores como ${s.g === 'F' ? 'ella' : 'él'}, lo ${deCada(r.p) === 'más o menos la mitad' ? 'consiguió' : 'consiguieron'} ${deCada(r.p)}.`}</span>${mejorOtraVez(ev)}</li>`).join('')}</ul>${cierra < '2027-05-01' ? `<p class="p-nota">La previsión es para toda la temporada y este campeonato cierra antes (${diaC(cierra)}), así que aquí es más difícil.</p>` : ''}`
+      <p class="p-nota">La pared de la derecha es la mínima${dosM ? ' B' : ''} y el punto, su marca válida (hueco: marca antigua que ya no cuenta). «1 de cada 7» no dice que no vaya a llegar: dice que, de siete nadadores con su misma marca y edad, uno lo consiguió en una temporada.</p></div>
+      <div class="p-caja">${para(c)}<h3>Qué le conviene nadar</h3>${con.length ? `<ul class="p-cons">${con.map(({ev, tipo, r}) => `<li><b>${ev}</b><span>${tipo === 'ya' ? `Ya hizo ${fmt(r.vieja.cs)}, que vale la mínima (${fmt(r.vieja.meta)}), pero es del ${dia(r.vieja.f)}. Solo tiene que repetirlo dentro de plazo.` : `${r.gap ? `Le faltan ${seg(r.gap)}. ` : 'No tiene marca válida. '}De ${r.n} nadadores como ${s.g === 'F' ? 'ella' : 'él'}, lo ${deCada(r.p) === 'más o menos la mitad' ? 'consiguió' : 'consiguieron'} ${deCada(r.p)}.`}</span>${mejorOtraVez(ev)}</li>`).join('')}</ul>${cierra < '2027-05-01' ? `<p class="p-nota">La previsión es para toda la temporada y este campeonato cierra antes (${diaC(cierra)}), así que aquí es más difícil.</p>` : ''}`
         : ok.length ? '<p class="p-sub" style="margin-top:8px">Ya tiene la mínima en lo que está a su alcance. Las demás quedan lejos este año.</p>' : `<p class="p-sub" style="margin-top:8px">${F.some(r => r.p !== null) ? 'Hoy ninguna mínima está a mano: casi ningún nadador con sus marcas a esta edad la consiguió en una temporada.' : 'No hay bastantes datos para decir qué prueba le conviene.'} ${cerc ? `La que queda más cerca es <b>${cerc.ev}</b>, a ${seg(cerc.gap)}.` : ''}</p>`}${sel ? simulador(sel) : ''}</div></div>`;
     const i = $('.p-sim input', h); if (i) { i.oninput = () => simTxt(h, c, sel, +i.value); simTxt(h, c, sel, +i.value); }
   }
@@ -5012,7 +5099,7 @@ const PANEL = (() => {
       <h4 class="p-ysi">¿Y si mejora? Mueve los círculos</h4><p class="p-sub p-ysi2">Toca el nombre de una prueba para ver cuándo la hizo.</p>
       ${P.map(p => { const b = p.hoy || (p.ant && p.ant[1]); return b ? `<div class="p-rk"><button type="button" class="n" data-det="${p.i}" aria-expanded="${S.det === c.id + p.ev}">${fr(p.ev)}<span>${p.ev}<small>${p.pts ? dia(p.real[0]) : 'ver su marca antigua'}</small></span></button><input type="range" data-i="${p.i}" min="${Math.round(b * .82)}" max="${Math.round(b * 1.02)}" value="${sim[p.i] || (p.hoy ? b : Math.round(b * 1.02))}" style="direction:rtl" aria-label="Tiempo en ${p.ev}"><b data-t="${p.i}"></b><span data-p="${p.i}"></span></div><div class="p-rkd" data-dt="${p.i}"${S.det === c.id + p.ev ? '' : ' hidden'}>${detalleRk(c, p)}</div>` : `<div class="p-rk"><span class="n">${fr(p.ev)}${p.ev}</span><span class="nun">Nunca la ha nadado</span><b></b><span>0 pts</span></div>`; }).join('')}
       <button class="p-lb" data-cero>Volver a sus marcas de hoy</button><p class="p-nota">Los puntos son los oficiales (World Aquatics). Hoy hay ${Q.n} nadadores en la lista. Lo que hace falta para entrar subirá según vayan nadando los demás.</p></div>
-      <div class="p-caja"><h3>Qué le conviene nadar</h3><ul class="p-cons">${falta.map(p => `<li><b>${p.ev}</b><span>Ahora suma 0 puntos porque no tiene marca desde el ${dia(c.desde)}. ${p.ant ? `Con lo mismo que ya hizo (${fmt(p.ant[1])}, ${dia(p.ant[0])}) sumaría <strong>${puntos(wr, s.g, p.ev, p.ant[2], p.ant[1])} puntos</strong>.` : 'Cualquier tiempo le suma.'}</span></li>`).join('')}
+      <div class="p-caja">${para(c)}<h3>Qué le conviene nadar</h3><ul class="p-cons">${falta.map(p => `<li><b>${p.ev}</b><span>Ahora suma 0 puntos porque no tiene marca desde el ${dia(c.desde)}. ${p.ant ? `Con lo mismo que ya hizo (${fmt(p.ant[1])}, ${dia(p.ant[0])}) sumaría <strong>${puntos(wr, s.g, p.ev, p.ant[2], p.ant[1])} puntos</strong>.` : 'Cualquier tiempo le suma.'}</span></li>`).join('')}
       ${sube.map(p => `<li><b>${p.ev}</b><span>Es donde más puede crecer: si mejora como suelen hacerlo los de su nivel (hasta ${fmt(p.med)}), ganaría unos ${p.g} puntos.</span>${mejorOtraVez(p.ev)}</li>`).join('')}${flojo && !sube.some(p => p.ev === flojo.ev) ? `<li><b>${flojo.ev}</b><span>De las que ya nada, es la que menos le suma (${flojo.pts} puntos): ahí hay margen.</span></li>` : ''}</ul></div></div>`;
     const pinta = () => { const v = P.map(p => { const i = $(`input[data-i="${p.i}"]`, h); if (!i) return 0; const toc = sim[p.i] !== undefined, x = toc ? puntos(wr, s.g, p.ev, p.pool, +i.value) : p.pts; $(`[data-t="${p.i}"]`, h).innerHTML = toc || (p.pts && p.real) ? `<span>${fmt(toc ? +i.value : p.real[1])}</span>${pTag(p.pool)}` : 'sin marca'; $(`[data-p="${p.i}"]`, h).textContent = x + ' pts'; return x; }), tot = v.reduce((a, b) => a + b, 0), cam = Object.keys(sim).length, dif = tot - Q.corte;
       z('rks').innerHTML = `${cam ? 'Con esos tiempos sumaría' : 'Hoy suma'} <b>${tot} puntos</b>${!cam && me.pos ? ` y va <b>${me.pos}º</b> de ${Q.n}` : ''}. ${dif >= 0 ? `<b class="p-m">Dentro, con ${dif} de margen</b>` : `Le ${cam ? 'faltarían' : 'faltan'} <b>${-dif}</b> para entrar`}.`;
@@ -5028,7 +5115,7 @@ const PANEL = (() => {
     const s = S.s; let ev, metas = null, val = null;
     if (c.min) { const F = filas(s, c, D.cal), con = consejos(F), r = F.find(x => x.ev === S.ev) || (con[0] && con[0].r) || F.find(x => x.pct !== null); if (!r) { el.hidden = true; return; } ev = r.ev; metas = {}; val = {}; for (const p of ['25m', '50m']) { const m = c.min[ev][p]; metas[p] = Math.max(m[0] || 0, m[1] || 0) || null; val[p] = m[2]; } }
     else ev = c.rk.pruebas.includes(S.ev) ? S.ev : c.rk.pruebas.find(e => s.evs[e]) || c.rk.pruebas[0];
-    const lim = c.ins || c.hasta || c.d1, qs = D.prox.filter(p => p[0] <= (lim < c.d1 ? lim : c.d1) && leToca(s, p[2])).map(p => piscinaDe(p[2])), n25 = qs.filter(p => p === '25m').length, n50 = qs.filter(p => p === '50m').length, P = plan(s, ev, n25 > n50 ? '25m' : n50 > n25 ? '50m' : vista().base, metas, lim < c.d1 ? lim : c.d1, D, val), tit = `<h3>Paso a paso en ${ev}</h3>`, no = t => { el.innerHTML = tit + `<p class="p-sub" style="margin:8px 0 0">${t}</p>`; };
+    const lim = c.ins || c.hasta || c.d1, qs = D.prox.filter(p => p[0] <= (lim < c.d1 ? lim : c.d1) && leToca(s, p[2])).map(p => piscinaDe(p[2])), n25 = qs.filter(p => p === '25m').length, n50 = qs.filter(p => p === '50m').length, P = plan(s, ev, n25 > n50 ? '25m' : n50 > n25 ? '50m' : vista().base, metas, lim < c.d1 ? lim : c.d1, D, val), tit = `${para(c)}<h3>Paso a paso en ${ev}</h3>`, no = t => { el.innerHTML = tit + `<p class="p-sub" style="margin:8px 0 0">${t}</p>`; };
     if (!P) return no('Sin una marca de esta temporada o de la pasada no se puede calcular el camino.'); if (!P.pasos.length) return no('No quedan competiciones de su categoría en el calendario antes de que cierre el plazo.'); if (P.meta === null) return no('No hay bastantes nadadores parecidos para calcular su progresión en esta prueba.');
     const nor = P.pasos[0].nor !== null, listo = P.logrado || P.repetir, obj = metas ? 'la mínima' : 'un año muy bueno', nA = metas ? 'Para la mínima' : 'Un año muy bueno', dif = P.act !== null && P.act !== undefined && P.toca !== null ? P.act - P.toca : null, x1p = P.pasos[0];
     const est = P.logrado ? `Ya tiene la mínima en ${pm(P.logrado)}: <b>${fmt(val[P.logrado])}</b>, y se pedía ${fmt(metas[P.logrado])}.` : P.repetir ? `Ya ha hecho <b>${fmt(P.marcas[P.repetir].base)}</b> en ${pm(P.repetir)}, que vale la mínima (${fmt(metas[P.repetir])}), pero la marca es anterior al plazo: tiene que repetirla en una de estas competiciones.`
@@ -14699,17 +14786,27 @@ function arrancar() {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';   // la altura al volver la pone la web (ver «Volver al punto exacto»)
   document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('a,button,[data-id],summary'); if (el) TOCADO = {el, t: Date.now()}; }, true);
   window.addEventListener('hashchange', route);
-  /* Safari del iPhone: tras cerrar el teclado (o al cambiar sus barras) la barra inferior fija a veces se queda a media pantalla, con la altura del teclado.
-     Al cambiar la zona visible se le obliga a recalcular su sitio (se oculta un instante y se vuelve a pintar) y se empuja el scroll un píxel. */
-  const barraInferior = document.getElementById('nav');
-  if (barraInferior) {
-    let t = 0;
-    const reponer = () => { clearTimeout(t); t = setTimeout(() => {
-      barraInferior.style.display = 'none'; void barraInferior.offsetHeight; barraInferior.style.display = '';
-      window.scrollTo(window.scrollX, window.scrollY);
-    }, 120); };
+  /* iPhone: si la página se va (otra app u otra pantalla) con el teclado abierto o cerrándose, Safari puede dejar la cabecera y la barra inferior subidas la altura del teclado,
+     y al volver no avisa de ningún cambio. Por eso se recolocan también al volver y al cambiar de pantalla, varias veces (Safari tarda en asentarse), y con un desplazamiento
+     de verdad de 1 px: mover la página al sitio donde ya está no hace nada. Mientras se escribe o hay un dedo en la pantalla no se toca. */
+  const fijas = ['cab', 'nav'].map(i => document.getElementById(i)).filter(Boolean);
+  if (fijas.length) {
+    let t = 0, tandas = [], dedo = false;
+    const escribe = () => { const a = document.activeElement; return !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName); };
+    const pintarFijas = () => fijas.forEach(b => { b.style.display = 'none'; void b.offsetHeight; b.style.display = ''; });
+    const reponer = () => { clearTimeout(t); t = setTimeout(() => { if (!escribe()) pintarFijas(); }, 120); };
+    const empujar = () => { if (dedo || escribe() || document.hidden) return; const y = window.scrollY, d = y > 0 ? -1 : 1;
+      pintarFijas(); window.scrollTo(window.scrollX, y + d); requestAnimationFrame(() => { if (Math.abs(window.scrollY - y - d) < 1) window.scrollTo(window.scrollX, y); }); };
+    const recolocar = () => { tandas.forEach(clearTimeout); tandas = [60, 350, 900].map(ms => setTimeout(empujar, ms)); };
+    const tactil = window.matchMedia && matchMedia('(pointer:coarse)').matches;
     if (window.visualViewport) { visualViewport.addEventListener('resize', reponer); visualViewport.addEventListener('scroll', reponer); }
-    document.addEventListener('focusout', e => { if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) setTimeout(reponer, 250); });
+    if (tactil) {
+      ['touchstart', 'touchend', 'touchcancel'].forEach(e => document.addEventListener(e, x => { dedo = x.touches.length > 0; }, {passive: true}));
+      document.addEventListener('focusout', recolocar);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) recolocar(); else if (escribe()) document.activeElement.blur(); });   // al irse se cierra el teclado (lo escrito se queda)
+      window.addEventListener('pageshow', recolocar); window.addEventListener('orientationchange', recolocar);
+      window.addEventListener('hashchange', () => { if (escribe() && document.activeElement.closest('#cab')) document.activeElement.blur(); recolocar(); });
+    }
   }
   /* Efectos: la pantalla nueva sale del botón tocado; deslizar a la derecha (no desde el borde, que es del navegador) vuelve a la anterior */
   const appEl = document.getElementById('app'), baseRuta = h => String(h || '').split('?')[0].split('/').slice(0, 2).join('/');

@@ -7,10 +7,10 @@ html.acuatico{--bg:#032a4d;--surf:rgba(4,20,56,.6);--surf-bd:rgba(150,205,255,.4
   --ink:#eaf6ff;--ink2:#bcd8ea;--ink3:#9dc0d6;--lab:#9fe8ff;--link:#7fe3ff;--on-bg:linear-gradient(135deg,#6ee7ff,#a78bfa);--on-ink:#06113a;--nav-bg:#050f2b;--cab-bg:#050f2b;--nav-bd:rgba(255,255,255,.1);--nav-ink:#9dc0d6;--nav-on:#ffd400;
   --field:#0a2c4d;--field-bd:rgba(255,255,255,.14);--field-ink:#bcd8ea;--graf-fondo:#06213c;
   --e-libre:#3b8cff;--e-espalda:#17b39f;--e-braza:#e0861a;--e-mariposa:#a866ea;--e-estilos:#94a3b8;
-  --p-sup:#06213c;--p-sup2:rgba(150,205,255,.12);--p-tx:#eaf6ff;--p-tx2:#bcd8ea;--p-tx3:#93b9d1;--p-via:#1f4c70;--p-yo:#ffd400;--p-otro:#5fb4e8;--p-req:#ff9466;--p-t1:#a9d3ec;--p-t2:#5f9dc4;--p-t3:#3f7093;--p-banda:#5fb4e8;--p-claro:#d5ecfa;--p-sel:#1b5a8c;--p-am:#ffd400}
+  --p-sup:#06213c;--p-sup2:rgba(150,205,255,.12);--p-tx:#eaf6ff;--p-tx2:#bcd8ea;--p-tx3:#93b9d1;--p-via:#1f4c70;--p-yo:#ffd400;--p-otro:#5fb4e8;--p-req:#ff9466;--p-t1:#a9d3ec;--p-t2:#5f9dc4;--p-t3:#3f7093;--p-banda:#5fb4e8;--p-claro:#d5ecfa;--p-sel:#1b5a8c;--p-am:#ffd400;--p-pre:#c3b1ff}
 html.clara{--bg:#f7fdff;--surf:rgba(255,255,255,.72);--surf-bd:rgba(255,255,255,.95);--solid:#fff;--inset:#eff6fa;--ln:#d6e4ec;--shadow:0 10px 30px rgba(40,110,210,.16),inset 0 1px 0 #fff;
   --ink:#0a2a3f;--ink2:#41606f;--ink3:#4f6d7b;--lab:#41606f;--link:#0a5fc4;--on-bg:linear-gradient(135deg,#0a5fe0,#6a48f0);--on-ink:#fff;--nav-bg:#fbfeff;--cab-bg:#fbfeff;--nav-bd:#d3e2ea;--nav-ink:#5b7886;--nav-on:#0a5fc4;--field:#fff;--field-bd:#c5d8e2;--graf-fondo:#fff;
-  --p-sup:#fff;--p-sup2:#eaf3f9;--p-tx:#0a2a3f;--p-tx2:#41606f;--p-tx3:#567381;--p-via:#cfdfe8;--p-yo:#0a5fe0;--p-otro:#7fa3b5;--p-req:#c8500e;--p-t1:#5f8296;--p-t2:#94b0be;--p-t3:#b9ccd6;--p-banda:#4a93c4;--p-claro:#1f4a63;--p-sel:#0a5fc4;--p-am:#9a6400}
+  --p-sup:#fff;--p-sup2:#eaf3f9;--p-tx:#0a2a3f;--p-tx2:#41606f;--p-tx3:#567381;--p-via:#cfdfe8;--p-yo:#0a5fe0;--p-otro:#7fa3b5;--p-req:#c8500e;--p-t1:#5f8296;--p-t2:#94b0be;--p-t3:#b9ccd6;--p-banda:#4a93c4;--p-claro:#1f4a63;--p-sel:#0a5fc4;--p-am:#9a6400;--p-pre:#6b3fc9}
 html{--r:18px;--r-acc:16px;scroll-padding-top:calc(var(--cab-h) + 64px)}
 body{font-variant-numeric:tabular-nums}
 .h{font-size:16px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--ink);margin-bottom:10px}
@@ -412,8 +412,10 @@ html.clara .tabs a:not(.on) .ico{color:color-mix(in srgb,var(--ic,#0a5fe0) 62%,#
 }
 @media (max-width:380px){.p-chu{column-gap:5px!important;font-size:13px}.p-chu span small{font-size:10.5px}}
 @media (max-width:699px){.p-chu{grid-template-columns:minmax(0,1.15fr) minmax(0,1.1fr) minmax(0,.95fr) minmax(0,.9fr)}}
-.p-prev{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;padding:9px 12px;margin:0 0 12px;border-radius:12px;background:color-mix(in srgb,var(--p-yo) 13%,transparent)}.p-prev span{font-size:13px;font-weight:600;color:var(--p-tx)}.p-prev i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;background:var(--p-yo);opacity:.6}.p-prev b{font-size:20px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--p-tx)}.p-prev small{grid-column:1/-1;font-size:12.5px;color:var(--p-tx2)}
-@media (max-width:699px){.p-prev{grid-template-columns:1fr}}
+/* Tiempos NO nadados (previstos o esperados): color y letra propios en toda la ficha */
+.p-pv{font-family:ui-serif,"New York","Times New Roman",serif;font-style:italic;font-weight:600;color:var(--p-pre);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.p-prev,.p-cpre{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding:9px 12px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--p-pre) 65%,transparent);background:color-mix(in srgb,var(--p-pre) 9%,transparent)}.p-prev{margin:0 0 12px}
+.p-prev > span:first-child,.p-cpre > span:first-child{font-size:13px;font-weight:600;color:var(--p-tx);line-height:1.3}.p-prev em,.p-cpre em{font-style:normal;color:var(--p-pre)}.p-prev em{display:block;font-size:12px;font-weight:500}.p-prev > .p-pv,.p-cpre > .p-pv{font-size:21px}.p-prev > small,.p-cpre > small{grid-column:1/-1;font-size:12.5px;color:var(--p-tx2);margin-top:3px;line-height:1.35}
 @media (max-width:380px){.p-ts > div{grid-template-columns:66px 68px minmax(0,1fr);gap:0 6px}.p-ts .d{white-space:normal;font-size:12px}}
 .p-rk button.n{background:none;border:0;padding:4px 0;margin:0;font:inherit;font-weight:600;color:inherit;text-align:left;cursor:pointer;min-height:40px}.p-rk button.n > span{display:block;position:relative;padding-right:18px}.p-rk button.n small{display:block;font-size:12px;font-weight:500;color:var(--p-tx3);line-height:1.3}
 .p-rk button.n > span::after{content:"";position:absolute;right:2px;top:6px;width:7px;height:7px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .18s}.p-rk button.n[aria-expanded=true] > span::after{transform:translateY(4px) rotate(-135deg)}
@@ -490,3 +492,19 @@ canvas.tb-polvo{position:absolute;pointer-events:none;z-index:5;max-width:none}
 .p-eti{pointer-events:none}
 .pnl svg .p-eti text{font-size:12.5px;font-weight:800;fill:var(--p-req);paint-order:stroke;stroke:var(--p-sup);stroke-width:3px;stroke-linejoin:round}
 .p-como{margin-top:10px}.p-como summary{cursor:pointer;color:var(--link);font-size:13.5px;font-weight:600;padding:6px 0}.p-como .p-nota{margin-top:4px}
+
+/* «Su temporada»: delante lo nadado; debajo, en su caja a rayas, la previsión */
+.p-mej .p-car{grid-template-columns:4px minmax(0,1fr) auto;row-gap:10px}.p-real{text-align:right}.p-mej .p-real b{font-size:22px;color:var(--p-tx)}.p-mej .p-real small{display:block;font-size:12px;line-height:1.3;color:var(--p-tx2)}.p-cpre{grid-column:2/-1}.p-mej .p-cpre small:last-child{text-align:left}.p-mejn{grid-column:1/-1;margin:0;display:flex;gap:10px;align-items:baseline;text-shadow:none;padding:10px 14px;border-radius:12px;background:var(--surf)}
+.p-guia .g-pre{height:3px;margin-top:8px;background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 10px)}
+/* «De dónde viene»: la temporada elegida para comparar */
+.p-ts [data-cmp]{cursor:pointer}.p-ts .no .t i{background:none;box-shadow:inset 0 0 0 2px var(--p-tx3)}.p-ts .no b{color:var(--p-tx2)}.p-ts .cmp{box-shadow:inset 0 0 0 1.5px var(--p-t1)}.p-elige{margin:8px 0 10px}
+@media (max-width:699px){.p-ts .cmp{box-shadow:none;background:color-mix(in srgb,var(--p-t1) 15%,transparent)}}
+.pnl svg text.p-evt{font-size:12.5px;font-weight:800;fill:var(--p-t1);paint-order:stroke;stroke:var(--p-sup);stroke-width:3px;stroke-linejoin:round}
+.tb-gs{font-size:13px;color:var(--p-tx2);margin:2px 0 0;line-height:1.35}.tb-evo .te{stroke-dasharray:2 4}
+.p-cual{margin:0 0 12px;padding:9px 12px;border-radius:12px;background:var(--p-sup2);font-size:13.5px;line-height:1.4;color:var(--p-tx2)}.p-cual b{color:var(--p-tx)}
+/* los campeonatos se quedan a la vista, bajo la barra de pruebas, mientras se lee su parte */
+#p-objetivos .p-metas{position:sticky;top:calc(var(--cab-h) + var(--p-pr-h,58px) - 1px);z-index:11;margin:0 calc(-1 * var(--gut)) 14px;padding:8px var(--gut);background:var(--cab-bg);border-bottom:1px solid var(--nav-bd)}
+.pnl .p-para{margin:0 0 2px;font-size:12.5px;font-weight:700;color:var(--p-am)}
+/* categoría bajo las edades: discreta, y algo más viva la de esta temporada */
+.pnl svg path.p-cat{stroke:var(--p-tx3);stroke-width:1.5;stroke-linecap:round;opacity:.4;fill:none}.pnl svg text.p-cat{font-size:10.5px;fill:var(--p-tx3)}
+.pnl svg path.p-cat.on{stroke:var(--p-yo);opacity:1}.pnl svg text.p-cat.on{fill:var(--p-tx);font-weight:700}

@@ -15,6 +15,19 @@ const TABLERO = (() => {
     L.forEach(r => { const k = r.ev + '|' + r.p; r.a = m[k] === undefined ? null : m[k]; r.mm = r.a !== null && r.t < r.a; if (r.a === null || r.t < r.a) m[k] = r.t; });
     return L;
   }
+  /* Gráfica del camino, según lo que haya que enseñar: un punto por competición (series y final son la misma) y, si aún no caben, por mes, por trimestre o por temporada. El punto es siempre su mejor tiempo de ese grupo */
+  const HUECO = 19, POR = {comp: ['de cada competición', ''], mes: ['de cada mes', 'de ese mes'], tri: ['de cada trimestre', 'de ese trimestre'], temp: ['de cada temporada', 'de esa temporada']};
+  function agrupar(L, max) {
+    const junta = igual => L.reduce((G, r) => { const g = G[G.length - 1]; if (g && igual(g.L[g.L.length - 1], r)) { g.L.push(r); if (r.t < g.r.t) g.r = r; } else G.push({r, L: [r]}); return G; }, []);
+    const mes = r => (+r.f.slice(0, 4)) * 12 + +r.f.slice(5, 7) - 9, F = {comp: (a, b) => a.c === b.c && a.te === b.te && Date.parse(b.f) - Date.parse(a.f) < 6 * 864e5, mes: (a, b) => mes(a) === mes(b), tri: (a, b) => Math.floor(mes(a) / 3) === Math.floor(mes(b) / 3), temp: (a, b) => a.te === b.te};
+    let r; for (const por of Object.keys(F)) { r = {por, G: junta(F[por])}; if (r.G.length <= max) break; } return r;
+  }
+  /* sitio de cada punto: según su fecha, pero nunca a menos de «hueco» del anterior (los parones largos ceden el sitio) */
+  function repartir(t, x0, x1, hueco) {
+    const D = t.slice(1).map((v, i) => v - t[i]), A = x1 - x0, h = Math.min(hueco, A / Math.max(1, D.length)), suma = k => D.reduce((a, d) => a + Math.max(h, d * k), 0);
+    let lo = 0, hi = A / Math.max(1, t[t.length - 1] - t[0]); for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (suma(m) > A) hi = m; else lo = m; }
+    const X = [x0]; D.forEach(d => X.push(X[X.length - 1] + Math.max(h, d * lo))); return X;
+  }
   /* rel: fechas de sus relevos. También son carreras suyas, así que suman en las carreras y en los días.
      Los equipos de relevos están guardados desde julio de 2026 (carreras/): en la 25-26 se dice, porque faltan los de antes */
   const deTemp = f => { const y = +f.slice(2, 4) - (f.slice(5, 7) < '09' ? 1 : 0); return `${String(y).padStart(2, '0')}${String(y + 1).padStart(2, '0')}`; };
@@ -172,7 +185,7 @@ const TABLERO = (() => {
   function cabMej() {
     const {te, L, mejores} = V.N, vis = L.slice(0, TOPE), c = $('.tb-mej');
     c.innerHTML = `<div class="tb-lis"><div class="tb-cab"><h2>${mejores ? 'Sus mejores marcas, por puntos' : te === T ? 'Sus marcas nuevas de esta temporada' : `Sus marcas nuevas de la ${nomT(te)}`}</h2></div><ul class="tb-mj">${vis.map((m, i) => `<li><button type="button" data-ev="${m.ev}" data-pool="${m.p}" data-i="${i}"><span><b>${m.ev}</b><small>${mejores ? dia(m.f) : `${diaC(m.f)}, ${m.a ? `antes ${fmt(m.a)}` : 'primera vez'}`}</small></span><span class="der"><span class="tm">${fmt(m.t)}</span> ${tag(m.p)}<small${mejores ? ' class="pts"' : ''}>${mejores ? `${m.pts} puntos` : m.a ? '−' + seg(m.a - m.t) : 'nueva'}</small></span></button></li>`).join('')}</ul>${L.length > TOPE ? `<a class="tb-mas" href="${fichaHref(X.sw, 'marcas')}">Ver todas sus marcas</a>` : ''}</div>
-      <div class="tb-gra"><div class="tb-cab"><h2 class="tb-gt"></h2><span class="tb-gp"></span></div><div class="tb-evo"></div><p class="tb-lee"></p></div>`;
+      <div class="tb-gra"><div class="tb-cab"><h2 class="tb-gt"></h2><span class="tb-gp"></span></div><p class="tb-gs"></p><div class="tb-evo"></div><p class="tb-lee"></p></div>`;
   }
   function semana() {
     const P = V.PX, h = $('.tb-falta'); if (!P.length) { h.innerHTML = '<p class="tb-suave">Todavía no hay más competiciones publicadas para su categoría.</p>'; return; }
@@ -219,14 +232,20 @@ const TABLERO = (() => {
   }
   /* su camino en la prueba elegida, solo con las marcas de una piscina */
   function grafica(mover) {
-    const ev = X.S.ev, L = V.R.filter(r => r.ev === ev && r.p === V.pool), h = $('.tb-evo'), W = Math.max(250, Math.round(h.clientWidth || 320)), HH = window.innerWidth > 1019 ? 290 : 200, lee = $('.tb-lee');
-    $('.tb-gt').textContent = `Su camino en ${ev}`; $('.tb-gp').innerHTML = tag(V.pool);
+    const ev = X.S.ev, L = V.R.filter(r => r.ev === ev && r.p === V.pool), h = $('.tb-evo'), W = Math.max(250, Math.round(h.clientWidth || 320)), HH = window.innerWidth > 1019 ? 290 : 220, lee = $('.tb-lee'), sub = $('.tb-gs');
+    $('.tb-gt').textContent = `Su camino en ${ev}`; $('.tb-gp').innerHTML = tag(V.pool); sub.textContent = '';
     if (L.length < 2) { h.innerHTML = `<svg viewBox="0 0 ${W} 120" width="${W}" height="120" role="img" aria-label="Una sola marca: ${fmt(L[0].t)}"><text class="g" x="${W / 2}" y="46" text-anchor="middle">${fmt(L[0].t)}</text><circle class="mej" cx="${W / 2}" cy="70" r="6.5"/></svg>`; lee.textContent = `${dia(L[0].f)}. Es su primera marca en esta piscina: cuando la repita, aquí se verá cómo va bajando.`; return; }
-    const t = L.map(r => Date.parse(r.f)), c = L.map(r => r.t), mn = Math.min(...c), mx = Math.max(...c), bi = c.indexOf(mn), x = v => 26 + (v - t[0]) / (t[t.length - 1] - t[0] || 1) * (W - 62), y = v => HH - 56 - (v - mn) / (mx - mn || 1) * (HH - 96), P = L.map((r, i) => [x(t[i]), y(r.t)].map(v => +v.toFixed(1))), d = 'M' + P.map(p => p.join(' ')).join('L'), u = P.length - 1, izq = P[bi][0] < 90;
-    h.innerHTML = `<svg viewBox="0 0 ${W} ${HH}" width="${W}" height="${HH}" role="img" aria-label="Sus ${L.length} carreras de ${ev} en ${pc(V.pool)}, los tiempos rápidos abajo"><defs><linearGradient id="tbar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--p-yo)" stop-opacity=".3"/><stop offset="1" stop-color="var(--p-yo)" stop-opacity="0"/></linearGradient></defs>
-      ${[40, (HH - 16) / 2, HH - 56].map(v => `<path class="rej" d="M0 ${v}H${W}"/>`).join('')}<path class="ar" d="${d}L${P[u][0]} ${HH - 32}L${P[0][0]} ${HH - 32}Z" fill="url(#tbar)"/><path class="li" d="${d}"/>${P.map((p, i) => `<circle class="${i === bi ? 'mej' : 'pu'}" cx="${p[0]}" cy="${p[1]}" r="${i === bi ? 6.5 : L.length > 25 ? 3 : 4.5}"/>`).join('')}
-      ${bi ? `<text class="g" x="${Math.max(2, P[0][0] - 22)}" y="${P[0][1] - 14}">${fmt(c[0])}</text>` : ''}<text class="g" x="${izq ? Math.max(2, P[bi][0] - 22) : Math.min(W - 2, P[bi][0] + 24)}" y="${P[bi][1] + 25}" text-anchor="${izq ? 'start' : 'end'}">${fmt(mn)}</text><text x="2" y="${HH - 3}">${dia(L[0].f)}</text><text x="${W - 2}" y="${HH - 3}" text-anchor="end">${dia(L[u].f)}</text></svg>`;
-    X.deslizar(h, P.map(p => p[0]), bi, 24, HH - 56, i => { const r = L[i]; lee.innerHTML = `<b>${fmt(r.t)}</b>, ${dia(r.f)}. ${esc(nombre(r.c || ''))}${i === bi ? ', su mejor marca' : ''}`; });
+    const {G, por} = agrupar(L, Math.floor((W - 62) / HUECO) + 1), n = G.length, c = G.map(g => g.r.t), mn = Math.min(...c), mx = Math.max(...c), bi = c.indexOf(mn), xs = repartir(G.map(g => Date.parse(g.r.f)), 26, W - 36, HUECO), y = v => HH - 56 - (v - mn) / (mx - mn || 1) * (HH - 96), P = G.map((g, i) => [xs[i], y(g.r.t)].map(v => +v.toFixed(1))), d = 'M' + P.map(p => p.join(' ')).join('L'), u = n - 1, izq = P[bi][0] < 90;
+    sub.textContent = `Cuanto más abajo, más rápido.${n < L.length ? ` Cada punto es su mejor tiempo ${POR[por][0]}.` : ''}`;
+    // temporadas: una raya fina entre una y otra, y su nombre debajo si cabe
+    const tr = []; G.forEach((g, i) => { const z = tr[tr.length - 1]; if (z && z.te === g.r.te) z.b = i; else tr.push({te: g.r.te, a: i, b: i}); });
+    let fin = -99; const tes = tr.map((z, i) => { const x0 = i ? (xs[z.a - 1] + xs[z.a]) / 2 : 0, x1 = i < tr.length - 1 ? (xs[z.b] + xs[z.b + 1]) / 2 : W, m = Math.max(17, Math.min(W - 17, (x0 + x1) / 2)), cabe = m - 17 > fin + 4; if (cabe) fin = m + 17;
+      return `${i ? `<path class="rej te" d="M${x0.toFixed(1)} 24V${HH - 32}"/>` : ''}${cabe ? `<text x="${m.toFixed(1)}" y="${HH - 8}" text-anchor="middle">${nomT(z.te)}</text>` : ''}`; }).join('');
+    const y1 = Math.min(...P.filter(p => p[0] < P[0][0] + 44).map(p => p[1])) - 14;
+    h.innerHTML = `<svg viewBox="0 0 ${W} ${HH}" width="${W}" height="${HH}" role="img" aria-label="Su camino en ${ev} en ${pc(V.pool)}, ${L.length} carreras, los tiempos rápidos abajo"><defs><linearGradient id="tbar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--p-yo)" stop-opacity=".3"/><stop offset="1" stop-color="var(--p-yo)" stop-opacity="0"/></linearGradient></defs>
+      ${[40, (HH - 16) / 2, HH - 56].map(v => `<path class="rej" d="M0 ${v}H${W}"/>`).join('')}${tes}<path class="ar" d="${d}L${P[u][0]} ${HH - 32}L${P[0][0]} ${HH - 32}Z" fill="url(#tbar)"/><path class="li" d="${d}"/>${P.map((p, i) => `<circle class="${i === bi ? 'mej' : 'pu'}" cx="${p[0]}" cy="${p[1]}" r="${i === bi ? 6.5 : 4.5}"/>`).join('')}
+      ${bi ? `<text class="g" x="${Math.max(2, P[0][0] - 22)}" y="${y1}">${fmt(c[0])}</text>` : ''}<text class="g" x="${izq ? Math.max(2, P[bi][0] - 22) : Math.min(W - 2, P[bi][0] + 24)}" y="${P[bi][1] + 25}" text-anchor="${izq ? 'start' : 'end'}">${fmt(mn)}</text></svg>`;
+    X.deslizar(h, P.map(p => p[0]), bi, 24, HH - 56, i => { const {r, L: M} = G[i], k = M.length; lee.innerHTML = `<b>${fmt(r.t)}</b>, ${dia(r.f)}. ${esc(nombre(r.c || ''))}${i === bi ? ', su mejor marca' : ''}${k < 2 ? '' : por === 'comp' ? `. La nadó ${k} veces: ${M.map(m => fmt(m.t)).join(' y ').replace(/ y (?=.* y )/g, ', ')}` : `. La mejor de ${k} carreras ${POR[por][1]}`}`; });
     if (mover) linea();
   }
   function linea() {
@@ -261,5 +280,5 @@ const TABLERO = (() => {
     ver = new IntersectionObserver(O => { for (const o of O) if (o.isIntersecting) { ver.unobserve(o.target); const c = o.target, t = (n++ % 7) * 90; setTimeout(() => { c.style.opacity = ''; if (V !== v || !H.isConnected) return; an(c, [{opacity: 0, transform: 'translateY(26px) scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 600}); ENTRA[c.dataset.tb](); }, t); setTimeout(() => { n = 0; }, 900); } }, {threshold: .12});
     L.forEach(c => ver.observe(c));
   }
-  return {montar, pintar, cita, cuentas: {carreras, numeros, detalle, nuevas, estilos, comparar, nombre, rango, metas}};
+  return {montar, pintar, cita, cuentas: {agrupar, repartir, carreras, numeros, detalle, nuevas, estilos, comparar, nombre, rango, metas}};
 })();

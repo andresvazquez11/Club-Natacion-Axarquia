@@ -56,6 +56,12 @@
   /* equivalencia entre piscinas: tabla de la RFEN (piscinas.js) */
   const pasar = pasarPiscina;
   const otra = p => p === '25m' ? '50m' : '25m';
+  /* Hay una previsión para cada piscina y cada una solo cuenta con lo nadado en ella. Mirando las dos juntas vale la de la piscina en la que ha hecho su mejor marca del año:
+     con la otra, lo previsto podía salir más lento que lo que ya ha nadado */
+  function piscinaPrev(s, ev, pools, base, t) {
+    const v = p => { const m = mejor(s, ev, p, {t}); return m ? (p === base ? m[1] : pasar(m[1], p, base, s.g, ev)) || Infinity : Infinity; };
+    return pools.reduce((a, p) => !a || v(p) < v(a) ? p : a, null);
+  }
   /* las dos piscinas juntas: todas las marcas de una prueba en 25 m (o en 50 m si solo ha nadado en esa). Las pasadas de una a otra llevan la real en m[7] = {cs, pool} */
   function junta(s, ev) {
     const M = s.evs[ev] || [], base = M.some(m => m[2] === '25m') || !M.length ? '25m' : '50m';
@@ -147,5 +153,5 @@
       return {...r, antes: a ? a[1] : null, antesF: a ? a[0] : null, par: p ? p[5] : null, puesto: p ? p[6] : null, gan: p && p[9] ? p[9][1] : null}; });
     return {comp: u.comp, fecha: ini, lugar: u.lugar, pool: u.pool, carreras, txt: par ? par.txt : null};
   }
-  G.PNL = {junta, piscinaDe, pasar, otra, proxima, haceUnAnyo, plan, ritmo, MES_MEJORA, leToca, uno, fmt, seg, dia, diaC, nomT, dias, diaTemp, fechaTemp, mejor, prob, marcaProb, nivel, deCada, filas, consejos, puntos, carreraPts, ultima, interp};
+  G.PNL = {junta, piscinaPrev, piscinaDe, pasar, otra, proxima, haceUnAnyo, plan, ritmo, MES_MEJORA, leToca, uno, fmt, seg, dia, diaC, nomT, dias, diaTemp, fechaTemp, mejor, prob, marcaProb, nivel, deCada, filas, consejos, puntos, carreraPts, ultima, interp};
 })(typeof window === 'undefined' ? globalThis : window);
