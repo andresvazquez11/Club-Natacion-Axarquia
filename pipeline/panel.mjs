@@ -1,7 +1,7 @@
 // Datos del panel del nadador y del club: panel/<id>.json (uno por nadador, se carga solo el que se mira) y panel/club.json.
 // Se ejecuta DESPUÉS de generar.py y de prevision.py (lee prevision.json, referentes.json, club.html, historial.json, comparar.json, parciales.json, analisis.json y directo.json). Uso: node pipeline/panel.mjs
 import fs from 'fs'; import zlib from 'zlib'; import vm from 'vm'; import path from 'path';
-import {nivelClub} from './nivel-club.mjs';
+import {nivelClub, resumen} from './nivel-club.mjs';
 const AQUI = import.meta.dirname, W = process.argv[2] || path.join(AQUI, '..'), SAL = path.join(W, 'panel'), rd = f => fs.readFileSync(path.join(W, f), 'utf8'), js = f => JSON.parse(rd(f));
 const html = rd('club.html'), ini = html.match(/(?:const|let|var)\s+DATA\s*=\s*/);
 const DATA = (() => { let i = ini.index + ini[0].length, d = 0, q = false, j = i; for (;; j++) { const c = html[j]; if (q) { if (c === '\\') j++; else if (c === '"') q = false; } else if (c === '"') q = true; else if (c === '{' || c === '[') d++; else if ((c === '}' || c === ']') && --d === 0) break; } return JSON.parse(html.slice(i, j + 1)); })();
@@ -26,7 +26,7 @@ const cu = (v, p) => v[Math.round(p * (v.length - 1))];
 // No usar comparar.json para esto: solo tiene a los de «Comparar» (los mejores de cada año más los de Málaga) y lo normal salía demasiado rápido
 const EDAD = {}, FRJ = {};   // EDAD: todas las mejores marcas de cada edad, ordenadas
 let NIVEL = null;
-{ const mej = {}, BASE = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(AQUI, 'base_2526.json.gz')))); NIVEL = nivelClub(BASE); for (const m of BASE) { const e = 2026 - m.fecha_nacimiento, v = +m.valor_original; if (!v || e < 8 || e > 18) continue; const d = ((mej[`${m.genero}|${m.estilo}|${m.id_tipo_piscina}`] ||= {})[e] ||= {}); if (!(d[m.profile_id] <= v)) d[m.profile_id] = v; }
+{ const mej = {}, BASE = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(AQUI, 'base_2526.json.gz')))); NIVEL = nivelClub(BASE); { const h = JSON.parse(fs.readFileSync(path.join(AQUI, 'nivel_historia.json'))); NIVEL.hist = [...h.temps, resumen(NIVEL, '2526')]; NIVEL.fuera = h.fuera; } for (const m of BASE) { const e = 2026 - m.fecha_nacimiento, v = +m.valor_original; if (!v || e < 8 || e > 18) continue; const d = ((mej[`${m.genero}|${m.estilo}|${m.id_tipo_piscina}`] ||= {})[e] ||= {}); if (!(d[m.profile_id] <= v)) d[m.profile_id] = v; }
   for (const k in mej) { const f = {}; EDAD[k] = {}; for (const e in mej[k]) { const v = EDAD[k][e] = Object.values(mej[k][e]).sort((a, b) => a - b); if (v.length >= 100) f[e] = [.03, .1, .25, .5, .75, .9].map(p => cu(v, p)).concat(v.length); } if (Object.keys(f).length >= 3) FRJ[k] = f; } }
 // a cuántos de su edad dejaría atrás con ese tiempo, en %
 const porDelante = (k, e, cs) => { const v = (EDAD[k] || {})[e] || []; return v.length >= 60 ? Math.round(100 * (1 - v.filter(x => x < cs).length / v.length)) : null; };

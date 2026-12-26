@@ -485,6 +485,25 @@ const PANEL = (() => {
     const pon = k => { $('.p-nvc-t', host).innerHTML = tab(k); $$('.p-seg [data-niv]', host).forEach(b => b.classList.toggle('on', b.dataset.niv === k)); }; pon('es');
     host.onclick = e => { const b = e.target.closest('[data-niv]'); if (!b) return; pon(b.dataset.niv); $('details', host).open = true; };
   }
+  /* «Nuestros destacados», «¿Dónde destacamos más?» y «¿Siempre fuimos así?»: tres tarjetas con los datos de pipeline/nivel-club.mjs */
+  async function destacados(host) {
+    host.className = 'pnl p-des'; let N; try { N = (await datos('club')).nivel; } catch (e) { /* sin datos no se enseña */ } if (!host.isConnected) return; if (!N || !N.dest || !N.dest.n) return host.remove();
+    const D = N.dest, pct = 100 * D.n / D.nad, veces = pct / 3, B = [...D.riv.map(r => [r[0], r[1]]), ['C.N. Axarquía', pct, 'yo'], ['Lo normal', 3, 'nor']].sort((a, b) => b[1] - a[1]), mx = B[0][1], L = D.lista.filter(x => SW[x[0]]).sort((a, b) => a[1] - b[1]), PLU = {'Prebenjamín': 'prebenjamines', 'Benjamín': 'benjamines', 'Alevín': 'alevines', 'Infantil': 'infantiles', 'Júnior': 'júniors'}, m = [...D.cats].sort((a, b) => a[1] - b[1])[0], h0 = N.hist && N.hist[0], h1 = N.hist && N.hist[N.hist.length - 1], tt = t => `${t.slice(0, 2)}-${t.slice(2)}`, me = (N.hist || []).slice(1, -1).map(x => x.es[0]).sort((a, b) => a - b), medio = me[Math.floor(me.length / 2)];
+    host.innerHTML = `<div class="p-caja"><h2>Nuestros destacados</h2><p class="p-sub">Temporada ${N.temp}, de 8 a 18 años.</p>
+        <p class="p-des-g"><b>1 de cada ${Math.round(D.nad / D.n)}</b><span>nadadores nuestros está entre el 3 % más rápido de España de su edad.</span></p>
+        <h3>De cada 100 nadadores, cuántos destacan así</h3><ul class="p-des-b">${B.map(([n, v, c]) => `<li class="${c || ''}"><span>${n}</span><div><i style="width:${v / mx * 100}%"></i></div><b>${Math.round(v)}</b></li>`).join('')}</ul>
+        ${veces >= 2 ? `<p class="p-frase">Tenemos más del ${veces >= 4 ? 'cuádruple' : veces >= 3 ? 'triple' : 'doble'} de lo normal.</p>` : ''}
+        <h3>Quiénes son</h3><p class="p-des-n">${L.map(([id, e]) => `<a href="${fichaHref(SW[id])}">${esc(nomCorto(SW[id].n))}<small>${e} años</small></a>`).join('')}</p>
+        <details><summary>Cómo se calcula</summary><p class="p-nota">Ordenamos a todos los nadadores de España de la misma edad y sexo, juntando todas sus pruebas, y miramos quién queda entre los 3 primeros de cada 100.</p><p class="p-nota">Es una cuenta nuestra con el ranking de la RFEN de la temporada ${N.temp}. No es una clasificación oficial. La edad es la que cumplían en 2026.</p></details></div>
+      ${m ? `<div class="p-caja"><h2>¿Dónde destacamos más?</h2><p class="p-sub">Temporada ${N.temp}. Entre el 10 % más rápido de su edad.</p>
+        <p class="p-des-g"><b>${m[1]}º de España</b><span>en ${PLU[m[0]]}: ${m[3]} de nuestros ${m[4]} están entre el 10 % más rápido.${m[1] === 1 ? ' Ningún club tiene una proporción mayor.' : ''}</span></p>
+        <ul class="p-des-c">${D.cats.map(([l, p, t, n, q]) => `<li class="${l === m[0] ? 'yo' : ''}"><span>${l}</span><em>${n} de ${q}</em><b>${p}º<small> de ${t}</small></b></li>`).join('')}</ul>
+        <p class="p-nota">El puesto es entre los clubes con ${N.min.cat} nadadores o más en esa categoría.</p></div>` : ''}
+      ${h0 ? `<div class="p-caja"><h2>¿Siempre fuimos así?</h2><p class="p-sub">Nuestro puesto de España en «El nivel del club».</p>
+        <div class="p-des-e"><p><b>${h0.es[0]}º</b><span>en la ${tt(h0.t)}</span></p><i>${ico('flecha-atras')}</i><p class="yo"><b>${h1.es[0]}º</b><span>en la ${tt(h1.t)}</span></p></div>
+        <p class="p-frase">Más rápidos que lo normal para su edad: antes ${h0.mas} de ${h0.nad} nadadores, ahora <b>${h1.mas} de ${h1.nad}</b>.</p><p class="p-frase">Entre medias, lo habitual fue rondar el puesto ${medio}º.</p><a class="p-lb" href="#club/pelicula" data-evo>Ver la evolución en movimiento</a></div>` : ''}`;
+    const a = $('[data-evo]', host); if (a) a.onclick = () => { PELI.ini = 'esp'; };
+  }
   const MAPA = {sx: '', id: null};
   async function club(host) {
     host.className = 'pnl p-club'; let C; try { C = await datos('club'); } catch (e) { return; } if (!host.isConnected) return;
@@ -547,5 +566,5 @@ const PANEL = (() => {
     return `<div class="pnl"><div class="p-caja"><h3>La temporada en una línea</h3><p class="p-sub">${hechas} hechas y ${L.length - hechas} por venir.${sig ? ` La próxima, el ${diaC(sig.desde)}: <b>${esc(corto(sig.titulo))}</b>${piscinaDe(sig.titulo) ? ', ' + pm(piscinaDe(sig.titulo)) : ''}.` : ''}</p>${svg(W, y + 34, 'Competiciones de la temporada', `<line x1="8" x2="${W - 8}" y1="${y}" y2="${y}" stroke="var(--p-via)" stroke-width="3" stroke-linecap="round"/><line x1="8" x2="${X(a)}" y1="${y}" y2="${y}" stroke="var(--p-otro)" stroke-width="3" stroke-linecap="round"/>${MESES.slice(0, 11).map((m, i) => `<text x="${X(i * 30.4 + 15)}" y="${y + 26}" text-anchor="middle">${W < 420 ? m[0].toUpperCase() : m}</text>`).join('')}
       ${P.map(({c, x, k}) => { const f = c.hasta < hoy, s = c === sig; return `<a href="#directo?c=${encodeURIComponent(c.id)}" data-tip="${esc(c.titulo)}\n${diaC(c.desde)}${piscinaDe(c.titulo) ? '\n' + pm(piscinaDe(c.titulo)) : ''}"><circle cx="${x}" cy="${y - k * h}" r="${h * .8}" fill="transparent"/><circle cx="${x}" cy="${y - k * h}" r="${s ? h / 2 : h / 2.7}" fill="${s ? 'var(--p-yo)' : f ? 'var(--p-otro)' : 'var(--p-sup)'}" stroke="${s || f ? 'var(--p-sup)' : 'var(--p-otro)'}" stroke-width="2"/></a>`; }).join('')}`)}</div></div>`;
   }
-  return {ficha, club, nivelClub, tira, carril};
+  return {ficha, club, nivelClub, destacados, datos, tira, carril};
 })();
