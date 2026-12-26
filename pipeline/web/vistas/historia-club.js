@@ -89,7 +89,7 @@ function hcHoy(R) {
 /* Promesas: los pequeños (Prebenjamín, Benjamín y Alevín) con más pruebas entre los primeros de España, Andalucía y Málaga este curso */
 function hcFuturo(L) {
   if (!L.length) return '';
-  const CAT = {PRE: 'Prebenjamín', BEN: 'Benjamín', ALE: 'Alevín'}, T = cs => esc(fmt(cs).replace('.', ',')), S = ss => esc(ss.slice(2, 4) + '/' + ss.slice(4));
+  const CAT = {PRE: 'Prebenjamín', BEN: 'Benjamín', ALE: 'Alevín'}, T = cs => esc(fmt(cs)), S = ss => esc(ss.slice(2, 4) + '/' + ss.slice(4));
   return `<div class="hc-graf"><div class="hc-g-t">Promesas del club <span>puestos que lograron en temporadas pasadas, entre los nacidos en su año · no son los de ahora</span></div><div class="hc-hoy hc-fut">${L.map(f => `<a class="hc-ficha" href="${hcHref(f.pid, f.ej)}">
     <div class="hc-av">${esc(f.nombre.split(' ').map(p => p[0]).slice(0, 2).join(''))}</div><b>${esc(f.nombre)}</b><small>nac. ${f.nacido} · ${CAT[f.cat] || f.cat}</small>
     <ul class="hc-pts">${f.top.map(x => `<li>🇪🇸 <b>${x[0]}º de España</b> · ${esc(x[1])} ${T(x[2])} <em>(en la ${S(x[3])})</em></li>`).join('')}${f.an_pod ? `<li>🏅 ${f.an_pod} ${f.an_pod > 1 ? 'podios' : 'podio'} en campeonatos de Andalucía</li>` : ''}${f.records ? `<li>🧱 ${f.records} ${f.records > 1 ? 'récords' : 'récord'} del club</li>` : ''}</ul></a>`).join('')}</div></div>`;
@@ -117,11 +117,11 @@ function pintarDatoSemana(app) {
 }
 
 /* Presentación de las crónicas de jornada (analisis.json): el mismo estilo que «La historia del CNA».
-   · anaResaltar(txt): párrafo con las cifras (tiempos, segundos, %, nº) en negrita de color.
+   · anaResaltar(txt): pruebas en etiqueta, tiempos destacados y diferencias en verde con − o naranja con + (tPintarTexto, en tiempos.js).
    · anaChips(txt): tira de cifras clave (nadadores, carreras, marcas personales…) sacadas del propio texto con expresiones fijas; si una no aparece, no sale.
    · anaCronicaHTML(txt, {club}): chips (solo la del club) + párrafos con el primero destacado. Solo cambia la presentación: el texto no se toca. */
 const ANA_NUM = {un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10};
-const anaResaltar = txt => esc(txt).replace(/(\d+:\d\d,\d\d|\b(?!20\d\d\b)\d+(?:,\d+)?(?: ?%| s\b)?)/g, '<b class="ana-n">$1</b>');
+const anaResaltar = txt => tPintarTexto(esc(txt));   // las reglas de color y signo, en tiempos.js
 function anaChips(txt) {
   const m = r => { const x = String(txt).match(r); return x ? x[1] : null; }, C = [];
   const nad = m(/(\d+) nadadores/), car = m(/(\d+) carreras/), pb = m(/(\d+) marcas personales/), pc = m(/(\d+) ?% de las (?:pruebas|carreras)/);

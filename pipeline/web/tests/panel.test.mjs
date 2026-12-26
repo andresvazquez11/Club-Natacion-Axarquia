@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const RAIZ = path.join(import.meta.dirname, '..', '..', '..'), PAN = path.join(RAIZ, 'panel');
-for (const f of ['piscinas.js', 'vistas/panel-calculo.js']) vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'pipeline/web', f), 'utf8'));
+for (const f of ['tiempos.js', 'piscinas.js', 'vistas/panel-calculo.js']) vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'pipeline/web', f), 'utf8'));
 const P = globalThis.PNL, leer = f => JSON.parse(fs.readFileSync(path.join(PAN, f), 'utf8'));
 
 test('la liga se nada en 25 m y los campeonatos de Andalucía en 50 m, con sus excepciones', () => {

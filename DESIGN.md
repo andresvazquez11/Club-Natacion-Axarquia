@@ -36,7 +36,27 @@ El modo elegido se recuerda en el dispositivo; sin elección, se abre en Acuáti
 
 - **Acento del club:** amarillo `#ffd400` (sale del logo). Solo para lo importante: botón de modo, podios, top de España/Andalucía, aro del avatar. Nunca para fondos grandes.
 - **Mejora / positivo:** `#0a7a43` sobre `#dcf7ea` (claro) · `#5ee6a8` sobre `rgba(52,211,153,.15)` (acuático).
-- **A mejorar / aviso:** `#b07800` (claro) · `#ffd400` (acuático).
+- **Empeora / lo que falta:** naranja `#b5460b` (claro) · `#ff9466` (acuático). El amarillo ya no significa «peor».
+- **Aviso** (entrenos, simulacros): `#8c5f00` (claro) · `#ffd400` (acuático).
+
+### Reglas de los tiempos (decididas por el usuario el 26-dic-2026; valen para TODA la página y para lo que se añada)
+
+| Qué es | Cómo se ve | En el código (`pipeline/web/tiempos.js`) |
+|---|---|---|
+| Tiempo nadado | color del texto principal, negrita, con coma: `2:12,96` | `tFmt` / `fmt` |
+| Baja (mejora) | **verde y con «−»**: `−4,12 s` | `difH(d)` |
+| Sube (empeora) | **naranja y con «+»**: `+0,23 s` | `difH(d)` |
+| Lo que falta para una mínima u objetivo | naranja, sin signo, tras «faltan» | `faltaH(cs)` |
+| Lo que le sobra | verde, sin signo, tras «sobran» | `sobraH(cs)` |
+| Previsión (no nadado) | amarillo (azul en claro), cursiva y con serifa; a rayas en gráficas | clase `.p-pv` |
+| Lo normal a su edad | blanco (azul muy oscuro en claro), **a puntos** en gráficas | `--p-claro` + `.p-ref` |
+| Lo esperado, referentes y rivales | azul | `--p-otro` |
+| El mejor de toda la prueba | morado, solo en los resultados en directo | `.tt-mor` |
+| Distancia a otros (podio, ganador) | negrita sin color ni signo | `tSeg(cs)` |
+
+- **Textos escritos:** el párrafo va en el color secundario para que destaquen los tiempos; cada prueba, en una etiqueta con el color de su estilo (`.prb`). Lo hace `tPintarTexto` al mostrarlos: los textos guardados no se tocan.
+- `pipeline/web/tests/tiempos.test.mjs` vigila estas reglas: si un cambio escribe segundos a mano o vuelve a juntar dos colores, falla.
+
 - **Color de cada estilo** (franja vertical de 4 × 14 px junto al nombre de la prueba):
 
   | Libre | Espalda | Braza | Mariposa | Estilos |

@@ -105,6 +105,6 @@ test('conversión entre piscinas: resta la tabla de la RFEN y la nota enseña la
   assert.equal(evalIn(c, `conv(7381, '50m', null, 'M', '100 Libre')`), 7381);
   assert.equal(evalIn(c, `conv(8000, '25m', '50m', 'M', '100 Estilos')`), null);
   const n = evalIn(c, `convNota('M', '100 Libre', 7381)`);
-  assert.match(n, /1:13\.81<\/b> en 50 m − 1\.60 s = <b>1:12\.21<\/b> en 25 m/);
+  assert.match(n, /1:13,81<\/b> en 50 m − 1,60 s = <b>1:12,21<\/b> en 25 m/);
   assert.doesNotMatch(n, /World Aquatics|récord del mundo|undefined|NaN/);
 });

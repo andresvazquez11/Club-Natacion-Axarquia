@@ -30,10 +30,10 @@ function phHistoria(s, c, p, f) {
 /* Texto y color del veredicto de hoy */
 function phVeredicto(H, t) {
   if (!H.mejor) return {txt: 'Primera marca suya en esta prueba y piscina', cls: ''};
-  if (t < H.mejor[1]) return {txt: `¡Mejor marca personal! Baja ${secs(H.mejor[1] - t)} s su récord`, cls: 'good'};
+  if (t < H.mejor[1]) return {txt: `¡Mejor marca personal! Baja ${tDif(t - H.mejor[1])} su récord`, cls: 'good'};
   if (t === H.mejor[1]) return {txt: 'Iguala su mejor marca', cls: 'good'};
   const dU = t - H.ultima[1];
-  return {txt: `A ${secs(t - H.mejor[1])} s de su mejor marca${dU < 0 ? ' · mejora su última' : dU > 0 ? ' · peor que la última' : ''}`, cls: t <= H.ultima[1] ? 'good' : 'bad'};
+  return {txt: `A ${tDif(t - H.mejor[1])} de su mejor marca${dU < 0 ? ' · mejora su última' : dU > 0 ? ' · peor que la última' : ''}`, cls: t <= H.ultima[1] ? 'good' : 'bad'};
 }
 
 /* Resumen de la prueba en una frase corta («evolución») */
@@ -41,8 +41,8 @@ function phTendencia(H, t) {
   if (H.previas.length < 2) return '';
   const ult = H.previas.slice(-3).map(x => x[1]), media = ult.reduce((a, b) => a + b, 0) / ult.length, primera = H.previas[0][1];
   const total = primera - t;
-  return `${total > 0 ? `Desde su primera marca (${dfmt(H.previas[0][0])}) ha bajado <b class="good">${secs(total)} s</b>.` : `Su primera marca (${dfmt(H.previas[0][0])}) era de ${fmt(primera)}.`}
-    ${t < media ? ` Hoy está <b class="good">${secs(media - t)} s</b> por debajo de la media de sus ${ult.length} últimas.` : ` Hoy está <b class="bad">${secs(t - media)} s</b> por encima de la media de sus ${ult.length} últimas.`}`;
+  return `${total > 0 ? `Desde su primera marca (${dfmt(H.previas[0][0])}) ha bajado ${difH(-total)}.` : `Su primera marca (${dfmt(H.previas[0][0])}) era de ${fmt(primera)}.`}
+    ${t < media ? ` Hoy está ${difH(t - media)} por debajo de la media de sus ${ult.length} últimas.` : ` Hoy está ${difH(t - media)} por encima de la media de sus ${ult.length} últimas.`}`;
 }
 
 function phHTML(s, c, p, f) {
@@ -53,7 +53,7 @@ function phHTML(s, c, p, f) {
   const eq = Object.assign({}, (s.ev || []).find(x => x.e === p.nombre), {cs: Math.min(...H.rows.map(x => x[1])), pool: H.pool});
   const grafica = H.rows.length > 1 ? evoChart(H.rows, s, null) : '';
   return `<details class="dir-mas dir-hist" open><summary>Historial de ${nombre} · piscina de ${pool}${H.supuesta ? ' (supuesta)' : ''} · ${H.n} ${H.n === 1 ? 'marca' : 'marcas'}</summary>
-    <div class="dir-hist-cab ${v.cls}"><b>${v.txt}</b></div>
+    <div class="dir-hist-cab ${v.cls}"><b>${tColorear(v.txt)}</b></div>
     ${kpis}
     ${phNotaInscripcion(s, c, p, f) ? `<p class="small" style="margin:6px 2px">${phNotaInscripcion(s, c, p, f)}</p>` : ''}
     ${phTendencia(H, t) ? `<p class="small" style="margin:6px 2px">${phTendencia(H, t)}</p>` : ''}
@@ -73,7 +73,7 @@ function phInscripcion(s, c, p, f) {
 }
 const phNotaInscripcion = (s, c, p, f) => {
   const i = phInscripcion(s, c, p, f); if (!i) return '';
-  const dif = f.t ? ` (hoy ${f.t < f.ins ? 'la mejora en' : f.t > f.ins ? 'queda a' : 'la iguala:'} ${f.t === f.ins ? '' : secs(f.t - f.ins) + ' s'})` : '';
+  const dif = f.t ? ` (hoy ${f.t < f.ins ? 'la mejora en' : f.t > f.ins ? 'queda a' : 'la iguala:'} ${f.t === f.ins ? '' : difH(f.t - f.ins)})` : '';
   if (i.x) return `Inscrito con <b>${fmt(f.ins)}</b>${dif}: es su marca del ${dfmt(i.x[0])} en piscina de ${i.x[2].replace('m', ' m')}${i.otraPiscina ? ` (esta competición es en ${i.pool.replace('m', ' m')}: la federación inscribe con la mejor marca de cualquier piscina, por eso no coincide con su mejor marca en ${i.pool.replace('m', ' m')})` : ''}.`;
   return `Inscrito con <b>${fmt(f.ins)}</b>${dif}. Esa marca no consta en nuestros datos (primera vez en esta prueba, otra temporada, otro club o un tiempo manual).`;
 };

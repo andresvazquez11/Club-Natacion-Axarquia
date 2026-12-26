@@ -166,8 +166,8 @@ function entStatsNadador(T, nId, ev) {
     media: Math.round(media(L)), mejora: L[0].cs - mejor.cs, mejoraPct: (L[0].cs - mejor.cs) / L[0].cs * 100,
     tendencia: k ? (media(L.slice(-k)) - media(L.slice(0, k))) / media(L.slice(0, k)) * 100 : null};
 }
-const entPct = v => v == null ? '—' : `<b class="${v <= 0 ? 'good' : 'bad'}">${v <= 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%</b>`;
-const entPctMejora = v => v == null ? '—' : v > 0 ? `<b class="good">${v.toFixed(1)}%</b>` : '0%';
+const entPct = v => v == null ? '—' : `<b class="${v <= 0 ? 'good' : 'bad'}">${v <= 0 ? '−' : '+'}${Math.abs(v).toFixed(1).replace('.', ',')}%</b>`;
+const entPctMejora = v => v == null ? '—' : v > 0 ? `<b class="good">${v.toFixed(1).replace('.', ',')}%</b>` : '0%';
 /* Mejora real de un nadador en una prueba: su mejor tiempo del periodo frente a su mejor ANTERIOR a ese periodo.
    Si es la primera vez que la nada, no hay con qué comparar («—»); si solo hay tiempos de este periodo, primero frente a mejor. */
 function entMejoraVal(T, st) {
@@ -180,7 +180,7 @@ function entMejoraVal(T, st) {
 function entMejoraCelda(T, st) {
   const v = entMejoraVal(T, st);
   if (!v) return '<span class="muted" title="Primera vez en esta prueba: aún no hay con qué compararlo">—</span>';
-  const txt = Math.abs(v.pct) < 0.05 ? '0%' : `${v.pct > 0 ? '' : '−'}${Math.abs(v.pct).toFixed(1)}%`;
+  const txt = Math.abs(v.pct) < 0.05 ? '0%' : `${v.pct > 0 ? '' : '−'}${Math.abs(v.pct).toFixed(1).replace('.', ',')}%`;
   return `<b class="${v.pct > 0.05 ? 'good' : v.pct < -0.05 ? 'bad' : ''}" title="${v.tip}">${txt}</b>`;
 }
 
@@ -211,7 +211,7 @@ function entListaGrupoDia(D, ev) {
   const dia = D.dias[D.dias.length - 1], best = new Map();
   D.puntos.filter(t => t.dia === dia.dia).forEach(t => { const b = best.get(t.nId); if (!b || t.cs < b.cs) best.set(t.nId, t); });
   const L = [...best.values()].sort((a, b) => a.cs - b.cs), mn = L[0].cs;
-  return `<div class="ent-graf">${barsHTML(L.map(t => [esc(t.n), mn / t.cs * 100, `<b>${fmt(t.cs)}</b> <span class="of">+${((t.cs - mn) / 100).toFixed(1)} s</span>`,
+  return `<div class="ent-graf">${barsHTML(L.map(t => [esc(t.n), mn / t.cs * 100, `<b>${fmt(t.cs)}</b> <span class="of">+${((t.cs - mn) / 100).toFixed(1).replace('.', ',')} s</span>`,
     `${t.rfen ? `data-href="#nadador/${t.rfen}"` : ''}${tipAttr(`${t.n}\n${fmt(t.cs)}${t.cs <= dia.mediana ? ' · más rápido que la mediana' : ' · más lento que la mediana'}`)}`]), 100)}</div>
     <p class="tiny muted">Mejor tiempo de cada nadador el ${dfmt(dia.dia)}, del más rápido al más lento. La mediana del grupo es ${fmt(dia.mediana)}. Con más días de tiempos aquí se verá cómo evoluciona el grupo.</p>`;
 }
@@ -363,7 +363,7 @@ function entGraficoConstanciaNad(R, colorDe) {
       + `<rect x="${X(-r.sd)}" y="${y + 7}" width="${Math.max(2, 2 * r.sd * k)}" height="${FH - 14}" rx="4" fill="${col}" class="ent-cst-banda"/>`
       + `<line x1="${x0}" x2="${x0}" y1="${y + 4}" y2="${y + FH - 4}" class="ent-cst-media"/>`;
     r.L.forEach(x => { const d = x.t.cs - r.media;
-      g += entPunto(X(d), yc, col, `${fmt(x.t.cs)} · ${r.n}\n${dfmt(x.s.dia)} · serie ${x.s.ronda}\n${d <= 0 ? '−' : '+'}${secs(Math.round(d))} s de su media`); });
+      g += entPunto(X(d), yc, col, `${fmt(x.t.cs)} · ${r.n}\n${dfmt(x.s.dia)} · serie ${x.s.ronda}\n${tDif(Math.round(d))} de su media`); });
     g += `<text x="${W - P.r + 8}" y="${yc + 4}" class="ent-etq">±${(r.sd / 100).toFixed(2).replace('.', ',')}</text>`;
   });
   return `<div class="ent-graf"><svg class="chart ent-chart ent-chart-ritmo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia de cada nadador: lo que se separa cada serie de su tiempo medio">${g}</svg></div>`;
@@ -469,9 +469,9 @@ function entGraficoRitmo(D, ref, serieTxt) {
     const xs = f.pts.map(x => X(x.pct));
     if (xs.length > 1) g += `<line x1="${Math.min(...xs)}" x2="${Math.max(...xs)}" y1="${yc}" y2="${yc}" class="ent-rango"/>`;
     f.pts.forEach(x => { const xx = X(x.pct), dif = (x.t.cs - x.o.cs) / 100;
-      const tip = `${fmt(x.t.cs)} · ${x.pct.toFixed(1)} %\n${f.n} · ${serieTxt(x.r)}\nObjetivo ${fmt(x.o.cs)} (${ENT_BASE[x.o.base]}) · ${dif <= 0 ? '−' : '+'}${Math.abs(dif).toFixed(2)} s\n${ENT_FORMA[x.zona]} ${Z[x.zona]}`;
+      const tip = `${fmt(x.t.cs)} · ${x.pct.toFixed(1).replace('.', ',')} %\n${f.n} · ${serieTxt(x.r)}\nObjetivo ${fmt(x.o.cs)} (${ENT_BASE[x.o.base]}) · ${dif <= 0 ? '−' : '+'}${tNum(Math.abs(dif))} s\n${ENT_FORMA[x.zona]} ${Z[x.zona]}`;
       g += `<g class="ent-pt-g"${entTip(tip)}><circle cx="${xx}" cy="${yc}" r="14" class="ent-hit"/>${entForma(x.zona, xx, yc)}</g>`; });
-    g += `<text x="${W - P.r + 8}" y="${yc + 4}" class="ent-tx ent-tx-media">${f.media.toFixed(1)} %</text>`;
+    g += `<text x="${W - P.r + 8}" y="${yc + 4}" class="ent-tx ent-tx-media">${f.media.toFixed(1).replace('.', ',')} %</text>`;
   });
   g += `<line x1="${X(100)}" x2="${X(100)}" y1="${P.t - 6}" y2="${H - P.b}" class="ent-cien"/><text x="${X(100)}" y="${P.t - 10}" text-anchor="middle" class="ent-tx ent-tx-cien">${ref === 'mejor' ? 'su marca' : (ref === 'mio' ? 'su ritmo' : 'su ritmo de ' + ref)}</text>`;
   const cuenta = z => D.filas.filter(f => f.zona === z).length;
@@ -529,8 +529,8 @@ function entTablaRitmo(D, serieTxt, fichaA) {
   return `<details class="ent-tabla-ritmo"><summary class="small">Ver en tabla</summary><div class="tw"><table class="rt ent-mat"><tr><th>Nadador</th><th class="num">Objetivo</th>${rondas.map(r => `<th class="num">${serieTxt(r)}</th>`).join('')}<th class="num">Media</th></tr>
     ${D.filas.map(f => `<tr><td style="white-space:nowrap"><b>${fichaA(f.rfen, esc(f.n))}</b>${entAn(f.y)}<div class="tiny muted">${ENT_BASE[f.base]}</div></td><td class="num">${fmt(f.pts[0].o.cs)}</td>
       ${rondas.map(r => { const x = f.pts.find(p => p.r === r); if (!x) return '<td class="num vacia">—</td>'; const d = (x.t.cs - x.o.cs) / 100;
-        return `<td class="num">${fmt(x.t.cs)}<div class="tiny ${d <= 0 ? 'good' : 'bad'}">${ENT_FORMA[x.zona]} ${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(1)}</div></td>`; }).join('')}
-      <td class="num"><b>${f.media.toFixed(1)} %</b></td></tr>`).join('')}</table></div></details>`;
+        return `<td class="num">${fmt(x.t.cs)}<div class="tiny ${d <= 0 ? 'good' : 'bad'}">${ENT_FORMA[x.zona]} ${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(1).replace('.', ',')}</div></td>`; }).join('')}
+      <td class="num"><b>${f.media.toFixed(1).replace('.', ',')} %</b></td></tr>`).join('')}</table></div></details>`;
 }
 
 /* Relevos del entrenamiento (los guarda el cronómetro en la sesión): equipos por tiempo y la posta de cada nadador */
@@ -719,7 +719,7 @@ function entMontarParciales(host, tabla, st) {
         <div><span>Serie ${ronda}</span><b>${fmt(x.t.cs)}</b><i>${esc(S.ev || '')}</i></div>
         <div><span>Mejor 50</span><b>${fmt(mejor)}</b><i>${entTramo(x.sp.indexOf(mejor))}</i></div>
         <div><span>Peor 50</span><b>${fmt(peor)}</b><i>${entTramo(x.sp.indexOf(peor))}</i></div>
-        <div><span>Caída</span><b>+${secs(peor - mejor)} s</b><i>del mejor al peor 50</i></div>
+        <div><span>Caída</span>${difH(peor - mejor)}<i>del mejor al peor 50</i></div>
         <div><span>Frente al grupo</span><b class="${x.t.cs <= medG ? 'good' : 'bad'}">${entDifTip(x.t.cs - medG)}</b><i>media ${fmt(Math.round(medG))} (${mismos.length})</i></div>
       </div>
       <div class="ent-tabs" role="tablist">${ENT_PV.map(([v, t]) => `<button role="tab" aria-selected="${v === vista}" class="${v === vista ? 'on' : ''}" data-pv="${v}">${t}</button>`).join('')}</div>
@@ -764,7 +764,7 @@ function entMontarComparar(host, C) {
     if (rlOn && !rl) rl = medianaDe(CR);
     const fijo = rlOn && rl && rl === fijada(), B = rlOn && rl && CR.lineas.length ? entBajoRitmo(CR, rl) : null;
     const ctl = CR.lineas.length ? `<div class="ent-rl-ctl">${gSwitch('data-rl-on', rlOn, 'Línea de ritmo')}${rlOn ? `
-        <input class="ent-rl-in" data-rl-in inputmode="text" value="${rl ? fmt(rl) : ''}" aria-label="Ritmo de la línea (por ejemplo 1:20.00)"${fijo ? ' disabled' : ''}>
+        <input class="ent-rl-in" data-rl-in inputmode="text" value="${rl ? fmt(rl) : ''}" aria-label="Ritmo de la línea (por ejemplo 1:20,00)"${fijo ? ' disabled' : ''}>
         <button type="button" class="chip" data-rl-paso="-50"${fijo ? ' disabled' : ''}>−0,5 s</button><button type="button" class="chip" data-rl-paso="50"${fijo ? ' disabled' : ''}>+0,5 s</button>
         <button type="button" class="chip${fijo ? ' on' : ''}" data-rl-fijo>${fijo ? 'Fijada · soltar' : 'Fijar'}</button>` : ''}</div>
       ${B ? `<p class="small ent-rl-res" data-rl-res>${entBajoTxt(B, rl)}</p>` : ''}` : '';
@@ -926,7 +926,7 @@ function entComparar(T, t) {
   const ult = t.ev ? entUltimoEntrenoPrevio(T, t) : null;
   return {comp, ent, ult, difComp: comp ? (t.cs - comp.cs) / 100 : null, difEnt: ent ? (t.cs - ent.cs) / 100 : null, difUlt: ult ? (t.cs - ult.cs) / 100 : null};
 }
-const entDif = d => d == null ? '' : `<b class="${d <= 0 ? 'good' : 'bad'}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)} s</b> ${Math.abs(d) < 0.005 ? 'igual' : d < 0 ? 'más rápido' : 'más lento'}`;
+const entDif = d => d == null ? '' : `<b class="${d <= 0 ? 'good' : 'bad'}">${d <= 0 ? '−' : '+'}${tNum(Math.abs(d))} s</b> ${Math.abs(d) < 0.005 ? 'igual' : d < 0 ? 'más rápido' : 'más lento'}`;
 const entOrigen = c => c.pool === '50m' ? `de ${fmt(c.real)} en 50 m` : '25 m';
 /* Tabla pequeña: con qué se compara (y de cuándo es ese tiempo) y si hoy fue más rápido o más lento */
 function entCompararHTML(c) {
@@ -1036,7 +1036,7 @@ function entJornadaHTML(TD, fichaA) {
       const rs = g.ts.filter(t => (t.ev || 'Sin prueba') === ev).sort((a, b) => a.cs - b.cs);
       return `<table class="rt ent-jor-t"><tr><th>#</th><th>Nadador</th><th class="num">Tiempo</th><th class="num">Dif.</th></tr>${rs.map((t, k) => `<tr class="${k === 0 ? 'ent-jor-1' : ''}"><td>${k + 1}</td>
         <td><b>${fichaA(t.rfen, esc(t.n))}</b>${entAn(t.y)}${t.calle ? ` <span class="tiny muted">· ${esc(t.calle)}</span>` : ''}</td>
-        <td class="num">${k === 0 ? `<b class="good">${fmt(t.cs)}</b>` : fmt(t.cs)}</td><td class="num tiny muted">${k === 0 ? '' : '+' + ((t.cs - rs[0].cs) / 100).toFixed(2)}</td></tr>`).join('')}</table>`;
+        <td class="num">${k === 0 ? `<b class="good">${fmt(t.cs)}</b>` : fmt(t.cs)}</td><td class="num tiny muted">${k === 0 ? '' : '+' + ((t.cs - rs[0].cs) / 100).toFixed(2).replace('.', ',')}</td></tr>`).join('')}</table>`;
     };
     return `<section class="ent-jor-b${comp ? ' ent-jor-comp' : ''}">
       <div class="ent-jor-h"><span class="ent-jor-n">Serie ${i + 1}</span><b>${evs.length === 1 ? franja(evs[0]) + esc(evs[0]) : 'Varias pruebas'}</b>
@@ -1235,7 +1235,7 @@ function pintarEntrenamientos(host, f) {
     <div class="card"><div class="h">${ico('tendencia')}Cómo va el grupo en cada prueba · ${esc(catNom)}</div>
       ${gev ? `
         ${chipsHTML('gev', R.pruebas.map(x => [x.ev, `${franja(x.ev)}${esc(x.ev)}`, x.n]), gev)}
-        ${gKpis([['Mediana', fmt(ultimo.mediana), `${dfmt(ultimo.dia)}${glos('mediana')}`], ['Más rápido', fmt(ultimo.min), ''], ['Más lento', fmt(ultimo.max), ''], ['Diferencia', `${((ultimo.max - ultimo.min) / 100).toFixed(1)} s`, `${ultimo.n} tiempos`]])}
+        ${gKpis([['Mediana', fmt(ultimo.mediana), `${dfmt(ultimo.dia)}${glos('mediana')}`], ['Más rápido', fmt(ultimo.min), ''], ['Más lento', fmt(ultimo.max), ''], ['Diferencia', `${((ultimo.max - ultimo.min) / 100).toFixed(1).replace('.', ',')} s`, `${ultimo.n} tiempos`]])}
         ${DG.dias.length > 1 ? entGraficoDispersion(DG, gev) : entListaGrupoDia(DG, gev)}
         ${DG.dias.length > 1 ? `<p class="tiny muted" style="margin-top:6px">Mediana del grupo: ${fmt(primero.mediana)} el ${dfmt(primero.dia)} → ${fmt(ultimo.mediana)} el ${dfmt(ultimo.dia)}
           (${entPct((ultimo.mediana - primero.mediana) / primero.mediana * 100)}). Diferencia entre el más rápido y el más lento: ${fmt(primero.max - primero.min)} → ${fmt(ultimo.max - ultimo.min)}.</p>` : ''}` : ''}

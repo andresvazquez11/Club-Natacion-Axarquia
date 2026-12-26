@@ -47,7 +47,7 @@ if (typeof document !== 'undefined' && typeof window.scrollY === 'number') {
 const gMovil = () => typeof window !== 'undefined' && window.innerWidth < 600;
 const gSuma = L => L.reduce((a, b) => a + b, 0);
 const gMedia = L => gSuma(L) / L.length;
-const gDif = d => `${d <= 0 ? '−' : '+'}${(Math.abs(d) / 100).toFixed(2)} s`;
+const gDif = d => `${d <= 0 ? '−' : '+'}${tSeg(d)}`;
 /* Pruebas de ESTILOS (individual): cada tramo es un estilo, en este orden. 100 m con tramos de 50: «Mariposa + Espalda» y «Braza + Libre». null si no es de estilos */
 const G_ESTILOS = ['Mariposa', 'Espalda', 'Braza', 'Libre'];
 const G_ESTILO_COL = ['#b48cff', '#5bc0ff', '#5ee6a8', '#ffb27a'];      // mariposa, espalda, braza, libre: el mismo color en todos los gráficos
@@ -175,7 +175,7 @@ function gParcPanel(host, C, o = {}) {
     const mejor = Math.min(...x.sp), peor = Math.max(...x.sp);
     // o.resumido (ficha de una carrera): solo lo que se entiende de un vistazo —tiempo, puesto, ritmo y mejor tramo—; peor tramo y caída se quedan para el resto de pantallas
     const kp = gKpis([[o.que || 'Tiempo', fmt(x.t), esc(x.nom)], ['Mejor tramo', fmt(mejor), gTramo(x.sp.indexOf(mejor), x.paso, x.ev)],
-      ...(o.resumido ? [] : [['Peor tramo', fmt(peor), gTramo(x.sp.indexOf(peor), x.paso, x.ev)], [`Caída${glos('caida')}`, `+${secs(peor - mejor)} s`, 'del mejor al peor tramo']]),
+      ...(o.resumido ? [] : [['Peor tramo', fmt(peor), gTramo(x.sp.indexOf(peor), x.paso, x.ev)], [`Caída${glos('caida')}`, difH(peor - mejor), 'del mejor al peor tramo']]),
       ...(x.sp.length >= 3 && x.sp.length * x.paso >= 200 ? [['Ritmo medio', fmt(Math.round(x.t / (x.sp.length * x.paso) * 50)), `por 50 m · ${fmt(Math.round(x.t / (x.sp.length * x.paso) * 100))} por 100 m`]] : []), ...(x.kpis || [])]);
     const graf = vista === 'barras'
       ? (prevC ? gSwitch('data-ant', ant, `Ver al lado la anterior (${esc(prevC.corto)})`) : '')
@@ -258,7 +258,7 @@ function evoChart(rows, s, ent, obj) {
       g += `<text x="${cx}" y="${ty}" text-anchor="${anc}" class="ent-etq${i === iMejor ? ' g-evo-tpb' : ''}">${fmt(x[1])}</text>`;
     } });
   const cambio=rows[0][1]-rows.at(-1)[1];
-  return `<div class="ent-graf nueva-evo"><div class="lect-caption">${rows.length>1?(cambio===0?'La primera y la última marca coinciden':secs(cambio).replace('.',',')+' s '+(cambio>0?'menos':'más')+' entre la primera y la última marca')+' · ':''}Abajo = más rápido</div><svg data-recorrido="${rows.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de las marcas">${g}</svg>
+  return `<div class="ent-graf nueva-evo"><div class="lect-caption">${rows.length>1?(cambio===0?'La primera y la última marca coinciden':difH(-cambio)+' entre la primera y la última marca')+' · ':''}Abajo = más rápido</div><svg data-recorrido="${rows.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de las marcas">${g}</svg>
     <div class="ent-leyenda"><span><i class="ent-l-linea" style="background:var(--link)"></i>Cada marca</span><span><i class="ent-l-med"></i>Su mejor marca en cada momento</span>
       ${obj ? '<span><i class="ent-l-linea" style="background:var(--good)"></i>Su objetivo</span>' : ''}${ent.length ? gSwitch('data-g-capa="ent"', true, `Entrenos (${ent.length})`) : ''}</div></div>`;
 }
@@ -291,7 +291,7 @@ function tablaMarcas(rows, e, pl, s) {
 /* Números de cabecera de la evolución: mejor marca, mejora desde la primera, la última y cuántas */
 function evoKpis(rows) {
   const mejor = rows.reduce((a, b) => b[1] < a[1] ? b : a), u = rows[rows.length - 1], tot = rows[0][1] - mejor[1], eq = x => Array.isArray(x[10]);   // x[10] = [marca real, piscina] si está convertida
-  return gKpis([eq(mejor) ? ['Mejor tiempo (calculado)', `≈ ${fmt(mejor[1])}`, `hizo ${fmt(mejor[10][0])} en ${mejor[10][1].replace('m', ' m')} · ${dfmt(mejor[0])}`] : ['Mejor marca', fmt(mejor[1]), dfmt(mejor[0])], rows.length > 1 ? ['Mejora', tot > 0 ? `−${secs(tot)} s` : '—', 'desde la primera', tot > 0 ? 'good' : ''] : null,
+  return gKpis([eq(mejor) ? ['Mejor tiempo (calculado)', `≈ ${fmt(mejor[1])}`, `hizo ${fmt(mejor[10][0])} en ${mejor[10][1].replace('m', ' m')} · ${dfmt(mejor[0])}`] : ['Mejor marca', fmt(mejor[1]), dfmt(mejor[0])], rows.length > 1 ? ['Mejora', tot > 0 ? difH(-tot) : '—', 'desde la primera', tot > 0 ? 'good' : ''] : null,
     rows.length > 1 ? ['Última', `${eq(u) ? '≈ ' : ''}${fmt(u[1])}`, `${dfmt(u[0])}${u[1] === mejor[1] ? (eq(u) ? '' : ' · ★') : ` · ${gDif(u[1] - mejor[1])} de su mejor`}`] : null, ['Marcas', rows.length, '']]);
 }
 /* Tiempos de entreno del nadador en una prueba (solo en modo entrenador, si ya se cargaron): [[día, cs, texto]] */
@@ -308,7 +308,7 @@ function evolucionHTML(s, e) {
     if (!rows.length) return '<p class="empty">Sin marcas.</p>';
     const tot = rows[0][1] - Math.min(...rows.map(x => x[1]));
     const eq = Object.assign({}, e, {cs: Math.min(...rows.map(x => x[1])), pool: to});
-    return `<div class="card" style="margin-bottom:12px"><h3>Todo convertido a piscina de ${to} <span class="muted small">· ${rows.length} marcas${rows.some(x => Array.isArray(x[10])) ? ` (${rows.filter(x => Array.isArray(x[10])).length} nadadas en otra piscina, con su tiempo real debajo)` : ''}${tot > 0 ? ` · mejora <span class="good">−${secs(tot)} s</span>` : ''}</span></h3>
+    return `<div class="card" style="margin-bottom:12px"><h3>Todo convertido a piscina de ${to} <span class="muted small">· ${rows.length} marcas${rows.some(x => Array.isArray(x[10])) ? ` (${rows.filter(x => Array.isArray(x[10])).length} nadadas en otra piscina, con su tiempo real debajo)` : ''}${tot > 0 ? ` · mejora ${difH(-tot)}` : ''}</span></h3>
       ${evoKpis(rows)}${rows.length > 1 ? evoChart(rows, s, to === '25m' ? entrenosDe(s, e.e) : null) : ''}<div class="tw" style="margin-top:8px">${tablaMarcas(rows, eq, to, s)}</div></div>
       <p class="tiny muted">Debajo de cada tiempo calculado (≈) está la marca real.</p>${convNota(s.g, e.e, (rows.filter(x => Array.isArray(x[10])).pop() || [])[10]?.[0])}`;
   }
@@ -318,7 +318,7 @@ function evolucionHTML(s, e) {
   return pools.map(pl => {
     const rows = e.h.filter(x => x[2] === pl).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
     const tot = rows[0][1] - Math.min(...rows.map(x => x[1]));
-    return `<div class="card" style="margin-bottom:12px"><h3>Piscina de ${pl} <span class="muted small">· ${rows.length} marca${rows.length > 1 ? 's' : ''}${tot > 0 ? ` · mejora <span class="good">−${secs(tot)} s</span>` : ''}</span></h3>
+    return `<div class="card" style="margin-bottom:12px"><h3>Piscina de ${pl} <span class="muted small">· ${rows.length} marca${rows.length > 1 ? 's' : ''}${tot > 0 ? ` · mejora ${difH(-tot)}` : ''}</span></h3>
       ${evoKpis(rows)}${rows.length > 1 ? evoChart(rows, s, pl === '25m' ? entrenosDe(s, e.e) : null) : ''}<div class="tw" style="margin-top:8px">${tablaMarcas(rows, e, pl, s)}</div></div>`;
   }).join('') + `<p class="tiny muted">Abajo = más rápido. Línea = cada marca · puntos amarillos y línea discontinua = mejor marca personal en ese momento · pasa el dedo por un punto para ver sus datos. Puesto = clasificación en esa competición entre los nacidos en ${s.y}. Pts = puntos World Aquatics. <b>Pulsa una marca o un punto del gráfico</b> para ver toda esa competición. Aquí se ven solo las marcas reales de esa piscina, sin convertir.</p>`;
 }
@@ -329,7 +329,7 @@ function openEvo(id, evName, back) {
   document.querySelector('#modal .box').innerHTML =
     `<button class="close" onclick="closeEvo()">Cerrar ✕</button>${back ? `<button class="close" style="float:left;margin-right:8px" onclick="openStat('${back}')">‹ Volver</button>` : ''}
      <h1 style="font-size:1.3rem;font-weight:900">${esc(s.n)}</h1>
-     <p class="muted small" style="margin:2px 0 14px">${e.e} · mejor marca <b class="sun">${fmt(e.cs)}</b> (${e.pool}, ${dfmt(e.date)})</p>
+     <p class="muted small" style="margin:2px 0 14px">${e.e} · mejor marca <b class="t-nad">${fmt(e.cs)}</b> (${e.pool}, ${dfmt(e.date)})</p>
      ${evolucionHTML(s, e)}
      <p style="margin-top:12px"><a class="btn ghost" href="${fichaHref(s, 'pruebas')}" onclick="closeEvo()">Ver ficha completa →</a></p>`;
   const m = document.getElementById('modal'); m.classList.add('open'); m.scrollTop = 0;

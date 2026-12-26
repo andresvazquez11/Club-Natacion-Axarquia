@@ -1,8 +1,7 @@
 /* Cálculos del panel del nadador (sin pantalla). Los usan la web y pipeline/panel.mjs; se prueban con node (tests/panel.test.mjs). */
 (function (G) {
   const dos = n => String(n).padStart(2, '0');
-  const fmt = cs => { cs = Math.round(cs); const m = Math.floor(cs / 6000), s = Math.floor(cs % 6000 / 100), c = cs % 100; return (m ? m + ':' + dos(s) : s) + '.' + dos(c); };
-  const seg = cs => (Math.abs(cs) / 100).toFixed(2) + '\u00a0s';
+  const fmt = tFmt, seg = tSeg;
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const dia = f => `${+f.slice(8)} ${MES[+f.slice(5, 7) - 1]} ${f.slice(0, 4)}`, diaC = f => `${+f.slice(8)} ${MES[+f.slice(5, 7) - 1]}`;
   const nomT = t => t.slice(0, 2) + '-' + t.slice(2);

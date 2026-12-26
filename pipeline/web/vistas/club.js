@@ -15,7 +15,7 @@ function swCard(s, k) {
   return `<a class="card link sw ${s.benicio ? 'ben' : ''}" href="${fichaHref(s)}" style="text-decoration:none">
     <div class="sw-top"><div><div class="sw-n"><span class="of">${k + 1}.</span> ${esc(s.n)}${s.benicio ? ' ★ ' : ''}${ctoTag(s)}</div>
       <div class="sw-m">${s.y}${s.cy ? ` · ${s.cy}º año` : ''} · ${s.np} pruebas · ${s.best} pts</div></div><span class="sw-g" title="${SEXO_TXT[s.g]}">${SEXO[s.g]}</span></div>
-    ${e ? `<div class="sw-best">Mejor puesto en España: <b>${e.e}</b> · <b class="sun">${fmt(e.cs)}</b> ${dtag(e.date)}</div>
+    ${e ? `<div class="sw-best">Mejor puesto en España: <b>${e.e}</b> · <b class="t-nad">${fmt(e.cs)}</b> ${dtag(e.date)}</div>
     <div class="sw-lv">${LV.map(([lv, l]) => `<div><small class="lv-${lv}">${l}</small>${r[lv] ? posB(r[lv][0], r[lv][1]) : '—'}</div>`).join('')}</div>` : ''}
     ${logros.length ? `<div class="tags">${logros.join('')}</div>` : ''}</a>`;
 }
@@ -99,14 +99,14 @@ function clubNadadores(app, p, c, head) {
 /* Debajo del equipo de estilos: por qué cada uno va donde va (el más rápido de un estilo puede hacer más falta en otro) */
 function relPorqueHTML(c, r, pl, modo) {
   const e = ev => strokeOf(ev).toLowerCase(), L = relPorque(c, r, pl, modo);
-  return `<div class="rel-pq"><b>Por qué este reparto</b>${L.length ? L.map(x => `<p>En ${e(x.ev)}, ${x.s.g === 'F' ? 'la más rápida' : 'el más rápido'} es ${corto(x.s.n)} (${pl === 'mix' ? '≈ ' : ''}${fmt(x.t)}), pero va a ${e(x.va)}: ${x.mas === null ? 'si no, no habría equipo completo' : x.mas > 0 ? `así el equipo gana <b>${secs(x.mas)} s</b>` : 'el tiempo del equipo sería el mismo'}.</p>`).join('')
+  return `<div class="rel-pq"><b>Por qué este reparto</b>${L.length ? L.map(x => `<p>En ${e(x.ev)}, ${x.s.g === 'F' ? 'la más rápida' : 'el más rápido'} es ${corto(x.s.n)} (${pl === 'mix' ? '≈ ' : ''}${fmt(x.t)}), pero va a ${e(x.va)}: ${x.mas === null ? 'si no, no habría equipo completo' : x.mas > 0 ? `así el equipo gana ${difH(-x.mas)}` : 'el tiempo del equipo sería el mismo'}.</p>`).join('')
     : `<p>Cada estilo lo nada ${r.g === 'F' ? 'la más rápida' : r.g === 'M' ? 'el más rápido' : 'el chico o la chica más rápidos'} de la categoría.</p>`}</div>`;
 }
 function relCard(c, r, pl, lv, modo) {
   const P = relCalc(c, r, pl, modo), L = P.lv[lv], completo = !!P.tot, mix = pl === 'mix';
   const nadLink = (pid, n) => SW[String(pid)] ? `<a class="sw-l ${SW[String(pid)].benicio ? 'sun' : ''}" href="${fichaHref(SW[String(pid)])}">${SW[String(pid)].benicio ? '★ ' : ''}${esc(n)}</a>` : esc(n);
   const posTxt = LV.map(([k, l]) => P.lv[k].pos ? `<span class="rel-pos"><small class="lv-${k}">${l}</small>${posB(P.lv[k].pos, P.lv[k].t)}</span>` : '').join('');
-  const minUna = (m, t, lbl) => t <= m ? `<span class="good"><b>✓</b> ${lbl}: ${fmt(m)}</span>` : `${lbl}: <b>${fmt(m)}</b> · le faltan <b class="bad">${secs(t - m)} s</b>`;
+  const minUna = (m, t, lbl) => t <= m ? `<span class="good"><b>✓</b> ${lbl}: ${fmt(m)}</span>` : `${lbl}: <b>${fmt(m)}</b> · le faltan ${faltaH(t - m)}`;
   const minTxt = !P.min ? '' : !completo ? `Mínima Cto. de España (suma): ${mix ? `<b>${fmt(P.min['50m'])}</b> (50 m) · <b>${fmt(P.min['25m'])}</b> (25 m)` : `<b>${fmt(P.min)}</b>`}`
     : mix ? `Mínima Cto. de España (suma) · ${minUna(P.min['50m'], P.tot, '50 m')}${P.tot25 ? ' · ' + minUna(P.min['25m'], P.tot25, '25 m') : ''}`
     : `Mínima Cto. de España (suma) · ${minUna(P.min, P.tot, pl.replace('m', ' m'))}`;
@@ -118,7 +118,7 @@ function relCard(c, r, pl, lv, modo) {
       <table class="rt" style="margin-top:6px">${P.falta.map(f => { const s = SW[String(f[0])];
         return `<tr class="${s && s.benicio ? 'me' : ''}"><td>${s ? nadLink(f[0], s.n) : ''}<div class="tiny muted">${r.tipo === 'E' ? 'posta de ' + strokeOf(f[1]).toLowerCase() : f[1]}</div></td>
           <td class="num">${f[2] ? (mix && f[5] ? `${fmt(f[5])} <span class="of">${f[6]}</span><div class="tiny muted">≈ ${fmt(f[2])} en 50</div>` : fmt(f[2])) : '<span class="muted">sin marca</span>'}</td>
-          <td class="num small">${f[3] === null ? '<span class="good">con cualquier marca entraría</span>' : f[4] !== null && f[4] <= 0 ? '<span class="good">entra ya</span>' : `necesita <b>${mix ? '≈ ' : ''}${fmt(f[3])}</b>${mix ? ' <span class="of">en 50</span>' : ''}${f[4] !== null ? `<div class="bad tiny">le faltan ${secs(f[4])} s</div>` : ''}`}</td></tr>`; }).join('')}</table>
+          <td class="num small">${f[3] === null ? '<span class="good">con cualquier marca entraría</span>' : f[4] !== null && f[4] <= 0 ? '<span class="good">entra ya</span>' : `necesita <b>${mix ? '≈ ' : ''}${fmt(f[3])}</b>${mix ? ' <span class="of">en 50</span>' : ''}${f[4] !== null ? `<div class="tiny">le faltan ${faltaH(f[4])}</div>` : ''}`}</td></tr>`; }).join('')}</table>
       <p class="tiny muted" style="margin-top:6px">«Necesita»: con ese tiempo o mejor, el relevo del club sería más rápido con él o ella dentro.</p></details>` : '';
   const clubes = L.rows.length ? `<details class="rel-det"><summary>Mejores clubes · ${LV.find(x => x[0] === lv)[1]}</summary>
       <table class="rt" style="margin-top:6px">${L.rows.map((x, k) => (k && x[0] - L.rows[k - 1][0] > 1 ? '<tr class="sep"><td colspan="3">· · ·</td></tr>' : '') +
@@ -126,7 +126,7 @@ function relCard(c, r, pl, lv, modo) {
       ${mix ? '<p class="tiny muted" style="margin-top:4px">Tiempos equivalentes en piscina de 50 m.</p>' : ''}</details>` : '';
   return `<div class="card rel ${eq && P.eq.some(x => SW[String(x[0])] && SW[String(x[0])].benicio) ? 'ben' : ''}" id="rel-${relId(r)}">
     <div class="bar-row" style="margin:0 0 6px"><h3 style="margin:0">${r.n}${r.cto ? `<div class="tiny muted" style="font-weight:600">${esc(r.cto)}</div>` : ''}</h3>
-      ${completo ? (mix ? `<span class="rel-tot2"><b class="sun rel-tot">≈ ${fmt(P.tot)}</b><small>en 50 m${P.tot25 ? ` · ≈ ${fmt(P.tot25)} en 25 m` : ''}</small></span>` : `<b class="sun rel-tot">${fmt(P.tot)}</b>`)
+      ${completo ? (mix ? `<span class="rel-tot2"><b class="t-nad rel-tot">≈ ${fmt(P.tot)}</b><small>en 50 m${P.tot25 ? ` · ≈ ${fmt(P.tot25)} en 25 m` : ''}</small></span>` : `<b class="t-nad rel-tot">${fmt(P.tot)}</b>`)
         : `<span class="small bad">Faltan ${4 - P.eq.length} relevista${4 - P.eq.length > 1 ? 's' : ''}</span>`}</div>
     ${completo ? `<div class="rel-poss">${posTxt}</div>` : `<p class="small muted">El club no tiene ${r.g === 'X' ? '2 chicos y 2 chicas' : '4 nadadores'} con marca en estas pruebas${mix ? '' : ` en piscina de ${pl.replace('m', ' m')}`} en los últimos 14 meses.</p>`}
     ${minTxt ? `<p class="small" style="margin:6px 0">${minTxt}</p>` : ''}
@@ -560,14 +560,14 @@ function estaSemanaCard() {
     const mm = mejoras.filter(x => x[0].id === BEN.id), ms = subidas.filter(x => x[5] === BEN.id), mc = ctos.filter(x => x.id === BEN.id);
     const nb = nadadas.filter(x => x[0].id === BEN.id), esPb = x => mm.some(m => m[1] === x[1] && m[2] === x[2] && m[4] === x[3]);
     const L = [...mc.map(x => linea('copa', `<b>${x.pos}º</b> de ${x.of} ${puestoGrupo(x.g, x.y, x.cat, x.date)} en ${x.ev} · ${esc(x.comp)}`, fichaHref(BEN, 'resumen'))),
-      ...mm.map(x => linea('crono', `Mejor marca en <b>${x[1]}</b>: <b class="sun">${fmt(x[2])}</b> (${x[4]}, −${secs(x[3])} s)`, fichaHref(BEN, 'pruebas') + '?ev=' + encodeURIComponent(x[1]))),
+      ...mm.map(x => linea('crono', `Mejor marca en <b>${x[1]}</b>: <b class="t-nad">${fmt(x[2])}</b> (${x[4]}, ${difH(-x[3])})`, fichaHref(BEN, 'pruebas') + '?ev=' + encodeURIComponent(x[1]))),
       ...ms.map(x => linea('tendencia', `Sube en el ranking de España de ${x[2]}: <b>${x[3]}º → ${x[4]}º</b>`, fichaHref(BEN, 'ranking') + '?rev=' + encodeURIComponent(x[2]))),
       // lo que nadó aunque no fuera mejor marca (antes solo salían las mejoras y se decía «no ha competido»)
-      ...nb.filter(x => !esPb(x)).map(x => linea('crono', `Nadó <b>${x[1]}</b> <span class="of">${x[3]}</span>: <b class="sun">${fmt(x[2])}</b> <span class="of">${dfmt(x[4])}</span>`, fichaHref(BEN, 'pruebas') + '?ev=' + encodeURIComponent(x[1])))];
+      ...nb.filter(x => !esPb(x)).map(x => linea('crono', `Nadó <b>${x[1]}</b> <span class="of">${x[3]}</span>: <b class="t-nad">${fmt(x[2])}</b> <span class="of">${dfmt(x[4])}</span>`, fichaHref(BEN, 'pruebas') + '?ev=' + encodeURIComponent(x[1])))];
     mio = `<div class="sem-mio"><b>${nombreCorto(BEN)} esta semana</b>${nb.length ? `<p class="tiny muted" style="margin:2px 0 4px">Ha nadado ${nb.length} prueba${nb.length === 1 ? '' : 's'}${mm.length ? ` y ha mejorado su marca en ${mm.length}` : ''}.</p>` : ''}${L.length ? `<ul class="ins">${L.join('')}</ul>` : `<p class="small muted">No ha competido en los últimos 8 días.</p>`}</div>`;
   }
   const cl = [...ctos.slice(0, 4).map(x => linea('copa', `<b>${corto(x.n)}</b> ${x.pos}º de ${x.of} ${puestoGrupo(x.g, x.y, x.cat, x.date)} en ${x.ev} · ${x.lv === 'es' ? 'Cto. España' : 'Cto. Andalucía'}`, '#campeonatos')),
-    ...variadas.slice(0, 6).map(x => linea('crono', `<b>${corto(x[0].n)}</b> · ${x[1]} <span class="of">${x[4]}</span> <b class="sun">${fmt(x[2])}</b> <span class="good">−${secs(x[3])} s</span>`, fichaHref(x[0], 'pruebas') + '?ev=' + encodeURIComponent(x[1]))),
+    ...variadas.slice(0, 6).map(x => linea('crono', `<b>${corto(x[0].n)}</b> · ${x[1]} <span class="of">${x[4]}</span> <b class="t-nad">${fmt(x[2])}</b> ${difH(-x[3])}`, fichaHref(x[0], 'pruebas') + '?ev=' + encodeURIComponent(x[1]))),
     ...subidas.slice(0, 4).map(x => linea('tendencia', `<b>${esc(String(x[1]).split(' ').slice(0, 2).join(' '))}</b> sube ${x[0]} puestos en España en ${x[2]} (${x[3]}º → ${x[4]}º)`, SW[String(x[5])] ? fichaHref(SW[String(x[5])], 'ranking') + '?rev=' + encodeURIComponent(x[2]) : ''))];
   const nNad = new Set(nadadas.map(x => x[0].id)).size, nMej = new Set(mejoras.map(x => x[0].id)).size;
   const hay = nadadas.length || subidas.length || ctos.length;
@@ -583,8 +583,8 @@ function abrirSemana() {
   const ir = h => h ? ` data-go="${h}"` : '';
   const pct = x => x[3] / (x[2] + x[3]) * 100;
   const barras = mejoras.length ? barsHTML(mejoras.map(x => [`${corto(x[0].n)} <span class="of">${x[1]} · ${x[4]}</span>`, pct(x),
-    `<span class="good">−${secs(x[3])} s</span> <span class="of">${pct(x).toFixed(1)}%</span>`,
-    `${ir(fichaHref(x[0], 'pruebas') + '?ev=' + encodeURIComponent(x[1]))}${tipAttr(`${x[0].n}\n${x[1]} (${x[4]}): ${fmt(x[2])}\nMejora ${secs(x[3])} s (${pct(x).toFixed(1)} %) sobre ${fmt(x[2] + x[3])}\n${dfmt(x[5])} · ${x[6] || ''}`)}`]))
+    `${difH(-x[3])} <span class="of">${pct(x).toFixed(1).replace('.', ',')}%</span>`,
+    `${ir(fichaHref(x[0], 'pruebas') + '?ev=' + encodeURIComponent(x[1]))}${tipAttr(`${x[0].n}\n${x[1]} (${x[4]}): ${fmt(x[2])}\nMejora ${tDif(-x[3])} (${pct(x).toFixed(1).replace('.', ',')} %) sobre ${fmt(x[2] + x[3])}\n${dfmt(x[5])} · ${x[6] || ''}`)}`]))
     : '<p class="empty">Ninguna mejor marca personal esta semana.</p>';
   // cada competición de la semana: cuántos nadaron, cuántas marcas y cuántas mejoras
   const comps = {}; nadadas.forEach(x => { const k = x[5] || 'Competición'; (comps[k] = comps[k] || {n: new Set(), m: 0, pb: 0, f: x[4]}).n.add(x[0].id); comps[k].m++; });
@@ -632,7 +632,7 @@ function historiasCNA(app,filtro){
     const L=DATA.recs[[g,grupo,z.ev,piscina].join('|')];
     if(!L?.length||String(L[0][0])!==z.pid||L[0][1]!==z.t)continue;
     const gap=L[1][1]-z.t;
-    const title=z.tipo==='duelo'?(gap===0?'Empate en cabeza':secs(gap).replace('.',',')+' s separan los dos primeros puestos'):
+    const title=z.tipo==='duelo'?(gap===0?'Empate en cabeza':tSeg(gap)+' separan los dos primeros puestos'):
       z.tipo==='actual'?'Sigue compitiendo en '+temporada(club.curso):'Una marca de '+z.fecha.slice(0,4)+' sigue en cabeza';
     const txt=`${nombre(L[0])} · ${esc(z.ev)} ${etiquetaPiscina(piscina)} · ${fmt(z.t)}${z.tipo==='duelo'?' frente a '+fmt(L[1][1]):' el '+dfmt(z.fecha)}.`;
     ia=ia||!!club.ia[id];

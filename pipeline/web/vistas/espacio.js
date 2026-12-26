@@ -25,7 +25,7 @@ function espacioCNA(s,app,params={}){
  const races=actual.length?actual:all.filter(f=>tempDe(f.fecha)===temporada);
  const total=competicionesDe(s).filter(c=>tempDe(c.fecha)===temporada).length, metros=races.reduce((a,f)=>a+parseInt(f.e),0);
  const best=a=>Math.min(...a.map(x=>x.t)), promedio=a=>a.reduce((x,y)=>x+y,0)/a.length;
- const diff=x=>(x>0?'+':x<0?'−':'')+secs(x)+' s';
+ const diff=x=>tDif(x);
  const grupos=[];
  for(const f of races){
   let g=grupos.find(g=>g.e===f.e&&g.pool===f.pool);
@@ -52,7 +52,7 @@ function espacioCNA(s,app,params={}){
  const med=h.map((_,j)=>{const a=h.slice(Math.max(0,j-4),j+1).sort((a,b)=>a-b);return promedio([a[Math.floor((a.length-1)/2)],a[Math.floor(a.length/2)]])});
  return `<label>Intervalo<select id="pperiod">${opt(['Temporada '+tLbl(temporada),'25/26 · registros disponibles','Todo el registro reciente'],periodo)}</select></label><p>Primera marca y mejor registro del intervalo en la misma piscina. Única indica que solo hay un tiempo. Toca una celda para ver la serie.</p>
  <div class="pzgrid">${pools.map(pl=>{const L=grupos.filter(x=>x.pool===pl),ds=[...new Set(L.map(x=>parseInt(x.e)))].sort((a,b)=>a-b);
- return `<table><caption>Piscina ${etiquetaPiscina(pl)}</caption><tr><th>Estilo</th>${ds.map(d=>'<th>'+d+'</th>').join('')}</tr>${STROKES.map(st=>'<tr><th>'+st+'</th>'+ds.map(d=>{const x=L.find(x=>x.e===d+' '+st),f=x?serie(x):[],delta=f.length>1?100*(1-best(f)/f[0].t):null;return '<td>'+(f.length?`<button data-g="${grupos.indexOf(x)}" class="${delta>0?'plus':''}">${delta===null?'Única':delta.toFixed(1)+'%'}</button>`:'—')+'</td>'}).join('')+'</tr>').join('')}</table>`}).join('')}</div>
+ return `<table><caption>Piscina ${etiquetaPiscina(pl)}</caption><tr><th>Estilo</th>${ds.map(d=>'<th>'+d+'</th>').join('')}</tr>${STROKES.map(st=>'<tr><th>'+st+'</th>'+ds.map(d=>{const x=L.find(x=>x.e===d+' '+st),f=x?serie(x):[],delta=f.length>1?100*(1-best(f)/f[0].t):null;return '<td>'+(f.length?`<button data-g="${grupos.indexOf(x)}" class="${delta>0?'plus':''}">${delta===null?'Única':delta.toFixed(1).replace('.', ',')+'%'}</button>`:'—')+'</td>'}).join('')+'</tr>').join('')}</table>`}).join('')}</div>
  <h3>${g.e} ${etiquetaPiscina(g.pool)}</h3>${h.length>1?`<svg data-recorrido="${h.length}" viewBox="0 0 ${ancho} 125" role="img" aria-label="Evolución, más rápido abajo">${line(h,'var(--link)')+line(h.map((_,j)=>Math.min(...h.slice(0,j+1))),'var(--hl)','6 3')+line(med,'var(--good)','2 4')}${h.map((t,j)=>`<g ${destino(lista[j])} tabindex="0" role="button" aria-label="${dfmt(lista[j].fecha)} · ${fmt(t)}"><circle cx="${X(j)}" cy="${Y(t)}" r="10" fill="transparent"/><circle cx="${X(j)}" cy="${Y(t)}" r="4" fill="var(--link)"/></g>`).join('')}</svg><p>Abajo = más rápido · Azul, tiempo real. Dorado, mejor acumulada. Verde, mediana móvil de hasta cinco carreras.</p>`:h.length?'Una marca disponible.':'Sin marcas para el intervalo seleccionado.'}
  ${lista.map(f=>`<button style="width:100%;text-align:left" ${destino(f)}>${row(dfmt(f.fecha)+' · '+esc(f.comp),fmt(f.t))}</button>`).join('')}${boton(1,'Comparar dos carreras ›')}`
  }
@@ -74,7 +74,7 @@ function espacioCNA(s,app,params={}){
  }
  return arr
  }
- const segundos=t=>secs(Math.abs(t)).replace('.',',')+' s';
+ const segundos=t=>tSeg(t);
 
  const par=g=>{const a=lanes(g);return [a[0],a[referencia]||a[1]].filter(Boolean)};
  function race(g){
@@ -82,7 +82,7 @@ function espacioCNA(s,app,params={}){
  if(a.length<2)return '<p>Solo hay una marca en esta piscina. Elige otra prueba o añade un tiempo objetivo para compararlo con tu marca.</p>'+boton(7,'Fijar un objetivo');
  const delta=a[0].t-a[1].t;
  return `<label>Comparar la última carrera con<select id="contra">${opt(opciones.map(x=>x.n+' · '+fmt(x.t)),a[1]===undefined?0:Math.min(referencia-1,opciones.length-1))}</select></label>
- <div class="lectura"><b>${delta===0?'Mismo tiempo en las dos calles':'La última carrera fue '+segundos(delta)+(delta<0?' más rápida':' más lenta')}</b><p>Pulsa «Ver carrera». Los dos puntos salen juntos. El que llega antes a la derecha marca el mejor tiempo.</p></div>
+ <div class="lectura"><b>${delta===0?'Mismo tiempo en las dos calles':'La última carrera fue '+difH(delta)+(delta<0?' más rápida':' más lenta')}</b><p>Pulsa «Ver carrera». Los dos puntos salen juntos. El que llega antes a la derecha marca el mejor tiempo.</p></div>
  ${a.map(({n,t},idx)=>row(esc(n),fmt(t))+'<div class="pzlane calle'+idx+'"><i></i></div>').join('')}
  <div class="pzbordes"><span>Salida</span><span>Meta · ${parseInt(g.e)} m</span></div>
  <input aria-label="Instante de la carrera" type="range" min="0" max="1000" value="0" id="pztime"><button id="pplay">Ver carrera</button> <output id="pzout"></output>
@@ -121,7 +121,7 @@ function espacioCNA(s,app,params={}){
  const x=puestos[0],g=mej[0];
  const cards=[];
  if(x)cards.push(['Su mejor puesto en proporción al grupo',x.e.e,`Ocupa el puesto ${x.r[0]} de ${x.r[1]} en Andalucía entre los de su año.`]);
- if(g)cards.push(['Donde más ha mejorado',g.e+' · '+g.pool,`Pasó de ${fmt(g.ini)} a ${fmt(g.top)}. Recortó ${segundos(g.ini-g.top)} (${g.delta.toFixed(1).replace('.',',')} %) desde su primera marca de la temporada.`]);
+ if(g)cards.push(['Donde más ha mejorado',g.e+' · '+g.pool,`Pasó de ${fmt(g.ini)} a ${fmt(g.top)}. Recortó ${difH(g.top-g.ini)} (${g.delta.toFixed(1).replace('.',',')} %) desde su primera marca de la temporada.`]);
  const r=rep.filter(x=>x.filas.length>=3).map(x=>({...x,rango:Math.max(...x.filas.map(f=>f.t))-x.top})).sort((a,b)=>a.rango/a.top-b.rango/b.top)[0];
  if(r)cards.push(['Resultados más regulares',r.e+' · '+r.pool,`En ${r.filas.length} carreras, la diferencia entre el tiempo más rápido y el más lento fue de ${segundos(r.rango)}.`]);
  return '<p>Temporada '+tLbl(temporada)+' · Datos del '+DATA.fecha+'</p>'+cards.map(([n,t,u])=>`<div class="lectura"><small>${n}</small><h3>${esc(t.split(' · ')[0])} ${etiquetaPiscina(t.split(' · ')[1])}</h3><p>${u}</p></div>`).join('')+(!g?'<p>Aún no hay una mejora registrada entre carreras de la misma prueba y piscina.</p>':'')+boton(0,'Ver progreso por prueba ›');
@@ -135,9 +135,9 @@ function espacioCNA(s,app,params={}){
  <h3>Localidades visitadas</h3><p>Esquema geográfico aproximado · solo sedes identificadas. Selecciona un lugar para ver las marcas.</p>
  ${sitios.length?`<div class="pzmap">${sitios.map((n,j)=>{const p=puntos[n];return p?`<button data-city="${j}" style="left:${12+(p[0]+6)*32}%;bottom:${10+(p[1]-36)*18}%">${j+1}</button>`:''}).join('')}</div>
  ${sitios.map((n,j)=>`<button data-city="${j}">${j+1} · ${esc(n)}</button>`).join('')}<div id="pzcity"></div>`:'Sedes pendientes de confirmar.'}
- <h3>Crónicas</h3>${competicionesDe(s).filter(c=>tempDe(c.fecha)===temporada).map(c=>{const m=c.filas.filter(f=>f.pb).sort((a,b)=>a.dif-b.dif);return `<details><summary>${dfmt(c.fecha)} · ${esc(c.comp)}</summary><p>${c.filas.length} participaciones y ${m.length} mejoras sobre registros anteriores de la misma piscina. ${m.length?'Mayor avance en '+m[0].e+' · '+secs(m[0].dif)+' s.':''}</p>${c.filas.map(f=>row(esc(f.e)+' '+etiquetaPiscina(f.pool),fmt(f.t))).join('')}</details>`}).join('')}`
+ <h3>Crónicas</h3>${competicionesDe(s).filter(c=>tempDe(c.fecha)===temporada).map(c=>{const m=c.filas.filter(f=>f.pb).sort((a,b)=>a.dif-b.dif);return `<details><summary>${dfmt(c.fecha)} · ${esc(c.comp)}</summary><p>${c.filas.length} participaciones y ${m.length} mejoras sobre registros anteriores de la misma piscina. ${m.length?'Mayor avance en '+m[0].e+' · '+difH(m[0].dif)+'.':''}</p>${c.filas.map(f=>row(esc(f.e)+' '+etiquetaPiscina(f.pool),fmt(f.t))).join('')}</details>`}).join('')}`
  }
- const slides=[[total,'competiciones'],[metros.toLocaleString('es-ES'),'metros individuales'],[races.length,'participaciones'],[races.filter(f=>f.pb).length,'mejoras registradas'],[sitios.length,'localidades identificadas'],[mej.length?mej[0].delta.toFixed(1)+' %':'★',mej.length?'de mejora en '+mej[0].e:'Cada carrera cuenta']];
+ const slides=[[total,'competiciones'],[metros.toLocaleString('es-ES'),'metros individuales'],[races.length,'participaciones'],[races.filter(f=>f.pb).length,'mejoras registradas'],[sitios.length,'localidades identificadas'],[mej.length?mej[0].delta.toFixed(1).replace('.', ',')+' %':'★',mej.length?'de mejora en '+mej[0].e:'Cada carrera cuenta']];
  function replay(){
  return `<canvas id="pstory" width="810" height="1440"></canvas><div class="pzfeat"><button data-next="-1">Anterior</button><button data-next="1">Siguiente</button></div><label><input type="checkbox" id="pname"> Incluir iniciales</label> <button id="pdownload">Guardar imagen</button> <button id="pvideo">Guardar vídeo</button>`
  }

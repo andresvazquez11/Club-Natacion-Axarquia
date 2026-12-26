@@ -4,13 +4,13 @@ function lecturaFicha(s,app,params={}){
  const host=app.querySelector('[data-lectura]');
  if(!host)return;
  const sec=t=>secs(Math.abs(t)).replace('.',',')+' s';
- const tiempo=t=>fmt(t).replace('.',',');
+ const tiempo=t=>fmt(t);
  const piscina=z=>z.pool.replace('m',' m');
  const marca=z=>Math.min(...z.cur.map(m=>m[1]));
  const lapso=k=>k.slice(0,2)+'/'+k.slice(2);
  const curso=z=>z.last[0]>=SEASON_NEW?'26/27':'25/26';
  const nom=z=>esc(z.ev)+' '+etiquetaPiscina(z.pool);
- const dif=t=>t===0?'mismo tiempo':sec(t)+(t>0?' menos':' más');
+ const dif=t=>t===0?'mismo tiempo':difH(-t);
  function lineal(puntos,etiqueta){
   const n=puntos.length;
   if(n<2)return '';
@@ -33,15 +33,15 @@ function lecturaFicha(s,app,params={}){
    const tramo=j=>j===0?'los primeros '+paso+' m':j===tr.length-1?'los últimos '+paso+' m':'el tramo del metro '+j*paso+' al '+(j+1)*paso;
    const mejor=tr[k],peor=Math.min(...tr),p=tr.indexOf(peor);
    if(mejor>0&&peor<0){
-    titulo=Math.abs(d)<=10&&k===tr.length-1?'Un final más rápido, aunque el crono apenas cambió':'Ganó '+sec(mejor)+' en '+tramo(k);
+    titulo=Math.abs(d)<=10&&k===tr.length-1?'Un final más rápido, aunque el crono apenas cambió':'Ganó '+difH(-mejor)+' en '+tramo(k);
     if(d<-10&&k===tr.length-1)titulo='Un final más rápido pese al tiempo total';
-    texto='En '+tramo(p)+' tardó '+sec(peor)+' más que en la carrera anterior. En '+tramo(k)+' recortó '+sec(mejor)+'.';
+    texto='En '+tramo(p)+' tardó '+difH(Math.abs(peor))+' respecto a la carrera anterior. En '+tramo(k)+' recortó '+difH(-Math.abs(mejor))+'.';
    }else if(d>0){
-    titulo='Recortó '+sec(d)+' en '+esc(z.ev);
-    texto=mejor>0?'El '+Math.round(mejor*100/d)+' % de la mejora llegó en '+tramo(k)+', donde ganó '+sec(mejor)+'.':'';
+    titulo='Recortó '+difH(-Math.abs(d))+' en '+esc(z.ev);
+    texto=mejor>0?'El '+Math.round(mejor*100/d)+' % de la mejora llegó en '+tramo(k)+', donde ganó '+difH(-Math.abs(mejor))+'.':'';
    }else{
     titulo=d===0?'Repitió el mismo tiempo':'La mayor diferencia estuvo en '+tramo(p);
-    texto=d===0?'Los tiempos de cada tramo también coinciden.':'En '+tramo(p)+' tardó '+sec(peor)+' más que la vez anterior.';
+    texto=d===0?'Los tiempos de cada tramo también coinciden.':'En '+tramo(p)+' tardó '+difH(Math.abs(peor))+' respecto a la vez anterior.';
    }
    const max=Math.max(...tr.map(Math.abs),1);
    graf='<div class="lect-bars">'+tr.map((v,j)=>`<div><span>${j*paso}–${(j+1)*paso} m</span><i><em style="width:${100*Math.abs(v)/max}%;background:var(--${v>=0?'good':'lab'})"></em></i><strong>${dif(v)}</strong></div>`).join('')+'</div>';
@@ -49,19 +49,19 @@ function lecturaFicha(s,app,params={}){
    contexto='Frente al '+dfmt(q[0])+' · '+dif(d)+' en total';
   } else if(h&&(anual||!q||z.cur.length<3)){
    const delta=h[1]-marca(z);
-   titulo=delta>0?'Ya superó su mejor tiempo de '+lapso(h[0]):delta===0?'Igualó su mejor tiempo de '+lapso(h[0]):'A '+sec(delta)+' de su mejor tiempo de '+lapso(h[0]);
-   texto='En '+esc(z.ev)+' pasó de '+tiempo(h[1])+' en '+lapso(h[0])+' a '+tiempo(marca(z))+' en '+curso(z)+'. '+(delta>0?'Son '+sec(delta)+' menos.':'Se comparan las mejores marcas de cada curso.');
+   titulo=delta>0?'Ya superó su mejor tiempo de '+lapso(h[0]):delta===0?'Igualó su mejor tiempo de '+lapso(h[0]):'A '+difH(Math.abs(delta))+' de su mejor tiempo de '+lapso(h[0]);
+   texto='En '+esc(z.ev)+' pasó de '+tiempo(h[1])+' en '+lapso(h[0])+' a '+tiempo(marca(z))+' en '+curso(z)+'. '+(delta>0?'Son '+difH(-Math.abs(delta))+'.':'Se comparan las mejores marcas de cada curso.');
    const primera=z.history.slice(-4)[0],largo=primera[1]-marca(z);
    if(z.history.length>=2&&largo>0){
-    titulo=sec(largo)+' menos desde '+lapso(primera[0]);
-    texto='En '+esc(z.ev)+' pasó de '+tiempo(primera[1])+' a '+tiempo(marca(z))+'. '+(delta<0?'Este curso está a '+sec(delta)+' de su marca de '+lapso(h[0])+'.':delta===0?'Ya igualó su mejor tiempo de '+lapso(h[0])+'.':'Ha bajado '+sec(delta)+' respecto a '+lapso(h[0])+'.');
+    titulo=difH(-Math.abs(largo))+' desde '+lapso(primera[0]);
+    texto='En '+esc(z.ev)+' pasó de '+tiempo(primera[1])+' a '+tiempo(marca(z))+'. '+(delta<0?'Este curso está a '+difH(Math.abs(delta))+' de su marca de '+lapso(h[0])+'.':delta===0?'Ya igualó su mejor tiempo de '+lapso(h[0])+'.':'Ha bajado '+difH(-Math.abs(delta))+' respecto a '+lapso(h[0])+'.');
    }
    graf=lineal([...z.history.slice(-4).map(([k,v])=>[lapso(k),v]),[curso(z),marca(z)]],'Mejor marca por temporada');
   } else if(q){
    const cambio=f-t;
-   titulo=d>0?'Nadó '+sec(d)+' más rápido que la vez anterior':d===0?'Dos carreras con el mismo tiempo':cambio>0?'Sigue '+sec(cambio)+' por debajo de su primera marca':'A '+sec(t-Math.min(...z.marks.map(m=>m[1])))+' de su mejor registro reciente';
+   titulo=d>0?'Nadó '+difH(-d)+' más rápido que la vez anterior':d===0?'Dos carreras con el mismo tiempo':cambio>0?'Sigue '+difH(-cambio)+' por debajo de su primera marca':'A '+difH(t-Math.min(...z.marks.map(m=>m[1])))+' de su mejor registro reciente';
    texto='El '+dfmt(q[0])+' hizo '+tiempo(q[1])+' y el '+dfmt(z.last[0])+' marcó '+tiempo(t)+'.';
-   if(z.cur.length>=3&&cambio>0&&d>0)texto+=' Desde el inicio del curso ha recortado '+sec(cambio)+'.';
+   if(z.cur.length>=3&&cambio>0&&d>0)texto+=' Desde el inicio del curso ha recortado '+difH(-Math.abs(cambio))+'.';
    graf=lineal(z.marks.slice(-5).map(x=>[dfmt(x[0]).slice(0,5),x[1]]),'Últimas marcas');
   }else{
    titulo='Una primera referencia en '+esc(z.ev);
@@ -92,7 +92,7 @@ function lecturaFicha(s,app,params={}){
   const pares=C.filas.filter(f=>f.ant!=null&&f.ant>0).sort((a,b)=>a.dif-b.dif);
   const n=pares.filter(f=>f.dif<0).length,b=pares[0];
   return `<div class="lect-total"><small>Última competición · ${dfmt(C.fecha)}</small><b>${n?n+(n===1?' mejora':' mejoras')+' en '+pares.length+' pruebas comparables':C.filas.length+(C.filas.length===1?' prueba nadada':' pruebas nadadas')}</b>
-  <p>${b?(n?'En '+esc(b.e)+' recortó '+sec(b.dif)+' respecto a su mejor marca anterior disponible en '+piscina(b)+'.':'En '+esc(b.e)+(b.dif===0?' igualó su mejor tiempo anterior.':' quedó a '+sec(b.dif)+' de su mejor marca anterior disponible en '+piscina(b)+'.')):'Faltan registros anteriores de esas pruebas en la misma piscina.'}</p>
+  <p>${b?(n?'En '+esc(b.e)+' recortó '+difH(-Math.abs(b.dif))+' respecto a su mejor marca anterior disponible en '+piscina(b)+'.':'En '+esc(b.e)+(b.dif===0?' igualó su mejor tiempo anterior.':' quedó a '+difH(Math.abs(b.dif))+' de su mejor marca anterior disponible en '+piscina(b)+'.')):'Faltan registros anteriores de esas pruebas en la misma piscina.'}</p>
   <a class="mas" href="${fichaHref(s,'resultados')}">Ver los resultados de la jornada ›</a></div>`
  }
  if(!lecturaDatos)lecturaDatos=fetch('lecturas.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>null);
@@ -145,7 +145,7 @@ function marcasAnalizadas(s,host,a,params){
   if(piscSolo())return reales.find(x=>x.pool===piscSolo())||{ev,pool:piscSolo(),sin:true};
   return a.juntas.find(x=>x.ev===ev)||reales[0];
  });
- const formato=t=>fmt(t).replace('.',',');
+ const formato=t=>fmt(t);
  const secsTxt=t=>secs(Math.abs(t)).replace('.',',')+' s';
  const curso=k=>k.slice(0,2)+'/'+k.slice(2);
  const nombre=x=>x.pool==='jun'?esc(x.ev)+' · equivalente en 25 m':esc(x.ev)+' '+etiquetaPiscina(x.pool);
@@ -176,7 +176,7 @@ function marcasAnalizadas(s,host,a,params){
   const tiempo=r=>link(r,valor(r));
   const anual=([k,t])=>tiempo(ref([k,t]));
   const fin=A.at(-1),ini=A[0],ultimo=L.at(-1),prev=L.at(-2);
-  const variacion=(t)=>t===0?'el mismo tiempo':secsTxt(t)+(t>0?' menos':' más');
+  const variacion=(t)=>t===0?'el mismo tiempo':tDif(-t);
   const tramo=(j,p)=>j*p+'–'+(j+1)*p+' m';
   const foco=z.ia||(z.datos.P?'P':n>1?'H':prev?'C':'');
   let tit='',cuerpo='',detalle='';
@@ -189,12 +189,12 @@ function marcasAnalizadas(s,host,a,params){
    detalle=`<details class="lect-datos" ${d.length<=4?'open':''}><summary>Cómo cambió cada tramo</summary>${d.map((v,k)=>`<div class="lect-fila"><span>${tramo(k,p)}</span>${link(rec.last,variacion(v))}</div>`).join('')}</details>`;
   }else if(foco==='C'&&prev){
    const dif=prev[1]-ultimo[1];
-   tit=dif===0?'Dos tiempos iguales':secsTxt(dif)+(dif>0?' menos':' más')+' en la última comparación';
+   tit=dif===0?'Dos tiempos iguales':difH(-dif)+' en la última comparación';
    cuerpo=`El ${dfmt(prev[0])} registró ${tiempo(prev)} y el ${dfmt(ultimo[0])}, ${tiempo(ultimo)}.`;
    if(prev[0]===ultimo[0]){tit='Dos marcas el mismo día';cuerpo=`El ${dfmt(ultimo[0])} registró ${tiempo(prev)} y ${tiempo(ultimo)}. La diferencia fue de ${secsTxt(dif)}.`}
   }else if(foco==='R'){
    const dif=ultimo[1]-mejor[1];
-   tit=dif?'A '+secsTxt(dif)+' de su mejor tiempo':'La última marca iguala su mejor registro';
+   tit=dif?'A '+difH(Math.abs(dif))+' de su mejor tiempo':'La última marca iguala su mejor registro';
    cuerpo=`Su mejor tiempo fue ${anual(mejor)} en ${curso(mejor[0])}. El ${dfmt(ultimo[0])} registró ${tiempo(ultimo)}.`;
    if(!dif&&L.filter(r=>r[1]===mejor[1]).length===1)tit='Su última marca es la mejor registrada';
    if(!dif&&mix&&ultimo[5]==='50m')tit='Su último tiempo, pasado a 25 m, es el más rápido';
@@ -222,7 +222,7 @@ function marcasAnalizadas(s,host,a,params){
   if(dias.length>=6){
    const rec=dias.slice(-3),ant=dias.slice(-6,-3),m=mediana(ant),u=mediana(rec),dif=m[1]-u[1];
    const rango=rows=>Math.max(...rows.map(x=>x[1]))-Math.min(...rows.map(x=>x[1]));
-   if(dif>0)hallazgo('Su tiempo habitual bajó '+secsTxt(dif),`La mediana pasó de ${tiempo(m)} a ${tiempo(u)} al comparar dos grupos de tres jornadas.`,[...ant,...rec]);
+   if(dif>0)hallazgo('Su tiempo habitual bajó '+difH(-Math.abs(dif)),`La mediana pasó de ${tiempo(m)} a ${tiempo(u)} al comparar dos grupos de tres jornadas.`,[...ant,...rec]);
    if(rango(rec)<rango(ant))hallazgo('Ahora sus tiempos se parecen más',`Entre la mejor y la peor de las últimas tres jornadas hay ${secsTxt(rango(rec))} de diferencia. En las tres anteriores había ${secsTxt(rango(ant))}.`,[...ant,...rec]);
   }
   if(dias.length>=4){
@@ -238,7 +238,7 @@ function marcasAnalizadas(s,host,a,params){
     if(hasta)hallazgo('A la misma altura del curso',`Hasta el ${limite.slice(3)}/${limite.slice(0,2)} su mejor tiempo en ${curso(anterior[0])} era ${tiempo(hasta)}. En ${curso(fin[0])} hizo ${anual(fin)}, ${variacion(hasta[1]-fin[1])}.`,[hasta,ref(fin)]);
    }
    const larga=ini[1]-fin[1];
-   if(n>=3&&larga>0&&!['H','C'].includes(foco))hallazgo('Ha recortado '+secsTxt(larga)+' desde '+curso(ini[0]),`Comparamos la mejor marca de ${curso(ini[0])} con la de ${curso(fin[0])}. Son ${(100*larga/ini[1]).toFixed(1).replace('.',',')} % menos.`,[ref(ini),ref(fin)]);
+   if(n>=3&&larga>0&&!['H','C'].includes(foco))hallazgo('Ha recortado '+difH(-Math.abs(larga))+' desde '+curso(ini[0]),`Comparamos la mejor marca de ${curso(ini[0])} con la de ${curso(fin[0])}. Son ${(100*larga/ini[1]).toFixed(1).replace('.',',')} % menos.`,[ref(ini),ref(fin)]);
   }
   if(z.grupo){
    const c=z.grupo,frase=t=>t===0?'sin cambio':Math.abs(t).toFixed(1).replace('.',',')+' % '+(t>0?'menos':'más');
@@ -246,7 +246,7 @@ function marcasAnalizadas(s,host,a,params){
   }
   if(n>=2){
    const refAnt=ref(A.at(-2)),v=A.at(-2)[1]-fin[1];
-   if(v>0&&!['H','C'].includes(foco))hallazgo('Mejoró '+secsTxt(v)+' desde '+curso(A.at(-2)[0]),'Mejores registros de las dos últimas temporadas con marca.',[refAnt,ref(fin)]);
+   if(v>0&&!['H','C'].includes(foco))hallazgo('Mejoró '+difH(-Math.abs(v))+' desde '+curso(A.at(-2)[0]),'Mejores registros de las dos últimas temporadas con marca.',[refAnt,ref(fin)]);
   }
   const listaMarcas=L.slice().reverse().map(r=>link(r,`<span><small>${dfmt(r[0])} ${real(r)}</small>${esc(r[2])}</span><b>${valor(r)} ›</b>`,'lect-registro')).join('');
   host.querySelector('[data-tipo]').textContent=z.ia?'Análisis con IA':prev?'Datos del club':'Una marca';
@@ -425,7 +425,7 @@ function tramosDePrueba(host,s,ev,solo=piscSolo()){
   const series=[...grupos.values()].map(l=>l.sort((a,b)=>a.d.localeCompare(b.d)))
    .sort((a,b)=>Number(b.length>1)-Number(a.length>1)||b.at(-1).d.localeCompare(a.at(-1).d));
   if(!series.length)return;
-  const n=t=>fmt(t).replace('.',','),dif=t=>!t?'Igual':secs(Math.abs(t)).replace('.',',')+' s '+(t<0?'menos':'más');
+  const n=t=>fmt(t),dif=t=>!t?'Igual':difH(t);
   const enlace=(r,txt)=>`<button class="lect-link" ${cmpAttr(s,r.d,r.nom,ev)} data-marca-exacta="${r.t}" data-piscina-exacta="${r.pool}" title="${esc(r.nom)} · ${dfmt(r.d)}">${txt}</button>`;
   // Una misma posición de la carrera siempre se compara con esa posición.
   function historia(l){
@@ -433,9 +433,9 @@ function tramosDePrueba(host,s,ev,solo=piscSolo()){
    const titulo=`<div class="tr-cab">${ico('crono')} ${esc(ev)} ${etiquetaPiscina(b.pool)}</div>`;
    if(!a)return `<section class="cna-tramos">${titulo}<p>El ${enlace(b,dfmt(b.d))} completó los últimos ${paso} m en ${enlace(b,n(b.sp.at(-1)))}. Cuando nade otra carrera de esta prueba con tiempos por tramo, saldrá aquí su <b>carrera ideal</b>: la suma de su mejor tiempo en cada tramo.</p></section>`;
    const d=b.t-a.t,final=b.sp.at(-1)-a.sp.at(-1);
-   const segundos=t=>secs(Math.abs(t)).replace('.',',')+' s';
+   const segundos=t=>tSeg(t);
    const titular=Math.abs(d)<=10&&final<0?'Casi el mismo tiempo, mejor final':
-    d===0?'Repitió el tiempo final':d<0?'Bajó '+segundos(d)+' en la última carrera':'Tardó '+segundos(d)+' más en la última carrera';
+    d===0?'Repitió el tiempo final':d<0?'Bajó '+difH(d)+' en la última carrera':'Tardó '+difH(d)+' en la última carrera';
    const primero=b.sp[0]-a.sp[0];
    const cambio=t=>t?dif(t):'el mismo tiempo';
    const frase=b.sp.length===2?`En los primeros ${paso} m tardó ${cambio(primero)} y en los últimos ${paso} m, ${cambio(final)}.`:
@@ -465,7 +465,7 @@ function tramosDePrueba(host,s,ev,solo=piscSolo()){
     <div class="tr-mitad"><span>Primeros ${dist/2} m</span><b class="${iz<0?'good':''}">${cambio(iz)}</b></div>
     <div class="tr-mitad"><span>Últimos ${dist/2} m</span><b class="${der<0?'good':''}">${cambio(der)}</b></div></div>`:''}
     <div class="tr-bloque"><b>Carrera ideal</b><strong>${n(ideal)}</strong>
-    <p>${misma?'El '+enlace(mejor,dfmt(mejor.d))+' ya hizo todos sus mejores tramos en la misma carrera.':'Sumando el mejor tiempo de cada tramo, habría hecho '+segundos(mejor.t-ideal)+' menos que su mejor carrera de este grupo ('+enlace(mejor,n(mejor.t))+').'}</p>
+    <p>${misma?'El '+enlace(mejor,dfmt(mejor.d))+' ya hizo todos sus mejores tramos en la misma carrera.':'Sumando el mejor tiempo de cada tramo, habría hecho '+difH(ideal-mejor.t)+' respecto a su mejor carrera de este grupo ('+enlace(mejor,n(mejor.t))+').'}</p>
     ${ganadores.length>4?'<details><summary>Ver los '+ganadores.length+' tramos</summary>':''}${ganadores.map((r,k)=>`<div class="tr-ideal"><span>${k*paso}–${(k+1)*paso} m</span>${misma?'':enlace(r,dfmt(r.d))}${enlace(r,n(r.sp[k]))}</div>`).join('')}
     ${ganadores.length>4?'</details>':''}<small>Suma teórica de tiempos reales. No es una predicción.</small></div></section>`;
   }

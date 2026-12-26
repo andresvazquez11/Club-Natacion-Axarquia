@@ -81,7 +81,7 @@ function tjDestacados(R, rels = []) {
   const L = [], nm = x => tjCorto(x.nom), pbs = R.filter(x => x.pb), pods = R.filter(x => x.pos && x.pos <= 3), top = R.filter(x => x.pos && x.pos > 3 && x.pos <= 10);
   const mejor = pbs.slice().sort((a, b) => dirPct(a) - dirPct(b))[0];
   if (pbs.length) L.push(`${pbs.length} mejor${pbs.length > 1 ? 'es' : ''} marca${pbs.length > 1 ? 's' : ''} personal${pbs.length > 1 ? 'es' : ''} en ${R.length} carreras (${Math.round(pbs.length / R.length * 100)} %).`);
-  if (mejor) L.push(`Mayor mejora: ${nm(mejor)}, −${secs(-mejor.dif)} s en ${mejor.p.nombre} (${fmt(mejor.f.t)}).`);
+  if (mejor) L.push(`Mayor mejora: ${nm(mejor)}, ${tDif(mejor.dif)} en ${mejor.p.nombre} (${fmt(mejor.f.t)}).`);
   const rp = rels.filter(x => x.puesto && x.puesto <= 3);
   if (pods.length || rp.length) L.push(`${pods.length + rp.length} podio${pods.length + rp.length > 1 ? 's' : ''}: ${[...pods.slice(0, 4).map(x => `${nm(x)} (${x.pos}º ${x.p.nombre})`), ...rp.map(x => `relevo ${x.p.nombre} ${x.p.categoria || ''} (${x.puesto}º)`.replace(/\s+/g, ' '))].join(', ')}${pods.length > 4 ? '…' : '.'}`);
   if (top.length) L.push(`${top.length} carrera${top.length > 1 ? 's' : ''} entre los 10 primeros: ${top.slice(0, 3).map(x => `${nm(x)} (${x.pos}º)`).join(', ')}${top.length > 3 ? '…' : '.'}`);
@@ -270,7 +270,7 @@ function tjJornada(c, fecha) {
           tjTexto(x, tjCorto(r.nom), 27, y + 30, {x: xn, peso: 800, col: '#ffffff', max: W - gw - 120});
           tjTexto(x, fmt(r.f.t), 28, y + 30, {x: cx + W - (r.pb ? 28 : 0), alin: 'right', peso: 800, col: r.pb ? AMA : '#ffffff'});
           if (r.pb) tjTexto(x, '★', 26, y + 30, {x: cx + W - 9, alin: 'center', col: AMA});
-          const mejora = r.pb && r.dif != null ? ' · ★ −' + secs(-r.dif) + ' s' : '';
+          const mejora = r.pb && r.dif != null ? ' · ★ ' + tDif(r.dif) : '';
           const col2 = r.dst ? (r.dst.pasa ? (r.dst.letra === 'A' ? AMA : VERDE) : '#8fa8bd') : (r.letra === 'A' ? AMA : r.letra === 'B' ? VERDE : TX2);
           tjTexto(x, r.l2 + mejora, 18, y + 55, {x: xn, col: col2, peso: r.dst && r.dst.pasa || r.letra ? 700 : 500, max: W - gw});
           if (i < g.items.length - 1) { x.fillStyle = LIN; x.fillRect(cx, y + HF - 7, W, 1); }
@@ -478,7 +478,7 @@ const grupoGuardar = g => { try { localStorage.setItem(GRUPO_LS, JSON.stringify(
 /* Análisis hecho por Claude (analisis.json: {"<id de competición>": {club, nadadores: {"<id RFEN>": texto}, grupo: {…}}}); undefined = aún sin pedir */
 let ANALISIS;
 const analisisCargar = () => ANALISIS !== undefined ? Promise.resolve(ANALISIS) : fetch('analisis.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => (ANALISIS = d || {}));
-const tjDif = cs => (cs < 0 ? '−' : '+') + (Math.abs(cs) / 100).toFixed(2).replace('.', ',');
+const tjDif = cs => (cs < 0 ? '−' : '+') + secs(cs);
 const tjDist = nombre => { const m = /^(\d+)\s*m?\b/i.exec(String(nombre || '')); return m ? Number(m[1]) : 0; };
 const tjRitmo = r => { const d = tjDist(r.p.nombre); return d >= 200 && r.f.t ? Math.round(r.f.t / d * 50) : 0; };      // cs por 50 m, solo en 200 m o más
 /* Texto automático de un nadador (reglas fijas sobre sus resultados del día); solo cosas verificables */
@@ -486,8 +486,8 @@ function tjTextoAuto(R, nombre) {
   if (!R.length) return `${nombre} no tiene carreras con tiempo este día.`;
   const pb = R.filter(r => r.pb), fr = tjCorto(nombre).split(' ')[0], pods = R.filter(r => r.pos && r.pos <= 3);
   const L = [`${fr} nadó ${R.length} prueba${R.length === 1 ? '' : 's'}${pb.length ? ` y mejoró su marca en ${pb.length === R.length && R.length > 1 ? 'todas' : pb.length}` : ''}.`];
-  if (pb.length) { const m = pb.reduce((a, b) => b.dif < a.dif ? b : a); L.push(`La mayor mejora, en ${m.p.nombre}: ${tjDif(m.dif).replace('−', '').replace('+', '')} s menos que su mejor marca.`); }
-  else { const cerca = R.filter(r => r.dif != null).sort((a, b) => a.dif - b.dif)[0]; if (cerca) L.push(`Lo más cerca de su mejor marca: ${cerca.p.nombre}, a ${(cerca.dif / 100).toFixed(2).replace('.', ',')} s.`); }
+  if (pb.length) { const m = pb.reduce((a, b) => b.dif < a.dif ? b : a); L.push(`La mayor mejora, en ${m.p.nombre}: ${tDif(m.dif)} respecto a su mejor marca.`); }
+  else { const cerca = R.filter(r => r.dif != null).sort((a, b) => a.dif - b.dif)[0]; if (cerca) L.push(`Lo más cerca de su mejor marca: ${cerca.p.nombre}, a ${tDif(cerca.dif)}.`); }
   if (pods.length) L.push(`Subió al podio en ${pods.map(r => r.p.nombre).join(', ')}.`);
   return L.join(' ');
 }
@@ -501,7 +501,7 @@ function tjGrupoDatos(c, fecha, g) {
 function tjLineasN(x, t, px, ancho) { x.font = tjFuente(500, px); let l = '', n = 1; String(t).split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (x.measureText(q).width > ancho && l) { n++; l = w; } else l = q; }); return n; }
 function tjGrupo(c, fecha, g, op = {}) {
   const D = tjGrupoDatos(c, fecha, g), ctx0 = tjLienzo(10).x, HR = 74, TXTP = 25, LH = 34;
-  const parrs = d => String(d.txt).split(/\n\s*\n/), altTxt = d => parrs(d).reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 900) * LH + 14, -14), f2 = cs => fmt(cs).replace('.', ',');
+  const parrs = d => String(d.txt).split(/\n\s*\n/), altTxt = d => parrs(d).reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 900) * LH + 14, -14), f2 = cs => fmt(cs);
   const alt = d => 92 + d.rs.length * HR + d.sin.length * 54 + (d.rs.length || d.sin.length ? 0 : 40) + 30 + altTxt(d) + 40;
   // primera página: la crónica del club de esa jornada (si ya está en analisis.json)
   const ana = (ANALISIS && ANALISIS[String(c.id)]) || null, parrClub = ana && ana.club && op.club !== false ? String(ana.club).split(/\n\s*\n/) : [];

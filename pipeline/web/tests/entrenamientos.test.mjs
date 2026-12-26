@@ -321,10 +321,10 @@ test('parciales: series con parciales del entreno y sus tres gráficas', () => {
   const barras = evalIn(ctx, 'entGraficoBarrasParc(__D[1], __D[1].filas[0], {ronda: 1, sp: __D[0].filas[0].sp})');
   assert.equal((barras.match(/class="ent-pb"/g) || []).length, 2);
   assert.equal((barras.match(/ent-pb-ant/g) || []).length, 2);
-  assert.match(barras, /Serie 1: 33\.00 \(\+1\.00 s\)/);   // 34.00 frente a 33.00 de su serie 1
+  assert.match(barras, /Serie 1: 33,00 \(\+1,00\ss\)/);   // 34.00 frente a 33.00 de su serie 1
   const mit = evalIn(ctx, 'entGraficoMitades(__D[0], "a")');
   assert.ok(mit.indexOf('Bea') < mit.indexOf('Ana'));        // Bea +2.00 s, Ana +4.00 s: primero la que menos cae
-  assert.match(mit, /1ª mitad 33\.00 · 2ª mitad 37\.00/);
+  assert.match(mit, /1ª mitad 33,00 · 2ª mitad 37,00/);
   const cons = evalIn(ctx, 'entGraficoConstancia([{k: "r1", nombre: "Serie 1", sp: [3300, 3700], col: "red", on: true}, {k: "r2", nombre: "Serie 2", sp: [3400, 3400], col: "blue", on: false}], "Ana")');
   assert.equal((cons.match(/<polyline/g) || []).length, 2);
 });
@@ -416,7 +416,7 @@ test('entJornadaHTML: cada prueba de la jornada en su bloque, en orden, con su c
   assert.match(bloques[2], /Serie 3[\s\S]*Varias pruebas/);                          // dos pruebas en la misma serie: se separan dentro del bloque
   // cada bloque solo lleva a sus nadadores, ordenados por tiempo, con la diferencia respecto al primero
   assert.ok(bloques[0].indexOf('Beto') < bloques[0].indexOf('Ana'));                // Beto (más rápido) antes que Ana
-  assert.match(bloques[0], /\+5\.00/);                                               // Ana, 5,00 s por detrás
+  assert.match(bloques[0], /\+5,00/);                                               // Ana, 5,00 s por detrás
   assert.ok(!bloques[0].includes('Cris') && !bloques[1].includes('Ana'));
   assert.match(bloques[0], /Calle 2/);
 });

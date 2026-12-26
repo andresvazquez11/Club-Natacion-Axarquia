@@ -160,11 +160,9 @@ const SEASON_NEW = '2026-09-01';
 const STROKES = ['Libre', 'Espalda', 'Braza', 'Mariposa', 'Estilos'];
 
 /* ── formato ── */
-const fmt = cs => { const m = Math.floor(cs / 6000), s = Math.floor(cs % 6000 / 100), c = cs % 100;
-  return (m ? m + ':' + String(s).padStart(2, '0') : s) + '.' + String(c).padStart(2, '0'); };
-const secs = cs => (Math.abs(cs) / 100).toFixed(2);
-const gapS = d => d === 0 ? '—' : (d > 0 ? '+' : '−') + secs(d);
-const pctTxt = p => (p > 0 ? '+' : '') + p.toFixed(1) + '%';
+const fmt = tFmt;                                   // el formato y los colores de los tiempos, en tiempos.js
+const secs = cs => tNum(Math.abs(cs) / 100);
+const pctTxt = p => tSg(p) + tNum(Math.abs(p), 1) + '%';
 /* Lleva el elemento justo debajo de lo que queda fijo arriba (cabecera y, en móvil, las pestañas pegajosas) */
 function irAElemento(el, suave = true) {
   if (typeof soltarVuelta === 'function') soltarVuelta();
@@ -417,13 +415,13 @@ function relOrig(x) {
 /* Cómo se convierte el tiempo entre piscinas: la cuenta de una prueba, con una marca de ejemplo (cs, hecha en 50 m) */
 function convCuenta(g, ev, cs) {
   const v = segPiscinas(g, ev); if (v === null) return '';
-  return `<b>${fmt(cs)}</b> en 50 m − ${v.toFixed(2)} s = <b>${fmt(pasarPiscina(cs, '50m', '25m', g, ev))}</b> en 25 m`;
+  return `<b>${fmt(cs)}</b> en 50 m − ${v.toFixed(2).replace('.', ',')} s = <b>${fmt(pasarPiscina(cs, '50m', '25m', g, ev))}</b> en 25 m`;
 }
 /* Los segundos de cada prueba, chicos y chicas */
 function convTabla(g, ev) {
   const evs = Object.keys(TABLA_PISCINAS.M);
   return `<details class="conv-tab"><summary>Ver los segundos de cada prueba</summary><table class="rt"><tr><th>Prueba</th><th class="num">Chicos</th><th class="num">Chicas</th></tr>${evs.map(x =>
-    `<tr${x === ev ? ' class="me"' : ''}><td>${x}</td>${['M', 'F'].map(q => `<td class="num">${segPiscinas(q, x).toFixed(2)} s</td>`).join('')}</tr>`).join('')}</table></details>`;
+    `<tr${x === ev ? ' class="me"' : ''}><td>${x}</td>${['M', 'F'].map(q => `<td class="num">${segPiscinas(q, x).toFixed(2).replace('.', ',')} s</td>`).join('')}</tr>`).join('')}</table></details>`;
 }
 /* Nota con el sistema de conversión entre piscinas (se pone en todos los sitios donde se convierten tiempos).
    Con prueba y marca de 50 m, el ejemplo es la del propio nadador. */

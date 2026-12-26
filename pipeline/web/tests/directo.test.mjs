@@ -33,7 +33,7 @@ test('dirDetalle: cronograma con cada prueba (hora, quién del club nada) y su f
   // el contenido de cada prueba (tablas) se monta al abrirla: se junta aquí para comprobarlo
   const h = evalIn(ctx, "dirDetalle(__c, {solo: true}) + [...DIR_CUERPOS.values()].map(f => f()).join('')");
   assert.match(h, /href="#nadador\/6313922"/);
-  assert.match(h, /35\.20/);
+  assert.match(h, /35,20/);
   assert.match(h, /1 nadadores del club · 1 participaciones/);
   assert.match(h, /<b>10:00<\/b>/);
   assert.match(h, /<span>Lucía R\.<\/span>/);
@@ -112,10 +112,10 @@ test('relevos: el relevista lo ve como prueba suya, con su posta y los cuatro re
       { serie: 1, calle: 4, n: 'C.N. Mijas (relevo)', club: 'C.N. Mijas', t: 9830, puesto: 2, rfen: null }] }] } };
   const L = JSON.parse(evalIn(ctx, 'JSON.stringify(dirSusPruebas(__c4, "6313922").map(x => [x.p.nombre, x.estado]))'));
   assert.deepEqual(L, [['4x50 Libre', 'hecha']]);
-  assert.equal(evalIn(ctx, 'dirSuPosta(__c4.lenex.pruebas[0].filas[0], "6313922")'), '2.ª posta: <b>25.53</b>');
+  assert.equal(evalIn(ctx, 'dirSuPosta(__c4.lenex.pruebas[0].filas[0], "6313922")'), '2.ª posta: <b>25,53</b>');
   const h = evalIn(ctx, 'dirSeguirHTML(__c4, "6313922")');
-  assert.match(h, /Relevo · 2\.ª posta: <b>25\.53<\/b> · equipo <b>1:41\.60<\/b>/);
-  assert.match(h, /Relevistas: 1\. Miguel Chica <b>26\.35<\/b> · <span class="dir-rel-yo">2\. <a href="#nadador\/6313922">Lucía Romero<\/a> <b>25\.53<\/b><\/span>/);
+  assert.match(h, /Relevo · 2\.ª posta: <b>25,53<\/b> · equipo <b>1:41,60<\/b>/);
+  assert.match(h, /Relevistas: 1\. Miguel Chica <b>26,35<\/b> · <span class="dir-rel-yo">2\. <a href="#nadador\/6313922">Lucía Romero<\/a> <b>25,53<\/b><\/span>/);
   assert.match(h, /class="dir-yo"/);                    // la fila de su equipo, marcada
   assert.match(h, /rowspan="3"/);                      // puesto + relevistas + parciales
   // los demás equipos no llevan línea de relevistas si la federación no los da

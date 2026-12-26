@@ -164,14 +164,14 @@ function tabCtos(s, amb, ids) {
     /* lo que le sobra (o le falta) respecto a una mínima, en la mejor de sus dos piscinas */
     const margen = (r, n) => { const d = ['50m', '25m'].map(pl => dif(r.best[pl], r.min[pl][n])).filter(v => v !== null); return d.length ? Math.min(...d) : null; };
     const estado = r => { if (!r.e) return '<span class="muted">Sin marca</span>';
-      if (r.nivel === 'A') { const d = margen(r, 'A'); return `<span class="cto-n A good"><b>✓ Mínima A</b></span>${d !== null ? `<div class="tiny"><span class="good">${d === 0 ? 'justo la mínima' : 'le sobran ' + secs(d) + ' s'}</span></div>` : ''}`; }
+      if (r.nivel === 'A') { const d = margen(r, 'A'); return `<span class="cto-n A good"><b>✓ Mínima A</b></span>${d !== null ? `<div class="tiny"><span class="good">${d === 0 ? 'justo la mínima' : 'le sobran ' + tSeg(d)}</span></div>` : ''}`; }
       if (r.nivel === 'B') { const d = margen(r, 'A'), dB = margen(r, 'B');
-        return `<span class="cto-n B good"><b>✓ Mínima B</b></span>${dB !== null ? `<div class="tiny"><span class="good">${dB === 0 ? 'justo la mínima' : 'le sobran ' + secs(dB) + ' s'}</span></div>` : ''}${c.amb === 'an' && d !== null && d > 0 ? `<div class="tiny">para la A: <span class="bad">faltan ${secs(d)} s</span></div>` : ''}${c.amb === 'an' ? '<div class="tiny muted">entra si quedan plazas libres</div>' : ''}`; }
-      return r.pct === null ? '<span class="muted">Sin marca en el periodo</span>' : `faltan <b class="bad">${secs(r.gap)} s</b> <span class="of">(${r.pct.toFixed(1)}%, ${r.pool === '50m' ? '50 m' : '25 m'}${c.amb === 'an' ? ', mínima ' + r.objN : ''})</span><div class="meter"><i style="width:${Math.max(4, 100 - r.pct * 5)}%"></i></div>`; };
+        return `<span class="cto-n B good"><b>✓ Mínima B</b></span>${dB !== null ? `<div class="tiny">${dB === 0 ? '<span class="good">justo la mínima</span>' : 'le sobran ' + sobraH(dB)}</div>` : ''}${c.amb === 'an' && d !== null && d > 0 ? `<div class="tiny">para la A: faltan ${faltaH(d)}</div>` : ''}${c.amb === 'an' ? '<div class="tiny muted">entra si quedan plazas libres</div>' : ''}`; }
+      return r.pct === null ? '<span class="muted">Sin marca en el periodo</span>' : `faltan ${faltaH(r.gap)} <span class="of">(${r.pct.toFixed(1).replace('.', ',')}%, ${r.pool === '50m' ? '50 m' : '25 m'}${c.amb === 'an' ? ', mínima ' + r.objN : ''})</span><div class="meter"><i style="width:${Math.max(4, 100 - r.pct * 5)}%"></i></div>`; };
     const clave = r => r.nivel !== null ? -1 : r.pct !== null ? r.pct : 1e9, orden = [...F.rows].sort((a, b) => clave(a) - clave(b));
     return `<div class="note cto">${cab}
       <div class="kpis" style="margin:10px 0"><div class="kpi hl"><b>${F.ok}/${F.rows.length}</b><span>pruebas con mínima${c.amb === 'an' ? ` (${F.okA} con la A)` : ''}</span></div>
-        ${kp.map(r => `<div class="kpi"><b>${secs(r.gap)} s</b><span>${r.ev} · le faltan (${r.pct.toFixed(1)}%)</span></div>`).join('')}</div>
+        ${kp.map(r => `<div class="kpi"><b>${faltaH(r.gap)}</b><span>${r.ev} · le faltan (${r.pct.toFixed(1).replace('.', ',')}%)</span></div>`).join('')}</div>
       ${tiene ? '' : '<p class="small muted">Todavía no tiene marcas en este periodo.</p>'}
       <details class="cto-det"${abierta ? ' open' : ''}><summary>Mínimas prueba a prueba</summary><table class="rt cards"><tr><th>Prueba</th><th>Mínima y su mejor 50 m</th><th>Mínima y su mejor 25 m</th><th>Estado</th></tr>
       ${orden.map(r => `<tr data-prueba="${esc(r.ev)}"><td class="t" data-l=""><b>${r.ev}</b></td><td data-l="50 m">${cel(r, '50m')}</td><td data-l="25 m">${cel(r, '25m')}</td><td data-l="Estado">${estado(r)}</td></tr>`).join('')}</table></details></div>`;
@@ -189,7 +189,7 @@ function objetivosCtos(s) {
     const c = ctosDe(s, amb).find(x => x.tabla && x.d2 >= hoy && (!x.ins || x.ins >= hoy)); if (!c) return;
     const F = filasCto(s, c); if (!F) return;
     const cerca = F.rows.filter(r => r.pct !== null).sort((a, b) => a.pct - b.pct)[0];
-    if (cerca) O.push([fl, `Mínima del Cto. de ${nom} en <b>${cerca.ev}</b>: le faltan <b>${secs(cerca.gap)} s</b> (${cerca.pool === '50m' ? '50 m' : '25 m'})`, Math.max(4, 100 - cerca.pct * 5), sub + '?ev=' + encodeURIComponent(cerca.ev)]);
+    if (cerca) O.push([fl, `Mínima del Cto. de ${nom} en <b>${cerca.ev}</b>: le faltan ${faltaH(cerca.gap)} (${cerca.pool === '50m' ? '50 m' : '25 m'})`, Math.max(4, 100 - cerca.pct * 5), sub + '?ev=' + encodeURIComponent(cerca.ev)]);
     else if (F.ok) O.push([fl, `Ya tiene <b>${F.ok}</b> mínima${F.ok > 1 ? 's' : ''} del Cto. de ${nom}`, 100, sub]);
   });
   return O;

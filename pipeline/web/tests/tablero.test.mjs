@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const RAIZ = path.join(import.meta.dirname, '..', '..', '..');
-for (const f of ['piscinas.js', 'vistas/panel-calculo.js', 'vistas/tablero.js']) vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'pipeline/web', f), 'utf8'));
+for (const f of ['tiempos.js', 'piscinas.js', 'vistas/panel-calculo.js', 'vistas/tablero.js']) vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'pipeline/web', f), 'utf8'));
 const C = vm.runInThisContext('TABLERO.cuentas');
 const m = (f, t, p, pts, te) => [f, t, p, pts, te, 'Liga', 'Vélez'];
 const s = { g: 'M', ctos: [], evs: { '50 Libre': [m('2026-05-01', 3400, '25m', 200, '2526'), m('2026-10-01', 3300, '25m', 210, '2627'), m('2026-11-01', 3350, '25m', 205, '2627'), m('2026-12-01', 3250, '25m', 220, '2627')], '100 Braza': [m('2026-11-01', 9000, '25m', 150, '2627'), m('2026-12-01', 9100, '50m', 160, '2627')] } };

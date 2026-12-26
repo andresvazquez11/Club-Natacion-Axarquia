@@ -696,7 +696,7 @@ def escribir_rankings_cronometro(marcas, info, swimmers):
     print(f'Cronómetro: rankings para el modo competición → {ruta} ({os.path.getsize(ruta) / 1e3:.0f} KB)')
 
 
-JS_ORDEN = ['piscinas.js', 'tildes.js', 'comunes.js', 'relevos-calc.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/panel-calculo.js', 'vistas/tablero.js', 'vistas/panel.js', 'vistas/club.js', 'vistas/campeonatos.js',
+JS_ORDEN = ['tiempos.js', 'piscinas.js', 'tildes.js', 'comunes.js', 'relevos-calc.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/panel-calculo.js', 'vistas/tablero.js', 'vistas/panel.js', 'vistas/club.js', 'vistas/campeonatos.js',
             'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/grupo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'vivo.js', 'vistas/espacio.js', 'vistas/lecturas.js', 'vistas/historia-club.js', 'app.js']
 
 
@@ -1060,7 +1060,7 @@ def escribir_historial(swimmers, rows_new, marcas, info):
 
 def fmt_cs(cs):
     m, s, c = cs // 6000, cs % 6000 // 100, cs % 100
-    return f'{m}:{s:02d}.{c:02d}' if m else f'{s}.{c:02d}'
+    return f'{m}:{s:02d},{c:02d}' if m else f'{s},{c:02d}'
 
 
 def escribir_resumen(ruta, swimmers, rows_new, claves, movimientos=()):

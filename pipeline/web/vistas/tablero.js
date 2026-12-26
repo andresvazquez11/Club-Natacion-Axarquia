@@ -48,15 +48,15 @@ const TABLERO = (() => {
      RL: sus relevos completos [{c, rel}], o solo sus fechas mientras no llegan */
   function detalle(k, s, R, te, hoy, RL = []) {
     const L = R.filter(r => r.te === te).reverse(), Q = RL.filter(o => deTemp(o.rel.fecha) === te).sort((a, b) => a.rel.fecha < b.rel.fecha ? 1 : -1), tt = `temporada ${nomT(te)}`;
-    const uno = r => ({r, x: r.a === null ? ['Primera vez', ''] : r.mm ? ['−' + seg(r.a - r.t), 'ok'] : ['', '']}), rl = o => ({rel: o}), falta = te === TA ? ' De los relevos solo hay datos desde julio de 2026.' : '';
+    const uno = r => ({r, x: r.a === null ? ['Primera vez', ''] : r.mm ? [tDif(r.t - r.a), 'ok'] : ['', '']}), rl = o => ({rel: o}), falta = te === TA ? ' De los relevos solo hay datos desde julio de 2026.' : '';
     if (k === 0) { const F = [...new Set([...L.map(r => r.f), ...Q.map(o => o.rel.fecha)])].sort().reverse();
       return {tit: `Sus días de competición, ${tt}`, txt: `Los días que ha competido y lo que nadó en cada uno. Toca una carrera para verla.${falta}`, G: F.map(f => { const a = L.filter(r => r.f === f), b = Q.filter(o => o.rel.fecha === f); return {t: `${dia(f)}. ${nombre(a.length ? a[0].c : b[0].c.titulo)}`, F: [...a.map(uno), ...b.map(rl)]}; })}; }
     if (k === 1) return {tit: `Sus carreras, ${tt}`, txt: `Todas las veces que se ha tirado al agua, de la más reciente a la más antigua.${falta}`, G: [{t: `Individuales (${L.length})`, F: L.map(uno)}, {t: `Relevos (${Q.length})`, F: Q.map(rl)}].filter(g => g.F.length)};
     if (k === 2) { const m = new Map(); R.filter(r => r.te === te && r.mm).forEach(r => { const c = r.ev + r.p, v = m.get(c); m.set(c, {r, a: v ? v.a : r.a}); });
       const F = [...m.values()].sort((x, y) => (y.a - y.r.t) / y.a - (x.a - x.r.t) / x.a);
-      return {tit: `Pruebas mejoradas, ${tt}`, txt: F.length ? 'Las pruebas en las que ha bajado su mejor marca, y cuánto en total desde que empezó a bajarla. Las que nadó por primera vez no cuentan: no había marca que mejorar.' : 'De momento no ha bajado ninguna marca suya en esta temporada.', G: [{t: '', F: F.map(o => ({r: o.r, de: `antes ${fmt(o.a)}`, x: ['−' + seg(o.a - o.r.t), 'ok']}))}].filter(g => g.F.length)}; }
+      return {tit: `Pruebas mejoradas, ${tt}`, txt: F.length ? 'Las pruebas en las que ha bajado su mejor marca, y cuánto en total desde que empezó a bajarla. Las que nadó por primera vez no cuentan: no había marca que mejorar.' : 'De momento no ha bajado ninguna marca suya en esta temporada.', G: [{t: '', F: F.map(o => ({r: o.r, de: `antes ${fmt(o.a)}`, x: [tDif(o.r.t - o.a), 'ok']}))}].filter(g => g.F.length)}; }
     const h = te === T ? haceUnAnyo(s, hoy) : {n: 0};
-    if (h.n) { const F = h.L.slice().sort((a, b) => b.pct - a.pct).map(o => ({r: L.find(r => r.ev === o.ev && r.p === o.pool && r.t === o.a), de: `hace un año ${fmt(o.b)}`, x: o.b > o.a ? ['−' + seg(o.b - o.a), 'ok'] : o.b < o.a ? ['+' + seg(o.a - o.b), ''] : ['Igual', '']}));
+    if (h.n) { const F = h.L.slice().sort((a, b) => b.pct - a.pct).map(o => ({r: L.find(r => r.ev === o.ev && r.p === o.pool && r.t === o.a), de: `hace un año ${fmt(o.b)}`, x: o.b > o.a ? [tDif(o.a - o.b), 'ok'] : o.b < o.a ? [tDif(o.a - o.b), 'mal'] : ['Igual', '']}));
       return {tit: '¿Va más rápido que hace un año?', txt: `Compara su mejor tiempo de esta temporada con el mejor que tenía la temporada pasada por estas mismas fechas (hasta el ${+hoy.slice(8)} de ${MESL[hoy.slice(5, 7) - 1]}). Solo entran las pruebas que ha nadado en las dos, en la misma piscina: ${h.n === 1 ? 'es una' : `son ${h.n}`}, y en ${h.mejor === h.n ? h.n === 1 ? 'ella' : 'todas' : h.mejor || 'ninguna'} va más rápido.`, G: [{t: '', F}]}; }
     return {tit: `Sus mejores carreras por puntos, ${tt}`, txt: 'Los puntos comparan el tiempo con el récord del mundo de esa prueba (1000 puntos). Sirven para comparar carreras de pruebas distintas.', G: [{t: '', F: L.filter(r => r.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 5).map(r => ({r, x: [`${r.pts} puntos`, '']}))}]};
   }
@@ -152,7 +152,7 @@ const TABLERO = (() => {
   const marcaTe = () => $$('[data-te]').forEach(b => { b.classList.toggle('on', b.dataset.te === V.te); b.setAttribute('aria-pressed', b.dataset.te === V.te); });
 
   /* cada estilo es un gajo: por dentro, hasta donde llegaba la temporada pasada; el borde encendido, lo que ha ganado en esta; la línea de puntos, lo normal a su edad */
-  /* puntos de más (verde) o de menos (amarillo) frente a lo normal a su edad: el número que va junto a cada estilo */
+  /* puntos de más (verde) o de menos (naranja) frente a lo normal a su edad: el número que va junto a cada estilo */
   const frente = e => e.r && e.nor ? e.r.pts - e.nor.pts : null, signo = x => x > 0 ? '+' + x : x < 0 ? '−' + -x : '=';
   const gana = e => e.r && e.pas && e.r.te === T && e.r.pts > e.pas.pts ? e.r.pts - e.pas.pts : 0;
   function rueda() {
@@ -175,7 +175,7 @@ const TABLERO = (() => {
     if (g) L.push(`${g} ${pl(g, 'punto', 'puntos')} más que la temporada pasada (${e.pas.pts}).`);
     else if (e.r.te !== T) L.push('Es de la temporada pasada: en esta aún no la ha superado.');
     else if (e.pas) L.push(e.r.pts === e.pas.pts ? 'Igual que la temporada pasada.' : `La temporada pasada llegó a ${e.pas.pts}.`);
-    if (e.nor) { const x = e.r.pts - e.nor.pts; L.push(`Lo normal a los ${2027 - X.s.y} años es acabar la temporada en ${fmt(e.nor.t)} (${e.nor.pts} puntos).`, x > 0 ? `Va ${x} ${pl(x, 'punto', 'puntos')} por encima: ${seg(e.nor.t - e.r.t)} más rápido.` : x < 0 ? `Le ${pl(-x, 'falta', 'faltan')} ${-x} ${pl(-x, 'punto', 'puntos')}: bajar ${seg(e.r.t - e.nor.t)}.` : 'Va justo ahí.'); }
+    if (e.nor) { const x = e.r.pts - e.nor.pts; L.push(`Lo normal a los ${2027 - X.s.y} años es acabar la temporada en ${fmt(e.nor.t)} (${e.nor.pts} puntos).`, x > 0 ? `Va ${x} ${pl(x, 'punto', 'puntos')} por encima: ${tDif(e.r.t - e.nor.t)}, más rápido.` : x < 0 ? `Le ${pl(-x, 'falta', 'faltan')} ${-x} ${pl(-x, 'punto', 'puntos')}: faltan ${tSeg(e.r.t - e.nor.t)}.` : 'Va justo ahí.'); }
     return L;
   }
   const cuenta = e => [`${e.n}: ${e.r.pts} puntos.`, ...compara(e)].join(' ');
@@ -184,7 +184,7 @@ const TABLERO = (() => {
 
   function cabMej() {
     const {te, L, mejores} = V.N, vis = L.slice(0, TOPE), c = $('.tb-mej');
-    c.innerHTML = `<div class="tb-lis"><div class="tb-cab"><h2>${mejores ? 'Sus mejores marcas, por puntos' : te === T ? 'Sus marcas nuevas de esta temporada' : `Sus marcas nuevas de la ${nomT(te)}`}</h2></div><ul class="tb-mj">${vis.map((m, i) => `<li><button type="button" data-ev="${m.ev}" data-pool="${m.p}" data-i="${i}"><span><b>${m.ev}</b><small>${mejores ? dia(m.f) : `${diaC(m.f)}, ${m.a ? `antes ${fmt(m.a)}` : 'primera vez'}`}</small></span><span class="der"><span class="tm">${fmt(m.t)}</span> ${tag(m.p)}<small${mejores ? ' class="pts"' : ''}>${mejores ? `${m.pts} puntos` : m.a ? '−' + seg(m.a - m.t) : 'nueva'}</small></span></button></li>`).join('')}</ul>${L.length > TOPE ? `<a class="tb-mas" href="${fichaHref(X.sw, 'marcas')}">Ver todas sus marcas</a>` : ''}</div>
+    c.innerHTML = `<div class="tb-lis"><div class="tb-cab"><h2>${mejores ? 'Sus mejores marcas, por puntos' : te === T ? 'Sus marcas nuevas de esta temporada' : `Sus marcas nuevas de la ${nomT(te)}`}</h2></div><ul class="tb-mj">${vis.map((m, i) => `<li><button type="button" data-ev="${m.ev}" data-pool="${m.p}" data-i="${i}"><span><b>${m.ev}</b><small>${mejores ? dia(m.f) : `${diaC(m.f)}, ${m.a ? `antes ${fmt(m.a)}` : 'primera vez'}`}</small></span><span class="der"><span class="tm">${fmt(m.t)}</span> ${tag(m.p)}<small${mejores ? ' class="pts"' : ''}>${mejores ? `${m.pts} puntos` : m.a ? difH(m.t - m.a) : 'nueva'}</small></span></button></li>`).join('')}</ul>${L.length > TOPE ? `<a class="tb-mas" href="${fichaHref(X.sw, 'marcas')}">Ver todas sus marcas</a>` : ''}</div>
       <div class="tb-gra"><div class="tb-cab"><h2 class="tb-gt"></h2><span class="tb-gp"></span></div><p class="tb-gs"></p><div class="tb-evo"></div><p class="tb-lee"></p></div>`;
   }
   function semana() {
@@ -209,7 +209,7 @@ const TABLERO = (() => {
   const etUlt = que => { $('.tb-gran .et').innerHTML = `${V.r.ev} ${tag(V.r.pool)}${que}`; };
   function ultFin() {
     const {r, d} = V, t = $('.tb-t'), b = $('.tb-baja'); t.className = 'tb-t'; t.style.opacity = ''; t.textContent = fmt(r.cs); etUlt(d < 0 ? ` mejor marca${r.puesto ? `, acabó ${r.puesto}º` : ''}` : r.puesto ? ` acabó ${r.puesto}º` : ''); b.style.visibility = ''; b.className = 'tb-baja' + (d === null || d >= 0 ? ' no' : '');
-    b.innerHTML = d === null ? 'Primera vez en esta piscina' : d < 0 ? `${seg(d)} menos que el ${dia(r.antesF)}` : d === 0 ? 'Iguala su mejor marca' : `A ${seg(d)} de su mejor marca, ${fmt(r.antes)}`;
+    b.innerHTML = d === null ? 'Primera vez en esta piscina' : d < 0 ? `${difH(d)} respecto al ${dia(r.antesF)}` : d === 0 ? 'Iguala su mejor marca' : `A ${difH(d)} de su mejor marca, ${fmt(r.antes)}`;
   }
   async function ult() {
     const y = ++V.ult, v = V; $$('.tb-ult .tb-polvo').forEach(c => c.remove()); if (quieto()) return; const vivo = () => V === v && y === v.ult && H.isConnected, t = $('.tb-t');

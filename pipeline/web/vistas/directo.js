@@ -400,7 +400,7 @@ async function dirVivoApi(d, idc) {
     }
     if (ok) DIR_VIVO_ST.ver[c.id] = raiz.version;      // si alguna prueba falló, se reintenta en la siguiente vuelta
     c.alMomento = new Date();
-    if (/[?&]diag=1/.test(location.hash)) console.info(`directo al momento: ${DIR_VIVO_ST.lecturas} lecturas, ${(DIR_VIVO_ST.bytes / 1024).toFixed(1)} KB en ${Math.round((Date.now() - DIR_VIVO_ST.desde) / 60000)} min`);
+    if (/[?&]diag=1/.test(location.hash)) console.info(`directo al momento: ${DIR_VIVO_ST.lecturas} lecturas, ${(DIR_VIVO_ST.bytes / 1024).toFixed(1).replace('.', ',')} KB en ${Math.round((Date.now() - DIR_VIVO_ST.desde) / 60000)} min`);
   } catch (e) { /* sin red o la FAN no contesta: se queda lo de directo.json */ }
 }
 /* Competiciones en curso con web de resultados (y las recién enlazadas, para ver sus series): se leen al momento a través del intermediario */
@@ -612,7 +612,7 @@ function dirColores(c) {
     });
   });
 }
-const dirLeyenda = () => '<div class="tt-ley"><div class="tt-f"><span class="tt tt-mor">Morado</span><span>el mejor de la prueba (o su mejor tramo)</span></div><div class="tt-f"><span class="tt tt-mor tt-pb">Morado</span><span>con aro verde: además, su mejor marca personal</span></div><div class="tt-f"><span class="tt tt-ver">Verde</span><span>mejor marca personal</span></div><div class="tt-f"><span class="tt tt-ama">Amarillo</span><span>sin mejora</span></div><p class="tt-nota">Las marcas personales solo se calculan para nadadores del club.</p></div>';
+const dirLeyenda = () => '<div class="tt-ley"><div class="tt-f"><span class="tt tt-mor">Morado</span><span>el mejor de la prueba (o su mejor tramo)</span></div><div class="tt-f"><span class="tt tt-mor tt-pb">Morado</span><span>con aro verde: además, su mejor marca personal</span></div><div class="tt-f"><span class="tt tt-ver">Verde</span><span>mejor marca personal</span></div><div class="tt-f"><span class="tt tt-ama">Naranja</span><span>no mejora su marca</span></div><p class="tt-nota">Las marcas personales solo se calculan para nadadores del club.</p></div>';
 /* Parciales acumulados (con o sin el tiempo final) → «50 m 28.51 · 100 m 59.81 (31.30) · …»: cada paso, su acumulado y entre paréntesis el tramo */
 function dirParciales(f, dist) {
   if (!f.t || !f.parc || !f.parc.length) return '';
@@ -625,7 +625,7 @@ function dirParciales(f, dist) {
 const dirDist = nombre => { const m = /^(?:(\d+)\s*[x×]\s*)?(\d+)/i.exec(nombre || ''); return m ? (+m[1] || 1) * +m[2] : 0; };   // «4x50 Libre» → 200
 /* Filas debajo de un resultado: relevistas (en los relevos) y parciales; n = columnas que ocupan */
 /* Tiempo de reacción en la salida (centésimas con signo → «+0,78 s»); '' si la federación no lo publica. Se enseña solo en la tarjeta del nadador, no en las tablas */
-const dirReaccion = rt => rt == null || !isFinite(rt) ? '' : `${rt < 0 ? '−' : '+'}${(Math.abs(rt) / 100).toFixed(2).replace('.', ',')} s`;
+const dirReaccion = rt => rt == null || !isFinite(rt) ? '' : `${rt < 0 ? '−' : ''}${(Math.abs(rt) / 100).toFixed(2).replace('.', ',')} s`;
 const dirDebajo = (f, dist, cls, n, rfen) => { const rel = dirRelevistas(f, rfen), parc = dirParciales(f, dist);
   return {filas: (rel ? 1 : 0) + (parc ? 1 : 0), html: `${rel ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc dir-rel">Relevistas: ${rel}</td></tr>` : ''}${parc ? `<tr${cls}><td colspan="${n}" class="tiny dir-parc"><span class="dir-pg-t">Parciales</span>${parc}</td></tr>` : ''}`}; };
 const dirRowspan = d => d.filas ? ` rowspan="${d.filas + 1}"` : '';
@@ -1534,7 +1534,7 @@ function dirResumenComp(c) {
   const kpis = [['Nadadores', new Set(H.map(x => x.f.rfen)).size, `${H.length} carreras`], ['Mejores marcas', pbs.length, H.length ? `${Math.round(pbs.length / H.length * 100)} % de las carreras` : '', pbs.length ? 'good' : ''],
     ['Podios', pods.length, 'puestos 1º a 3º'], H.some(x => x.conSeries) ? ['Series ganadas', ganadas.length, 'primero de su serie'] : null, ['Primera vez', H.filter(x => x.primera).length, 'sin marca previa en esa piscina']];
   const dest = [...pods.slice(0, 4).map(x => ['copa', `<b>${corto(x.nom)}</b> ${x.f.puesto}º en ${esc(x.p.nombre)} <span class="of">${fmt(x.f.t)}</span>`]),
-    ...pbs.slice(0, 4).map(x => ['crono', `<b>${corto(x.nom)}</b> mejor marca en ${esc(x.p.nombre)}: <b class="sun">${fmt(x.f.t)}</b> <span class="good">−${secs(-x.dif)} s</span>`]),
+    ...pbs.slice(0, 4).map(x => ['crono', `<b>${corto(x.nom)}</b> mejor marca en ${esc(x.p.nombre)}: <b class="t-nad">${fmt(x.f.t)}</b> ${difH(x.dif)}`]),
     ...ganadas.filter(x => !pods.includes(x)).slice(0, 3).map(x => ['medalla', `<b>${corto(x.nom)}</b> gana su serie de ${esc(x.p.nombre)} <span class="of">${fmt(x.f.t)}</span>`])];
   return {R, H, pbs, pods, ganadas, kpis, dest};
 }
@@ -1596,11 +1596,11 @@ function abrirUltimaComp(c) {
     conMejor.forEach((x, i) => {
       const y = P.t + i * FH, yc = y + FH / 2, pc = dirPct(x), corta = Math.abs(pc) > TOPE, w = Math.min(Math.abs(pc), TOPE) * k, bx = pc < 0 ? x0 - w : x0;
       const et = `${String(x.nom).split(' ').slice(0, 2).join(' ')} · ${x.p.nombre}`, nom = et.length > (movil ? 20 : 34) ? et.slice(0, movil ? 19 : 33) + '…' : et;
-      g += `<g class="ent-col-g"${tipAttr(`${x.nom}\n${x.p.nombre}: ${fmt(x.f.t)}\nSu mejor antes: ${fmt(x.mejor)} (${gDif(x.dif)}, ${pc > 0 ? '+' : ''}${pc.toFixed(1)} %)${x.f.puesto ? `\n${x.f.puesto}º` : ''}`)}><rect x="0" y="${y}" width="${W}" height="${FH}" class="ent-col-hit"/>`
+      g += `<g class="ent-col-g"${tipAttr(`${x.nom}\n${x.p.nombre}: ${fmt(x.f.t)}\nSu mejor antes: ${fmt(x.mejor)} (${gDif(x.dif)}, ${pc > 0 ? '+' : ''}${pc.toFixed(1).replace('.', ',')} %)${x.f.puesto ? `\n${x.f.puesto}º` : ''}`)}><rect x="0" y="${y}" width="${W}" height="${FH}" class="ent-col-hit"/>`
         + `<text x="${P.l - 8}" y="${yc + 4}" text-anchor="end" class="ent-tx">${esc(nom)}</text>`
         + `<rect x="${bx}" y="${y + 5}" width="${Math.max(w, 1.5)}" height="${FH - 10}" rx="3" class="ent-mb ${pc < 0 ? 'ent-mit-neg' : 'ent-mit-pos'}" style="transform-origin:${x0}px 0;animation-delay:${Math.min(i, 30) * 25}ms"/>`
         + (corta ? `<path d="M${pc < 0 ? bx + 7 : bx + w - 7} ${y + 5}l${pc < 0 ? -5 : 5} ${(FH - 10) / 2}l${pc < 0 ? 5 : -5} ${(FH - 10) / 2}" class="g-corte"/>` : '')
-        + `<text x="${pc < 0 ? x0 + 6 : bx + w + 6}" y="${yc + 4}" class="ent-etq">${pc > 0 ? '+' : '−'}${Math.abs(pc).toFixed(1)}%</text></g>`;
+        + `<text x="${pc < 0 ? x0 + 6 : bx + w + 6}" y="${yc + 4}" class="ent-etq">${pc > 0 ? '+' : '−'}${Math.abs(pc).toFixed(1).replace('.', ',')}%</text></g>`;
     });
     g += `<line x1="${x0}" x2="${x0}" y1="${P.t - 4}" y2="${Hh - P.b}" class="ent-cien"/>`;
     const largo = conMejor.length > 14;   // muchas carreras: se ven las primeras y un botón para verlas todas

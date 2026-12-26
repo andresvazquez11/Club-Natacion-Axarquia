@@ -37,9 +37,9 @@ test('phHistoria: sin historial, relevos y descalificados no devuelven nada úti
 
 test('phVeredicto: mejor marca, igualada o a cuánto de la mejor', () => {
   const H = ev('phHistoria', s, c, p, { t: 14050 });
-  assert.match(ev('phVeredicto', H, 14050).txt, /Mejor marca personal! Baja 0\.50 s/);
+  assert.match(ev('phVeredicto', H, 14050).txt, /Mejor marca personal! Baja −0,50\ss/);
   assert.equal(ev('phVeredicto', H, 14100).cls, 'good');
-  assert.match(ev('phVeredicto', H, 14400).txt, /A 3\.00 s de su mejor/);
+  assert.match(ev('phVeredicto', H, 14400).txt, /A \+3,00\ss de su mejor/);
 });
 
 test('phHTML: pinta resumen frente a la mejor y la última, gráfica y tabla', () => {

@@ -46,7 +46,7 @@ test('sesiones en paralelo: cada una cuenta sus series', () => {
 test('la vista: próximo, tiempos ya nadados, quien no nada y nombres escapados; sin campanas de aviso', () => {
   ctx.__c = comp([{ nombre: '50 Braza', hora: '10:00', filas: [f(1, '1001', 3520)] }, { nombre: '100 Libre', hora: '10:20', filas: [f(1, null), f(2, '1001')] }]);
   const h = evalIn(ctx, "dirGrupoHTML(__c, {nombre: 'Los <i>', ids: ['1001', '1003']})");
-  assert.match(h, /Los &lt;i&gt;/); assert.match(h, /35\.20/); assert.match(h, /Falta 1 serie/); assert.match(h, /No nada[^<]*Eva &lt;b&gt;/);
+  assert.match(h, /Los &lt;i&gt;/); assert.match(h, /35,20/); assert.match(h, /Falta 1 serie/); assert.match(h, /No nada[^<]*Eva &lt;b&gt;/);
   assert.match(h, /#directo\?c=9&n=1001/); assert.doesNotMatch(h, /data-av=|<i>|<b>'/);
 });
 

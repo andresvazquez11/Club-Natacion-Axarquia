@@ -132,7 +132,7 @@ test('relevos: nadador a nadador, contra cualquier nadador y contra su marca ind
   assert.equal(evalIn(ctx, "relPruebaIndiv('4x50 Estilos', 1)"), '50 Braza');
   const h = evalIn(ctx, 'relHTML(__R, __s, 0, 0, null)');
   assert.ok(h.includes('Su equipo, nadador a nadador') && h.includes('Su posta frente a cualquier nadador'));
-  assert.ok(h.includes('50 Libre: 34.00') && h.includes('más rápido que su marca'), 'posta de 31.00 frente a marca de 34.00');
+  assert.ok(h.includes('50 Libre: 34,00') && h.includes('más rápido que su marca'), 'posta de 31,00 frente a marca de 34,00');
   const h2 = evalIn(ctx, 'relHTML(__R, __s, 0, 0, 5)');
   assert.ok(h2.includes('cualquier nadador') && h2.includes('Ojo:'), 'otro nadador de otra posta: comparación orientativa');
 });

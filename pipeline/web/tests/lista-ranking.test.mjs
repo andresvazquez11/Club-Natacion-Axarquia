@@ -20,7 +20,7 @@ test('una linea por nadador, con marca y piscina, desplegable y accesible', () =
     assert.match(f, /aria-expanded="false"/);
     assert.match(f, /class="rk-d" hidden/);
   });
-  assert.match(filas[0], /30\.00/); assert.match(filas[0], /25m/);
+  assert.match(filas[0], /30,00/); assert.match(filas[0], /25m/);
   assert.match(filas[0], /Año/); assert.match(filas[0], /Pts/);
 });
 

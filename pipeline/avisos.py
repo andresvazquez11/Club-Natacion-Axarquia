@@ -30,7 +30,7 @@ CERCA = 3            # se avisa cuando faltan CERCA series o menos (margen: el p
 def fmt(cs):
     m, r = divmod(int(cs), 6000)
     s, c = divmod(r, 100)
-    return f'{m}:{s:02d}.{c:02d}' if m else f'{s}.{c:02d}'
+    return f'{m}:{s:02d},{c:02d}' if m else f'{s},{c:02d}'      # con coma, como toda la web (tiempos.js)
 
 
 def nombre_corto(n):

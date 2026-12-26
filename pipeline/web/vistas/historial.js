@@ -90,7 +90,7 @@ function histTemporada(s, T, ts, p) {
     <div class="card"><h3>Sus mejores marcas en la ${tLbl(t)} <span class="edad">${edadTemp(t, s.y)}</span> <span class="muted small">· puestos entre los nacidos en ${s.y} · pulsa una para ver la competición</span></h3>
     <table class="rt cards"><tr><th>Prueba</th><th class="num">Marca</th><th>Fecha</th><th class="num">Pts</th><th class="lv-ma">Málaga</th><th class="lv-an">Andalucía</th><th class="lv-es">España</th></tr>
     ${evs.map(([ev, e]) => `<tr class="click" ${cmpAttr(s, e.date, e.comp, ev)}><td class="t" data-l=""><b>${ev}</b>&nbsp;<span class="of">${e.pool}</span></td>
-      <td class="num" data-l="Marca"><b class="sun">${fmt(e.cs)}</b></td><td data-l="Fecha">${dtag(e.date)} ${edadTag(e.date, s.y)}</td><td class="num" data-l="Pts">${e.pts}</td>
+      <td class="num" data-l="Marca"><b class="t-nad">${fmt(e.cs)}</b></td><td data-l="Fecha">${dtag(e.date)} ${edadTag(e.date, s.y)}</td><td class="num" data-l="Pts">${e.pts}</td>
       ${LV.map(([lv, l]) => `<td data-l="${l}">${e.rk[lv] ? posB(e.rk[lv][0], e.rk[lv][1]) : '—'}</td>`).join('')}</tr>`).join('')}</table></div>
     <div class="card" style="margin-top:12px"><h3>Competiciones de la ${tLbl(t)} <span class="edad">${edadTemp(t, s.y)}</span> <span class="muted small">(${D.nc})</span></h3>
       <div style="max-height:320px;overflow-y:auto"><table class="rt">${D.comps.map(c => `<tr class="click" ${cmpAttr(s, c[0], c[1], '')}><td style="width:80px">${dtag(c[0])}</td><td style="white-space:normal">${esc(c[1])}</td><td class="num">${c[2]} pr.</td></tr>`).join('')}</table></div></div>`;
@@ -101,8 +101,8 @@ function mejoraTxt(prevE, e, pl) {
   if (!prevE || !e) return '';
   const a = prevE.pl[pl], b = e.pl[pl];
   if (!a || !b) return '';
-  const d = b - a, pc = (d / a * 100).toFixed(1);
-  return d < 0 ? `<span class="good">−${secs(d)} s (${pc}%)</span>` : d > 0 ? `<span class="bad">+${secs(d)} s (+${pc}%)</span>` : '<span class="muted">igual</span>';
+  const d = b - a, pc = (d / a * 100).toFixed(1).replace('.', ',');
+  return d < 0 ? `<span class="good">${tDif(d)} (${pc}%)</span>` : d > 0 ? `<span class="bad">${tDif(d)} (+${pc}%)</span>` : '<span class="muted">igual</span>';
 }
 
 function histTotal(s, T, ts, p) {
@@ -216,11 +216,11 @@ function rankDetalle(s, H, ev, modo, lv, i) {
   let j = i - 1; while (j >= 0 && !pos(j)) j--;
   const yo = mc(i), antes = j >= 0 ? mc(j) : null;
   let h = `<h3>Semana del ${dfmt(H.s[i])}: <span class="sun">${pos(i)}º de ${tot(i)}</span></h3>`;
-  h += `<p class="small">Su marca en ese momento: <b class="sun">${yo ? fmt(yo[0]) : '—'}</b>${yo ? `, nadada el <span class="cmp-l sun" ${cmpAttr(s, ord(yo[1]), '', ev)}>${dfmt(ord(yo[1]))} (ver competición ›)</span>` : ''}.</p>`;
+  h += `<p class="small">Su marca en ese momento: <b class="t-nad">${yo ? fmt(yo[0]) : '—'}</b>${yo ? `, nadada el <span class="cmp-l sun" ${cmpAttr(s, ord(yo[1]), '', ev)}>${dfmt(ord(yo[1]))} (ver competición ›)</span>` : ''}.</p>`;
   if (j < 0) return h + '<p class="small muted">Es su primera semana en este ranking.</p>';
   const d = pos(j) - pos(i), dt = tot(i) - tot(j);
   const motivos = [];
-  if (yo && antes && yo[0] < antes[0]) motivos.push(`${ico('tendencia')} <b>Mejoró su marca</b>: de ${fmt(antes[0])} a <b>${fmt(yo[0])}</b> (−${secs(antes[0] - yo[0])} s).`);
+  if (yo && antes && yo[0] < antes[0]) motivos.push(`${ico('tendencia')} <b>Mejoró su marca</b>: de ${fmt(antes[0])} a <b>${fmt(yo[0])}</b> (${difH(yo[0] - antes[0])}).`);
   if (yo && antes && yo[0] > antes[0]) motivos.push(`${ico('historia')} Su marca de ${fmt(antes[0])} ya no cuenta (tiene más de 12 meses); ahora cuenta ${fmt(yo[0])}.`);
   const ad = X[String(i)] && X[String(i)][String(col)];
   if (ad && ad.length) {
@@ -228,7 +228,7 @@ function rankDetalle(s, H, ev, modo, lv, i) {
     const nAd = lista.length + (extra ? extra[1] : 0);
     motivos.push(`${ico('nadador')} <b>${nAd > 1 ? `Le adelantaron ${nAd} nadadores` : 'Le adelantó 1 nadador'}</b> que ${nAd > 1 ? 'mejoraron sus marcas' : 'mejoró su marca'} esa semana:` +
       `<ul class="ins" style="margin:6px 0 0">${lista.map(r => { const nm = H.n[String(r[0])] || ['?', ''];
-        return `<li data-i="·"><b>${esc(nm[0])}</b> (${club(nm[1])}) · <b>${fmt(r[1])}</b> el ${dfmt(ord(r[2]))} · ${secs(yo[0] - r[1])} s más rápido</li>`; }).join('')}
+        return `<li data-i="·"><b>${esc(nm[0])}</b> (${club(nm[1])}) · <b>${fmt(r[1])}</b> el ${dfmt(ord(r[2]))} · ${tSeg(yo[0] - r[1])} más rápido</li>`; }).join('')}
        ${extra ? `<li data-i="·">y ${extra[1]} más</li>` : ''}</ul>`);
   } else if (d < 0) motivos.push(`${ico('nadador')} Otros nadadores mejoraron sus marcas y pasaron por delante.`);
   if (dt > 0 && !(ad && ad.length)) motivos.push(`${ico('grupo')} Entraron ${dt} nadadores nuevos en el ranking${d < 0 ? ', alguno con mejor marca' : ''}.`);

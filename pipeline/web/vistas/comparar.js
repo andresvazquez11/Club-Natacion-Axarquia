@@ -41,7 +41,7 @@ function cmpChart(xs, series) {
   const ancho = xs.length > 1 ? (W - P.l - P.r) / (xs.length - 1) : W - P.l - P.r;
   xs.forEach((x, i) => {
     const L = series.filter(s => s.v[i]).sort((a, b) => a.v[i] - b.v[i]); if (!L.length) return;
-    const tip = [String(x), ...L.map((s, k) => `${corto(s.nm)}: ${fmt(s.v[i])}${k ? ` (+${secs(s.v[i] - L[0].v[i])} s)` : ''}`)].join('\n');
+    const tip = [String(x), ...L.map((s, k) => `${corto(s.nm)}: ${fmt(s.v[i])}${k ? ` (${tDif(s.v[i] - L[0].v[i])})` : ''}`)].join('\n');
     g += `<g class="ent-col-g g-cmp-col"${tipAttr(tip)}><rect x="${X(i) - ancho / 2}" y="${P.t}" width="${ancho}" height="${H - P.t - P.b}" class="ent-col-hit"/><line x1="${X(i)}" x2="${X(i)}" y1="${P.t}" y2="${H - P.b}" class="g-guia"/></g>`;
   });
   const etiquetas = [];
@@ -190,8 +190,8 @@ function cmpCuerpo(C, ids, p) {
         return `<tr><td><b>${x}</b></td>${v.map((c, i) => { if (!c) return '<td class="num muted">—</td>';
           const prev = series[i].v.slice(0, k).filter(Boolean).pop(), d0 = v[0] && i > 0 ? c - v[0] : null;
           return `<td class="num" ${c === best ? 'style="background:rgba(255,214,10,.18)"' : ''}><b>${fmt(c)}</b>
-            ${prev ? `<div class="tiny ${c < prev ? 'good' : 'bad'}">${c < prev ? '−' : '+'}${secs(c - prev)} s vs anterior</div>` : ''}
-            ${d0 !== null ? `<div class="tiny muted">${d0 > 0 ? '+' : '−'}${secs(d0)} s vs ${corto(nom(ids[0]))}</div>` : ''}</td>`; }).join('')}</tr>`; }).join('')}
+            ${prev ? `<div class="tiny">${difH(c - prev)} vs anterior</div>` : ''}
+            ${d0 !== null ? `<div class="tiny muted">${difH(d0)} vs ${corto(nom(ids[0]))}</div>` : ''}</td>`; }).join('')}</tr>`; }).join('')}
       </table></div></div>`;
   });
 
@@ -202,7 +202,7 @@ function cmpCuerpo(C, ids, p) {
       const a = valor(ids[0], k, pl), b = valor(id, k, pl);
       if (a && b) { const d = b - a, n0 = corto(nom(ids[0])), n1 = corto(nom(id));
         cara.push(`${modo === 'temp' ? 'En la ' + xs[k] : 'A los ' + xs[k]}${pl ? ` (${pl})` : ''}: <b>${n0}</b> ${fmt(a)} · <b>${n1}</b> ${fmt(b)} → ` +
-          (d === 0 ? 'empatados' : d > 0 ? `<span class="good">${n0} va <b>${secs(d)} s</b> por delante</span>` : `<span class="bad">${n1} va <b>${secs(d)} s</b> por delante</span>`));
+          (d === 0 ? 'empatados' : d > 0 ? `${n0} va ${difH(-d)} por delante` : `${n1} va ${difH(-Math.abs(d))} por delante`));
         break; }
     }
   }));

@@ -19,7 +19,7 @@ test('evoChart: solo escribe la primera, la mejor y la última; el resto va en e
   const h = ev('evoChart', rows, null, null);
   assert.equal((h.match(/class="ent-etq/g) || []).length, 3);
   assert.equal((h.match(/g-evo-pt/g) || []).length, 4);
-  assert.match(h, /Frente a la anterior: \+2\.00 s/);              // la última, 2 s más lenta que la anterior
+  assert.match(h, /Frente a la anterior: \+2,00\ss/);              // la última, 2 s más lenta que la anterior
   assert.doesNotMatch(h, /g-capa-ent/);
   const conEnt = ev('evoChart', rows, null, [['2026-03-01', 8650, 'Serie 2']]);
   assert.match(conEnt, /g-capa-ent/); assert.match(conEnt, /data-g-capa="ent"/);
