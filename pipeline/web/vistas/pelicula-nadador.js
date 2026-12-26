@@ -50,6 +50,11 @@ const PELN = (() => {
       const pasa = (a, b) => { if (V[a].va !== V[b].va) return V[a].va; const d = V[b].v - V[a].v; return d >= 8 || (d >= 3 && V[b].fin > V[a].fin); }; for (let c = true, t = 0; c && t < 60; t++) { c = false; for (let k = 0; k + 1 < L.length; k++) if (pasa(L[k], L[k + 1])) { [L[k], L[k + 1]] = [L[k + 1], L[k]]; c = true; } }
       if (q === n * MESES) L = [...orden(S[n - 1].p)]; O.push([...L]); } return O;
   }
+  /* cuánto se mueve la gráfica en cada tramo de 1/24 de temporada: lo que cambian las barras que se ven, las que entran o se apagan y los cambios de puesto */
+  const FINO = 24;
+  function movimiento(S, K, x0, O, cada, vis = 9) { const n = S.length, q = Math.round((n - x0) * FINO), A = []; let V0 = null; for (let i = 0; i <= q; i++) { const x = x0 + (n - x0) * i / q, V = (O[Math.min(n * MESES, Math.floor(x * MESES + 1e-6))] || []).slice(0, vis).map(e => [e, Math.min(97, valorEn(K[e], x) || 0), yendose(K[e], x) > 0]);
+      if (V0) { const d = new Map(V0.map(v => [v[0], v])); A.push(V.some((v, j) => !V0[j] || V0[j][0] !== v[0] || V0[j][2] !== v[2]) ? 1 : V.reduce((s, v) => s + Math.abs(v[1] - d.get(v[0])[1]), 0) / (cada * (n - x0) / q) / 20); } V0 = V; } return A; }
+  const compas = (S, K, x0, O, RE, vis) => { const n = S.length, cada = lim(66 / n, 6.5, 10); return PELI.ritmo(x0, n, movimiento(S, K, x0, O, cada, vis), RE, (n - x0) * cada); };
   const catDe = s => PELI.catEdad(s.e);
   /* lo que se cuenta y cuándo: el cambio de categoría, quién va primera (si dura más de dos meses) y, al final de cada temporada, el gran salto */
   function relato(S, K, x0, O = ordenes(S, K)) {
@@ -74,9 +79,9 @@ const PELN = (() => {
     let D; try { D = await PANEL.datos(s0.id); } catch (e) { if (raiz.isConnected) aviso('No se han podido cargar sus datos. Prueba otra vez con conexión.'); return; } if (!raiz.isConnected) return;
     const S = temporadas(D), n = S.length; if (!vale(S)) return aviso('Todavía no tiene bastantes pruebas en una temporada completa para compararlas.');
     $('.peli-q').textContent = `De cada 100 ${D.s.g === 'F' ? 'chicas' : 'chicos'} de su edad en España, a ${D.s.g === 'F' ? 'cuántas' : 'cuántos'} gana en cada prueba.`;
-    const K = claves(D, S), x0 = Math.max(0, Math.min(...Object.values(K).map(k => k[0][0])) - ENTRA), OR = ordenes(S, K), RE = relato(S, K, x0, OR), CADA = lim(80 / n, 7, 10), FI = final(S), DUR = ENT + (n - x0) * CADA + 1.6, TOP = orden(S[n - 1].p).slice(0, 3), fin_ = i => i === n - 1 ? DUR : ENT + (i + 1 - x0) * CADA - .01;
+    const K = claves(D, S), x0 = Math.max(0, Math.min(...Object.values(K).map(k => k[0][0])) - ENTRA), OR = ordenes(S, K), RE = relato(S, K, x0, OR), RI = compas(S, K, x0, OR, RE, movil ? 9 : 11), FI = final(S), DUR = ENT + RI.total + 1.6, TOP = orden(S[n - 1].p).slice(0, 3), fin_ = i => i === n - 1 ? DUR : ENT + RI.seg(i + 1) - .01;
     let T = 0, va = false, pasos = false, meta = null, ult = 0, raf = 0, W = 0, dpr = 1, cv, g, tinta, tema, VIS, FILA, ALTO, F = new Map(), P = [], fr = '', te = -1, lider = null;
-    const enX = () => lim(x0 + (T - ENT) / CADA, x0, n), donde = () => Math.min(n - 1, Math.floor(enX()));
+    const enX = () => (T <= ENT ? x0 : RI.en(T - ENT)), donde = () => Math.min(n - 1, Math.floor(enX()));
     const valor = ev => { const or = valorEn(K[ev], enX()); return or === null ? null : {or, v: Math.min(97, or), va: yendose(K[ev], enX())}; };
     const TODAS = Object.keys(K);
     const colores = () => { const c = getComputedStyle(raiz), v = q => c.getPropertyValue(q).trim(); tema = document.documentElement.className; tinta = {tx: v('--p-tx'), tx2: v('--p-tx2'), via: v('--p-via'), yo: v('--p-yo'), fam: c.fontFamily}; };
@@ -123,5 +128,5 @@ const PELN = (() => {
     const gira = () => { if (!raiz.isConnected) return window.removeEventListener('resize', gira); if (cj.clientWidth !== W) { monta(); pinta(0); } }; window.addEventListener('resize', gira);
     monta(); T = quieto ? DUR : 0; va = !quieto; mandos(); pinta(0); if (va) pide();
   }
-  return {vista, portada, hay, gana, temporadas, orden, vale, subida, frases, final, claves, valorEn, yendose, ordenes, relato, temp};
+  return {vista, portada, hay, gana, temporadas, orden, vale, subida, frases, final, claves, valorEn, yendose, ordenes, relato, compas, movimiento, temp};
 })();

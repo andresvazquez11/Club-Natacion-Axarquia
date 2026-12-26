@@ -8,6 +8,20 @@ const PELI = (() => {
   const cerradas = H => H.filter(h => !h.curso), pod = h => h.cto.es.pod + h.cto.an.pod, tl = t => `${t.slice(0, 2)}-${t.slice(2)}`;
   const dia = f => Math.round(Date.parse(f + 'T00:00:00Z') / 864e5), abre = h => dia(`20${h.t.slice(0, 2)}-09-01`), cierra = h => dia(`20${h.t.slice(2)}-08-31`), COLA = 30, torneo = t => String(t).replace(/^[ivxlcdm]+\s+(?=c)/i, '').replace(/\bCto\.?\s+(de\s+)?/i, 'Campeonato de '), sale = h => cierra(h) - 14;   // sale: cuando se despiden los que no siguen, con los campeonatos ya terminados
   const lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), suave = x => x * x * (3 - 2 * x), lista = L => L.length > 1 ? `${L.slice(0, -1).join(', ')} ${/^h?i(?!e)/i.test(L[L.length - 1]) ? 'e' : 'y'} ${L[L.length - 1]}` : L[0];
+  /* el ritmo: donde se mueven cosas, a la velocidad normal; donde no cambia nada, hasta seis veces más rápido. El paso de una a otra es gradual y cada frase se puede leer.
+     act: movimiento de cada tramo entre a y b (0 = quieto, 1 = mucho). marcas: [[cuándo, frase]]. total: lo que duraría todo a velocidad normal */
+  function ritmo(a, b, act, marcas, total) {
+    const q = act.length, h = (b - a) / q, u = total / q, k = Math.max(1, Math.round(.9 / u)), media = (L, w) => L.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - w); j <= Math.min(q - 1, i + w); j++) { s += L[j]; n++; } return s / n; });
+    const cerca = act.map((_, i) => Math.max(...act.slice(Math.max(0, i - k), i + k + 1).map(x => lim(x)))); let f = media(cerca, k).map(x => .16 + .84 * x);
+    const M = marcas.map(([x, t]) => [lim(Math.round((x - a) / h), 0, q), t]).filter((m, i, A) => i === A.length - 1 || A[i + 1][0] > m[0]);
+    M.forEach(([i, t], j) => { const z = j + 1 < M.length ? M[j + 1][0] : q, U = (z - i) * u, D = f.slice(i, z).reduce((s, x) => s + x, 0) * u, min = Math.min(U, .9 + t.length * .03); if (D < min) { const l = (min - D) / (U - D); for (let c = i; c < z; c++) f[c] += (1 - f[c]) * l; } });
+    f = media(f, Math.max(1, k >> 1)); const ac = [0]; f.forEach(x => ac.push(ac[ac.length - 1] + x * u));
+    const seg = x => { const p = lim((x - a) / h, 0, q), i = Math.min(q - 1, Math.floor(p)); return ac[i] + (ac[i + 1] - ac[i]) * (p - i); }, en = s => { if (s >= ac[q]) return b; let l = 0, r = q; while (r - l > 1) { const m = (l + r) >> 1; if (ac[m] <= s) l = m; else r = m; } return a + h * (l + lim((s - ac[l]) / (ac[l + 1] - ac[l]))); };
+    return {seg, en, total: ac[q]};
+  }
+  /* cuánto se mueve la carrera cada 5 días: lo que crecen las barras que se ven y los cambios de puesto */
+  function movimiento(C, D0, D1, vis, total) { const q = Math.round((D1 - D0) / 5), A = []; let V0 = null; for (let i = 0; i <= q; i++) { const T = D0 + (D1 - D0) * i / q, V = C.map(c => [c.k, valor(c, T)]).filter(x => x[1] > .3).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, vis), top = Math.max(6, V.length ? V[0][1] : 0);
+      if (V0) { const d = new Map(V0); A.push(V.some((x, j) => !V0[j] || V0[j][0] !== x[0]) ? 1 : V.reduce((s, [k, v]) => s + Math.abs(v - (d.get(k) || 0)), 0) / top / (total / q) / .12); } V0 = V; } return A; }
   /* corredores [{k, n, ids, te: [ganado cada temporada], L: [[a, b, recto]]}]: cada logro sube la barra poco a poco entre los días a y b */
   /* categoría por la edad que se cumple en la temporada: coincide con la que guarda el historial en todas las temporadas */
   const catEdad = e => CATS[e <= 9 ? 0 : e <= 11 ? 1 : e <= 13 ? 2 : e <= 15 ? 3 : e <= 18 ? 4 : 5][1];
@@ -68,7 +82,7 @@ const PELI = (() => {
     const $ = s => app.querySelector(s), raiz = $('.peli'), cj = $('.peli-c'), sl = $('input'), bt = $('.peli-p'), movil = window.innerWidth < 900, TOPE = 30; let VIS = 8, FILA = 43, ALTO = 34;
     /* lo que queda libre en la pantalla para el dibujo: cada animación entra entera, sin desplazar la página */
     const libre = () => { cj.innerHTML = ''; cj.style.minHeight = 0; const m = $('.peli-m').getBoundingClientRect(), nav = document.querySelector('.nav'), n = nav && nav.getBoundingClientRect(); return window.innerHeight - (m.bottom + window.scrollY) - (n && n.top > window.innerHeight / 2 ? n.height : 0) - (movil ? 12 : 24); }, entre = (a, x, b) => Math.max(a, Math.min(b, x));
-    let tipo, C = [], hit = [], T = D0, va = false, ult = 0, raf = 0, W = 0, dpr = 1, cv, g, F = new Map(), P = [], ondas = [], esc_ = 6, lider = null, cor = null, frase = -1, te = -1, me = '', tinta = {}, tema = '', fin = false, NV = null, fuera = null, pasos = false, meta = null, ver = '';
+    let tipo, C = [], hit = [], T = D0, va = false, ult = 0, raf = 0, W = 0, dpr = 1, cv, g, F = new Map(), P = [], ondas = [], esc_ = 6, lider = null, cor = null, frase = -1, te = -1, me = '', tinta = {}, tema = '', fin = false, NV = null, fuera = null, pasos = false, meta = null, ver = '', R = null;
     const nom = c => tipo === 'cat' ? c.n : nombre(c.n), limpio = c => tildar(nom(c));
     const boton = () => { bt.innerHTML = va ? '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'; bt.setAttribute('aria-label', va ? 'Parar' : T >= D1 ? 'Ver otra vez' : 'Seguir'); raiz.classList.toggle('acabo', !va && !pasos && T >= D1); };
     const colores = () => { const s = getComputedStyle(raiz), v = n => s.getPropertyValue(n).trim(); tema = document.documentElement.className; tinta = {tx: v('--p-tx'), tx2: v('--p-tx2'), via: v('--p-via'), yo: v('--p-yo'), otro: v('--p-otro'), good: v('--good'), bad: v('--bad'), fam: s.fontFamily}; };
@@ -89,7 +103,7 @@ const PELI = (() => {
     let llegado = -1, trama = null; const rayas = () => { if (!trama) { const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = c.height = 12; k.fillStyle = '#4350b5'; k.fillRect(0, 0, 12, 12); k.strokeStyle = '#6674dc'; k.lineWidth = 3; k.beginPath(); for (const q of [-12, 0, 12]) { k.moveTo(q - 2, 14); k.lineTo(q + 14, -2); } k.stroke(); trama = g.createPattern(c, 'repeat'); } return trama; };   // sigue compitiendo, en otro club
     const caja = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
     /* paso a paso: cada toque anima una temporada, se para al terminarla y cuenta lo que pasó */
-    const donde = () => { const j = H.findIndex(h => T <= cierra(h)); return j < 0 ? N - 1 : j; }, final_ = i => i === N - 1 ? D1 : cierra(H[i]);
+    const donde_ = x => { const j = H.findIndex(h => x <= cierra(h)); return j < 0 ? N - 1 : j; }, donde = () => donde_(T), final_ = i => i === N - 1 ? D1 : cierra(H[i]);
     function mandos() { raiz.classList.toggle('pasos', pasos); $('.peli-modo').textContent = pasos ? 'Vídeo' : 'Paso a paso'; if (!pasos) return; const i = donde(), fin_ = T >= final_(i) - 1, a = $('.peli-an'), z = $('.peli-si'), sig = fin_ ? i + 1 : i; a.disabled = i === 0; z.disabled = sig >= N; a.textContent = i ? `‹ ${tl(H[i - 1].t)}` : '‹'; z.textContent = sig < N ? `${tl(H[sig].t)} ›` : 'Fin';
       const k = tipo + i + fin_; if (k === ver) return; ver = k; const L = !fin_ ? [] : hit.filter(x => x[0] > (i ? cierra(H[i - 1]) : 0) && x[0] <= final_(i)).map(x => x[1]);
       if (fin_ && C.length) { const R = C.filter(c => c.te[i]).sort((a, b) => b.te[i] - a.te[i]).slice(0, 3); if (R.length) L.push(`Los que más suman en la ${tl(H[i].t)}: ${lista(R.map(c => `${limpio(c)} ${c.te[i]}`))}`); }
@@ -167,9 +181,12 @@ return false; }
       return efectos(s);
     }
     const pinta = s => { if (tema !== document.documentElement.className) colores(); cabecera(); return tipo === 'gen' ? gente(s) : tipo === 'esp' ? espana(s) : carrera(s); };
-    function paso(ahora) { raf = 0; if (!raiz.isConnected) return; const s = ult ? Math.min(.1, (ahora - ult) / 1000) : .016; ult = ahora; if (va) { T = Math.min(D1, T + s * (D1 - D0) / (tipo === 'gen' ? 60 : tipo === 'esp' ? 50 : 75)); if (meta !== null && T >= meta) { T = meta; meta = null; va = false; boton(); mandos(); } if (T >= D1) { va = false; boton(); mandos(); } } if (pinta(s) || va) pide(); else ult = 0; }
+    /* segundos a velocidad normal: los tramos quietos los acortan */
+    const SEG = {esp: 42, gen: 50, pod: 61, top: 61, cat: 61};
+    function compas() { const t = SEG[tipo], q = Math.round((D1 - D0) / 5); R = ritmo(D0, D1, tipo === 'esp' ? Array(q).fill(1) : tipo === 'gen' ? Array.from({length: q}, (_, j) => { const x = D0 + j * 5, i = donde_(x); return i && x - abre(H[i]) < 285 ? 1 : 0; }) : movimiento(C, D0, D1, VIS, t), hit, t); }
+    function paso(ahora) { raf = 0; if (!raiz.isConnected) return; const s = ult ? Math.min(.1, (ahora - ult) / 1000) : .016; ult = ahora; if (va) { T = Math.min(D1, R.en(R.seg(T) + s)); if (meta !== null && T >= meta) { T = meta; meta = null; va = false; boton(); mandos(); } if (T >= D1) { va = false; boton(); mandos(); } } if (pinta(s) || va) pide(); else ult = 0; }
     const pide = () => { if (!raf) raf = requestAnimationFrame(paso); };
-    function elige(k) { const i = tipo ? donde() : 0; tipo = k; meta = null; ver = ''; frase = -2; T = pasos ? final_(i) : quieto ? D1 : D0; monta(); va = !quieto && !pasos; boton(); pinta(0); mandos(); if (va) pide(); }
+    function elige(k) { const i = tipo ? donde() : 0; tipo = k; meta = null; ver = ''; frase = -2; T = pasos ? final_(i) : quieto ? D1 : D0; monta(); compas(); va = !quieto && !pasos; boton(); pinta(0); mandos(); if (va) pide(); }
     $('.peli-modo').onclick = () => { if (!tipo) return; pasos = !pasos; ver = ''; va = false; meta = null; if (pasos) { T = D0; monta(); pinta(0); avanza(1); } else { if (T >= D1) { T = D0; monta(); } va = !quieto; boton(); mandos(); pide(); } };
     $('.peli-an').onclick = () => tipo && avanza(-1); $('.peli-si').onclick = () => tipo && avanza(1);
     /* de una animación a otra: tocando la que asoma, con «Siguiente» o deslizando el dedo. La tarjeta entra por el lado hacia el que se va */
@@ -194,5 +211,5 @@ return false; }
     colores(); try { const n = (await PANEL.datos('club')).nivel; if (n.hist.length === N && n.hist.every((x, i) => x.t === H[i].t)) NV = n.hist; fuera = n.fuera && !Array.isArray(n.fuera) ? n.fuera : null; } catch (e) { /* sin esos datos van las demás vistas */ } if (!raiz.isConnected) return; if (!NV) $('[data-v="esp"]').remove();
     const pide_ = location.hash.split(/[/?]/)[2], hay = [...app.querySelectorAll('[data-v]')].map(b => b.dataset.v); elige(tipo || (hay.includes(pide_) ? pide_ : hay[0]));
   }
-  return {catEdad, vista, portada, VISTAS, hitosGen, despide, calles, adelanta, hitosEsp, corredores, valor, hitos, cerradas, abre, cierra, COLA};
+  return {catEdad, ritmo, movimiento, vista, portada, VISTAS, hitosGen, despide, calles, adelanta, hitosEsp, corredores, valor, hitos, cerradas, abre, cierra, COLA};
 })();
