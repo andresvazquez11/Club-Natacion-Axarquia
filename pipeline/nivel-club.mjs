@@ -13,7 +13,10 @@ export function nivelClub(base, fin = 2026, temp = '25-26') {
     const k = `${m.genero}|${m.estilo}|${m.id_tipo_piscina}|${e}`; if (!G.has(k)) G.set(k, new Map()); const d = G.get(k); d.set(m.profile_id, Math.min(d.get(m.profile_id) ?? Infinity, v)); P.set(m.profile_id, {id: m.profile_id, n: m.nombre, g: m.genero, club: m.club, prov: m.provincia || '', e, x: []}); }
   let marcas = 0, rapidas = 0;
   for (const [k, d] of G) { if (d.size < 100) continue; const v = [...d.values()].sort((a, b) => a - b), n = v.length, ini = new Map(), fin = new Map(); v.forEach((t, i) => { if (!ini.has(t)) ini.set(t, i); fin.set(t, i + 1); });
-    const est = k.split('|')[1].split(' ').pop(); for (const [p, t] of d) { const q = P.get(p); q.x.push([100 * (1 - (ini.get(t) + fin.get(t)) / 2 / n), est, k.split('|')[1], k.split('|')[2], ini.get(t) + 1, n, t]); q.b = Math.min(q.b ?? 1, (ini.get(t) + 1) / n); if (CNA(q.club)) { marcas++; if (ini.get(t) < n * .1) rapidas++; } } }
+    const est = k.split('|')[1].split(' ').pop(); for (const [p, t] of d) { const q = P.get(p); q.x.push([100 * (1 - (ini.get(t) + fin.get(t)) / 2 / n), est]); if (CNA(q.club)) { marcas++; if (ini.get(t) < n * .1) rapidas++; } } }
+  // puesto en cada prueba, como en las fichas: la mejor marca de cada uno, sea en 25 o en 50 m
+  const J = new Map(); for (const [k, d] of G) { const [g, s, pi, e] = k.split('|'), z = `${g}|${s}|${e}`; if (!J.has(z)) J.set(z, new Map()); const j = J.get(z); for (const [p, t] of d) if (!j.has(p) || t < j.get(p)[0]) j.set(p, [t, pi]); }
+  for (const [k, j] of J) { if (j.size < 100) continue; const v = [...j.values()].map(x => x[0]).sort((a, b) => a - b), pu = new Map(); v.forEach((t, i) => { if (!pu.has(t)) pu.set(t, i + 1); }); for (const [p, [t, pi]] of j) { const q = P.get(p); (q.r ||= []).push([k.split('|')[1], pi, pu.get(t), v.length, t]); q.b = Math.min(q.b ?? 1, pu.get(t) / v.length); } }
   const N = [...P.values()].filter(p => p.x.length); N.forEach(p => { p.m = media(p.x.map(x => x[0])); });
   const pr = {}; N.forEach(p => { const c = pr[p.club] ||= [0, 0]; c[0]++; if (AND.test(p.prov)) c[1]++; }); const esAnd = c => pr[c][1] > pr[c][0] / 2;
   const tabla = (L, val, min) => { const C = {}; for (const p of L) { const v = val(p); if (v !== null) (C[p.club] ||= []).push(v > 50 ? 1 : 0); }
@@ -28,7 +31,7 @@ export function nivelClub(base, fin = 2026, temp = '25-26') {
   const dest = {n: d3.mas, nad: d3.nad, pos: d3.pos, t: d3.t, una: nuestros.filter(p => p.b <= .03).length, n10: d10.mas, pos10: d10.pos, riv: rival(d3.T), lista: nuestros.filter(p => p.q <= .03).sort((a, b) => a.q - b.q).map(p => [p.id, p.e]),
     cats: CATS.map(([l, a, z]) => fila(l, tabla(N.filter(p => p.e >= a && p.e <= z), en(.1), MIN.cat))).filter(Boolean)};
   // el detalle de cada nadador nuestro va aparte (panel/nivel.json) y solo se carga al pulsar
-  const det = nuestros.map(p => ({id: p.id, e: p.e, m: +p.m.toFixed(4), q: +(100 * p.q).toFixed(4), b: +(100 * p.b).toFixed(4), pos: p.pos, tot: p.tot, x: p.x.map(x => [x[2], x[3], x[4], x[5], x[6], +x[0].toFixed(3)]).sort((a, b) => a[2] / a[3] - b[2] / b[3])}));
+  const det = nuestros.map(p => ({id: p.id, e: p.e, m: +p.m.toFixed(4), q: +(100 * p.q).toFixed(4), b: +(100 * p.b).toFixed(4), pos: p.pos, tot: p.tot, s: Object.fromEntries(ESTS.map(s => [s, p.x.filter(x => x[1] === s).map(x => x[0])]).filter(x => x[1].length).map(([s, v]) => [s, +media(v).toFixed(4)])), x: p.r.sort((a, b) => a[2] / a[3] - b[2] / b[3])}));
   return {temp, det, dest, riv: rival(es.T), min: MIN, pct: Math.round(yo[1]), nad: yo[2], mas: nuestros.filter(p => p.m > 50).length, esp: Math.round(100 * N.filter(p => p.m > 50).length / N.length), es: corta(es), an: corta(tabla(N.filter(p => esAnd(p.club)), m, MIN.club)), marcas: [rapidas, marcas],
     cats: CATS.map(([l, a, z]) => fila(l, tabla(N.filter(p => p.e >= a && p.e <= z), m, MIN.cat))).filter(Boolean),
     ests: ESTS.map(s => fila(s, tabla(N, p => { const v = p.x.filter(x => x[1] === s); return v.length ? media(v.map(x => x[0])) : null; }, MIN.est))).filter(Boolean)};

@@ -176,7 +176,7 @@ const PELI = (() => {
     const pinta = s => { if (tema !== document.documentElement.className) colores(); cabecera(); if (tipo === 'club') gente(s); return tipo === 'club' ? club(s) : tipo === 'esp' ? espana(s) : carrera(s); };
     function paso(ahora) { raf = 0; if (!raiz.isConnected) return; const s = ult ? Math.min(.1, (ahora - ult) / 1000) : .016; ult = ahora; if (va) { T = Math.min(D1, T + s * (D1 - D0) / (tipo === 'club' ? 46 : tipo === 'esp' ? 38 : 50)); if (meta !== null && T >= meta) { T = meta; meta = null; va = false; boton(); mandos(); } if (T >= D1) { va = false; boton(); mandos(); } } if (pinta(s) || va) pide(); else ult = 0; }
     const pide = () => { if (!raf) raf = requestAnimationFrame(paso); };
-    function elige(k) { const i = tipo ? donde() : 0; tipo = k; meta = null; ver = ''; T = pasos ? final_(i) : quieto ? D1 : D0; monta(); va = !quieto && !pasos; boton(); pinta(0); mandos(); if (va) pide(); }
+    function elige(k) { const i = tipo ? donde() : 0; tipo = k; meta = null; ver = ''; frase = -2; T = pasos ? final_(i) : quieto ? D1 : D0; monta(); va = !quieto && !pasos; boton(); pinta(0); mandos(); if (va) pide(); }
     app.querySelector('.peli-modo').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || !tipo || (b.dataset.m === 'p') === pasos) return; pasos = !pasos; ver = ''; va = false; meta = null; if (pasos) { T = D0; monta(); pinta(0); avanza(1); } else { if (T >= D1) { T = D0; monta(); } va = !quieto; boton(); mandos(); pide(); } };
     $('.peli-an').onclick = () => tipo && avanza(-1); $('.peli-si').onclick = () => tipo && avanza(1);
     $('.peli-v').onclick = e => { const b = e.target.closest('[data-v]'); if (b) elige(b.dataset.v); };
