@@ -1501,7 +1501,7 @@ body:has(.fbar.hoja.abierta){overflow:hidden}
 .dir-susc-pasos b{font-size:.78rem;color:var(--lab);text-transform:uppercase;letter-spacing:.04em}
 /* sin conexión */
 .sin-red{position:fixed;left:0;right:0;top:var(--cab-h);z-index:60;background:var(--sun);color:var(--sun-ink);font-weight:800;font-size:.8rem;text-align:center;padding:6px 12px}
-body:has(#sin-red) #app{padding-top:34px}
+body:has(#sin-red) #app{padding-top:calc(var(--cab-h) + var(--gut-t) + 32px)}
 /* nivel 2 de la ficha: misma pastilla que la fila de arriba (icono + texto), en columnas iguales */
 .ficha-sub{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;overflow:visible;margin:0 0 10px;padding-top:0}
 .ficha-sub a{justify-content:center;text-align:center;gap:6px;padding:0 8px;font-size:.75rem;line-height:1.15}
@@ -1765,7 +1765,6 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 #espacio.sol .pzmeet h3{color:#ffdc47}
 
 body:has(#modal.open) .sin-red{display:none}
-body:has(.sin-red) .main>.portada,body:has(.sin-red) .main>.volver:first-child{margin-top:calc(32px - var(--gut-t))}
 #espacio .pztitle{position:sticky;top:0;z-index:2;background:var(--solid);padding:4px 0;border-bottom:1px solid var(--ln)}
 #espacio :focus-visible,.acciones-ficha button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 
