@@ -463,24 +463,24 @@ const PANEL = (() => {
   }
 
   /* ═══ CLUB ═══ */
-  /* «El nivel del club»: puesto entre los clubes por nivel medio de los nadadores (pipeline/nivel-club.mjs) */
+  /* «El nivel del club»: puesto según cuántos nadadores son más rápidos que lo normal (pipeline/nivel-club.mjs) */
   async function nivelClub(host) {
     host.className = 'pnl p-nvc'; let N; try { N = (await datos('club')).nivel; } catch (e) { /* sin datos no se enseña */ } if (!host.isConnected) return; if (!N) return host.remove();
-    const PLU = {'Prebenjamín': 'prebenjamines', 'Benjamín': 'benjamines', 'Alevín': 'alevines', 'Infantil': 'infantiles', 'Júnior': 'júniors'}, mejor = L => [...L].sort((a, b) => a[1] - b[1])[0], c = mejor(N.cats), s = mejor(N.ests), cada = Math.round(N.marcas[1] / N.marcas[0]), dec = v => v.toFixed(1).replace('.', ',');
-    const tab = k => N[k].top.map(([n, v, q, yo], i) => `<li class="${yo ? 'yo' : ''}"><i>${i + 1}º</i><span>${yo ? 'C.N. Axarquía' : esc(n)}<small>${q} nadadores</small></span><b>${dec(v)} %</b></li>`).join('');
+    const PLU = {'Prebenjamín': 'prebenjamines', 'Benjamín': 'benjamines', 'Alevín': 'alevines', 'Infantil': 'infantiles', 'Júnior': 'júniors'}, mejores = [...N.cats].sort((a, b) => a[1] - b[1]).slice(0, 2), cada = Math.round(N.marcas[1] / N.marcas[0]), dec = v => v.toFixed(1).replace('.', ',');
+    const tab = k => N[k].top.map(([n, v, q, yo, pu]) => `<li class="${yo ? 'yo' : ''}"><i>${pu}º</i><span>${yo ? 'C.N. Axarquía' : esc(n)}<small>${q} nadadores</small></span><b>${dec(v)} %</b></li>`).join('');
     const filas = L => L.map(([l, p, t]) => `<li><span>${l}</span><b>${p}º <small>de ${t}</small></b></li>`).join('');
-    host.innerHTML = `<div class="p-caja"><h2>El nivel del club</h2><p class="p-sub">Puesto por nivel medio de los nadadores, temporada ${N.temp}.</p>
+    host.innerHTML = `<div class="p-caja"><h2>El nivel del club</h2><p class="p-sub">Según cuántos nadadores son más rápidos que lo normal para su edad. Temporada ${N.temp}.</p>
       <div class="p-nvc-g">${[['es', 'de España'], ['an', 'de Andalucía']].map(([k, l]) => `<button data-niv="${k}"><b>${N[k].pos}º</b><span>${l}</span><small>de ${N[k].t} clubes</small></button>`).join('')}</div>
-      <p class="p-frase">De media, un nadador nuestro es más rápido que el <b>${N.media} %</b> de los de su edad en España.</p>
-      <ul class="p-nvc-d"><li><b>${c[1]}º</b><span>de España en ${PLU[c[0]]}</span></li><li><b>${s[1]}º</b><span>de España en ${s[0].toLowerCase()}</span></li><li><b>1 de cada ${cada}</b><span>marcas, entre el 10 % más rápido</span></li></ul>
+      <p class="p-frase"><b>${N.mas} de nuestros ${N.nad} nadadores</b> son más rápidos que lo normal para su edad en España.</p>
+      <ul class="p-nvc-d">${mejores.map(c => `<li><b>${c[1]}º</b><span>de España en ${PLU[c[0]]}</span></li>`).join('')}<li><b>1 de cada ${cada}</b><span>marcas, entre el 10 % más rápido</span></li></ul>
       <details><summary>Ver los clubes y cómo se calcula</summary>
-        <div class="p-seg">${[['es', 'España'], ['an', 'Andalucía']].map(([k, l]) => `<button data-niv="${k}">${l}</button>`).join('')}</div><ol class="p-nvc-t"></ol>
+        <div class="p-seg">${[['es', 'España'], ['an', 'Andalucía']].map(([k, l]) => `<button data-niv="${k}">${l}</button>`).join('')}</div><p class="p-nota">Cuántos nadadores de cada club son más rápidos que lo normal.</p><ol class="p-nvc-t"></ol>
         <div class="p-nvc-c"><div><h3>Por categoría</h3><ul>${filas(N.cats)}</ul></div><div><h3>Por estilo</h3><ul>${filas(N.ests)}</ul></div></div><p class="p-nota">Puestos de España.</p>
         <h3>Cómo se calcula</h3>${[
-          '<b>Se comparan tiempos, no puestos.</b> El tiempo de cada nadador en cada prueba se compara con los de todos los de su edad y sexo en España.',
-          `Imagina a 100 niños de la misma edad nadando la misma prueba. Un nadador nuestro, de media, es más rápido que ${N.media} de ellos. Por eso el club tiene un ${N.media} %.`,
+          '<b>Lo normal</b> es el tiempo que queda justo en medio. La mitad de los de esa edad y sexo nada más rápido, y la otra mitad, más lento.',
+          'De cada nadador se miran todas sus pruebas juntas. Si va por delante de la mitad de los de su edad, cuenta como más rápido que lo normal.',
+          `En nuestro club son ${N.mas} de ${N.nad}, un ${N.pct} %. En toda España son un ${N.esp} %, porque muchos niños compiten en pocas pruebas y suelen ir más lentos.`,
           'Por estilo es igual, pero solo con las pruebas de ese estilo.',
-          `En nuestro club cuentan ${N.nad} nadadores y ${N.marcas[1].toLocaleString('es', {useGrouping: 'always'})} marcas. De esas marcas, ${N.marcas[0]} están entre el 10 % más rápido, y son de ${N.conRapida} nadadores distintos.`,
           `Solo entran los clubes con ${N.min.club} nadadores o más. Por categoría hacen falta ${N.min.cat}, y por estilo, ${N.min.est}.`,
           `Es una cuenta nuestra con el ranking de la RFEN de la temporada ${N.temp}, de 8 a 18 años. No es una clasificación oficial.`].map(t => `<p class="p-nota">${t}</p>`).join('')}</details></div>`;
     const pon = k => { $('.p-nvc-t', host).innerHTML = tab(k); $$('.p-seg [data-niv]', host).forEach(b => b.classList.toggle('on', b.dataset.niv === k)); }; pon('es');

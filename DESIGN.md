@@ -52,7 +52,7 @@ El modo elegido se recuerda en el dispositivo; sin elección, se abre en Acuáti
 | Previsión (no nadado) | amarillo (azul en claro), cursiva y con serifa; a rayas en gráficas | clase `.p-pv` |
 | Lo normal a su edad | blanco (azul muy oscuro en claro), **a puntos** en gráficas | `--p-claro` + `.p-ref` |
 | Tramos de una carrera | barras hasta 4 tramos; **desde 8 (400, 800, 1500), líneas**: abajo = más rápido y se lee al deslizar. Una diferencia de un minuto o más se escribe «+1:18,90», no «+78,90 s» | `tramos()` / `tramosLargos()`, `tSeg()` |
-| El nivel del club | bloque de Club bajo el buscador: puesto de España y de Andalucía por nivel medio (ranking completo de la 25-26, clubes con 40 nadadores o más). Siempre se dice que es una cuenta nuestra, no una clasificación oficial | `PANEL.nivelClub()`, `pipeline/nivel-club.mjs` |
+| El nivel del club | bloque de Club bajo el buscador: puesto de España y de Andalucía según cuántos nadadores son más rápidos que lo normal para su edad (ranking completo de la 25-26, clubes con 40 nadadores o más). Siempre se dice que es una cuenta nuestra, no una clasificación oficial | `PANEL.nivelClub()`, `pipeline/nivel-club.mjs` |
 | Franjas por edad | dos por encima de lo normal (10 y 25 % más lentos) y tres por debajo (25, 10 y 3 % más rápidos), más intensas cuanto más rápido; el número a la derecha, **sin leyenda**. Siempre con todos los nadadores del ranking, nunca con los de «Comparar» | `franjasEdad()` + `--p-banda` |
 | Lo esperado, referentes y rivales | azul | `--p-otro` |
 | El mejor de toda la prueba | morado, solo en los resultados en directo | `.tt-mor` |

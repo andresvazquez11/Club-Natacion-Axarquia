@@ -514,7 +514,7 @@ function clubInicio(app) {
         <td>${posB(x.pos)}</td><td><b>${corto(x.n)}</b><div class="tiny muted">${franja(x.ev)}${x.ev} · ${nivelHTML(x.lv)} ${x.lv === 'es' ? 'Cto. España' : 'Cto. Andalucía'}</div></td><td class="num">${dtag(x.date)}</td></tr>`).join('')}</table>`
         : '<p class="vacio">Todavía no hay top-10 en campeonatos.</p>'}</div>
 
-    <div id="club-clubes" style="margin-top:12px">${cmpCard('', '', 'El club frente a los demás clubes', 'Cuántas veces está un nadador de cada club entre los 8 mejores tiempos del ranking de su año. <b>Con los tiempos de dos temporadas</b>, la 25-26 y lo que va de la 26-27. Se usan las dos porque esta temporada está a medias y muchos aún no han nadado todas sus pruebas. <b>No es lo mismo que «El nivel del club».</b> Aquí se cuentan puestos del ranking, y un club con más nadadores suele tener más. Allí se comparan los tiempos de cada nadador con los de su edad.')}</div>
+    <div id="club-clubes" style="margin-top:12px">${cmpCard('', '', 'El club frente a los demás clubes', 'Cuántas veces está un nadador de cada club entre los 8 mejores tiempos del ranking de su año. <b>Con los tiempos de dos temporadas</b>, la 25-26 y lo que va de la 26-27. Se usan las dos porque esta temporada está a medias y muchos aún no han nadado todas sus pruebas. <b>No es lo mismo que «El nivel del club».</b> Aquí se cuentan puestos del ranking, y un club con más nadadores suele tener más. Allí se cuenta cuántos nadadores son más rápidos que lo normal para su edad.')}</div>
     </div>
     <div data-dato-semana></div>
     <p class="tiny muted" style="text-align:center;margin-top:10px">¿Eres entrenador o entrenadora? <a href="#entrenamientos" data-entrenador>Abrir el modo entrenador</a></p>
