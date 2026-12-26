@@ -495,6 +495,7 @@ function clubInicio(app) {
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
+    <div data-nivel-club></div>
     <div class="accesos dos club-acc">${accesos}</div>
     <div data-ana-club-home></div>
     <div class="card lu" id="club-ult" style="margin-top:12px"><div class="h">${ico('historia')}Lo último</div>
@@ -520,6 +521,7 @@ function clubInicio(app) {
     ${`
     <p class="foot">Fuente: ranking RFEN, temporadas 25-26 y 26-27 (todas las piscinas, sin contar los tiempos de paso). Andalucía = clubes de las 8 provincias andaluzas · Málaga = clubes de la provincia · Puntos World Aquatics = 1000×(récord/marca)³.</p>`}`;
 
+  PANEL.nivelClub(app.querySelector('[data-nivel-club]'));
   PANEL.club(app.querySelector('[data-panel-club]'));
   bindBuscador('q-club'); if (document.getElementById('q-primera')) bindBuscador('q-primera');
   cmpBind(app);

@@ -463,6 +463,23 @@ const PANEL = (() => {
   }
 
   /* ═══ CLUB ═══ */
+  /* «El nivel del club»: puesto entre los clubes por nivel medio de los nadadores (pipeline/nivel-club.mjs) */
+  async function nivelClub(host) {
+    host.className = 'pnl p-nvc'; let N; try { N = (await datos('club')).nivel; } catch (e) { /* sin datos no se enseña */ } if (!host.isConnected) return; if (!N) return host.remove();
+    const PLU = {'Prebenjamín': 'prebenjamines', 'Benjamín': 'benjamines', 'Alevín': 'alevines', 'Infantil': 'infantiles', 'Júnior': 'júniors'}, mejor = L => [...L].sort((a, b) => a[1] - b[1])[0], c = mejor(N.cats), s = mejor(N.ests), cada = Math.round(N.marcas[1] / N.marcas[0]), dec = v => v.toFixed(1).replace('.', ',');
+    const tab = k => N[k].top.map(([n, v, q, yo], i) => `<li class="${yo ? 'yo' : ''}"><i>${i + 1}º</i><span>${yo ? 'C.N. Axarquía' : esc(n)}<small>${q} nadadores</small></span><b>${dec(v)} %</b></li>`).join('');
+    const filas = L => L.map(([l, p, t]) => `<li><span>${l}</span><b>${p}º <small>de ${t}</small></b></li>`).join('');
+    host.innerHTML = `<div class="p-caja"><h2>El nivel del club</h2><p class="p-sub">Puesto por nivel medio de los nadadores, temporada ${N.temp}.</p>
+      <div class="p-nvc-g">${[['es', 'de España'], ['an', 'de Andalucía']].map(([k, l]) => `<button data-niv="${k}"><b>${N[k].pos}º</b><span>${l}</span><small>de ${N[k].t} clubes</small></button>`).join('')}</div>
+      <p class="p-frase">De media, un nadador nuestro es más rápido que el <b>${N.media} %</b> de los de su edad en España.</p>
+      <ul class="p-nvc-d"><li><b>${c[1]}º</b><span>de España en ${PLU[c[0]]}</span></li><li><b>${s[1]}º</b><span>de España en ${s[0].toLowerCase()}</span></li><li><b>1 de cada ${cada}</b><span>marcas, entre el 10 % más rápido</span></li></ul>
+      <details><summary>Ver los clubes y cómo se calcula</summary>
+        <div class="p-seg">${[['es', 'España'], ['an', 'Andalucía']].map(([k, l]) => `<button data-niv="${k}">${l}</button>`).join('')}</div><ol class="p-nvc-t"></ol>
+        <div class="p-nvc-c"><div><h3>Por categoría</h3><ul>${filas(N.cats)}</ul></div><div><h3>Por estilo</h3><ul>${filas(N.ests)}</ul></div></div><p class="p-nota">Puestos de España.</p>
+        <h3>Cómo se calcula</h3><p class="p-nota">Es una cuenta nuestra con el ranking de la RFEN de la temporada ${N.temp}, no una clasificación oficial. De cada nadador de 8 a 18 años se mira a cuántos de su edad y sexo gana en cada prueba, y se hace la media del club. Solo entran clubes con ${N.min.club} nadadores o más (${N.min.cat} por categoría y ${N.min.est} por estilo). Del nuestro cuentan ${N.nad}: ${N.conRapida} tienen alguna marca entre el 10 % más rápido, y en total son ${N.marcas[0]} de ${N.marcas[1].toLocaleString('es', {useGrouping: 'always'})} marcas.</p></details></div>`;
+    const pon = k => { $('.p-nvc-t', host).innerHTML = tab(k); $$('.p-seg [data-niv]', host).forEach(b => b.classList.toggle('on', b.dataset.niv === k)); }; pon('es');
+    host.onclick = e => { const b = e.target.closest('[data-niv]'); if (!b) return; pon(b.dataset.niv); $('details', host).open = true; };
+  }
   const MAPA = {sx: '', id: null};
   async function club(host) {
     host.className = 'pnl p-club'; let C; try { C = await datos('club'); } catch (e) { return; } if (!host.isConnected) return;
@@ -525,5 +542,5 @@ const PANEL = (() => {
     return `<div class="pnl"><div class="p-caja"><h3>La temporada en una línea</h3><p class="p-sub">${hechas} hechas y ${L.length - hechas} por venir.${sig ? ` La próxima, el ${diaC(sig.desde)}: <b>${esc(corto(sig.titulo))}</b>${piscinaDe(sig.titulo) ? ', ' + pm(piscinaDe(sig.titulo)) : ''}.` : ''}</p>${svg(W, y + 34, 'Competiciones de la temporada', `<line x1="8" x2="${W - 8}" y1="${y}" y2="${y}" stroke="var(--p-via)" stroke-width="3" stroke-linecap="round"/><line x1="8" x2="${X(a)}" y1="${y}" y2="${y}" stroke="var(--p-otro)" stroke-width="3" stroke-linecap="round"/>${MESES.slice(0, 11).map((m, i) => `<text x="${X(i * 30.4 + 15)}" y="${y + 26}" text-anchor="middle">${W < 420 ? m[0].toUpperCase() : m}</text>`).join('')}
       ${P.map(({c, x, k}) => { const f = c.hasta < hoy, s = c === sig; return `<a href="#directo?c=${encodeURIComponent(c.id)}" data-tip="${esc(c.titulo)}\n${diaC(c.desde)}${piscinaDe(c.titulo) ? '\n' + pm(piscinaDe(c.titulo)) : ''}"><circle cx="${x}" cy="${y - k * h}" r="${h * .8}" fill="transparent"/><circle cx="${x}" cy="${y - k * h}" r="${s ? h / 2 : h / 2.7}" fill="${s ? 'var(--p-yo)' : f ? 'var(--p-otro)' : 'var(--p-sup)'}" stroke="${s || f ? 'var(--p-sup)' : 'var(--p-otro)'}" stroke-width="2"/></a>`; }).join('')}`)}</div></div>`;
   }
-  return {ficha, club, tira, carril};
+  return {ficha, club, nivelClub, tira, carril};
 })();
