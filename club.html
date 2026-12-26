@@ -5326,7 +5326,8 @@ const PANEL = (() => {
         <div class="p-seg">${[['es', 'España'], ['an', 'Andalucía']].map(([k, l]) => `<button data-niv="${k}">${l}</button>`).join('')}</div><p class="p-nota">Cuántos nadadores de cada club son más rápidos que lo normal.</p><ol class="p-nvc-t"></ol>
         <div class="p-nvc-c"><div><h3>Por categoría</h3><ul>${filas(N.cats)}</ul></div><div><h3>Por estilo</h3><ul>${filas(N.ests)}</ul></div></div><p class="p-nota">Puestos de España.</p>
         <h3>Cómo se calcula</h3>${[
-          'En cada prueba hay un <b>tiempo normal en España</b> para cada edad y sexo. Miramos si cada nadador, en el conjunto de sus pruebas, va más rápido que ese tiempo.',
+          'En cada prueba hay un <b>tiempo normal en España</b> para cada edad y sexo. En cada prueba miramos si el nadador va por delante o por detrás de ese tiempo, y si es por poco o por mucho.',
+          'Con todas sus pruebas juntas sale si es más rápido o más lento que lo normal. Una prueba floja no le quita el sitio si en las demás va muy por delante.',
           `En nuestro club son ${N.mas} de ${N.nad}, un ${N.pct} %. Con ese porcentaje se ordenan los clubes.`,
           `Solo entran los clubes con ${N.min.club} nadadores o más. Por categoría hacen falta ${N.min.cat}, y por estilo, ${N.min.est}.`,
           `Es una cuenta nuestra con el ranking de la RFEN de la temporada ${N.temp}, de 8 a 18 años. No es una clasificación oficial.`].map(t => `<p class="p-nota">${t}</p>`).join('')}</details></div>`;
