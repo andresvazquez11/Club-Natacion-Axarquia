@@ -16,8 +16,8 @@ export function nivelClub(base) {
   const pr = {}; N.forEach(p => { const c = pr[p.club] ||= [0, 0]; c[0]++; if (AND.test(p.prov)) c[1]++; }); const esAnd = c => pr[c][1] > pr[c][0] / 2;
   const tabla = (L, val, min) => { const C = {}; for (const p of L) { const v = val(p); if (v !== null) (C[p.club] ||= []).push(v > 50 ? 1 : 0); }
     const T = Object.entries(C).filter(([, v]) => v.length >= min).map(([c, v]) => [c, 100 * media(v), v.length]).sort((a, b) => b[1] - a[1] || b[2] - a[2]), puesto = v => 1 + T.filter(x => x[1] > v + 1e-9).length, yo = T.find(x => CNA(x[0]));
-    return {T: T.map(x => [...x, puesto(x[1])]), pos: yo ? puesto(yo[1]) : 0, t: T.length}; };      // los empatados comparten puesto
-  const corta = r => ({pos: r.pos, t: r.t, top: r.T.slice(0, Math.max(8, Math.min(r.pos, 12))).map(([c, v, n, q]) => [bonito(c), +v.toFixed(1), n, +CNA(c), q])}), m = p => p.m, fila = (l, r) => r.pos ? [l, r.pos, r.t] : null;
+    return {T: T.map(x => [...x, puesto(x[1])]), mas: yo ? Math.round(yo[1] * yo[2] / 100) : 0, nad: yo ? yo[2] : 0, pos: yo ? puesto(yo[1]) : 0, t: T.length}; };      // los empatados comparten puesto
+  const corta = r => ({pos: r.pos, t: r.t, top: r.T.slice(0, Math.max(8, Math.min(r.pos, 12))).map(([c, v, n, q]) => [bonito(c), +v.toFixed(1), n, +CNA(c), q])}), m = p => p.m, fila = (l, r) => r.pos ? [l, r.pos, r.t, r.mas, r.nad] : null;
   const es = tabla(N, m, MIN.club), yo = es.T.find(x => CNA(x[0])); if (!yo) return null;
   const nuestros = N.filter(p => CNA(p.club));
   return {temp: '25-26', min: MIN, pct: Math.round(yo[1]), nad: yo[2], mas: nuestros.filter(p => p.m > 50).length, esp: Math.round(100 * N.filter(p => p.m > 50).length / N.length), es: corta(es), an: corta(tabla(N.filter(p => esAnd(p.club)), m, MIN.club)), marcas: [rapidas, marcas],
