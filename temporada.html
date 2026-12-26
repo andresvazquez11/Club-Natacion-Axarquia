@@ -4286,7 +4286,7 @@ function cmpPanelHTML(scope, suf, lv) {
   return `<div class="cmp-head"><div class="cmp-pos lv-${lv}">${L.pos}º<small> de ${L.t}</small></div>
       <div class="cmp-txt"><b>C.N. Axarquía es el ${L.pos}º club ${ent}${suf}</b><p class="small" style="margin-top:4px;color:var(--ink2)">${msg}</p></div></div>
     <div class="cmp-m">${met(me[4], 'Puestos entre los 8 primeros del ranking', r.t8, '', 'pos|' + lv + '8')}${met(me[5], 'Veces primero del ranking', r.n1, '', 'pos|' + lv + '1')}${met(me[3], 'Nadadores en ranking', r.sw, '', 'sw|' + lv)}</div>
-    <p class="small" style="margin-top:12px;color:var(--ink2)"><b>Cómo se cuenta.</b> Es el ranking de tiempos, no el puesto en una competición. Si un nadador tiene el 5º mejor tiempo ${ent} entre los de su año y sexo en 50 Libre, su club suma 1 en «Entre los 8». Si tiene el mejor, suma también 1 en «Primero». Cada nadador puede sumar en varias pruebas.</p>
+    <p class="small" style="margin-top:12px;color:var(--ink2)"><b>Cómo se cuenta.</b> Es una foto de hoy del ranking de tiempos, no de las competiciones. De cada nadador cuenta solo su mejor tiempo en cada prueba. Si es de los 8 mejores ${ent} entre los de su año y sexo, cuenta 1 para su club en «Entre los 8». Si es el mejor, también en «Primero». Los puntos no se acumulan. Con cada actualización se cuenta otra vez desde cero, y el número puede subir o bajar.</p>
     <div style="margin-top:12px;max-height:420px;overflow-y:auto"><table class="rt"><tr><th>#</th><th>Club</th><th class="num">Nad.</th><th class="num cmp-th">Entre los 8</th><th class="num cmp-th">Primero</th></tr>
     ${L.rows.map((x, k) => (k > 0 && x[0] - L.rows[k - 1][0] > 1 ? '<tr class="sep"><td colspan="5">· · ·</td></tr>' : '') +
       `<tr class="${x[7] ? 'me' : ''}"><td>${posB(x[0])}</td><td style="white-space:normal"><b>${esc(x[1])}</b>${lv === 'ma' ? '' : `<div class="tiny muted">${esc(x[2])}</div>`}</td><td class="num">${x[3]}</td><td class="num">${x[4]}</td><td class="num">${x[5]}</td></tr>`).join('')}</table></div>
@@ -5917,7 +5917,7 @@ function clubInicio(app) {
         <td>${posB(x.pos)}</td><td><b>${corto(x.n)}</b><div class="tiny muted">${franja(x.ev)}${x.ev} · ${nivelHTML(x.lv)} ${x.lv === 'es' ? 'Cto. España' : 'Cto. Andalucía'}</div></td><td class="num">${dtag(x.date)}</td></tr>`).join('')}</table>`
         : '<p class="vacio">Todavía no hay top-10 en campeonatos.</p>'}</div>
 
-    <div id="club-clubes" style="margin-top:12px">${cmpCard('', '', 'El club frente a los demás clubes', 'Cuántas veces está un nadador de cada club entre los 8 mejores tiempos del ranking de su año. <b>Suma dos temporadas</b>, la 25-26 y lo que va de la 26-27. <b>No es lo mismo que «El nivel del club».</b> Aquí se cuentan puestos del ranking, y un club con más nadadores suma más. Allí se comparan los tiempos de cada nadador con los de su edad.')}</div>
+    <div id="club-clubes" style="margin-top:12px">${cmpCard('', '', 'El club frente a los demás clubes', 'Cuántas veces está un nadador de cada club entre los 8 mejores tiempos del ranking de su año. <b>Con los tiempos de dos temporadas</b>, la 25-26 y lo que va de la 26-27. <b>No es lo mismo que «El nivel del club».</b> Aquí se cuentan puestos del ranking, y un club con más nadadores suele tener más. Allí se comparan los tiempos de cada nadador con los de su edad.')}</div>
     </div>
     <div data-dato-semana></div>
     <p class="tiny muted" style="text-align:center;margin-top:10px">¿Eres entrenador o entrenadora? <a href="#entrenamientos" data-entrenador>Abrir el modo entrenador</a></p>
