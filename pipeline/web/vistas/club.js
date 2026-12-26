@@ -479,8 +479,7 @@ function clubInicio(app) {
   const cat = (DATA.cats.find(x => x.key === (BEN && BEN.cat)) || DATA.cats.find(x => x.key === 'ALE') || DATA.cats[0]).key;
   const accesos = [['Nadadores', 'grupo', `#club/${cat}`, 'Cada nadador por categoría, con sus marcas y puestos'], ['Relevos', 'relevo', `#club/${cat}/relevos`, 'Equipos de relevos y sus mejores tiempos'],
     ['Ranking histórico', 'medalla', `#club/${cat}/records`, 'Los más rápidos del club en cada prueba'], ['Temporadas', 'tendencia', `#club/${cat}/historia`, 'Cómo ha crecido el club temporada a temporada'],
-    ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España'], ['La historia del CNA', 'historia', '#historia', 'Lectura: hitos, récords que resisten y leyendas del club'],
-    ['La película del club', 'barras', '#club/pelicula', 'Podios, categorías y nadadores, temporada a temporada y en movimiento']]
+    ['Campeonatos', 'copa', '#campeonatos', 'Top-10 del club en Campeonatos de Andalucía y de España'], ['La historia del CNA', 'historia', '#historia', 'Lectura: hitos, récords que resisten y leyendas del club']]
     .map(([l, i, h, d]) => `<a class="acc" href="${h}">${ico(i)}<span class="acc-t"><b>${l}</b><small>${d}</small></span></a>`).join('');
   // tendencia de cada número en las temporadas cerradas (historia del club): minigráfica y media de las 5 últimas
   const temps = (DATA.historia || []).filter(h => !h.curso);
@@ -496,10 +495,11 @@ function clubInicio(app) {
     <div class="portada alta" style="--foto:url(img/club.jpg)">
       <div class="portada-tit"><div class="portada-txt"><small>Temporada 26-27</small><h1>Club Natación Axarquía</h1><p>Datos RFEN · ${actBtn(`actualizado ${DATA.fecha}`)}</p></div></div>
     </div>
+    <div class="accesos dos club-acc">${accesos}</div>
+    ${PELI.portada()}
     ${primeraVisitaHTML() || `<div class="card club-buscar"><div class="h">${ico('nadador')}¿A quién buscas?</div>${buscadorHTML('q-club', 'Nombre de tu nadador…')}</div>`}
     <div data-nivel-club></div>
     <div data-destacados></div>
-    <div class="accesos dos club-acc">${accesos}</div>
     <div data-ana-club-home></div>
     <div class="card lu" id="club-ult" style="margin-top:12px"><div class="h">${ico('historia')}Lo último</div>
       ${gTabs('lu', [['sem', 'Esta semana'], ['comp', 'Última competición'], ['marcas', 'Marcas 26-27']], 'sem')}

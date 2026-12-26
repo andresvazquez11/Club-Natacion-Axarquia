@@ -524,8 +524,8 @@ const PANEL = (() => {
         <p class="p-nota">El puesto es entre los clubes con ${N.min.cat} nadadores o más en esa categoría.</p></div>` : ''}
       ${h0 ? `<div class="p-caja"><h2>¿Siempre fuimos así?</h2><p class="p-sub">Nuestro puesto de España en «El nivel del club».</p>
         <button type="button" class="p-des-e" data-nid="evo"><span class="g"><b>${h0.es[0]}º</b><span>en la ${tt(h0.t)}</span></span><i>${ico('flecha-atras')}</i><span class="g yo"><b>${h1.es[0]}º</b><span>en la ${tt(h1.t)}</span></span></button>
-        <p class="p-frase">Más rápidos que lo normal para su edad: antes ${h0.mas} de ${h0.nad} nadadores, ahora <b>${h1.mas} de ${h1.nad}</b>.</p><p class="p-frase">Entre medias, lo habitual fue rondar el puesto ${medio}º.</p><a class="p-lb" href="#club/pelicula" data-evo>Ver la evolución en movimiento</a></div>` : ''}`;
-    const a = $('[data-evo]', host); if (a) a.onclick = () => { PELI.ini = 'esp'; };
+        <p class="p-frase">Más rápidos que lo normal para su edad: antes ${h0.mas} de ${h0.nad} nadadores, ahora <b>${h1.mas} de ${h1.nad}</b>.</p><p class="p-frase">Entre medias, lo habitual fue rondar el puesto ${medio}º.</p><a class="p-lb" href="#club/pelicula/esp">Ver la evolución en movimiento</a></div>` : ''}`;
+
   }
   const MAPA = {sx: '', id: null};
   async function club(host) {
