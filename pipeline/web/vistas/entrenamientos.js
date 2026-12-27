@@ -1107,13 +1107,13 @@ function vistaEntrenamientos(app, p) {
   entFamiliaPon(false);   // entrar aquí = volver al modo entrenador (si estaba en «ver como familia»)
   document.querySelectorAll('.ent-acc').forEach(x => { x.textContent = 'Acceso entrenadores'; });
   const ok = (v, re) => re.test(String(v || '')) ? String(v) : '';
-  const f = {v: ok(p.v, /^(grupo|asist)$/), co: ok(p.co, /^[^<>"']{1,120}$/), cat: p.cat || 'all', anio: ok(p.anio, /^\d{4}$/) || 'all', estilo: p.estilo || 'all', dias: p.dias || 'all', cev: p.cev || '', cn: p.cn || '', gev: p.gev || '',
+  const f = {v: ok(p.v, /^(grupo|asist|prueba|comp|obj|mirar)$/), gc: ok(p.gc, /^[A-Za-z]{2,6}$/), sx: ok(p.sx, /^[TFM]$/), pe: ok(p.pe, /^\d{2,4} [A-Z][a-z]+$/), eo: ok(p.eo, /^[a-z]+$/), pp: ok(p.pp, /^(jun|25m|50m)$/), cc: ok(p.cc, /^[a-z0-9_-]{1,70}$/), co: ok(p.co, /^[^<>"']{1,120}$/), cat: p.cat || 'all', anio: ok(p.anio, /^\d{4}$/) || 'all', estilo: p.estilo || 'all', dias: p.dias || 'all', cev: p.cev || '', cn: p.cn || '', gev: p.gev || '',
     sem: ok(p.sem, /^\d{4}-\d{2}-\d{2}$/), dia: ok(p.dia, /^\d{4}-\d{2}-\d{2}$/), ses: ok(p.ses, /^[A-Za-z0-9_-]{1,64}$/),
     sa: ok(p.sa, /^\d{1,3}$/), sb: ok(p.sb, /^\d{1,3}$/), gs: ok(p.gs, /^(-|\d{1,3}(,\d{1,3}){0,30})$/), gf: ok(p.gf, /^[A-Za-z0-9_-]{1,64}(,[A-Za-z0-9_-]{1,64}){0,40}$/), gr: ok(p.gr, /^(200|400|mejor|mio)$/), gt: ok(p.gt, /^\d{2,3}$/), rl: ok(p.rl, /^\d{3,6}$/),
     cd: ok(p.cd, /^\d{4}-\d{2}-\d{2}$/), ch: ok(p.ch, /^\d{4}-\d{2}-\d{2}$/),
     pn: ok(p.pn, /^[A-Za-z0-9_-]{1,64}$/), pt: ok(p.pt, /^(series|ritmo|parc)$/), pr: ok(p.pr, /^\d{1,3}$/), pv: ok(p.pv, /^(constancia|mitades)$/)};
   app.innerHTML = `
-    <div class="card sub-cab"><span class="ante">Modo entrenador</span><h1>Entrenamientos</h1></div>
+    <div class="card sub-cab"><h1>Modo entrenador</h1></div>
     <div id="ent-host" style="margin-top:12px"></div>`;
   const host = app.querySelector('#ent-host');
   entPreparar(host, () => pintarEntrenamientos(host, f));
@@ -1127,6 +1127,11 @@ function pintarEntrenamientos(host, f) {
   const hrefDe = o => { const q = Object.assign({}, f, o);
     return '#entrenamientos?' + Object.entries(q).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&'); };
   const go = o => { location.hash = hrefDe(o); };
+  // Lo del grupo (prueba, competición, objetivos y a quién mirar) no depende de que haya entrenos: se dibuja aparte (entrenador-grupo.js)
+  const enGrupo = ['prueba', 'comp', 'obj', 'mirar'].includes(f.v), pestanas = chipsHTML('vp', [['', 'Entrenos'], ['prueba', 'Por prueba'], ['comp', 'Competición'], ['obj', 'Objetivos'], ['mirar', 'A quién mirar']], enGrupo ? f.v : '').replace('class="chips"', 'class="chips en-pest en-sec"');
+  const pie = `<p class="small muted" style="margin-top:14px">Modo entrenador activo con ${esc(ENT.user && ENT.user.email)} · <a href="#" id="ent-fam">Ver como familia</a> · <a href="#" id="ent-salir">Salir del modo entrenador</a> · <a href="#" id="ent-act">Actualizar</a> · <a href="avisar.html">Enviar un aviso a las familias</a> · <a href="cronometro/">Abrir el cronómetro</a> · <a href="cronometro/manual.pdf" target="_blank" rel="noopener">Manual del cronómetro</a></p>`;
+  const enlaza = () => { onChips(host, 'vp', v => go({v, dia: '', ses: ''})); host.querySelector('#ent-fam').onclick = e => { e.preventDefault(); entFamiliaPon(true); location.hash = '#club'; location.reload(); }; host.querySelector('#ent-salir').onclick = async e => { e.preventDefault(); await entSalir(); entPreparar(host, () => pintarEntrenamientos(host, f)); }; host.querySelector('#ent-act').onclick = async e => { e.preventDefault(); await entCargar(true); pintarEntrenamientos(host, f); }; };
+  if (enGrupo) { host.innerHTML = `${pestanas}<div data-eg-zona></div>${pie}`; enlaza(); EGR.monta(host.querySelector('[data-eg-zona]'), f, T, go); return; }
   // F0: todos los filtros menos el día (para elegir día); F: también el día elegido
   const F0 = entFiltrar(T, Object.assign({}, f, {dia: '', ses: ''})), F = entFiltrar(T, f), R = entResumen(F);
   const RT = entResumen(F0), FO = F0.length ? ENTP.forma(F0, F0.reduce((a, t) => t.dia > a ? t.dia : a, '')) : [];
@@ -1280,9 +1285,9 @@ function pintarEntrenamientos(host, f) {
   const resumenFiltros = activos.map(esc).join(' · ');
   host.innerHTML = `
     ${(n => n ? `<div class="ent-aviso-sim"><b>Datos de simulación.</b> ${n} de ${R.entrenamientos.length} entrenamientos son de prueba (marcados «Simulación») y se borrarán antes de empezar con datos reales. Lo que toméis vosotros no se toca.</div>` : '')(R.entrenamientos.filter(e => e.sim).length)}
-    ${vacio ? filtrosCat + filtrosA + filtrosB : ''}
+    ${pestanas}${vacio ? filtrosCat + filtrosA + filtrosB : ''}
     ${vacio || `
-    ${filtroCo}${chipsHTML('v', [['', 'Entrenos'], ['grupo', 'Cómo van'], ['asist', 'Asistencia']], f.v).replace('class="chips"', 'class="chips en-pest"')}
+    ${filtroCo}${chipsHTML('v', [['', 'Por día'], ['grupo', 'Cómo van'], ['asist', 'Asistencia']], f.v).replace('class="chips"', 'class="chips en-pest"')}
     ${filtrosB}
     ${f.v === '' ? `<div class="pnl en"><div class="p-caja">${ENTP.calendario(F0, diaVer, window.innerWidth < 900 ? 16 : 40)}</div></div>
     ${diaHTML || comparar}${jornadaApilada ? comparar : ''}` : ''}
@@ -1291,7 +1296,7 @@ function pintarEntrenamientos(host, f) {
     <details class="card ent-asist ent-lista"><summary><span class="h" style="margin:0">Todos los entrenos <span class="h-n">(${R.entrenamientos.length})</span></span><span class="dir-chev" aria-hidden="true">›</span></summary>${ents}</details>` : ''}
     <details class="ent-filtros"${ENT_FILTROS_ABIERTO ? ' open' : ''}><summary><span class="ent-filtros-b">＋ Filtros${activos.length ? ` <i class="ent-filtros-n">${activos.length}</i>` : ''}</span>${resumenFiltros ? `<span class="ent-filtros-r">${resumenFiltros}</span>` : ''}</summary>
       <div class="ent-filtros-panel">${filtrosCat}${filtrosA}${filtrosSes}</div></details>`}
-    <p class="small muted" style="margin-top:14px">Modo entrenador activo con ${esc(ENT.user && ENT.user.email)} · <a href="#" id="ent-fam">Ver como familia</a> · <a href="#" id="ent-salir">Salir del modo entrenador</a> · <a href="#" id="ent-act">Actualizar</a> · <a href="avisar.html">Enviar un aviso a las familias</a> · <a href="cronometro/">Abrir el cronómetro</a> · <a href="cronometro/manual.pdf" target="_blank" rel="noopener">Manual del cronómetro</a></p>`;
+    ${pie}`;
   const fd = host.querySelector('.ent-filtros');   // si se deja abierto, sigue abierto al cambiar un filtro (se pliega al volver a entrar)
   if (fd) fd.addEventListener('toggle', () => { ENT_FILTROS_ABIERTO = fd.open; });
   onChips(host, 'v', v => go({v})); onChips(host, 'co', v => go({co: v, dia: '', ses: '', sem: '', gs: '', gf: '', pr: '', cn: '', cev: ''}));
@@ -1313,9 +1318,7 @@ function pintarEntrenamientos(host, f) {
   const irC = host.querySelector('[data-ir-comparar]'), cC = host.querySelector('#ent-comparar');
   if (irC && cC) irC.onclick = () => irAElemento(cC);
   host.querySelectorAll('[data-href]').forEach(tr => tr.onclick = () => { location.hash = tr.dataset.href; });
-  host.querySelector('#ent-fam').onclick = e => { e.preventDefault(); entFamiliaPon(true); location.hash = '#club'; location.reload(); };
-  host.querySelector('#ent-salir').onclick = async e => { e.preventDefault(); await entSalir(); entPreparar(host, () => pintarEntrenamientos(host, f)); };
-  host.querySelector('#ent-act').onclick = async e => { e.preventDefault(); await entCargar(true); pintarEntrenamientos(host, f); };
+  enlaza();
 }
 
 /* ── Ficha del nadador: sus entrenamientos (#nadador/<id>/entrenos) ── */
@@ -1324,13 +1327,15 @@ function pintarEntrenosNadador(app, s, p) {
   const host = app.querySelector('#ent-host'); if (!host) return;
   entPreparar(host, () => {
     const T = (ENT.T || []).filter(t => t.rfen === String(s.id));
-    if (!T.length) { host.innerHTML = '<div class="vacio">Todavía no tiene tiempos de entrenamiento.</div>'; return; }
     ENTE.avisa(() => { const y = window.scrollY; pintarEntrenosNadador(app, s, p); window.scrollTo(0, y); });
+    const suyo = () => { if (!esEntrenadorLocal()) return; const d = document.createElement('div'); d.className = 'pnl en'; d.innerHTML = EOB.caja(s); d.onclick = e => { if (EOB.pulsa(e)) e.stopPropagation(); }; host.prepend(d); };
+    if (!T.length) { host.innerHTML = '<div class="vacio">Todavía no tiene tiempos de entrenamiento.</div>'; suyo(); return; }
     const ev = ENTP.ficha(host, s, T, p.ev, v => { location.hash = fichaHref(s, 'entrenos') + '?ev=' + encodeURIComponent(v); });
     // sus series de esta prueba con parciales: cada 50 frente a la anterior y a su mejor, y todas superpuestas
     const C = T.filter(t => t.ev === ev && entParciales(t)).sort((a, b) => a.fecha - b.fecha || a.ronda - b.ronda)
       .map(t => ({nom: `${dfmt(t.dia)} · serie ${t.ronda}`, corto: `${t.dia.slice(8)}/${t.dia.slice(5, 7)}·${t.ronda}`, sp: entParciales(t), paso: 50, t: t.cs}));
     const hp = host.querySelector('#ent-parc-nad');
     if (C.length && hp) { hp.innerHTML = `<div class="p-caja"><h2>Cada 50 metros</h2><p class="p-sub">${esc(ev)}</p><div></div></div>`; gParcPanel(hp.firstElementChild.lastElementChild, C, {que: 'Serie', etiqueta: 'Serie'}); }
+    suyo();
   });
 }
