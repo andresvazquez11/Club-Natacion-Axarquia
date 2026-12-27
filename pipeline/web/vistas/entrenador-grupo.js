@@ -93,24 +93,24 @@ const EGR = (() => {
       <div class="p-caja" data-c-evs><h2>Prueba a prueba</h2><p class="p-sub">Cuántos bajaron su marca y cuánto cambió el del medio del grupo. Sirve para ver qué estilo hay que trabajar.</p>${R.evs.map(x => barra(x, x.k)).join('')}</div>
       <div class="p-caja" data-c-nads><h2>Nadador a nadador</h2><p class="p-sub">En cuántas de sus pruebas bajó su marca.</p>${R.nads.slice(0, 8).map(x => barra(x, nom(SW[x.k]))).join('')}${R.nads.length > 8 ? `<details><summary>Ver los ${R.nads.length}</summary>${R.nads.slice(8).map(x => barra(x, nom(SW[x.k]))).join('')}</details>` : ''}</div>`};
   }
-  const vistaAt = (E, A) => `<div class="p-caja">${filtros(E)}<h2>A quién mirar</h2><p class="p-sub">${esc(E.nombre)}. ${A.length ? 'Pulsa un aviso para ver a todos.' : 'Ahora mismo no hay nada que destacar.'}</p><div class="eg-at">${A.map(x => `<button type="button" data-at="${x.k}"><b class="n">${x.L.length}</b><span><b>${esc(x.t)}</b><small>${esc(x.L.slice(0, 3).map(q => nom(q.s)).join(', '))}${x.L.length > 3 ? ` y ${x.L.length - 3} más` : ''}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div></div>`;
+  const avisosHTML = A => !A.length ? '<p class="p-sub">Ahora mismo no hay nada que destacar.</p>' : `<div class="eg-at">${A.map(x => `<button type="button" data-at="${x.k}"><b class="n">${x.L.length}</b><span><b>${esc(x.t)}</b><small>${esc(x.L.slice(0, 3).map(q => nom(q.s)).join(', '))}${x.L.length > 3 ? ` y ${x.L.length - 3} más` : ''}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
+  const abreAviso = (A, k) => { const x = A.find(q => q.k === k); PANEL.lista(x.t, esc(x.sub), [{F: x.L.map(q => ({a: nom(q.s), b: q.b, c: q.c, go: () => irA(q.s.id, x.ir)}))}]); };
+  function contexto(f, T) { const E = eleccion(f, T), ids = new Set(E.S.map(s => String(s.id))), TG = T.filter(t => ids.has(t.rfen)); return {E, TG, F: TG.length ? ENTP.forma(TG, TG.reduce((a, t) => t.dia > a ? t.dia : a, '')) : []}; }
 
-  /* pinta la pestaña elegida (v = prueba | comp | obj | mirar) dentro de z y la deja lista para pulsar */
+  /* pinta la pestaña elegida (v = prueba | comp | obj) dentro de z y la deja lista para pulsar */
   function monta(z, f, T, go, hoy = entDia(Date.now())) {
-    const E = eleccion(f, T), ids = new Set(E.S.map(s => String(s.id))), TG = T.filter(t => ids.has(t.rfen)), F = TG.length ? ENTP.forma(TG, TG.reduce((a, t) => t.dia > a ? t.dia : a, '')) : [], pp = ['25m', '50m'].includes(f.pp) ? f.pp : 'jun', ord = ORD[f.eo] ? f.eo : 'marca';
-    let G = null, C = null, A = null; const pon = h => { z.innerHTML = `<div class="pnl en eg">${h}</div>`; ['gc', 'sx', 'pe', 'eo', 'pp', 'cc'].forEach(k => onChips(z, k, v => go(Object.assign({[k]: v}, k === 'gc' || k === 'sx' ? {cc: ''} : {})))); };
+    const {E, TG, F} = contexto(f, T), pp = ['25m', '50m'].includes(f.pp) ? f.pp : 'jun', ord = ORD[f.eo] ? f.eo : 'marca';
+    let G = null, C = null; const pon = h => { z.innerHTML = `<div class="pnl en eg">${h}</div>`; ['gc', 'sx', 'pe', 'eo', 'pp', 'cc'].forEach(k => onChips(z, k, v => go(Object.assign({[k]: v}, k === 'gc' || k === 'sx' ? {cc: ''} : {})))); };
     if (f.v === 'prueba') { G = vistaGrupo(E, TG, F, hoy, pp, ord); pon(G.html); }
     else if (f.v === 'comp') { C = vistaComp(E, hoy, f.cc); pon(C.html); }
-    else if (f.v === 'obj') pon(EOB.vista(E.S, filtros(E)));
-    else { const at = cl => { A = atencion(E.S, TG, F, hoy, (ENT.datos || {}).sesiones, cl); pon(vistaAt(E, A)); }; at(HIST && HIST.clasif); if (!HIST && E.S.some(s => s.cat === 'ALE')) cargarHistorial().then(H => { if (z.isConnected) at(H.clasif); }).catch(() => {}); }
+    else pon(EOB.vista(E.S, filtros(E)));
     z.onclick = e => { const b = e.target.closest('button'); if (!b || EOB.pulsa(e)) return; const d = b.dataset, x1 = G && d.eg && G.X.find(x => String(x.s.id) === d.eg);
       if (x1) return abreNadador(x1, E.pe, hoy); if ('eoVarios' in d) return EOB.varios(E.S, E.pe, E.nombre);
       if ('egNo' in d) return PANEL.lista('Sin nadarla esta temporada', esc(E.pe), [{F: G.X.filter(x => x.m && !x.esta).sort((a, b) => a.ult.d.localeCompare(b.ult.d)).map(x => ({a: nom(x.s), b: `La última vez, el ${dfmt(x.ult.d)}`, c: fmt(x.m.cs), go: () => abreNadador(x, E.pe, hoy)}))}]);
       if ('egSin' in d) return PANEL.lista('No la han nadado nunca', `${esc(E.pe)}, en competición${pp === 'jun' ? '' : ' en esa piscina'}.`, [{F: G.X.filter(x => !x.m).map(x => ({a: nom(x.s), b: catAnyo(x.s), go: () => irA(x.s.id)}))}]);
-      if (d.at) { const x = A.find(q => q.k === d.at); return PANEL.lista(x.t, esc(x.sub), [{F: x.L.map(q => ({a: nom(q.s), b: q.b, c: q.c, go: () => irA(q.s.id, x.ir)}))}]); }
       if (!C || !C.R) return; if ('cTop' in d) return PANEL.lista('Las mejoras más grandes', esc(C.c.n), [{F: C.R.top.slice(0, 20).map(r => filaR(r))}]); if ('cLejos' in d) return PANEL.lista('Lejos de su marca', 'Más de un 3 % más lentos que su mejor tiempo. Merece la pena preguntarles qué pasó.', [{F: C.R.lejos.map(r => filaR(r))}]);
       if ('cObj' in d) return PANEL.lista('Objetivos conseguidos', esc(C.c.n), [{F: C.O.map(x => ({a: nom(x.s), b: EOB.titulo(x.o), c: fmt(x.E.hecho.cs), go: () => irA(x.s.id, 'entrenos')}))}]);
       if (d.k) { const ev = !!b.closest('[data-c-evs]'), x = (ev ? C.R.evs : C.R.nads).find(q => q.k === d.k); return PANEL.lista(ev ? x.k : SW[x.k].n, esc(C.c.n), [{F: [...x.R].sort((p, q) => (p.pct ?? 99) - (q.pct ?? 99)).map(r => filaR(r, ev))}]); } };
   }
-  return {PRUEBAS, marcas, filaPrueba, ORD, competiciones, resumenComp, sinMejorar, atencion, eleccion, monta, inicioTemp};
+  return {contexto, filtros, avisosHTML, abreAviso, PRUEBAS, marcas, filaPrueba, ORD, competiciones, resumenComp, sinMejorar, atencion, eleccion, monta, inicioTemp};
 })();
