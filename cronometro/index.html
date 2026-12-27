@@ -480,6 +480,17 @@ html .tabbar .on{color:#7fe3ff}
 
 html .aviso-nov{background:linear-gradient(135deg,rgba(20,60,140,.92),rgba(70,50,160,.92));border:1px solid rgba(160,200,255,.4);border-radius:16px;box-shadow:0 10px 30px rgba(0,10,50,.5),0 0 20px rgba(110,140,255,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 html .aviso-nov button{background:linear-gradient(135deg,#6ee7ff,#a78bfa);color:#06113a;border-radius:12px}
+html::before{display:none}
+html body{background:#091823}
+html:root{--surf:#142b38;--brd:#36505d;--mut:#b2c4cd}
+html .card,html .serie-sigue,html .grupo-card{background:#142b38;border-color:#36505d;box-shadow:none;backdrop-filter:none}
+html .salida-btn,html .btn-green{background:#83edc7;color:#092f27;box-shadow:none}
+html .piscina-menu{width:auto;min-width:66px;min-height:44px;background:#193342;color:#eaf6fa;border:1px solid #496572;font:650 15px system-ui}
+html .menu-pop{background:#132936;max-height:70vh;overflow:auto;min-width:min(270px,85vw)}
+html .menu-pop button,html .menu-pop a{min-height:46px}
+html .inicio-extra summary{min-height:48px}
+html .inicio-grupo{background:#214657;border-color:#557c89}
+html .tabbar{background:#0e2330}
 </style>
 <div id="app"><div class="center-msg"><h2>Cargando...</h2></div></div>
 <script>
@@ -2488,7 +2499,7 @@ function render() {
 const MANUAL_URL = 'manual.pdf';
 const MANUAL_LINK = `<a class="manual-link" href="${MANUAL_URL}" target="_blank" rel="noopener">📘 ¿Primera vez? Lee el manual de uso</a>`;
 // Versión de la app: la misma cifra que la caché de sw.js (crono-vN). Al publicar cambios se suben las dos.
-const APP_VERSION = 'v34';
+const APP_VERSION = 'v35';
 const FIRMA_HTML = `<div class="firma">Cronómetro CNA <b>${APP_VERSION}</b> · Desarrollado por <a href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">@andresvazquez11</a></div>`;
 const TAB_DE = {'planes-todos':'home', home:'home', resultados:'home', historial:'historial', 'hist-det':'historial', nadadores:'nadadores', evolucion:'nadadores', 'evolucion-nad':'nadadores'};
 // Aviso temporal abajo con las novedades de la v25 (hasta el 15/12/2026); «Entendido» lo oculta para siempre en ese móvil
@@ -2550,13 +2561,14 @@ function ultimoEntreno() {
 const pruebasSeries = series => series.map(x=>`<b>Serie ${x.ronda}</b> · ${esc(serieTexto(x))}`).join(' — ');
 function renderMenu() {
   if (!MENU_ABIERTO) return '';
-  return `<div class="menu-pop">
+  return `<div class="menu-pop" aria-label="Opciones del entrenador">
+    <button data-action="menu">Cerrar menú ×</button>
     <a href="${MANUAL_URL}" target="_blank" rel="noopener">📘 Manual de uso</a>
     ${soyAdmin()?`<button data-action="planes-todos">📋 Entrenos preparados por los demás</button>`:''}
     ${soyAdmin()?`<button data-action="entrenadores">👥 Entrenadores${solicitudesPendientes().length?` (${solicitudesPendientes().length})`:''}</button>`:''}
     <button data-action="limpieza">🗑 Borrar entrenos de prueba</button>
     <button data-action="cambiar-nombre">✎ Cambiar nombre</button>
-    <button data-action="logout">Salir</button>
+    <button data-action="logout">Cerrar sesión</button>
   </div>`;
 }
 function renderHome() {
@@ -2587,7 +2599,7 @@ function renderHome() {
         <div class="h1" style="margin-bottom:0">Cronómetro</div>
         <div class="muted" style="font-size:13px">${esc(hoy.charAt(0).toUpperCase()+hoy.slice(1))} <span class="ver">· ${APP_VERSION}</span></div>
       </div>
-      <button class="menu-btn" data-action="menu" aria-label="Menú">⋯</button>
+      <button class="menu-btn piscina-menu" data-action="menu" aria-expanded="${MENU_ABIERTO}" aria-label="Menú">Menú</button>
       ${renderMenu()}
     </div>
     ${pend ? `<button class="btn mb16" style="background:#2a1c0c;color:var(--amb);border:1px solid var(--amb)" data-action="entrenadores">🔔 ${pend} ${pend===1?'solicitud':'solicitudes'} de acceso</button>` : ''}
@@ -2606,12 +2618,9 @@ function renderHome() {
     ${u ? `<button class="btn btn-surf mb16" data-action="repetir-entreno" data-ses="${esc(u.ses.id)}">↻ Repetir el último entreno</button>` : ''}
     ${pubActivoHTML()}
     <details class="inicio-extra"><summary>Entrenos preparados</summary>${renderPreparados()}</details>
-    <details class="inicio-extra"><summary>Más opciones</summary>
-    ${tarjeta}
-    <a class="manual-card" href="${MANUAL_URL}" target="_blank" rel="noopener"><span class="mi">📘</span>
-      <span style="flex:1"><b>Manual de uso</b><small>Todo lo que puede hacer el cronómetro y qué se ve en la web del club</small></span><span class="muted">›</span></a>
-    ${fijosHTML()}
-    ${pantallaPieHTML()}</details>`;
+    <details class="inicio-extra"><summary>Pantalla y enlaces para familias</summary>
+    ${pantallaPieHTML()}${fijosHTML()}</details>
+    ${u ? `<details class="inicio-extra"><summary>Resumen del último entreno</summary>${tarjeta}</details>` : ''}`;
 }
 function renderPreparados() {
   const ps = misPlanes();
