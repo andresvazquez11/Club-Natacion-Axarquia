@@ -137,7 +137,7 @@ async function rutaPlanes(env) {
   const lista = planes.filter(p => Array.isArray(p.series) && p.series.length && Array.isArray(p.calles)).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 40).map(p => ({
     id: p.id, nombre: sinTildes(p.nombre || 'Entreno'), eqId: p.eqId || '', equipo: sinTildes(eqNombre.get(p.eqId) || ''), coach: sinTildes(p.coach || ''), coachEmail: p.coachEmail ? String(p.coachEmail).toLowerCase() : '',
     desc: num(p.desc, 0, 3600), descAuto: p.descAuto === true,
-    calles: p.calles.slice(0, 6).map(c => ({ nombre: sinTildes(c.nombre || ''), nIds: (Array.isArray(c.nIds) ? c.nIds : []).filter(x => typeof x === 'string').slice(0, 6) })),
+    calles: p.calles.slice(0, 6).map(c => ({ nombre: sinTildes(c.nombre || ''), nIds: (Array.isArray(c.nIds) ? c.nIds : []).filter(x => typeof x === 'string').slice(0, 12) })),
     series: p.series.slice(0, 16).map(s => ({
       estilo: String(s.estilo || 'libre').replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 40) || 'libre', dist: num(s.dist, 1, 5000) || 50,
       parciales: s.parciales === true, auto: s.auto === true, ciclo: num(s.ciclo, 0, 3600), comp: s.comp === true, plataforma: s.inicio === 'plataforma' || s.comp === true,
@@ -170,7 +170,7 @@ export function validarOps(b) {
   if (b.coach != null && (typeof b.coach !== 'string' || b.coach.length > 100)) return 'entrenador no válido';
   if (!Array.isArray(b.ops) || !b.ops.length || b.ops.length > MAX_OPS) return 'operaciones no válidas';
   for (const o of b.ops) {
-    if (o.t === 'ini') { if (!Array.isArray(o.presentes) || o.presentes.length > MAX_RES || o.presentes.some(x => typeof x !== 'string' || !x)) return 'presentes no válidos'; }
+    if (o.t === 'ini' || o.t === 'asistencia') { if (!Array.isArray(o.presentes) || o.presentes.length > MAX_RES || o.presentes.some(x => typeof x !== 'string' || !x)) return 'presentes no válidos'; }
     else if (o.t === 'res') {
       if (!/^[0-9]{1,3}-[0-9]{1,2}-[0-9]{1,2}$/.test(o.rid || '')) return 'id de resultado no válido';
       if (typeof o.nId !== 'string' || !o.nId) return 'resultado sin nadador';
@@ -199,7 +199,7 @@ async function rutaOps(env, req, ctx) {
   const nads = await nadadores(env), validos = new Set(nads.filter(n => n.eqId === b.eqId).map(n => n.id));
   for (const o of b.ops) {
     if (o.t === 'res' && !validos.has(o.nId)) return json({ error: 'nadador que no es de ese equipo' }, 400);
-    if (o.t === 'ini' && o.presentes.some(x => !validos.has(x))) return json({ error: 'presente que no es de ese equipo' }, 400);
+    if ((o.t === 'ini' || o.t === 'asistencia') && o.presentes.some(x => !validos.has(x))) return json({ error: 'presente que no es de ese equipo' }, 400);
   }
   let coachEmail = env.COACH_EMAIL ? String(env.COACH_EMAIL).toLowerCase() : null, coachNombre = env.COACH_NAME || 'Consola';
   if (b.coach) {                                       // entrenador elegido en la consola: tiene que estar aprobado
@@ -213,13 +213,20 @@ async function rutaOps(env, req, ctx) {
       docs.push({ col: 'sesiones', id: sesId, data: { eqId: b.eqId, fecha: b.fecha, estilo: b.estilo, dist: b.dist, notas: 'Tomado con la consola', fin: null,
         coach: coachNombre, coachEmail, parciales: false, inicio: 'agua', comp: false,
         presentes: [...new Set(o.presentes)], origen: 'consola' } });
+    } else if (o.t === 'asistencia') {
+      docs.push({ col: 'sesiones', id: sesId, data: { presentes: [...new Set(o.presentes)] }, mask: ['presentes'] });
     } else if (o.t === 'res') {
       const extra = { ronda: o.ronda || 1, salida: o.salida, estilo: o.estilo || b.estilo, dist: o.dist || b.dist, inicio: o.inicio || 'agua', ts: o.ts, origen: 'consola' };
       if (o.comp) extra.comp = true;
       if (o.rota) extra.rota = o.rota;
       if (o.parciales && o.parciales.length) extra.parciales = [...o.parciales, o.ms];
       if (o.dudoso) extra.nota = 'Asignación dudosa (consola)';
-      docs.push({ col: 'resultados', id: `${sesId}-${o.rid}`, data: { sesId, nId: o.nId, gId: null, ms: o.ms, modo: 'grupo', ...extra,
+      const calle = Number(o.rid.split('-')[1]);
+      const gId = calle >= 1 && calle <= 6 ? `${sesId}-c${calle}` : null;
+      if (gId && !docs.some(d => d.col === 'grupos' && d.id === gId)) {
+        docs.push({ col: 'grupos', id: gId, data: { sesId, nombre: `Calle ${calle}`, ord: calle - 1 } });
+      }
+      docs.push({ col: 'resultados', id: `${sesId}-${o.rid}`, data: { sesId, nId: o.nId, gId, ms: o.ms, modo: 'grupo', ...extra,
         borrado: !!o.borrado, ...(o.borrado ? { borradoTs: ahora, borradoPor: 'consola' } : {}) } });
     } else if (o.t === 'fin') docs.push({ col: 'sesiones', id: sesId, data: { fin: o.fin }, mask: ['fin'] });
     else if (o.t === 'ses_borrar') docs.push({ col: 'sesiones', id: sesId, data: { borrado: true }, mask: ['borrado'] });

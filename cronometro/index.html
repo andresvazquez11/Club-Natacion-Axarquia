@@ -13,7 +13,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<style>html,body{margin:0;padding:0}body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}/* iPhone con la app instalada: la barra de estado es transparente; esta franja fija (alto = zona de la hora) evita que el contenido pase por debajo al desplazarse */body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#032a4d;z-index:1000;pointer-events:none}[hidden]{display:none!important}</style>
+<style>html,body{margin:0;padding:0}body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}/* iPhone con la app instalada: la barra de estado es transparente; esta franja fija (alto = zona de la hora) evita que el contenido pase por debajo al desplazarse */body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#032a4d;z-index:1000;pointer-events:none}[hidden]{display:none!important}.inicio-crono{display:grid;gap:10px;margin:12px 0 18px}.inicio-solo,.inicio-grupo{border-radius:14px}.inicio-solo{background:#9df2d2;color:#082c26}.inicio-solo summary,.inicio-grupo{padding:18px;text-align:left;font:700 19px/1.3 system-ui;cursor:pointer}.inicio-grupo{color:#fff;background:#233e64;border:1px solid #7998bf}.solo-etiqueta{display:block;padding:0 16px 16px}.solo-etiqueta select{display:block;margin-top:6px}.inicio-extra{border-top:1px solid #52617c;padding:4px 0}.inicio-extra>summary{cursor:pointer;padding:14px 0;font-weight:650}
+</style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
@@ -1147,12 +1148,16 @@ function nav(r) {
   render();
   if (r.screen !== antes) EFECTOS.entrar(document.getElementById('app'), '.tabbar, .back-btn, .volver-top');
 }
-function navPreparar(eqId) {
+function navPreparar(eqId, nadador = null) {
   // Start with one empty lane, coaches fill it from club search
   PS = {eqId, estilo:null, dist:null, notas:'',
         sinGrupo:[], grupos:[{key:'calle1', nombre:'Calle 1', nads:[]}],
         sel:new Set(), grupoSearch:{}, clubCat:null, parciales:false, ciclo:null, auto:false, desc:null, descAuto:false, relojAtras:true, inicio:'agua', comp:false, porNadador:false, extras:new Set(),
         oferta: plantillaUsable(), showOpts:false, guardando:false, nombreGuardar:'', dispMenuOpen:false};
+  if (nadador) {
+    PS.oferta = null;
+    PS.grupos[0].nads.push({id:nadador.id, n:nadador.n});
+  }
   boardReset();
   route = {screen:'preparar', eqId};
   pedirWakeLock();
@@ -1190,7 +1195,7 @@ function startClock() {
     document.querySelectorAll('.live-clk[data-t0]').forEach(el => {
       el.textContent = el.dataset.fmt === 'nado' ? fmtNado(now - Number(el.dataset.t0)) : fmtTime(now - Number(el.dataset.t0));
     });
-    if (SA.ciclo && SA.auto && SA.nSalida > 0 && quedanPorSalir()) {
+    if (!SA.editando && SA.ciclo && SA.auto && SA.nSalida > 0 && quedanPorSalir()) {
       const e = cicloEstado(SA.tUltSalida, SA.ciclo, now, true);
       const cd = document.getElementById('live-ciclo');
       if (cd) cd.textContent = fmtNado(Math.max(0, Math.ceil(e.restaMs/1000)*1000));
@@ -2483,7 +2488,7 @@ function render() {
 const MANUAL_URL = 'manual.pdf';
 const MANUAL_LINK = `<a class="manual-link" href="${MANUAL_URL}" target="_blank" rel="noopener">📘 ¿Primera vez? Lee el manual de uso</a>`;
 // Versión de la app: la misma cifra que la caché de sw.js (crono-vN). Al publicar cambios se suben las dos.
-const APP_VERSION = 'v25';
+const APP_VERSION = 'v34';
 const FIRMA_HTML = `<div class="firma">Cronómetro CNA <b>${APP_VERSION}</b> · Desarrollado por <a href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">@andresvazquez11</a></div>`;
 const TAB_DE = {'planes-todos':'home', home:'home', resultados:'home', historial:'historial', 'hist-det':'historial', nadadores:'nadadores', evolucion:'nadadores', 'evolucion-nad':'nadadores'};
 // Aviso temporal abajo con las novedades de la v25 (hasta el 15/12/2026); «Entendido» lo oculta para siempre en ese móvil
@@ -2558,7 +2563,6 @@ function renderHome() {
   const u = ultimoEntreno();
   const hoy = new Date().toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'long'});
   const pend = soyAdmin() ? solicitudesPendientes().length : 0;
-  const p = plantillaUsable();
   const tarjeta = u ? `
     <span class="label">Último entrenamiento</span>
     <div class="card" style="cursor:pointer" data-action="hist-det" data-ses="${esc(u.ses.id)}">
@@ -2580,22 +2584,34 @@ function renderHome() {
   return `
     <div class="row mb16" style="position:relative;align-items:flex-start">
       <div style="flex:1">
-        <div class="h1" style="margin-bottom:0">Hola, ${esc(coachName)}</div>
+        <div class="h1" style="margin-bottom:0">Cronómetro</div>
         <div class="muted" style="font-size:13px">${esc(hoy.charAt(0).toUpperCase()+hoy.slice(1))} <span class="ver">· ${APP_VERSION}</span></div>
       </div>
       <button class="menu-btn" data-action="menu" aria-label="Menú">⋯</button>
       ${renderMenu()}
     </div>
     ${pend ? `<button class="btn mb16" style="background:#2a1c0c;color:var(--amb);border:1px solid var(--amb)" data-action="entrenadores">🔔 ${pend} ${pend===1?'solicitud':'solicitudes'} de acceso</button>` : ''}
-    <button class="salida-btn" style="margin-bottom:6px" data-action="nueva-sesion">▶ Nuevo entrenamiento</button>
-    ${p ? `<div class="muted" style="font-size:12px;text-align:center;margin-bottom:10px">Calles de la última vez: ${p.calles.length} calle${p.calles.length!==1?'s':''} · ${p.calles.reduce((s,c)=>s+c.nads.length,0)} nadadores</div>` : '<div style="height:14px"></div>'}
+    <section class="inicio-crono" aria-label="Cronometrar">
+      <details class="inicio-solo"><summary>Cronometrar a un nadador</summary>
+      <label class="solo-etiqueta">Nadador<select class="input" id="crono-individual">
+        <option value="">Selecciona un nombre…</option>
+        ${S.equipos.filter(e=>e.shared || esMio(e)).map(e=>{
+          const equipo = S.nadadores.filter(n=>n.eqId===e.id).sort((a,b)=>a.n.localeCompare(b.n));
+          return equipo.length ? `<optgroup label="${esc(e.nombre)}">${equipo.map(n=>`<option value="${esc(n.id)}">${esc(n.n)}</option>`).join('')}</optgroup>` : '';
+        }).join('')}
+      </select></label>
+      </details>
+      <button class="inicio-grupo" data-action="nueva-sesion">Cronometrar un grupo</button>
+    </section>
+    ${u ? `<button class="btn btn-surf mb16" data-action="repetir-entreno" data-ses="${esc(u.ses.id)}">↻ Repetir el último entreno</button>` : ''}
     ${pubActivoHTML()}
-    ${renderPreparados()}
+    <details class="inicio-extra"><summary>Entrenos preparados</summary>${renderPreparados()}</details>
+    <details class="inicio-extra"><summary>Más opciones</summary>
     ${tarjeta}
     <a class="manual-card" href="${MANUAL_URL}" target="_blank" rel="noopener"><span class="mi">📘</span>
       <span style="flex:1"><b>Manual de uso</b><small>Todo lo que puede hacer el cronómetro y qué se ve en la web del club</small></span><span class="muted">›</span></a>
     ${fijosHTML()}
-    ${pantallaPieHTML()}`;
+    ${pantallaPieHTML()}</details>`;
 }
 function renderPreparados() {
   const ps = misPlanes();
@@ -2727,10 +2743,10 @@ const boardSA = {
     return SA.grupos.map(g=>({id:g.gId, nombre:g.nombre, color:g.color,
       items:g.nads.slice(g.next).map(n=>({id:n.nId, n:n.n})), ya:g.next, del:false}));
   },
-  usados() { return new Set(SA.grupos.flatMap(g=>g.nads.slice(g.next).map(n=>n.nId))); },
+  usados() { return new Set(SA.grupos.flatMap(g=>g.nads.map(n=>n.nId))); },
   move(id, from, to, before) {
     let item;
-    if (from==='pool') { const n = S.nadadores.find(x=>x.id===id); if (!n) return; item = {nId:n.id, n:n.n}; }
+    if (from==='pool') { if (this.usados().has(id)) return; const n = S.nadadores.find(x=>x.id===id); if (!n) return; item = {nId:n.id, n:n.n}; }
     else {
       const g = grupoSA(from); if (!g) return;
       const i = g.nads.findIndex((n,k)=>k>=g.next && n.nId===id); if (i<0) return;
@@ -2741,7 +2757,13 @@ const boardSA = {
     const dest = grupoSA(to); if (!dest) return;
     const bi = before ? dest.nads.findIndex((n,k)=>k>=dest.next && n.nId===before) : -1;
     bi<0 ? dest.nads.push(item) : dest.nads.splice(bi,0,item);
-    if (from!==to) DB.asignarNad(dest.gId, item.nId, dest.nads.length-1);
+    if (from!==to) DB.asignarNad(dest.gId, item.nId, dest.nads.indexOf(item));
+    if (from==='pool') {
+      const ses = S.sesiones.find(s=>s.id===SA.sesId);
+      if (ses && !(ses.presentes || []).includes(id)) {
+        DB.guardarPresentes(ses.id, [...(ses.presentes || SA.grupos.flatMap(g=>g.nads.map(n=>n.nId)).filter(n=>n!==id)), id]);
+      }
+    }
   }
 };
 function boardActual() { return route.screen==='en-curso' ? boardSA : boardPS; }
@@ -3254,6 +3276,7 @@ function renderEnCurso() {
         <div style="font-size:17px;font-weight:700">${titulo} · <span style="color:var(--blu-l)">Serie ${SA.ronda}</span> ${iniTag(SA)}</div>
         <div class="muted" style="font-size:13px">${esc(eq)}${SA.relevo ? ` · ${SA.grupos.filter(g=>g.nads.length).length} equipos` : ` · ${SA.llegados.length}/${totalNads} llegados`} · <span class="nado-clk${SA.nado.some(x=>x.fin==null)?'':' parado'}">nadando <b id="live-nado">${fmtNado(msNadando(SA.nado, now))}</b></span></div>
       </div>
+      ${!SA.relevo && !SA.editando ? '<button class="edit-link" data-action="edit-abrir">+ Nadador</button>' : ''}
       ${SA.plan?`<button class="edit-link" style="margin-right:6px" data-action="plan-ec">✎ Plan</button>`:''}
       <button class="fin-btn${SA.finArmed?' armed':''}" data-action="finalizar-sesion">${SA.finArmed?'¿Terminar? Toca otra vez':'Terminar'}</button>
     </div>
@@ -3723,7 +3746,7 @@ function renderEditarCalles() {
       <span class="label" style="margin:0">Editar calles</span>
       <button class="btn btn-green btn-sm btn-inline" data-action="edit-cerrar">✓ Listo</button>
     </div>
-    <div class="muted" style="font-size:12px;margin-bottom:8px">Solo cambia a los que esperan; los que están nadando siguen igual.</div>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">Los tiempos en el agua siguen contando.${SA.auto && SA.ciclo ? ` Al tocar Listo, la siguiente tanda sale en ${esc(SA.ciclo)} s.` : ''}</div>
     ${renderBoard(boardSA, {poolTitulo:'Agregar nadadores', poolMax:24, extraLanes:`<button class="b-add-lane" data-action="ed-nueva-calle">➕ Añadir calle</button>`})}
   </div>`;
 }
@@ -4681,7 +4704,7 @@ document.getElementById('app').addEventListener('click', async function(e) {
     case 'toggle-parciales': saveNotas(); if (PS) { PS.parciales = !PS.parciales; render(); } break;
     case 'no-sale':         toggleNoSale(btn.dataset.gid); break;
     case 'edit-abrir':      if (SA) { SA.editando = true; boardReset(); render(); } break;
-    case 'edit-cerrar':     if (SA) { SA.editando = false; SA.buscar = null; render(); } break;
+    case 'edit-cerrar':     if (SA) { if (SA.auto && SA.ciclo && SA.nSalida) { SA.tUltSalida = Date.now(); SA.avisado = SA.cicloSonado = null; } SA.editando = false; SA.buscar = null; render(); } break;
     case 'ed-mover':        editMover(btn.dataset.gid, +btn.dataset.i, +btn.dataset.dir); break;
     case 'ed-quitar':       editQuitar(btn.dataset.gid, +btn.dataset.i); break;
     case 'ed-buscar':       if (SA) { SA.buscar = {gId:btn.dataset.gid, q:''}; render(); const i=document.getElementById('sa-search'); if (i) i.focus(); } break;
@@ -4819,6 +4842,11 @@ document.getElementById('app').addEventListener('change', function(e) {
     render(); return; }
   if (e.target.dataset.resest) { const r = S.resultados.find(x => x.id === e.target.dataset.resest); if (r && estiloOk(e.target.value)) { DB.actualizarRes(r.id, {estilo: e.target.value}); render(); } return; }
   if (e.target.dataset.limp && LIMP) { e.target.checked ? LIMP.sel.add(e.target.dataset.limp) : LIMP.sel.delete(e.target.dataset.limp); render(); return; }
+  if (e.target.id === 'crono-individual') {
+    const nadador = myNads().find(n=>n.id===e.target.value);
+    if (nadador) navPreparar(nadador.eqId, nadador);
+    return;
+  }
   if (e.target.dataset.action==='ed-calle' && e.target.value) {
     editCambiarCalle(e.target.dataset.gid, +e.target.dataset.i, e.target.value);
   }
