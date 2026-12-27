@@ -480,17 +480,11 @@ html .tabbar .on{color:#7fe3ff}
 
 html .aviso-nov{background:linear-gradient(135deg,rgba(20,60,140,.92),rgba(70,50,160,.92));border:1px solid rgba(160,200,255,.4);border-radius:16px;box-shadow:0 10px 30px rgba(0,10,50,.5),0 0 20px rgba(110,140,255,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 html .aviso-nov button{background:linear-gradient(135deg,#6ee7ff,#a78bfa);color:#06113a;border-radius:12px}
-html::before{display:none}
-html body{background:#091823}
-html:root{--surf:#142b38;--brd:#36505d;--mut:#b2c4cd}
-html .card,html .serie-sigue,html .grupo-card{background:#142b38;border-color:#36505d;box-shadow:none;backdrop-filter:none}
-html .salida-btn,html .btn-green{background:#83edc7;color:#092f27;box-shadow:none}
 html .piscina-menu{width:auto;min-width:66px;min-height:44px;background:#193342;color:#eaf6fa;border:1px solid #496572;font:650 15px system-ui}
 html .menu-pop{background:#132936;max-height:70vh;overflow:auto;min-width:min(270px,85vw)}
 html .menu-pop button,html .menu-pop a{min-height:46px}
 html .inicio-extra summary{min-height:48px}
-html .inicio-grupo{background:#214657;border-color:#557c89}
-html .tabbar{background:#0e2330}
+html .lanes-grid button.sw-card.proximo{outline:3px solid #ffdc79;outline-offset:-3px}
 </style>
 <div id="app"><div class="center-msg"><h2>Cargando...</h2></div></div>
 <script>
@@ -2499,7 +2493,7 @@ function render() {
 const MANUAL_URL = 'manual.pdf';
 const MANUAL_LINK = `<a class="manual-link" href="${MANUAL_URL}" target="_blank" rel="noopener">📘 ¿Primera vez? Lee el manual de uso</a>`;
 // Versión de la app: la misma cifra que la caché de sw.js (crono-vN). Al publicar cambios se suben las dos.
-const APP_VERSION = 'v35';
+const APP_VERSION = 'v36';
 const FIRMA_HTML = `<div class="firma">Cronómetro CNA <b>${APP_VERSION}</b> · Desarrollado por <a href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">@andresvazquez11</a></div>`;
 const TAB_DE = {'planes-todos':'home', home:'home', resultados:'home', historial:'historial', 'hist-det':'historial', nadadores:'nadadores', evolucion:'nadadores', 'evolucion-nad':'nadadores'};
 // Aviso temporal abajo con las novedades de la v25 (hasta el 15/12/2026); «Entendido» lo oculta para siempre en ese móvil
@@ -3337,13 +3331,14 @@ function renderEnCurso() {
     <div class="lanes-grid${cols>4?' muchas':''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">
     ${ordenCalles(SA.grupos).map(g => {
       const deEsta = f => f.gId===g.gId;
+      const proximo = proximoEnCalle(SA.agua.filter(deEsta));
       const previos = [...SA.agua.filter(f=>deEsta(f) && f.ronda!==SA.ronda), ...SA.prevLleg.filter(deEsta)].sort((a,b)=>a.ronda-b.ronda||a.salida-b.salida);
       const salidos = [...SA.agua.filter(f=>deEsta(f) && f.ronda===SA.ronda), ...SA.llegados.filter(deEsta)].sort((a,b)=>a.salida-b.salida);
       const espera = g.nads.slice(g.next);
       const sep = (r, txt, cls) => `<div class="serie-sep${cls || ''}" style="--sc:${serieCol(r)}">${txt}</div>`;
       const tarjetas = []; let ultR = null;
       const variasSeries = previos.length > 0;   // con una sola serie en la calle, la franja de cada tarjeta ya lo dice todo: sin separadores
-      [...previos, ...salidos].forEach(f => { if (variasSeries && f.ronda !== ultR) { ultR = f.ronda; tarjetas.push(sep(f.ronda, `SERIE ${f.ronda}`)); } tarjetas.push(renderSwCard(f, now)); });
+      [...previos, ...salidos].forEach(f => { if (variasSeries && f.ronda !== ultR) { ultR = f.ronda; tarjetas.push(sep(f.ronda, `SERIE ${f.ronda}`)); } tarjetas.push(renderSwCard(f, now, f.key === proximo)); });
       if (espera.length) { if (variasSeries) tarjetas.push(sep(SA.ronda, `PENDIENTES · S${SA.ronda}`, ' pend')); espera.forEach((n, i) => tarjetas.push(renderEsperaCard(n, i === 0 && SA.noSale.has(g.gId)))); }
       return `<div class="lane-col" style="--lc:${g.color};--lt:${laneTxt(g.color)}">
         <div class="lane-head">${esc(laneShort(g))}</div>
@@ -3429,7 +3424,27 @@ function renderEsperaCard(n, noSale) {
   </div>${hayTramos() ? HUECO_EXTRA : ''}`;
 }
 // Tarjeta de un nadador que salió: en el agua toda la tarjeta es el botón; al llegar se queda en su sitio con su tiempo
-function renderSwCard(f, now) {
+function proximoEnCalle(enAgua) {
+  const candidatos = enAgua.filter(f => !f.descHasta);
+  const tramo = (f, i) => f.rota?.tramos[i] || (f.tramos > 1 ? 50 : f.dist) || 50;
+  const ritmoMedido = f => {
+    const i = f.parc.length - 1;
+    if (i < 0) return null;
+    const ms = f.parc[i] - (i ? f.parc[i-1] : 0);
+    return ms > 0 ? ms / tramo(f, i) : null;
+  };
+  const ritmos = candidatos.map(ritmoMedido).filter(r => r > 0);
+  const referencia = ritmos.length ? ritmos.reduce((a,b)=>a+b,0)/ritmos.length : 1000;
+  let primero = null, menorHora = Infinity;
+  for (const f of candidatos) {
+    const ritmo = ritmoMedido(f) || (f.obj?.cs > 0 && f.dist > 0 ? f.obj.cs * 10 / f.dist : referencia);
+    const ultimo = f.parc.length ? f.parc[f.parc.length-1] : 0;
+    const hora = f.t0 + (f.rota ? rotaPausa(f) : 0) + ultimo + tramo(f, f.parc.length) * ritmo;
+    if (hora < menorHora) { primero = f.key; menorHora = hora; }
+  }
+  return primero;
+}
+function renderSwCard(f, now, proximo) {
   const done = f.ms != null;
   const conParc = f.tramos > 1;
   // Etiqueta de serie con su color en todas las tarjetas; las de la serie anterior, además, en otro tono
@@ -3468,7 +3483,7 @@ function renderSwCard(f, now) {
   const t0 = f.t0 + (f.rota ? rotaPausa(f) : 0);   // rota: el reloj marca lo nadado, sin los descansos
   const recienSale = f.rota && f.salioEn && now - f.salioEn < 3000;
   const salio = !f.rota && f.salioEn && now - f.salioEn < 3000;   // acaba de dar la salida: destello verde para ver que ha salido
-  return `<button class="sw-card${esParcial?' parcial':''}${recienSale||salio?' rota-sale':''}${cls}" data-est="${etq('NADANDO')}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}" data-action="llego" data-key="${esc(f.key)}">
+  return `<button ${proximo ? 'aria-description="Próximo toque previsto en esta calle"' : ''} class="sw-card${proximo?' proximo':''}${esParcial?' parcial':''}${recienSale||salio?' rota-sale':''}${cls}" data-est="${etq('NADANDO')}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}" data-action="llego" data-key="${esc(f.key)}">
       <span class="sw-nm${muchas && nomF.split(' ').some(w => w.length >= 8) ? ' largo' : ''}">${esc(nomF)}${f.nota?' 📝':''}</span>
       <span class="sw-clk live-clk" data-t0="${t0}">${fmtTime(now-t0)}</span>
       ${ultimo!=null?`<span class="sw-last">${metros(f.parc.length)}m ${fmtTime(ultimo)}${f.obj && f.dist ? ` ${difRitmo(ultimo - f.obj.cs*10*metros(f.parc.length)/f.dist)}` : ''}</span>`:''}
