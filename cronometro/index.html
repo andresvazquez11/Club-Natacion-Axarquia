@@ -487,6 +487,7 @@ html .inicio-extra summary{min-height:48px}
  .individual-parciales{width:100%;text-align:right;font-variant-numeric:tabular-nums}.individual-parciales th,.individual-parciales td{padding:8px}.individual-parciales th:first-child{text-align:left}
 html .lanes-grid button.sw-card.proximo{outline:3px solid #ffdc79;outline-offset:-3px}
  .individual{max-width:520px;margin:auto}.individual h1{font-size:clamp(26px,7vw,38px);margin:8px 0}.individual-config,.individual-acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px}.individual-reloj{display:grid;justify-items:center;gap:10px;margin:18px 0;padding:24px 12px!important}.individual-reloj strong{font-size:clamp(45px,14vw,76px);font-variant-numeric:tabular-nums;line-height:1.15}.individual-acciones button{min-height:60px}.individual-persona{width:100%;text-align:left;display:grid;gap:3px;padding:12px;border:0;border-bottom:1px solid #639683;background:transparent;color:inherit;font:inherit}.individual-persona small{color:#235747}
+html .individual-refs{margin:14px 0}.individual-refs h2{font-size:17px;margin:0 0 10px}.individual-ref{margin:0 0 10px}.individual-ref>div{display:flex;justify-content:space-between;gap:8px}.individual-ref progress{display:block;width:100%;height:9px;margin:4px 0;accent-color:#6ee7d0}
 </style>
 <div id="app"><div class="center-msg"><h2>Cargando...</h2></div></div>
 <script>
@@ -1206,6 +1207,11 @@ function startClock() {
     document.querySelectorAll('.live-clk[data-t0]').forEach(el => {
       el.textContent = el.dataset.fmt === 'nado' ? fmtNado(now - Number(el.dataset.t0)) : fmtTime(now - Number(el.dataset.t0));
     });
+    if (SA.individual) for (const fila of document.querySelectorAll('[data-ref-ms]')) {
+      const ms = now - Number(fila.dataset.refInicio), objetivo = Number(fila.dataset.refMs);
+      fila.querySelector('progress').value = Math.max(0, Math.min(ms, objetivo));
+      fila.querySelector('small').textContent = diferenciaIndividual(ms, objetivo, false);
+    }
     if (!SA.editando && SA.ciclo && SA.auto && SA.nSalida > 0 && quedanPorSalir()) {
       const e = cicloEstado(SA.tUltSalida, SA.ciclo, now, true);
       const cd = document.getElementById('live-ciclo');
@@ -2502,7 +2508,7 @@ function render() {
 const MANUAL_URL = 'manual.pdf';
 const MANUAL_LINK = `<a class="manual-link" href="${MANUAL_URL}" target="_blank" rel="noopener">📘 ¿Primera vez? Lee el manual de uso</a>`;
 // Versión de la app: la misma cifra que la caché de sw.js (crono-vN). Al publicar cambios se suben las dos.
-const APP_VERSION = 'v37';
+const APP_VERSION = 'v38';
 const FIRMA_HTML = `<div class="firma">Cronómetro CNA <b>${APP_VERSION}</b> · Desarrollado por <a href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">@andresvazquez11</a></div>`;
 const TAB_DE = {'planes-todos':'home', home:'home', resultados:'home', historial:'historial', 'hist-det':'historial', nadadores:'nadadores', evolucion:'nadadores', 'evolucion-nad':'nadadores'};
 // Aviso temporal abajo con las novedades de la v25 (hasta el 15/12/2026); «Entendido» lo oculta para siempre en ese móvil
@@ -3281,6 +3287,14 @@ function buscarIndividual(texto) {
     || '<p class="muted" role="status">No hay coincidencias</p>';
 }
 
+function diferenciaIndividual(ms, objetivo, final) {
+  const d = ms - objetivo;
+  if (Math.abs(d) < 50) return 'Iguala la marca';
+  const segundos = (Math.abs(d)/1000).toFixed(1).replace('.', ',');
+  if (final) return `${segundos} s más ${d < 0 ? 'rápido' : 'lento'}`;
+  return d < 0 ? `Faltan ${segundos} s para alcanzar ese tiempo` : `El reloj pasó esa marca por ${segundos} s`;
+}
+
 function renderIndividual() {
   const ses = route.screen === 'en-curso' ? SA : null;
   const config = ses || PS;
@@ -3288,10 +3302,12 @@ function renderIndividual() {
   const activo = ses?.agua[0], ultimo = ses?.llegados.at(-1), marca = activo || ultimo;
   const ms = activo ? Date.now() - activo.t0 : ultimo?.ms || 0;
   const tramos = tramosDe(ultimo ? [...ultimo.parc, ultimo.ms] : activo?.parc);
-  const historial = getSwimmerSessions(n.id, {estilo:config.estilo, dist:config.dist});
-  const comparar = historial.filter(h => !ultimo || h.fecha < (S.sesiones.find(x=>x.id===ses.sesId)?.fecha || 0));
-  const mejor = comparar.length ? Math.min(...comparar.map(h=>h.ms)) : null;
-  const referencias = ultimo ? comparaHTML(comparaciones(n.id, ultimo.estilo, ultimo.dist, ultimo.ms, ultimo.resId, ultimo.t0, ses.sesId)) : '';
+  const refs = comparaciones(n.id, config.estilo, config.dist, ms, ultimo?.resId, marca?.t0, ses?.sesId);
+  const referencias = [
+    ['Mejor competición', refs.comp?.cs * 10],
+    ['Mejor entreno', refs.ent?.ms],
+    ['Último entreno', refs.ult?.ms]
+  ].filter(([, tiempo]) => tiempo > 0);
   const opciones = (items, actual, label) => items.map(v=>`<option value="${esc(v)}" ${v===actual?'selected':''}>${esc(label(v))}</option>`).join('');
   return `<div class="individual">
     <div class="row"><button class="back-btn" data-action="${ses?'finalizar-sesion':'home'}">${ses ? (ses.finArmed?'Confirmar cierre':'Cerrar') : '‹ Nadadores'}</button></div>
@@ -3310,13 +3326,20 @@ function renderIndividual() {
       <button class="btn btn-surf individual-toque" data-action="individual-parcial" data-key="${esc(activo.key)}">Parcial</button>
       <button class="salida-btn individual-toque" data-action="llego-directo" data-key="${esc(activo.key)}">Llegada</button>
     </div>` : `<button class="salida-btn" data-action="individual-salida" ${PS?.guardando?'disabled':''}>${ultimo?'Otra salida':PS?.guardando?'Preparando…':'Salida'}</button>`}
-    ${marca?.parc.length ? `<details class="inicio-extra"><summary>Parciales · ${marca.parc.length}</summary><table class="individual-parciales"><thead><tr><th>Tramo</th><th>Tiempo</th><th>Acumulado</th></tr></thead><tbody>
+    <section class="card individual-refs">
+      <h2>Comparar con sus marcas</h2>
+      ${referencias.map(([label, objetivo]) => `<div class="individual-ref"${activo ? ` data-ref-ms="${objetivo}" data-ref-inicio="${activo.t0}"` : ''}>
+        <div><b>${label}</b><span>${fmtTime(objetivo)}</span></div>
+        <progress aria-label="${label}: tiempo transcurrido respecto a la marca" max="${objetivo}" value="${Math.min(ms,objetivo)}"></progress>
+        <small>${marca ? diferenciaIndividual(ms, objetivo, !!ultimo) : ''}</small>
+      </div>`).join('') || '<p class="muted">Aún no hay marcas para este estilo y distancia.</p>'}
+      ${activo && referencias.length ? '<small class="muted">Las barras comparan el reloj con cada tiempo final.</small>' : ''}
+      ${ultimo?.marca ? `<p>${MARCA_TXT[ultimo.marca]}</p>` : ''}
+    </section>
+    ${marca?.parc.length ? `<section class="card individual-refs"><h2>Parciales</h2><table class="individual-parciales"><thead><tr><th>Tramo</th><th>Tiempo</th><th>Acumulado</th></tr></thead><tbody>
       ${tramos.map((t,i)=>`<tr><th>${ultimo && i===tramos.length-1 ? 'Llegada' : i+1}</th><td>${fmtTime(t)}</td><td>${fmtTime(marca.parc[i] ?? ultimo?.ms)}</td></tr>`).join('')}</tbody></table>
-      ${activo?`<button class="btn btn-surf" data-action="deshacer-parcial" data-key="${esc(activo.key)}">Deshacer último parcial</button>`:''}</details>` : ''}
-    ${mejor != null || ultimo ? `<details class="inicio-extra"><summary>Referencias y marca</summary>
-      ${ultimo ? referencias : mejor!=null ? `<p>Mejor entreno anterior · ${fmtTime(mejor)}</p>` : ''}
-      ${ultimo?.marca?`<p>${MARCA_TXT[ultimo.marca]}</p>`:''}
-      ${ultimo?`<button class="btn btn-surf" data-action="deshacer" data-key="${esc(ultimo.key)}">Deshacer llegada</button>`:''}</details>` : ''}
+      ${activo?`<button class="btn btn-surf" data-action="deshacer-parcial" data-key="${esc(activo.key)}">Deshacer último parcial</button>`:''}</section>` : ''}
+    ${ultimo?`<button class="btn btn-surf" data-action="deshacer" data-key="${esc(ultimo.key)}">Deshacer llegada</button>`:''}
   </div>`;
 }
 
