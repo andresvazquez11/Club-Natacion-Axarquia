@@ -1163,7 +1163,7 @@ function navPreparar(eqId, nadador = null, individual = false) {
   // Start with one empty lane, coaches fill it from club search
   PS = {eqId, estilo:null, dist:null, notas:'',
         sinGrupo:[], grupos:[{key:'calle1', nombre:'Calle 1', nads:[]}],
-        sel:new Set(), grupoSearch:{}, clubCat:null, parciales:false, ciclo:null, auto:false, desc:null, descAuto:false, relojAtras:true, inicio:'agua', comp:false, porNadador:false, extras:new Set(),
+        sel:new Set(), grupoSearch:{}, clubCat:null, parciales:true, ciclo:null, auto:false, desc:null, descAuto:false, relojAtras:true, inicio:'agua', comp:false, porNadador:false, extras:new Set(),
         oferta: plantillaUsable(), showOpts:false, guardando:false, nombreGuardar:'', dispMenuOpen:false};
   if (nadador) {
     PS.oferta = null;
@@ -1483,7 +1483,7 @@ function llegoNad(key, t) {
   if (a.ritmo) extra.ritmo = {ref: a.ritmo.ref, mano: a.ritmo.mano, ...(a.ritmo.mas != null ? {mas: a.ritmo.mas, tol: a.ritmo.tol} : {}),
     cs: a.obj ? a.obj.cs : null, base: a.obj ? a.obj.base : null};
   if (a.nota) extra.nota = a.nota;
-  if (SA.individual && a.parc.length) extra.parciales = [...a.parc, ms];
+  if (a.tramos === 1 && a.parc.length) extra.parciales = [...a.parc, ms];
   else if (a.tramos > 1) extra.parciales = [...a.parc, ...Array(Math.max(0, a.tramos-1-a.parc.length)).fill(null), ms]; // acumulados cada 50 m (null = no tomado)
   const resId = DB.guardarRes(SA.sesId, a.nId, a.gId, ms, 'grupo', extra);
   const rec = {...a, ms, resId, tLleg: Date.now()};
@@ -2508,7 +2508,7 @@ function render() {
 const MANUAL_URL = 'manual.pdf';
 const MANUAL_LINK = `<a class="manual-link" href="${MANUAL_URL}" target="_blank" rel="noopener">📘 ¿Primera vez? Lee el manual de uso</a>`;
 // Versión de la app: la misma cifra que la caché de sw.js (crono-vN). Al publicar cambios se suben las dos.
-const APP_VERSION = 'v38';
+const APP_VERSION = 'v39';
 const FIRMA_HTML = `<div class="firma">Cronómetro CNA <b>${APP_VERSION}</b> · Desarrollado por <a href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">@andresvazquez11</a></div>`;
 const TAB_DE = {'planes-todos':'home', home:'home', resultados:'home', historial:'historial', 'hist-det':'historial', nadadores:'nadadores', evolucion:'nadadores', 'evolucion-nad':'nadadores'};
 // Aviso temporal abajo con las novedades de la v25 (hasta el 15/12/2026); «Entendido» lo oculta para siempre en ese móvil
@@ -3046,7 +3046,7 @@ const cicloObj = t => t === 'ps' ? PS : t === 'plan' ? (PS && PS.plan) : t === '
 
 // ── Planes: entrenos preparados en casa (calles + lista de series) ──
 function misPlanes() { return S.planes.filter(esMio).sort((a,b)=>(b.ts||0)-(a.ts||0)); }
-const serieVacia = () => ({estilo:'libre', dist:50, parciales:false, ciclo:null, auto:false, inicio:'agua', comp:false, porNadador:false, rota:null, ritmo:null});
+const serieVacia = () => ({estilo:'libre', dist:50, parciales:true, ciclo:null, auto:false, inicio:'agua', comp:false, porNadador:false, rota:null, ritmo:null});
 // Abre preparar en modo plan: el mismo tablero de calles y, en lugar de estilo/distancia, la lista de series
 function abrirPlan(id) {
   const p = id ? S.planes.find(x=>x.id===id) : null;
@@ -3323,7 +3323,7 @@ function renderIndividual() {
       ${marca?.parc.length ? `<span>Último tramo · ${fmtTime(tramos.at(-1))}</span>` : ''}
     </div>
     ${activo ? `<div class="individual-acciones">
-      <button class="btn btn-surf individual-toque" data-action="individual-parcial" data-key="${esc(activo.key)}">Parcial</button>
+      <button class="btn btn-surf individual-toque" data-action="parcial-manual" data-key="${esc(activo.key)}">Parcial</button>
       <button class="salida-btn individual-toque" data-action="llego-directo" data-key="${esc(activo.key)}">Llegada</button>
     </div>` : `<button class="salida-btn" data-action="individual-salida" ${PS?.guardando?'disabled':''}>${ultimo?'Otra salida':PS?.guardando?'Preparando…':'Salida'}</button>`}
     <section class="card individual-refs">
@@ -3500,7 +3500,7 @@ function renderEsperaCard(n, noSale) {
   return `<div class="sw-card espera" data-est="S${SA.ronda} · ${noSale?'NO SALE':'PENDIENTE'}" data-ec="${noSale?'NO':'S'+SA.ronda}" data-nid="${esc(n.nId)}" style="--sc:${serieCol(SA.ronda)}">
     <span class="sw-nm${SA.grupos.length > 4 && nomCorto(n.n, nombresGrupo(), 4).split(' ').some(w => w.length >= 8) ? ' largo' : ''}">${esc(SA.grupos.length > 4 ? nomCorto(n.n, nombresGrupo(), 4) : n.n)}${SA.notasEsp && SA.notasEsp[n.nId] ? ' 📝' : ''}</span>${selEst}
     ${selEst ? '' : '<span class="sw-act">⏳</span>'}
-  </div>${hayTramos() ? HUECO_EXTRA : ''}`;
+  </div>${HUECO_EXTRA}`;
 }
 // Tarjeta de un nadador que salió: en el agua toda la tarjeta es el botón; al llegar se queda en su sitio con su tiempo
 function proximoEnCalle(enAgua) {
@@ -3542,10 +3542,10 @@ function renderSwCard(f, now, proximo) {
         : `<span class="sw-obj">${difRitmo(f.ms - f.obj.cs*10)} vs ${f.obj.ref === 'mio' ? 'su ritmo' : 'ritmo ' + f.obj.ref}</span>`) : ''}
       ${f.marca?`<span class="sw-marca">${(muchas ? MARCA_CORTA : MARCA_TXT)[f.marca]}</span>`:''}
       <span class="sw-act">✓ Llegó</span>
-    </div>${conParc ? HUECO_EXTRA : ''}`;
+    </div>${HUECO_EXTRA}`;
   }
   const esParcial = conParc && f.parc.length < f.tramos-1;
-  const ultimo = conParc && f.parc.length ? f.parc[f.parc.length-1] : null;
+  const ultimo = f.parc.length ? f.parc[f.parc.length-1] : null;
   // Metros hechos tras n toques: de 50 en 50, o los tramos de la rota
   const metros = n => f.rota ? f.rota.tramos.slice(0, n).reduce((s,x)=>s+x, 0) : n*50;
   if (f.rota && f.descHasta) {   // descansando en la pared: cuenta atrás grande y el tramo que viene
@@ -3565,14 +3565,15 @@ function renderSwCard(f, now, proximo) {
   return `<button ${proximo ? 'aria-description="Próximo toque previsto en esta calle"' : ''} class="sw-card${proximo?' proximo':''}${esParcial?' parcial':''}${recienSale||salio?' rota-sale':''}${cls}" data-est="${etq('NADANDO')}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}" data-action="llego" data-key="${esc(f.key)}">
       <span class="sw-nm${muchas && nomF.split(' ').some(w => w.length >= 8) ? ' largo' : ''}">${esc(nomF)}${f.nota?' 📝':''}</span>
       <span class="sw-clk live-clk" data-t0="${t0}">${fmtTime(now-t0)}</span>
-      ${ultimo!=null?`<span class="sw-last">${metros(f.parc.length)}m ${fmtTime(ultimo)}${f.obj && f.dist ? ` ${difRitmo(ultimo - f.obj.cs*10*metros(f.parc.length)/f.dist)}` : ''}</span>`:''}
+      ${ultimo!=null?`<span class="sw-last">${conParc ? metros(f.parc.length)+'m' : 'Parcial'} ${fmtTime(ultimo)}${conParc && f.obj && f.dist ? ` ${difRitmo(ultimo - f.obj.cs*10*metros(f.parc.length)/f.dist)}` : ''}</span>`:''}
       ${f.obj && ultimo==null ? `<span class="sw-obj">obj. ${fmtTime(f.obj.cs*10)}</span>` : ''}
-      <span class="sw-act">${recienSale?`<small>¡sale!</small>${f.rota.tramos[f.parc.length]} m`:salio?'<small>¡SALIÓ!</small>LLEGÓ':esParcial?`<small>${f.rota?'pared':'parcial'}</small>${metros(f.parc.length+1)} m`:'LLEGÓ'}</span>
+      <span class="sw-act">${recienSale?`<small>¡sale!</small>${f.rota.tramos[f.parc.length]} m`:esParcial?`<small>${f.rota?'pared':'parcial'}</small>${metros(f.parc.length+1)} m`:salio?'<small>¡SALIÓ!</small>LLEGÓ':'LLEGÓ'}</span>
     </button>
-    ${conParc ? `<div class="sw-extra">
+    <div class="sw-extra">
+      ${!conParc ? `<button class="sw-mini individual-toque" data-action="parcial-manual" data-key="${esc(f.key)}">Parcial</button>` : ''}
       ${f.parc.length?`<button class="sw-mini" data-action="deshacer-parcial" data-key="${esc(f.key)}" aria-label="Deshacer parcial">↶</button>`:''}
       ${esParcial?`<button class="sw-mini fin" data-action="llego-directo" data-key="${esc(f.key)}">🏁 Llegó</button>`:''}
-    </div>` : ''}`;
+    </div>`;
 }
 
 // ── Relevos: cada calle es un equipo. Salen todas las calles a la vez; cada toque cierra la posta de un nadador
@@ -4715,8 +4716,8 @@ document.getElementById('app').addEventListener('click', async function(e) {
       }
       break;
     }
-    case 'individual-parcial': {
-      const a = SA?.individual && SA.agua.find(f=>f.key===btn.dataset.key);
+    case 'parcial-manual': {
+      const a = SA?.agua.find(f=>f.key===btn.dataset.key && f.tramos===1);
       const t = tiempoToque(btn);
       if (a && t - Math.max(a.t0, a.tUlt) > 250) {
         a.parc.push(t-a.t0); a.tUlt = t; vibrar(20); render();
@@ -4845,7 +4846,7 @@ document.getElementById('app').addEventListener('click', async function(e) {
     case 'entre-abrir':     if (SA) { SA.entreAbierto = !SA.entreAbierto; render(); } break;
     case 'desc-no-mas':     if (SA) { const d = descansoActivo(); if (d) SA.descOff = d.r; render(); } break;
     case 'siguiente-salida': desbloquearAudio(); siguienteYSalir(tiempoToque(btn)); break;   // un solo toque: pasa a la serie siguiente y da su primera salida
-    case 'ns-abrir':        if (SA) { SA.nuevaSerie = {estilo:SA.estilo, dist:SA.dist, parciales:SA.parciales, ciclo:SA.ciclo, auto:!!SA.ciclo, inicio:SA.inicio, comp:SA.comp, porNadador:SA.porNadador, relevo: SA.relevo ? {...SA.relevo, estilos:[...SA.relevo.estilos]} : null, rota: copiaRota(SA.rota), ritmo: SA.ritmo ? {...SA.ritmo} : null, porCalle: !!SA.pruebaCalle, pruebaCalle: copiaPC(SA.pruebaCalle)}; render(); } break;
+    case 'ns-abrir':        if (SA) { SA.nuevaSerie = {estilo:SA.estilo, dist:SA.dist, parciales:SA.parciales || !(distMax(SA) > 50), ciclo:SA.ciclo, auto:!!SA.ciclo, inicio:SA.inicio, comp:SA.comp, porNadador:SA.porNadador, relevo: SA.relevo ? {...SA.relevo, estilos:[...SA.relevo.estilos]} : null, rota: copiaRota(SA.rota), ritmo: SA.ritmo ? {...SA.ritmo} : null, porCalle: !!SA.pruebaCalle, pruebaCalle: copiaPC(SA.pruebaCalle)}; render(); } break;
     // Siguiente serie sin esperar a los que aún nadan: la del plan si hay, si no la misma
     case 'serie-ya':        if (SA) { if (SA.plan && SA.plan.series[SA.planIdx+1]) { SA.planIdx++; repetirSerie(SA.plan.series[SA.planIdx]); } else repetirSerie(); } break;
     case 'inicio':          { saveNotas(); planNombre(); const o = cicloObj(btn.dataset.t); if (o && !o.comp) { o.inicio = btn.dataset.v === 'plataforma' ? 'plataforma' : 'agua'; render(); } break; }

@@ -643,6 +643,31 @@ function entMontarGraficaDia(host, G) {
    Arriba el nadador y sus números; abajo el selector de series. Todo con aviso al pasar el dedo.
    El cronómetro guarda los parciales acumulados en milésimas cada 50 m (el último es el tiempo final; null = no tomado).
    Solo valen las series completas de más de 50 m que no son rota (en la rota cada parcial es el final de un tramo). */
+// El cronómetro guarda tiempos acumulados. Un toque ausente deja un hueco.
+function entDetalleParciales(t) {
+  if (!Array.isArray(t?.parciales) || t.parciales.length < 2) return [];
+  const acumulados = t.parciales.map(v => typeof v === 'number' && v > 0 ? v : null);
+  if (!acumulados.slice(0, -1).some(v => v != null)) return [];
+  return acumulados.map((ms, i) => {
+    const anterior = i ? acumulados[i - 1] : 0;
+    return {acumulado: ms == null ? null : entCs(ms),
+      tramo: ms != null && anterior != null && ms > anterior ? entCs(ms - anterior) : null};
+  });
+}
+
+function entParcialesEnTabla(t) {
+  const puntos = entDetalleParciales(t);
+  const max = Math.max(1, ...puntos.map(p => p.tramo || 0));
+  const mejor = Math.min(...puntos.filter(p => p.tramo > 0).map(p => p.tramo));
+  return `<div class="ent-splits" style="text-align:left;white-space:normal;min-width:132px">
+    <small>Tramo · tiempo / acumulado</small>
+    ${puntos.map((p, i) => `<div style="margin:8px 0">
+      <small>${i + 1} · <b>${p.tramo == null ? '—' : fmt(p.tramo)}</b> / ${p.acumulado == null ? '—' : fmt(p.acumulado)}</small>
+      ${p.tramo == null ? '' : `<div aria-hidden="true" style="width:${100*p.tramo/max}%;height:6px;border-radius:4px;background:${p.tramo === mejor ? '#58be9e' : '#658fd2'}"></div>`}
+    </div>`).join('')}
+  </div>`;
+}
+
 function entParciales(t) {
   if (!t || t.rota || !Array.isArray(t.parciales) || !(t.dist > 50) || t.dist % 50) return null;
   const p = t.parciales.map(v => v == null ? NaN : Number(v));
@@ -1209,6 +1234,7 @@ function pintarEntrenamientos(host, f) {
       <label style="display:grid;gap:6px;margin:8px 0">Buscar nadador<input type="search" data-ent-busca placeholder="Nombre o apellido"></label><p data-ent-sin-coincidencias hidden>Sin coincidencias en este entreno.</p>
       <div class="tw"><table class="rt ent-mat"><tr><th>Nadador</th>${tabla.series.map(s => `<th class="num${s.comp ? ' ent-col-comp' : ''}">${serieTxt(s)}<span class="tiny">${s.hora || '&nbsp;'}${s.comp ? ' · <b>simulación de competición</b>' : s.inicio === 'plataforma' ? ' · plataforma' : ''}</span></th>`).join('')}</tr>
         ${tabla.filas.map(x => `<tr data-ent-nombre="${esc(x.n)}"><td style="white-space:nowrap"><b>${fichaA(x.rfen, esc(x.n))}</b>${entAn(x.y)}</td>${tabla.series.map(s => { const t = x.t[s.ronda], c = s.comp ? ' ent-col-comp' : '';
+          if (t && entDetalleParciales(t).length) return `<td class="num${c}"><details><summary style="cursor:pointer" aria-label="Parciales de ${esc(x.n)}, serie ${s.ronda}"><b class="${t.cs === mejorDe[s.ronda] ? 'good' : ''}">${fmt(t.cs)}</b> <small>Parciales</small></summary>${entParcialesEnTabla(t)}</details></td>`;
           return t ? `<td class="num${c}">${t.cs === mejorDe[s.ronda] ? `<b class="good">${fmt(t.cs)}</b>` : fmt(t.cs)}</td>` : `<td class="num vacia${c}">—</td>`; }).join('')}</tr>`).join('')}</table></div>
       <p class="tiny muted" style="margin-top:4px">En verde, el más rápido de cada serie. Pulsa un nombre para abrir su ficha.</p>
       ${entCallesHTML(tabla)}</details>
