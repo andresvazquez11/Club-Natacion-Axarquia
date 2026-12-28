@@ -413,13 +413,14 @@ def unir_marcas(*pares):
 
 
 # ── Clasificación para el Campeonato de Andalucía Alevín (circulares FAN NAT.10-26 y NAT.13-26) ──
+# «hasta» es el día en que la FAN cierra el ranking («RANKING: 12/01/27» y «RANKING: 01/06/27» en la circular NAT.01-26)
 CLASIFICACION = {
     'inv': {'nombre': 'Campeonato de Andalucía Alevín de invierno', 'circular': 'NAT.10/26',
             'pruebas': ['100 Mariposa', '100 Espalda', '100 Braza', '100 Libre'],
-            'desde': date(2026, 1, 1), 'años': (2014, 2015), 'corte': 120},
+            'desde': date(2026, 1, 1), 'hasta': date(2027, 1, 12), 'años': (2014, 2015), 'corte': 120},
     'ver': {'nombre': 'Campeonato de Andalucía Alevín de verano', 'circular': 'NAT.13/26',
             'pruebas': ['100 Mariposa', '100 Espalda', '100 Braza', '200 Libre'],
-            'desde': date(2026, 9, 1), 'años': (2015,), 'corte': 120},
+            'desde': date(2026, 9, 1), 'hasta': date(2027, 6, 1), 'años': (2015,), 'corte': 120},
 }
 
 
@@ -430,13 +431,13 @@ def clasificacion_andalucia(marcas, info, club):
     out = {}
     for k, C in CLASIFICACION.items():
         out[k] = {'nombre': C['nombre'], 'circular': C['circular'], 'pruebas': C['pruebas'],
-                  'desde': C['desde'].isoformat(), 'corte': C['corte'], 'amb': {}}
+                  'desde': C['desde'].isoformat(), 'hasta': C['hasta'].isoformat(), 'corte': C['corte'], 'amb': {}}
         for g in ('M', 'F'):
             for y in C['años']:
                 mejor = defaultdict(dict)   # pid → prueba → mejores pts
                 for ev in C['pruebas']:
                     for d, cs, pid, t, pl, pts in marcas.get((g, y, ev), []):
-                        if d < C['desde'] or not info.get(pid, (False,))[0]:
+                        if not C['desde'] <= d <= C['hasta'] or not info.get(pid, (False,))[0]:
                             continue
                         if pts > mejor[pid].get(ev, 0):
                             mejor[pid][ev] = pts

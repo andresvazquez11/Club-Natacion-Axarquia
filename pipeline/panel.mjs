@@ -67,7 +67,7 @@ for (const s of DATA.swimmers) {
     lista.push(o); }
   // campeonatos por ranking de puntos (Alevín)
   for (const [k, c] of Object.entries(H.clasif)) { const a = c.amb[`${s.g}|${s.y}`]; if (!a) continue; const me = a.club[id];
-    lista.push({id: 'rk-' + k, amb: 'an', nombre: c.nombre, d1: k === 'inv' ? '2027-01-29' : '2027-06-18', d2: k === 'inv' ? '2027-01-31' : '2027-06-20', lugar: k === 'inv' ? 'Cádiz' : 'Dos Hermanas', circ: c.circular, desde: c.desde, rk: {pruebas: c.pruebas, plazas: c.corte, corte: a.corte, n: a.n, me: me || null, primero: a.top[0][3]}}); }
+    lista.push({id: 'rk-' + k, amb: 'an', nombre: c.nombre, d1: k === 'inv' ? '2027-01-29' : '2027-06-18', d2: k === 'inv' ? '2027-01-31' : '2027-06-20', lugar: k === 'inv' ? 'Cádiz' : 'Dos Hermanas', circ: c.circular, desde: c.desde, hasta: c.hasta || null, rk: {pruebas: c.pruebas, plazas: c.corte, corte: a.corte, n: a.n, me: me || null, primero: a.top[0][3]}}); }
   lista.sort((a, b) => a.d1 < b.d1 ? -1 : 1);
   // última competición con parciales
   const pr = (PAR.n[id] || []), ult = pr.length ? pr.reduce((a, b) => b[1] > a[1] ? b : a)[0] : null;
@@ -85,7 +85,7 @@ for (const s of out.nad) {
   for (const c of s.ctos) for (const ev of (c.rk ? c.rk.pruebas : [])) w[ev] = (DATA.wr[s.g] || {})[ev];
   const t = JSON.stringify({...comun, wr: {[s.g]: w}, curvas: {}, franjas, prox: out.prox.filter(p => PNL.leToca(s, p[2])), s}); kb += t.length; fs.writeFileSync(path.join(SAL, s.id + '.json'), t);
 }
-const CT = new Map(); for (const s of out.nad) for (const c of s.ctos) { if (!c.rk && !c.min) continue; const o = CT.get(c.id) || {id: c.id, nombre: c.nombre, d1: c.d1, amb: c.amb, rk: !!c.rk, t: 0, ok: []}; o.t++; if (c.rk ? c.rk.me && c.rk.me.pts >= c.rk.corte : PNL.filas(s, c, CAL).some(r => r.ok)) o.ok.push(s.id); CT.set(c.id, o); }
+const CT = new Map(); for (const s of out.nad) for (const c of s.ctos) { if (!c.rk && !c.min) continue; const o = CT.get(c.id) || {id: c.id, nombre: c.nombre, d1: c.d1, amb: c.amb, rk: !!c.rk, t: 0, ok: [], casi: []}; o.t++; if (c.rk && c.rk.me && c.rk.me.pts >= c.rk.corte && c.rk.me.ev.includes(0)) o.casi.push(s.id); else if (c.rk ? c.rk.me && c.rk.me.pts >= c.rk.corte : PNL.filas(s, c, CAL).some(r => r.ok)) o.ok.push(s.id); CT.set(c.id, o); }
 fs.writeFileSync(path.join(SAL, 'nivel.json'), JSON.stringify(DETN));
 fs.writeFileSync(path.join(SAL, 'club.json'), JSON.stringify({hoy: HOY, nivel: NIVEL, nPar: out.nPar, nNad: out.nNad, prox: out.prox.map(p => [...p, PNL.piscinaDe(p[2])]), ctos: [...CT.values()].sort((a, b) => a.d1 < b.d1 ? -1 : 1),
   nad: out.nad.map(s => { const h = PNL.haceUnAnyo(s, HOY); return {id: s.id, dest: s.dest, anyo: [h.n, h.mejor, +h.media.toFixed(2)]}; })}));

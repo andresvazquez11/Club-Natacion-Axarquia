@@ -80,7 +80,7 @@ const TABLERO = (() => {
   function metas(s, D, estado, abre) {
     const con = s.ctos.filter(c => c.rk || c.min), L = (con.length ? con : s.ctos).slice(0, 3);
     return L.map(c => { let w = null; const [k, x] = estado(s, c);
-      if (c.rk) w = c.rk.me ? Math.min(100, Math.round(100 * c.rk.me.pts / Math.max(1, c.rk.corte))) : 0;
+      if (c.rk) w = c.rk.me && k !== 'p-m' && c.rk.me.pts >= c.rk.corte ? Math.round(100 * c.rk.me.ev.filter(Boolean).length / c.rk.pruebas.length) : c.rk.me ? Math.min(100, Math.round(100 * c.rk.me.pts / Math.max(1, c.rk.corte))) : 0;
       else if (c.min) { const F = filas(s, c, D.cal), q = F.find(r => r.pct !== null); w = F.some(r => r.ok) ? 100 : q ? Math.max(3, Math.round(100 - Math.min(25, Math.max(0, q.pct)) / 25 * 98)) : 0; }
       return {id: c.id, n: abre(c), f: c.ft || dia(c.d1), lugar: c.ft ? '' : c.lugar, w, ok: k === 'p-m', x}; });
   }

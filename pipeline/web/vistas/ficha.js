@@ -407,11 +407,11 @@ function pintarAndaluciaResumen(app, s) {
   cargarHistorial().then(async H => {
     const filas = [];
     for (const C of Object.values(H.clasif || {})) { const A = C.amb[`${s.g}|${s.y}`]; if (!A) continue;
-      const FAN = await marcasFanClasif(s, C.pruebas, C.desde), {me, prov, falta, dentro} = clasifMe(C, A, FAN, s);
+      const FAN = await marcasFanClasif(s, C.pruebas, C.desde, C.hasta), {me, prov, falta, dentro, casi} = clasifMe(C, A, FAN, s);
       const sinM = me ? C.pruebas.filter((e, i) => !me.ev[i]) : [], provP = C.pruebas.filter((e, i) => prov[i]);
-      filas.push(!me ? `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b><span class="tiny muted" style="display:block">Todavía sin marcas válidas en estas pruebas desde el ${dfmt(C.desde)}</span></span><span class="dcha">›</span></a>`
-        : `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b>: ${me.prov ? 'puesto por recalcular (sus marcas nuevas de la FAN aún no están en la RFEN)' : `<b>${me.pos}º de ${A.n}</b> andaluces nacidos en ${s.y}`} · <b class="${dentro ? 'good' : 'bad'}">${dentro ? '✓ Dentro' : 'Fuera'}</b>
-          <span class="tiny muted" style="display:block">Corte: ${C.corte}º${A.corte !== null ? ` (${A.corte} pts)` : ''} · ${dentro ? (A.corte !== null && !me.prov ? `margen ${me.pts - A.corte} pts` : 'entra') : `le faltan ${falta} pts`} · ${me.pts} pts</span></span><span class="dcha">›</span></a>`
+      filas.push(!me ? `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b><span class="tiny muted" style="display:block">Todavía sin marcas válidas en estas pruebas (${clasifPlazo(C)})</span></span><span class="dcha">›</span></a>`
+        : `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b>: ${me.prov ? 'puesto por recalcular (sus marcas nuevas de la FAN aún no están en la RFEN)' : `<b>${me.pos}º de ${A.n}</b> andaluces nacidos en ${s.y}`} · <b class="${dentro ? 'good' : casi ? 'sun' : 'bad'}">${dentro ? '✓ Dentro' : casi ? 'Le falta nadar ' + sinM.map(esc).join(', ') : 'Fuera'}</b>
+          <span class="tiny muted" style="display:block">Corte: ${C.corte}º${A.corte !== null ? ` (${A.corte} pts)` : ''} · ${dentro || casi ? (A.corte !== null && !me.prov ? `margen ${me.pts - A.corte} pts` : 'entra por puntos') : `le faltan ${falta} pts`} · ${me.pts} pts</span></span><span class="dcha">›</span></a>`
         + (provP.length ? `<p class="an-linea"><b>Marca provisional de la FAN:</b> ${provP.map(esc).join(', ')}</p>` : '')
         + (sinM.length ? `<p class="an-linea"><b>Sin marca válida (suma 0 puntos):</b> ${sinM.map(esc).join(', ')}</p>` : '')); }
     filas.push(soloMin); pinta(filas);
@@ -591,10 +591,10 @@ function tabMinimas(s) {
    ranking territorial por año de nacimiento, entran los 120 primeros. Datos en historial.json. */
 /* Marcas de la FAN (resultados provisionales de las competiciones ya nadadas) que la RFEN aún no tiene: las competiciones guardadas (carreras/<id>.json)
    y el directo. Devuelve, por cada prueba de la clasificación, su mejor marca desde «desde»: {cs, pool, fecha, comp, pts} (puntos AQUA) o null. */
-async function marcasFanClasif(s, pruebas, desde) {
+async function marcasFanClasif(s, pruebas, desde, hasta = '9999') {
   const mejor = pruebas.map(() => null), g = s.g, id = String(s.id);
   const puntos = (ev, pool, cs) => { const w = (((DATA.wr || {})[g] || {})[ev] || {})[pool]; return w && cs > 0 ? Math.round(1000 * Math.pow(w / cs, 3)) : 0; };
-  const mira = (ev, pool, cs, fecha, comp) => { const i = pruebas.indexOf(ev); if (i < 0 || !pool || !cs || fecha < desde) return;
+  const mira = (ev, pool, cs, fecha, comp) => { const i = pruebas.indexOf(ev); if (i < 0 || !pool || !cs || fecha < desde || fecha > hasta) return;
     const p = puntos(ev, pool, cs); if (p && (!mejor[i] || p > mejor[i].pts)) mejor[i] = {cs, pool, fecha, comp, pts: p}; };
   try {
     if (typeof carIndice === 'function') for (const x of carLista(await carIndice())) { if (String(x[2]) < desde) continue;
@@ -607,19 +607,22 @@ async function marcasFanClasif(s, pruebas, desde) {
   return mejor;
 }
 /* Su situación en una clasificación por ranking (suma de puntos AQUA): {me, prov, falta, dentro}; las marcas provisionales de la FAN suman si valen más */
+const clasifPlazo = C => C.hasta ? `del ${dfmt(C.desde)} al ${dfmt(C.hasta)}` : `desde el ${dfmt(C.desde)}`;
 function clasifMe(C, A, FAN, s) {
   const ev = C.pruebas; let me = A.club[String(s.id)];
   const prov = ev.map((e, i) => FAN[i] && FAN[i].pts > (me && me.ev[i] || 0) ? FAN[i] : null);
   if (prov.some(Boolean)) { const evP = ev.map((e, i) => prov[i] ? prov[i].pts : (me && me.ev[i]) || 0); me = Object.assign({}, me || {pos: null}, {ev: evP, pts: evP.reduce((a, b) => a + b, 0), prov: true}); }
   const falta = me && A.corte !== null && me.pts < A.corte ? A.corte - me.pts : 0;
   const dentro = !me ? false : me.prov ? (A.corte === null || me.pts >= A.corte) : me.pos <= C.corte;
-  return {me, prov, falta, dentro};
+  // sin las cuatro pruebas nadadas en plazo no se da por dentro, aunque le lleguen los puntos (la circular no lo aclara)
+  const sin = me ? ev.filter((e, i) => !me.ev[i]) : [];
+  return {me, prov, falta, dentro: dentro && !sin.length, casi: dentro && sin.length > 0, sin};
 }
 function pintarClasif(s) {
   const host = document.getElementById('clasif-host'); if (!host) return;
   cargarHistorial().then(async H => {
     if (!document.body.contains(host)) return;
-    const fan = {}; for (const [k, C] of Object.entries(H.clasif || {})) fan[k] = await marcasFanClasif(s, C.pruebas, C.desde);
+    const fan = {}; for (const [k, C] of Object.entries(H.clasif || {})) fan[k] = await marcasFanClasif(s, C.pruebas, C.desde, C.hasta);
     if (!document.body.contains(host)) return;
     const amb = `${s.g}|${s.y}`;
     host.innerHTML = Object.entries(H.clasif || {}).map(([clave, C]) => {
@@ -627,20 +630,16 @@ function pintarClasif(s) {
       if (!C.amb[amb] && s.y === 2014 && C.pruebas.includes('200 Libre')) return `<div class="card" style="margin-bottom:12px"><h3>${C.nombre} <span class="muted small">· circular FAN ${C.circular}</span></h3>
         <p class="small" style="margin:0">Los nacidos en <b>2014</b> (segundo año) <b>no entran por ranking</b> en este campeonato, sino por <b>mínimas A y B</b>: sus mínimas, prueba a prueba, están justo debajo. El ranking de los 120 mejores es solo para los nacidos en 2015.</p></div>`;
       const cab = `<h3>${C.nombre} <span class="muted small">· circular FAN ${C.circular}</span></h3>
-        <p class="small muted" style="margin-bottom:10px">Entran los <b>${C.corte} mejores de Andalucía nacidos en ${s.y}</b> en la <b>suma de puntos AQUA</b> de ${ev.join(', ')} (marcas desde el ${dfmt(C.desde)}).</p>`;
+        <p class="small muted" style="margin-bottom:10px">Entran los <b>${C.corte} mejores de Andalucía nacidos en ${s.y}</b> en la <b>suma de puntos AQUA</b> de ${ev.join(', ')} (marcas ${clasifPlazo(C)}).</p>`;
       if (!A) return `<div class="card" style="margin-bottom:12px">${cab}<p class="empty">${s.y === 2014 && C.pruebas.includes('200 Libre') ? 'Los nacidos en 2014 entran por mínimas en este campeonato.' : 'Todavía no hay marcas válidas de su año para este campeonato.'}</p></div>`;
-      let me = A.club[String(s.id)];
-      // marcas provisionales de la FAN que la RFEN aún no publica: suman si valen más puntos que lo que ya tiene en esa prueba
-      const prov = ev.map((e, i) => FAN[i] && FAN[i].pts > (me && me.ev[i] || 0) ? FAN[i] : null);
-      const hayProv = prov.some(Boolean);
-      if (hayProv) { const evP = ev.map((e, i) => prov[i] ? prov[i].pts : (me && me.ev[i]) || 0); me = Object.assign({}, me || {pos: null}, {ev: evP, pts: evP.reduce((a, b) => a + b, 0), prov: true}); }
-      const falta = me && A.corte !== null && me.pts < A.corte ? A.corte - me.pts : 0;
+      const {me, prov, falta, dentro, casi, sin} = clasifMe(C, A, FAN, s);   // con las marcas provisionales de la FAN que la RFEN aún no publica
       const estado = !me ? `<div class="note">${nombreCorto(s)} todavía <b>no tiene ninguna marca válida</b> en estas pruebas desde el ${dfmt(C.desde)}.</div>`
         : `<div class="kpis" style="margin-bottom:10px">
             <div class="kpi hl"><b>${me.prov ? '—' : me.pos + 'º'}</b><span>${me.prov ? 'puesto: lo recalcula la RFEN con su marca nueva' : `de ${A.n} andaluces nacidos en ${s.y}`}</span></div>
             <div class="kpi"><b>${me.pts}</b><span>puntos AQUA (suma)${me.prov ? ', con marcas provisionales' : ''}</span></div>
-            <div class="kpi"><b class="${(me.prov ? (A.corte === null || me.pts >= A.corte) : me.pos <= C.corte) ? 'good' : 'bad'}">${(me.prov ? (A.corte === null || me.pts >= A.corte) : me.pos <= C.corte) ? '✓ Dentro' : 'Fuera'}</b><span>${A.corte !== null ? `corte (${C.corte}º): ${A.corte} pts` : `hay menos de ${C.corte} nadadores: entran todos`}</span></div>
+            <div class="kpi"><b class="${dentro ? 'good' : casi ? 'sun' : 'bad'}">${dentro ? '✓ Dentro' : casi ? `${ev.length - sin.length} de ${ev.length}` : 'Fuera'}</b><span>${casi ? 'pruebas nadadas en plazo' : A.corte !== null ? `corte (${C.corte}º): ${A.corte} pts` : `hay menos de ${C.corte} nadadores: entran todos`}</span></div>
             <div class="kpi"><b>${falta ? '+' + falta : A.corte !== null && me.pts >= A.corte ? me.pts - A.corte : '—'}</b><span>${falta ? 'puntos que le faltan' : A.corte !== null ? 'puntos por encima del corte' : 'todavía no hay corte'}</span></div></div>
+          ${casi ? `<div class="note">Por puntos entraría, pero <b>le falta nadar ${sin.join(' y ')}</b> antes del ${dfmt(C.hasta || '')}. La circular no aclara si se puede entrar sin las ${ev.length} pruebas; por eso no lo damos por dentro.</div>` : ''}
           <table class="rt cards pts-t"><tr><th>Prueba</th><th class="num">Sus puntos</th><th></th></tr>
           ${ev.map((e, i) => `<tr><td class="t" data-l=""><b>${e}</b></td><td class="num" data-l="Puntos">${me.ev[i] || '<span class="bad">0</span>'}</td>
             <td data-l="" style="white-space:normal">${prov[i] ? `<span class="good">Marca provisional de la FAN: ${fmt(prov[i].cs)} (${prov[i].pool.replace('m', ' m')}, ${dfmt(prov[i].fecha)}). La RFEN la publicará en su actualización semanal.</span>` : me.ev[i] ? '' : `<span class="bad">Sin marca válida: suma 0. Nadarla le daría puntos.</span>`}</td></tr>`).join('')}</table>`;
