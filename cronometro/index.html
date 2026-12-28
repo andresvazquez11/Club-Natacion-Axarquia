@@ -353,7 +353,7 @@ body.arrastrando,body.arrastrando *{user-select:none !important;-webkit-user-sel
 .sw-dots i{width:8px;height:8px;border-radius:50%;background:var(--brd);display:inline-block;}
 .sw-dots i.on{background:#a78bfa;}
 .sw-dots i.skip{background:transparent;border:1.5px solid #a78bfa;width:5px;height:5px;}
-.sw-extra{display:flex;gap:4px;margin:0 4px;}
+.sw-extra .undo{flex:0 0 26px}.sw-extra{display:flex;gap:4px;margin:0 4px;}
 .sw-mini{flex:1;min-width:0;min-height:36px;padding:0 2px;border:1px solid var(--brd);border-radius:9px;background:var(--bg);color:var(--mut);font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;}
 .sw-mini.fin{color:var(--txt);}
 /* Sitio fijo: todas las tarjetas de la pizarra miden lo mismo, así nada se desplaza al llegar alguien */
@@ -485,7 +485,7 @@ html .menu-pop{background:#132936;max-height:70vh;overflow:auto;min-width:min(27
 html .menu-pop button,html .menu-pop a{min-height:46px}
 html .inicio-extra summary{min-height:48px}
  .individual-parciales{width:100%;text-align:right;font-variant-numeric:tabular-nums}.individual-parciales th,.individual-parciales td{padding:8px}.individual-parciales th:first-child{text-align:left}
-html .lanes-grid button.sw-card.proximo{outline:3px solid #ffdc79;outline-offset:-3px}
+html .lanes-grid .sw-card.proximo{outline:3px solid #ffdc79;outline-offset:-3px}
  .individual{max-width:520px;margin:auto}.individual h1{font-size:clamp(26px,7vw,38px);margin:8px 0}.individual-config,.individual-acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px}.individual-reloj{display:grid;justify-items:center;gap:10px;margin:18px 0;padding:24px 12px!important}.individual-reloj strong{font-size:clamp(45px,14vw,76px);font-variant-numeric:tabular-nums;line-height:1.15}.individual-acciones button{min-height:60px}.individual-persona{width:100%;text-align:left;display:grid;gap:3px;padding:12px;border:0;border-bottom:1px solid #639683;background:transparent;color:inherit;font:inherit}.individual-persona small{color:#235747}
 html .individual-refs{margin:14px 0}.individual-refs h2{font-size:17px;margin:0 0 10px}.individual-ref{margin:0 0 10px}.individual-ref>div{display:flex;justify-content:space-between;gap:8px}.individual-ref progress{display:block;width:100%;height:9px;margin:4px 0;accent-color:#6ee7d0}
 </style>
@@ -1483,8 +1483,8 @@ function llegoNad(key, t) {
   if (a.ritmo) extra.ritmo = {ref: a.ritmo.ref, mano: a.ritmo.mano, ...(a.ritmo.mas != null ? {mas: a.ritmo.mas, tol: a.ritmo.tol} : {}),
     cs: a.obj ? a.obj.cs : null, base: a.obj ? a.obj.base : null};
   if (a.nota) extra.nota = a.nota;
-  if (a.tramos === 1 && a.parc.length) extra.parciales = [...a.parc, ms];
-  else if (a.tramos > 1) extra.parciales = [...a.parc, ...Array(Math.max(0, a.tramos-1-a.parc.length)).fill(null), ms]; // acumulados cada 50 m (null = no tomado)
+  if (!a.rota && a.parc.length) extra.parciales = [...a.parc, ms];
+  else if (a.rota && a.tramos > 1) extra.parciales = [...a.parc, ...Array(Math.max(0, a.tramos-1-a.parc.length)).fill(null), ms]; // acumulados cada 50 m (null = no tomado)
   const resId = DB.guardarRes(SA.sesId, a.nId, a.gId, ms, 'grupo', extra);
   const rec = {...a, ms, resId, tLleg: Date.now()};
   // Marca en el momento: mejora su mejor entreno o su marca de competición (25 m)
@@ -1503,30 +1503,6 @@ function llegoNad(key, t) {
 const difRitmo = ms => `<b class="${ms <= 0 ? 'mej' : 'peor'}">${ms <= 0 ? '−' : '+'}${(Math.abs(ms)/1000).toFixed(1)}</b>`;
 const MARCA_TXT = {comp:'🏅 ¡marca comp.!', entreno:'🏅 mejor entreno'};
 const MARCA_CORTA = {comp:'🏅 comp.', entreno:'🏅 mejor'};
-// Toque en el botón del nadador: parcial cada 50 m o llegada en el último tramo
-function marcaNad(key, t) {
-  if (!SA) return;
-  const a = SA.agua.find(x=>x.key===key);
-  if (!a) return;
-  if (a.descHasta) return;   // rota: descansando en la pared; sale solo al acabar el descanso
-  // Un tramo de 50 m dura bastante más de 4 s: un segundo toque tan rápido es accidental
-  if (a.tUlt && t - a.tUlt < 4000) return;
-  a.tUlt = t;
-  if (a.parc.length < a.tramos-1) {
-    if (a.rota) { rotaPared(a, t); pitido(90, 990); } else a.parc.push(t - a.t0);
-    vibrar(20);
-    render();
-  } else {
-    llegoNad(key, t);
-  }
-}
-// "🏁 Llegó" en modo parciales: termina aunque falten parciales por marcar
-function llegoDirecto(key, t) {
-  const a = SA && SA.agua.find(x=>x.key===key);
-  if (!a) return;
-  if (a.tUlt && t - a.tUlt < 1500) return;
-  llegoNad(key, t);
-}
 function deshacerParcial(key) {
   const a = SA && SA.agua.find(x=>x.key===key);
   if (!a || !a.parc.length) return;
@@ -2508,7 +2484,7 @@ function render() {
 const MANUAL_URL = 'manual.pdf';
 const MANUAL_LINK = `<a class="manual-link" href="${MANUAL_URL}" target="_blank" rel="noopener">📘 ¿Primera vez? Lee el manual de uso</a>`;
 // Versión de la app: la misma cifra que la caché de sw.js (crono-vN). Al publicar cambios se suben las dos.
-const APP_VERSION = 'v39';
+const APP_VERSION = 'v40';
 const FIRMA_HTML = `<div class="firma">Cronómetro CNA <b>${APP_VERSION}</b> · Desarrollado por <a href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">@andresvazquez11</a></div>`;
 const TAB_DE = {'planes-todos':'home', home:'home', resultados:'home', historial:'historial', 'hist-det':'historial', nadadores:'nadadores', evolucion:'nadadores', 'evolucion-nad':'nadadores'};
 // Aviso temporal abajo con las novedades de la v25 (hasta el 15/12/2026); «Entendido» lo oculta para siempre en ese móvil
@@ -3259,12 +3235,12 @@ function renderPreparar() {
   return `
     <button class="back-btn" data-action="equipo-back">← ${esc(eq?eq.nombre:'Inicio')}</button>
     <div class="h1">Preparar sesión</div>
+    <button class="salida-btn mb16" style="${canStart?'':'opacity:.4'}" data-action="iniciar-sesion" ${canStart?'':'disabled'}>▶ Iniciar entrenamiento${optsLabel!=='Sesión libre'?' · '+optsLabel:''}</button>
     ${plantillasHtml}
     ${ofertaHtml}
     <span class="label">Calles (${PS.grupos.length})</span>
     ${renderBoard(boardPS, {extraLanes:`<button class="b-add-lane" data-action="nueva-calle">➕ Añadir calle</button>`})}
     ${porNadHTML('ps')}
-    <button class="salida-btn mt16" style="${canStart?'':'opacity:.4'}" data-action="iniciar-sesion" ${canStart?'':'disabled'}>▶ Iniciar sesión${optsLabel!=='Sesión libre'?' · '+optsLabel:''}</button>
     ${guardarHtml}
     <div style="margin-top:12px">
       <button style="display:flex;align-items:center;gap:10px;width:100%;background:var(--surf);border:1px solid var(--brd);border-radius:${PS.showOpts?'12px 12px 0 0':'12px'};padding:11px 14px;cursor:pointer;font-size:14px;font-family:inherit;color:var(--txt);margin-bottom:0" data-action="toggle-opts">
@@ -3406,7 +3382,7 @@ function renderEnCurso() {
   const nAgua = SA.agua.filter(f=>f.ronda===SA.ronda).length;
   if (quedanPorSalir() && SA.seriesT && SA.seriesT[SA.ronda]) { const dc = descansoActivo(); html += dc && dc.r === SA.ronda ? descansoBloque(now, dc, true) : relojSerie(now, SA.ronda, true); }   // mientras salen las tandas: la cuenta programada o, si no, el reloj de la serie
   html += renderTiraSeries(now);
-  html += `<div class="sec-hdr"><span class="label">Calles · ${nAgua} en el agua · ${SA.llegados.length} llegados</span>${SA.rota?'<span class="muted" style="font-size:11px">Toca al llegar a la pared: el descanso se cuenta solo</span>':hayTramos()?'<span class="muted" style="font-size:11px">Toca la tarjeta en cada 50 m</span>':''}${SA.grupos.length>1?btnInvCalles():''}</div>
+  html += `<div class="sec-hdr"><span class="label">Calles · ${nAgua} en el agua · ${SA.llegados.length} llegados</span>${SA.rota?'<span class="muted" style="font-size:11px">Toca al llegar a la pared: el descanso se cuenta solo</span>':hayTramos()?'<span class="muted" style="font-size:11px">Pulsa Parcial en cada paso</span>':''}${SA.grupos.length>1?btnInvCalles():''}</div>
     <div class="lanes-grid${cols>4?' muchas':''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">
     ${ordenCalles(SA.grupos).map(g => {
       const deEsta = f => f.gId===g.gId;
@@ -3525,7 +3501,7 @@ function proximoEnCalle(enAgua) {
 }
 function renderSwCard(f, now, proximo) {
   const done = f.ms != null;
-  const conParc = f.tramos > 1;
+  const conParc = !!f.rota;
   // Etiqueta de serie con su color en todas las tarjetas; las de la serie anterior, además, en otro tono
   const otra = f.ronda !== SA.ronda;
   // La franja de arriba lleva la serie y el estado (y el estilo de ese nadador si no es el de la serie): ya no hay línea de «S2 · sal. 1 · ●○»
@@ -3562,17 +3538,17 @@ function renderSwCard(f, now, proximo) {
   const t0 = f.t0 + (f.rota ? rotaPausa(f) : 0);   // rota: el reloj marca lo nadado, sin los descansos
   const recienSale = f.rota && f.salioEn && now - f.salioEn < 3000;
   const salio = !f.rota && f.salioEn && now - f.salioEn < 3000;   // acaba de dar la salida: destello verde para ver que ha salido
-  return `<button ${proximo ? 'aria-description="Próximo toque previsto en esta calle"' : ''} class="sw-card${proximo?' proximo':''}${esParcial?' parcial':''}${recienSale||salio?' rota-sale':''}${cls}" data-est="${etq('NADANDO')}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}" data-action="llego" data-key="${esc(f.key)}">
+  return `<div ${proximo ? 'aria-description="Próximo toque previsto en esta calle"' : ''} class="sw-card${proximo?' proximo':''}${esParcial?' parcial':''}${recienSale||salio?' rota-sale':''}${cls}" data-est="${etq('NADANDO')}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}">
       <span class="sw-nm${muchas && nomF.split(' ').some(w => w.length >= 8) ? ' largo' : ''}">${esc(nomF)}${f.nota?' 📝':''}</span>
       <span class="sw-clk live-clk" data-t0="${t0}">${fmtTime(now-t0)}</span>
       ${ultimo!=null?`<span class="sw-last">${conParc ? metros(f.parc.length)+'m' : 'Parcial'} ${fmtTime(ultimo)}${conParc && f.obj && f.dist ? ` ${difRitmo(ultimo - f.obj.cs*10*metros(f.parc.length)/f.dist)}` : ''}</span>`:''}
       ${f.obj && ultimo==null ? `<span class="sw-obj">obj. ${fmtTime(f.obj.cs*10)}</span>` : ''}
-      <span class="sw-act">${recienSale?`<small>¡sale!</small>${f.rota.tramos[f.parc.length]} m`:esParcial?`<small>${f.rota?'pared':'parcial'}</small>${metros(f.parc.length+1)} m`:salio?'<small>¡SALIÓ!</small>LLEGÓ':'LLEGÓ'}</span>
-    </button>
+      <span class="sw-act">${recienSale?`<small>¡sale!</small>${f.rota.tramos[f.parc.length]} m`:esParcial?`<small>Pared</small>${metros(f.parc.length+1)} m`:salio?'¡SALIÓ!':''}</span>
+    </div>
     <div class="sw-extra">
-      ${!conParc ? `<button class="sw-mini individual-toque" data-action="parcial-manual" data-key="${esc(f.key)}">Parcial</button>` : ''}
-      ${f.parc.length?`<button class="sw-mini" data-action="deshacer-parcial" data-key="${esc(f.key)}" aria-label="Deshacer parcial">↶</button>`:''}
-      ${esParcial?`<button class="sw-mini fin" data-action="llego-directo" data-key="${esc(f.key)}">🏁 Llegó</button>`:''}
+      <button class="sw-mini individual-toque" data-action="parcial-manual" data-key="${esc(f.key)}">Parcial</button>
+      <button class="sw-mini fin individual-toque" data-action="llego-directo" data-key="${esc(f.key)}">Llegó</button>
+      ${f.parc.length?`<button class="sw-mini undo" data-action="deshacer-parcial" data-key="${esc(f.key)}" aria-label="Deshacer parcial">↶</button>`:''}
     </div>`;
 }
 
@@ -4542,7 +4518,7 @@ async function cambiarAcceso(email, accion) {
 // se pisaba con el segundo dedo y la primera llegada se medía al soltar
 const _press = new Map();
 document.getElementById('app').addEventListener('pointerdown', function(e) {
-  const b = e.target.closest('.salida-btn,.individual-toque,.llego-btn,.rel-toque,.sw-card[data-action="llego"]');
+  const b = e.target.closest('.salida-btn,.individual-toque,.llego-btn,.rel-toque');
   if (b) _press.set(b.dataset.action+'|'+(b.dataset.key||b.dataset.g||''), Date.now());
 }, true);
 // Nota rápida: mantener pulsada la tarjeta (en el agua) o la fila (llegado) sin moverse.
@@ -4717,10 +4693,12 @@ document.getElementById('app').addEventListener('click', async function(e) {
       break;
     }
     case 'parcial-manual': {
-      const a = SA?.agua.find(f=>f.key===btn.dataset.key && f.tramos===1);
+      const a = SA?.agua.find(f=>f.key===btn.dataset.key && !f.descHasta);
       const t = tiempoToque(btn);
       if (a && t - Math.max(a.t0, a.tUlt) > 250) {
-        a.parc.push(t-a.t0); a.tUlt = t; vibrar(20); render();
+        if (a.rota && a.parc.length < a.tramos - 1) rotaPared(a, t);
+        else a.parc.push(t-a.t0-(a.rota ? rotaPausa(a) : 0));
+        a.tUlt = t; vibrar(20); render();
       }
       break;
     }
@@ -4812,15 +4790,9 @@ document.getElementById('app').addEventListener('click', async function(e) {
     }
     case 'mover-nad-grupo': moverNadGrupo(btn.dataset.gkey, +btn.dataset.pi, +btn.dataset.dir); break;
     case 'salida-tanda':    desbloquearAudio(); salidaTanda(tiempoToque(btn)); break;
-    case 'llego': {
-      const t = tiempoToque(btn);
-      // Si la lista cambió entre el toque y el soltar, el dedo apuntaba a otra fila: ignorar
-      if (SA && t < SA.tLayout && Date.now()-t < 1500) break;
-      marcaNad(btn.dataset.key, t); break;
-    }
     case 'deshacer':        deshacerLlegada(btn.dataset.key); break;
     case 'deshacer-parcial': deshacerParcial(btn.dataset.key); break;
-    case 'llego-directo':   SA?.individual ? llegoNad(btn.dataset.key, tiempoToque(btn)) : llegoDirecto(btn.dataset.key, Date.now()); break;
+    case 'llego-directo':   llegoNad(btn.dataset.key, tiempoToque(btn)); break;
     case 'b-card': case 'b-lane': case 'b-pool': saveNotas(); boardTap(btn); break;
     case 'b-cancel':        BOARD.sel = null; render(); break;
     case 'board-cat':       saveNotas(); BOARD.cat = btn.dataset.cat || null; render(); break;
