@@ -420,3 +420,16 @@ test('entJornadaHTML: cada prueba de la jornada en su bloque, en orden, con su c
   assert.ok(!bloques[0].includes('Cris') && !bloques[1].includes('Ana'));
   assert.match(bloques[0], /Calle 2/);
 });
+
+test('el filtro por prueba separa las series de un día con varios estilos y distancias', () => {
+  const tiempos = ev('entTiempos', D, SW);
+  const dia = tiempos.find(t => t.sesId === 's1').dia;
+  const libre = tiempos.find(t => t.id === 'r1').ev;
+  const espalda = tiempos.find(t => t.id === 'r3').ev;
+  const marcasLibre = ev('entFiltrar', tiempos, {dia, prueba: libre});
+  assert.deepEqual(marcasLibre.map(t => t.id).sort(), ['r1', 'r2']);
+  const marcasEspalda = ev('entFiltrar', tiempos, {dia, prueba: espalda});
+  assert.deepEqual(marcasEspalda.map(t => t.id), ['r3']);
+  assert.deepEqual(ev('entTabla', marcasEspalda).series.map(s => s.ronda), [2]);
+  assert.equal(ev('entFiltrar', tiempos, {prueba: libre}).length, 3);
+});
