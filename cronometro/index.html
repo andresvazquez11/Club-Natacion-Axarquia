@@ -512,6 +512,7 @@ html .individual-deportivo .individual-refs{background:#10232d;border-color:#284
 .individual-deportivo .individual-ref progress{accent-color:#b5ffce}
 .individual-deportivo .individual-ref>div span{font-variant-numeric:tabular-nums;color:#b5ffce}
 .individual-evolucion{display:block;width:100%;height:auto;margin:8px 0;background:#071821;border-radius:8px}.individual-deportivo .individual-ref{padding:9px 0 0;margin:6px 0 0;border-top:1px solid #284353}
+.grupo-distancia{white-space:nowrap;color:#c0ffe3;font-size:1.12em}.lane-distancia{display:block;font-size:.73em;line-height:1.05;letter-spacing:0;font-variant-numeric:tabular-nums}
 </style>
 <div id="app"><div class="center-msg"><h2>Cargando...</h2></div></div>
 <script>
@@ -2507,7 +2508,7 @@ function render() {
 const MANUAL_URL = 'manual.pdf';
 const MANUAL_LINK = `<a class="manual-link" href="${MANUAL_URL}" target="_blank" rel="noopener">📘 ¿Primera vez? Lee el manual de uso</a>`;
 // Versión de la app: la misma cifra que la caché de sw.js (crono-vN). Al publicar cambios se suben las dos.
-const APP_VERSION = 'v45';
+const APP_VERSION = 'v46';
 const FIRMA_HTML = `<div class="firma">Cronómetro CNA <b>${APP_VERSION}</b> · Desarrollado por <a href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">@andresvazquez11</a></div>`;
 const TAB_DE = {'planes-todos':'home', home:'home', resultados:'home', historial:'historial', 'hist-det':'historial', nadadores:'nadadores', evolucion:'nadadores', 'evolucion-nad':'nadadores'};
 // Aviso temporal abajo con las novedades de la v25 (hasta el 15/12/2026); «Entendido» lo oculta para siempre en ese móvil
@@ -3392,7 +3393,10 @@ function renderIndividual() {
 function renderEnCurso() {
   if (!SA) return '';
   const ses = S.sesiones.find(s=>s.id===SA.sesId);
-  const titulo = SA.relevo ? `🔁 ${esc(relevoNombre(SA.relevo, Math.max(1, ...SA.grupos.map(g=>g.nads.length)), SA.dist, SA.estilo))}` : tituloSA();
+  const titulo = SA.relevo
+    ? `🔁 ${esc(relevoNombre(SA.relevo, Math.max(1, ...SA.grupos.map(g=>g.nads.length)), SA.dist, SA.estilo))}`
+    : (SA.pruebaCalle ? 'Distancia por calle' : [esc(estiloNombre(SA.estilo)), rotaEtiqueta(SA.rota), ritmoEtiqueta(SA.ritmo)].filter(Boolean).join(' '));
+  const distancia = !SA.relevo && !SA.pruebaCalle && SA.dist > 0 ? `${Number(SA.dist)} m` : '';
   const eq = ses?catSesion(ses):'';
   const now = Date.now();
   const totalNads = SA.grupos.reduce((s,g)=>s+g.nads.length,0);
@@ -3401,7 +3405,7 @@ function renderEnCurso() {
   let html = `
     <div class="ec-top">
       <div style="flex:1;min-width:0">
-        <div style="font-size:17px;font-weight:700">${titulo} · <span style="color:var(--blu-l)">Serie ${SA.ronda}</span> ${iniTag(SA)}</div>
+        <div style="font-size:17px;font-weight:700"><span style="color:var(--blu-l)">Serie ${SA.ronda}</span>${distancia ? ` · <strong class="grupo-distancia">${distancia}</strong>` : ''}${titulo ? ` · ${titulo}` : ''} ${iniTag(SA)}</div>
         <div class="muted" style="font-size:13px">${esc(eq)}${SA.relevo ? ` · ${SA.grupos.filter(g=>g.nads.length).length} equipos` : ` · ${SA.llegados.length}/${totalNads} llegados`} · <span class="nado-clk${SA.nado.some(x=>x.fin==null)?'':' parado'}">nadando <b id="live-nado">${fmtNado(msNadando(SA.nado, now))}</b></span></div>
       </div>
       ${!SA.relevo && !SA.editando ? '<button class="edit-link" data-action="edit-abrir">+ Nadador</button>' : ''}
@@ -3465,8 +3469,9 @@ function renderEnCurso() {
       const variasSeries = previos.length > 0;   // con una sola serie en la calle, la franja de cada tarjeta ya lo dice todo: sin separadores
       [...previos, ...salidos].forEach(f => { if (variasSeries && f.ronda !== ultR) { ultR = f.ronda; tarjetas.push(sep(f.ronda, `SERIE ${f.ronda}`)); } tarjetas.push(renderSwCard(f, now, f.key === proximo)); });
       if (espera.length) { if (variasSeries) tarjetas.push(sep(SA.ronda, `PENDIENTES · S${SA.ronda}`, ' pend')); espera.forEach((n, i) => tarjetas.push(renderEsperaCard(n, i === 0 && SA.noSale.has(g.gId)))); }
+      const metrosCalle = Number(SA.pruebaCalle?.[g.nombre]?.dist || SA.dist);
       return `<div class="lane-col" style="--lc:${g.color};--lt:${laneTxt(g.color)}">
-        <div class="lane-head">${esc(laneShort(g))}</div>
+        <div class="lane-head">${esc(laneShort(g))}${metrosCalle > 0 ? `<small class="lane-distancia">${metrosCalle} m</small>` : ''}</div>
         ${tarjetas.join('') || '<div class="lane-empty">—</div>'}
       </div>`;
     }).join('')}
@@ -3580,11 +3585,12 @@ function renderSwCard(f, now, proximo) {
   const otra = f.ronda !== SA.ronda;
   // La franja de arriba lleva la serie y el estado (y el estilo de ese nadador si no es el de la serie): ya no hay línea de «S2 · sal. 1 · ●○»
   const emoEst = SA.porNadador || f.estilo !== SA.estilo ? estiloEmo(f.estilo) + ' ' : '';
-  const etq = txt => `S${f.ronda} · ${emoEst}${txt}`;
+  const identificar = `S${f.ronda}${f.dist > 0 ? ` · ${Number(f.dist)}m` : ''}`;
+  const etq = txt => `${identificar} · ${emoEst}${txt}`;
   const muchas = SA.grupos.length > 4, nomF = muchas ? nomCorto(f.n, nombresGrupo(), 4) : f.n;   // con 5 o 6 calles, nombre y franja más cortos
   const cls = (f.comp?' comp':'') + (otra?' prev':'');
   if (done) {
-    return `<div class="sw-card done${cls}" data-est="S${f.ronda}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}" data-key="${esc(f.key)}">
+    return `<div class="sw-card done${cls}" data-est="S${f.ronda}" data-ec="${identificar}" style="--sc:${serieCol(f.ronda)}" data-key="${esc(f.key)}">
       <button class="sw-undo-esq" data-action="deshacer" data-key="${esc(f.key)}" aria-label="Deshacer llegada">↶</button>
       <span class="sw-nm${muchas && nomF.split(' ').some(w => w.length >= 8) ? ' largo' : ''}">${esc(nomF)}${f.nota?' 📝':''}</span>
       <span class="sw-clk">${fmtTime(f.ms)}</span>
@@ -3600,7 +3606,7 @@ function renderSwCard(f, now, proximo) {
   const metros = n => f.rota ? f.rota.tramos.slice(0, n).reduce((s,x)=>s+x, 0) : n*50;
   if (f.rota && f.descHasta) {   // descansando en la pared: cuenta atrás grande y el tramo que viene
     const s = Math.max(0, Math.ceil((f.descHasta - now)/1000));
-    return `<div class="sw-card rota-desc${s<=3?' ultimos':''}${cls}" data-est="${etq('DESCANSA')}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}">
+    return `<div class="sw-card rota-desc${s<=3?' ultimos':''}${cls}" data-est="${etq('DESCANSA')}" data-ec="${identificar}" style="--sc:${serieCol(f.ronda)}">
       <span class="sw-nm${muchas && nomF.split(' ').some(w => w.length >= 8) ? ' largo' : ''}">${esc(nomF)}</span>
       <span class="sw-clk">${metros(f.parc.length)}m ${fmtTime(ultimo)}</span>
       <span class="rota-cd-box">⏸ <b class="rota-cd" data-hasta="${f.descHasta}">${s}</b> s</span>
@@ -3612,7 +3618,7 @@ function renderSwCard(f, now, proximo) {
   const t0 = f.t0 + (f.rota ? rotaPausa(f) : 0);   // rota: el reloj marca lo nadado, sin los descansos
   const recienSale = f.rota && f.salioEn && now - f.salioEn < 3000;
   const salio = !f.rota && f.salioEn && now - f.salioEn < 3000;   // acaba de dar la salida: destello verde para ver que ha salido
-  return `<div ${proximo ? 'aria-description="Próximo toque previsto en esta calle"' : ''} class="sw-card sw-unida${proximo?' proximo':''}${esParcial?' parcial':''}${recienSale||salio?' rota-sale':''}${cls}" data-est="${etq('NADANDO')}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}" ${esParcial ? '' : `data-action="llego-directo" data-key="${esc(f.key)}"`}>
+  return `<div ${proximo ? 'aria-description="Próximo toque previsto en esta calle"' : ''} class="sw-card sw-unida${proximo?' proximo':''}${esParcial?' parcial':''}${recienSale||salio?' rota-sale':''}${cls}" data-est="${etq('NADANDO')}" data-ec="${identificar}" style="--sc:${serieCol(f.ronda)}" ${esParcial ? '' : `data-action="llego-directo" data-key="${esc(f.key)}"`}>
     <button class="sw-cuerpo individual-toque" data-action="${esParcial ? 'parcial-manual' : 'llego-directo'}" data-key="${esc(f.key)}">
       <span class="sw-nm${muchas && nomF.split(' ').some(w => w.length >= 8) ? ' largo' : ''}">${esc(nomF)}${f.nota?' 📝':''}</span>
       <span class="sw-clk live-clk" data-t0="${t0}">${fmtTime(now-t0)}</span>
