@@ -488,6 +488,12 @@ html .inicio-extra summary{min-height:48px}
 html .lanes-grid .sw-card.proximo{outline:3px solid #ffdc79;outline-offset:-3px}
  .individual{max-width:520px;margin:auto}.individual h1{font-size:clamp(26px,7vw,38px);margin:8px 0}.individual-config,.individual-acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px}.individual-reloj{display:grid;justify-items:center;gap:10px;margin:18px 0;padding:24px 12px!important}.individual-reloj strong{font-size:clamp(45px,14vw,76px);font-variant-numeric:tabular-nums;line-height:1.15}.individual-acciones button{min-height:60px}.individual-persona{width:100%;text-align:left;display:grid;gap:3px;padding:12px;border:0;border-bottom:1px solid #639683;background:transparent;color:inherit;font:inherit}.individual-persona small{color:#235747}
 html .individual-refs{margin:14px 0}.individual-refs h2{font-size:17px;margin:0 0 10px}.individual-ref{margin:0 0 10px}.individual-ref>div{display:flex;justify-content:space-between;gap:8px}.individual-ref progress{display:block;width:100%;height:9px;margin:4px 0;accent-color:#6ee7d0}
+html .lanes-grid .sw-unida{height:188px;gap:0;cursor:default}
+.sw-cuerpo{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.sw-pie{margin:0 -6px;border-top:1px solid var(--brd);gap:0;background:var(--bg)}
+.lanes-grid.muchas .sw-pie{margin-inline:-3px}
+.sw-pie .sw-mini{border:0;border-radius:0;min-height:40px}
+.sw-pie .undo{border-left:1px solid var(--brd)}
 </style>
 <div id="app"><div class="center-msg"><h2>Cargando...</h2></div></div>
 <script>
@@ -2484,7 +2490,7 @@ function render() {
 const MANUAL_URL = 'manual.pdf';
 const MANUAL_LINK = `<a class="manual-link" href="${MANUAL_URL}" target="_blank" rel="noopener">📘 ¿Primera vez? Lee el manual de uso</a>`;
 // Versión de la app: la misma cifra que la caché de sw.js (crono-vN). Al publicar cambios se suben las dos.
-const APP_VERSION = 'v41';
+const APP_VERSION = 'v42';
 const FIRMA_HTML = `<div class="firma">Cronómetro CNA <b>${APP_VERSION}</b> · Desarrollado por <a href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">@andresvazquez11</a></div>`;
 const TAB_DE = {'planes-todos':'home', home:'home', resultados:'home', historial:'historial', 'hist-det':'historial', nadadores:'nadadores', evolucion:'nadadores', 'evolucion-nad':'nadadores'};
 // Aviso temporal abajo con las novedades de la v25 (hasta el 15/12/2026); «Entendido» lo oculta para siempre en ese móvil
@@ -3538,17 +3544,18 @@ function renderSwCard(f, now, proximo) {
   const t0 = f.t0 + (f.rota ? rotaPausa(f) : 0);   // rota: el reloj marca lo nadado, sin los descansos
   const recienSale = f.rota && f.salioEn && now - f.salioEn < 3000;
   const salio = !f.rota && f.salioEn && now - f.salioEn < 3000;   // acaba de dar la salida: destello verde para ver que ha salido
-  return `<button ${proximo ? 'aria-description="Próximo toque previsto en esta calle"' : ''} class="sw-card${proximo?' proximo':''}${esParcial?' parcial':''}${recienSale||salio?' rota-sale':''}${cls}" data-est="${etq('NADANDO')}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}" data-action="parcial-manual" data-key="${esc(f.key)}">
+  return `<div ${proximo ? 'aria-description="Próximo toque previsto en esta calle"' : ''} class="sw-card sw-unida${proximo?' proximo':''}${esParcial?' parcial':''}${recienSale||salio?' rota-sale':''}${cls}" data-est="${etq('NADANDO')}" data-ec="S${f.ronda}" style="--sc:${serieCol(f.ronda)}">
+    <button class="sw-cuerpo individual-toque" data-action="parcial-manual" data-key="${esc(f.key)}">
       <span class="sw-nm${muchas && nomF.split(' ').some(w => w.length >= 8) ? ' largo' : ''}">${esc(nomF)}${f.nota?' 📝':''}</span>
       <span class="sw-clk live-clk" data-t0="${t0}">${fmtTime(now-t0)}</span>
       ${ultimo!=null?`<span class="sw-last">${conParc ? metros(f.parc.length)+'m' : 'Parcial'} ${fmtTime(ultimo)}${conParc && f.obj && f.dist ? ` ${difRitmo(ultimo - f.obj.cs*10*metros(f.parc.length)/f.dist)}` : ''}</span>`:''}
       ${f.obj && ultimo==null ? `<span class="sw-obj">obj. ${fmtTime(f.obj.cs*10)}</span>` : ''}
       <span class="sw-act">${recienSale?`<small>¡sale!</small>${f.rota.tramos[f.parc.length]} m`:esParcial?`<small>Pared</small>${metros(f.parc.length+1)} m`:salio?'<small>¡SALIÓ!</small>Parcial':'Parcial'}</span>
     </button>
-    <div class="sw-extra">
+    <div class="sw-extra sw-pie">
       <button class="sw-mini fin individual-toque" data-action="llego-directo" data-key="${esc(f.key)}">Llegó</button>
       ${f.parc.length?`<button class="sw-mini undo" data-action="deshacer-parcial" data-key="${esc(f.key)}" aria-label="Deshacer parcial">↶</button>`:''}
-    </div>`;
+    </div></div>`;
 }
 
 // ── Relevos: cada calle es un equipo. Salen todas las calles a la vez; cada toque cierra la posta de un nadador
