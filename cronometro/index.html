@@ -502,24 +502,19 @@ html .lanes-grid .sw-unida{height:188px;gap:0;cursor:default}
 .b-acceso-calles button{flex:none;min-height:44px;padding:0 10px;border:1px solid var(--brd);border-radius:8px;background:var(--surf);color:var(--txt);font-weight:700}
 .b-acceso-calles button[aria-pressed=true]{background:#afffd7;color:#10271f;border-color:#afffd7}
 .b-pool-cards{max-height:34dvh;overflow:auto;align-content:start;scrollbar-width:thin}
-html .individual-deportivo{background:#0b1720;padding:16px;border:1px solid #284353;border-radius:20px;box-shadow:0 12px 50px #0005}
-.individual-deportivo h1{letter-spacing:-.05em;line-height:1.04;margin:4px 0 12px}
-html .individual-deportivo .individual-reloj{background:#061015;border:1px solid #345463;border-radius:13px;box-shadow:none;padding:22px 10px!important;margin:14px 0 10px}
-html .individual-deportivo .individual-reloj strong{font-family:"SF Mono",Consolas,monospace;font-size:clamp(34px,11vw,68px);letter-spacing:-.07em;color:#b5ffce;background:none;-webkit-text-fill-color:currentColor}
-html .individual-deportivo .salida-btn{background:#b5ffce;color:#0b261e;border-radius:10px;box-shadow:none;margin:0}
-html .individual-deportivo .btn-surf{background:#16313f;color:#e5f7ff;border-color:#426575;border-radius:10px;box-shadow:none}
-html .individual-deportivo .individual-refs{background:#10232d;border-color:#284353;border-radius:12px;box-shadow:none}
-.individual-deportivo .individual-ref progress{accent-color:#b5ffce}
-.individual-deportivo .individual-ref>div span{font-variant-numeric:tabular-nums;color:#b5ffce}
-.individual-evolucion{display:block;width:100%;height:auto;margin:8px 0;background:#071821;border-radius:8px}.individual-deportivo .individual-ref{padding:9px 0 0;margin:6px 0 0;border-top:1px solid #284353}
+.individual h1{margin:0;font-size:clamp(23px,6vw,32px)}
+.individual .ec-top{align-items:center;margin-bottom:12px}
+.individual .ec-top .back-btn{margin:0}
+.individual .individual-toma{display:block;margin:12px 0}
+html .individual .individual-reloj{height:auto;min-height:145px;margin:0;padding:24px 12px 12px;display:grid;justify-items:center;gap:6px;cursor:default}
+html .individual .individual-reloj strong{font-size:clamp(42px,12vw,70px);letter-spacing:-.04em}
+.individual .individual-acciones{margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.individual .individual-acciones button{min-height:60px;margin:0}
+.individual-evolucion{display:block;width:100%;height:auto;margin:8px 0;background:#071821;border-radius:8px}
+.individual .individual-ref{padding:9px 0 0;margin:6px 0 0;border-top:1px solid var(--brd)}
 .grupo-distancia{white-space:nowrap;color:#c0ffe3;font-size:1.12em}.lane-distancia{display:block;font-size:.73em;line-height:1.05;letter-spacing:0;font-variant-numeric:tabular-nums}
 html,body{overflow-x:clip;overscroll-behavior-x:none}
 #app{min-width:0}
-html .individual-en-marcha .individual-reloj{position:relative;isolation:isolate;min-height:220px;align-content:center;overflow:hidden;background:radial-gradient(circle,#173c43 0%,#091d27 58%,#07151e 100%);border-color:#315360}
-.individual-esfera{position:absolute;z-index:-1;inset:10px auto auto 50%;transform:translateX(-50%);width:198px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#9fffd2 var(--vuelta),#416375 0);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0)}
-html .individual-en-marcha .individual-reloj strong{font-size:clamp(34px,10.5vw,58px);letter-spacing:-.08em}
-html .individual-en-marcha .individual-acciones{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-html .individual-en-marcha .individual-acciones button{min-height:64px}
 </style>
 <div id="app"><div class="center-msg"><h2>Cargando...</h2></div></div>
 <script>
@@ -1238,8 +1233,6 @@ function startClock() {
   _clk = setInterval(() => {
     if (!SA) return;
     const now = Date.now();
-    const esfera = document.querySelector('[data-esfera-inicio]');
-    if (esfera) esfera.style.setProperty('--vuelta', ((now - Number(esfera.dataset.esferaInicio)) % 60000) / 60000 + 'turn');
     document.querySelectorAll('.live-clk[data-t0]').forEach(el => {
       el.textContent = el.dataset.fmt === 'nado' ? fmtNado(now - Number(el.dataset.t0)) : fmtTime(now - Number(el.dataset.t0));
     });
@@ -2519,7 +2512,7 @@ function render() {
 const MANUAL_URL = 'manual.pdf';
 const MANUAL_LINK = `<a class="manual-link" href="${MANUAL_URL}" target="_blank" rel="noopener">📘 ¿Primera vez? Lee el manual de uso</a>`;
 // Versión de la app: la misma cifra que la caché de sw.js (crono-vN). Al publicar cambios se suben las dos.
-const APP_VERSION = 'v47';
+const APP_VERSION = 'v48';
 const FIRMA_HTML = `<div class="firma">Cronómetro CNA <b>${APP_VERSION}</b> · Desarrollado por <a href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">@andresvazquez11</a></div>`;
 const TAB_DE = {'planes-todos':'home', home:'home', resultados:'home', historial:'historial', 'hist-det':'historial', nadadores:'nadadores', evolucion:'nadadores', 'evolucion-nad':'nadadores'};
 // Aviso temporal abajo con las novedades de la v25 (hasta el 15/12/2026); «Entendido» lo oculta para siempre en ese móvil
@@ -3359,19 +3352,20 @@ function renderIndividual() {
   const puntos = historial.slice(ultimo ? -7 : -8);
   if (ultimo) puntos.push({ms:ultimo.ms, fecha:ultimo.t0, hoy:true, color:refs.ult ? claseDifCrono(ultimo.ms, refs.ult.ms) : 'igual'});
   const opciones = (items, actual, label) => items.map(v=>`<option value="${esc(v)}" ${v===actual?'selected':''}>${esc(label(v))}</option>`).join('');
-  return `<div class="individual individual-deportivo${activo?' individual-en-marcha':''}">
-    <div class="row"><button class="back-btn" data-action="${ses?'finalizar-sesion':'home'}">${ses ? (ses.finArmed?'Confirmar cierre':'Cerrar') : '‹ Nadadores'}</button></div>
-    <h1>${esc(n.n)}</h1>
+  const estado = activo ? 'En el agua' : ultimo ? 'Llegó' : 'Listo para salir';
+  return `<div class="individual">
+    <div class="ec-top"><h1>${esc(n.n)}</h1><button class="back-btn" data-action="${ses?'finalizar-sesion':'home'}">${ses ? (ses.finArmed?'Confirmar cierre':'Cerrar') : '‹ Nadadores'}</button></div>
     ${activo || ultimo ? `<div class="muted">${esc(comboTexto(config.estilo,config.dist))}</div>` : `
       <div class="individual-config">
         <select class="input" data-individual="estilo" aria-label="Estilo">${opciones(misEstilos(),config.estilo,estiloNombre)}</select>
         <select class="input" data-individual="dist" aria-label="Distancia">${opciones(DISTS,config.dist,v=>v+' m')}</select>
       </div>`}
-    <div class="individual-reloj card">
-      ${activo ? `<div class="individual-esfera" aria-hidden="true" data-esfera-inicio="${activo.t0}" style="--vuelta:${(ms % 60000)/60000}turn"></div>` : ''}
+    <div class="lanes-grid individual-toma">
+    <div class="sw-card individual-reloj${ultimo ? ' done' : ''}" style="--sc:${serieCol(ses?.ronda || 1)};--lc:var(--sc)" data-est="${estado}">
       <span class="muted">${ultimo ? 'Tiempo final' : 'Tiempo total'}</span>
       <strong class="${activo?'live-clk':''}" ${activo?`data-t0="${activo.t0}"`:''}>${fmtTime(ms)}</strong>
       ${marca?.parc.length ? `<span>Último tramo · ${fmtTime(tramos.at(-1))}</span>` : ''}
+    </div>
     </div>
     ${activo ? `<div class="individual-acciones">
       ${puedeTomarParcial(activo) ? `<button class="btn btn-surf individual-toque" data-action="parcial-manual" data-key="${esc(activo.key)}">Parcial ${(activo.parc.length + 1)*50} m</button>` : ''}
