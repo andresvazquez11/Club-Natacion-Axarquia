@@ -63,11 +63,16 @@ const PANEL = (() => {
       const u = S.U && [...S.U.carreras].sort((a, b) => (b.par ? 1 : 0) - (a.par ? 1 : 0) || ((a.antes ? a.cs / a.antes : 1) - (b.antes ? b.cs / b.antes : 1)))[0];
       S.ev = u ? u.ev : Object.keys(s.evs)[0] || null; S.rp = u ? u.pool : null; S.pool = 'todo'; }
     if (!S.ev) { host.innerHTML = ''; return; } const tb = document.querySelector('[data-tablero]'); TB = tb && tb.isConnected ? tb : null;
-    host.innerHTML = `<div class="p-pruebas" data-z="pru"></div>
+    // dos partes con su título: primero todo lo que depende de la prueba elegida (con la barra fija mientras dura) y después lo de todas sus pruebas
+    host.innerHTML = `<div class="p-uno" id="p-prueba">
+      <div class="p-caja p-elg" data-z="elg"></div>
+      <div class="p-pruebas" data-z="pru"></div>
       <section data-z="s1" id="p-ultima"></section>
-      <section id="p-temporada"><h2>Su temporada</h2><p class="p-sub">De dónde viene y en qué puesto está entre los nacidos en ${s.y}.</p><div class="p-mej" data-z="mej"></div><div class="p-caja p-fra" data-z="fra"></div><div class="p-g p-g2"><div class="p-caja" data-z="evo"></div><div class="p-caja" data-z="pos"></div></div></section>
+      <section class="p-cmp" data-z="cmp" hidden></section>
+      <section id="p-temporada"><div class="p-caja p-fra" data-z="fra"></div><div class="p-caja" data-z="evo"></div></section>
       <section data-z="edad" id="p-edad" class="p-pleg" data-corto="Sus tiempos frente a lo normal a cada edad"></section>
-      <section data-z="ref" id="p-referente"></section>
+      <section data-z="ref" id="p-referente"></section></div>
+      <section id="p-todas"><h2>De todas sus pruebas</h2><p class="p-sub">Lo mejor de su temporada, su puesto y a qué puede llegar. Toca una prueba para verla a fondo.</p><div class="p-mej" data-z="mej"></div><div class="p-caja" data-z="pos"></div></section>
       <section id="p-objetivos"><h2>A qué puede llegar este año</h2><p class="p-sub">Elige un campeonato: lo que le falta y qué pruebas le acercan más.</p><div class="p-metas" data-z="metas" role="group" aria-label="Elegir campeonato"></div><div data-z="obj"></div><div class="p-caja p-pleg" data-z="esc" id="p-pasos" data-corto="Qué marca toca en cada competición"></div></section>
       <section data-z="prox" id="p-proxima" class="p-pleg" data-corto="A qué tiempo apuntar en cada prueba"></section>`;
     if (typeof FAM_CARR !== 'undefined') FAM_CARR.set(String(s.id), Object.values(s.evs).flat().filter(m => m[4] === T).length);
@@ -124,21 +129,42 @@ const PANEL = (() => {
     ajusta(); apunta(); requestAnimationFrame(() => { if (Math.abs(scrollY - sy) < 2) { ajusta(); apunta(); } });      // otra vez antes de que se vea: la web retoca algunos textos nada más pintarlos (lenguajeFamilias)
   }
   function clic(e) {
+    if (e.target.closest('[data-abre]')) { const G = z('elg').getBoundingClientRect(); if (G.bottom > 200) z('elg').scrollIntoView({behavior: 'smooth', block: 'start'}); else despliega($('.p-des', z('pru')).hidden); return; }      // si la lista aún se ve, se vuelve a ella en vez de repetirla
     const rf = e.target.closest('[data-ref]'); if (rf) { S.ref = +rf.dataset.ref; referente(); return; }
     const b = e.target.closest('[data-ev],[data-pool],[data-amb],[data-meta],[data-ir]'); if (!b) return; const d = b.dataset;
     if (d.meta) { const M = z('metas'), pegada = M.getBoundingClientRect().bottom > z('obj').getBoundingClientRect().top + 4; S.meta = d.meta; metas(); plegables(R);
       if (pegada) window.scrollBy({top: z('obj').getBoundingClientRect().top - M.getBoundingClientRect().bottom - 12, behavior: 'instant'}); }      // con la barra ya pegada arriba, el campeonato nuevo se ve desde el principio
     else if (d.amb) { S.amb = +d.amb; posicion(); }
-    else if (d.ev) { S.ev = d.ev; S.rp = d.pool || null; if (S.pool !== 'todo' && !(S.s.evs[S.ev] || []).some(m => m[2] === S.pool)) S.pool = 'todo'; quieta(b, pintar); }
+    else if (d.ev) { S.ev = d.ev; S.rp = d.pool || null; if (S.pool !== 'todo' && !(S.s.evs[S.ev] || []).some(m => m[2] === S.pool)) S.pool = 'todo'; d.ir ? pintar() : quieta(b, pintar); }
     else if (d.pool) { S.pool = d.pool; quieta(b, pintar); }
-    if (d.ir) { const el = document.getElementById(d.ir); if (el) { e.preventDefault(); abrir(el, true); el.scrollIntoView({behavior: 'smooth', block: 'start'}); } }
+    if (d.ir) { const el = document.getElementById(d.ir); if (el) { e.preventDefault(); abrir(el, true); el.scrollIntoView({behavior: d.ev ? 'instant' : 'smooth', block: 'start'}); } }      // si además cambia de prueba, sin recorrido: la página se rehace a la vez
+  }
+  /* Elegir la prueba: todas a la vista con su mejor marca y, al bajar, una barra fija que dice cuál se está viendo, con flechas y la misma lista */
+  function elegir() {
+    const s = S.s, evs = Object.keys(s.evs).sort(ordEv), k = evs.indexOf(S.ev), P = z('pru'), G = z('elg'), en = p => (s.evs[S.ev] || []).some(m => m[2] === p);
+    const marca = e => { const L = s.evs[e].filter(m => S.pool === 'todo' || m[2] === S.pool); return L.length ? L.reduce((a, b) => b[1] < a[1] ? b : a) : null; };
+    const lista = `<div class="p-els">${evs.map(e => { const m = marca(e); return `<button class="p-el${e === S.ev ? ' on' : ''}" data-ev="${e}" aria-pressed="${e === S.ev}">${fr(e)}<b>${e}</b><small>${m ? `${fmt(m[1])} <i>${pc(m[2])}</i>` : 'sin marca'}</small></button>`; }).join('')}</div>`;
+    const pis = `<div class="p-elp"><span>Piscina</span><div class="p-pis">${['todo', '25m', '50m'].map(p => `<button data-pool="${p}" aria-pressed="${p === S.pool}" class="${p === S.pool ? 'on' : ''}" ${p === 'todo' ? 'title="Las dos piscinas juntas: lo nadado en 50 m, pasado a 25 m"' : en(p) ? '' : 'disabled title="Sin marcas en esta piscina"'}>${p === 'todo' ? 'Las dos' : pc(p)}</button>`).join('')}</div></div>`;
+    G.innerHTML = `<h2>Prueba a prueba</h2><p class="p-sub">Toca una y todo lo de abajo cambia con ella. Debajo de cada una, su mejor marca.</p>${lista}${pis}`;
+    const m = marca(S.ev), fl = (d, x, l) => { const e = evs[(k + d + evs.length) % evs.length]; return evs.length > 1 ? `<button class="p-fl" data-ev="${e}" aria-label="${l}: ${e}">${x}</button>` : ''; };
+    P.innerHTML = `${fl(-1, '‹', 'Prueba anterior')}<button class="p-act" data-abre aria-expanded="false" aria-label="Estás viendo ${S.ev}. Cambiar de prueba">${fr(S.ev)}<span><small>Estás viendo${S.pool === 'todo' ? '' : `, solo ${pc(S.pool)}`}</small><b>${S.ev}</b></span><em>${m ? fmt(m[1]) : ''}</em><u>Cambiar</u></button>${fl(1, '›', 'Prueba siguiente')}<div class="p-des" hidden>${lista}${pis}</div>`;
+  }
+  const despliega = si => { const P = z('pru'), d = $('.p-des', P), b = $('.p-act', P); if (!d || d.hidden === !si) return; d.hidden = !si; b.setAttribute('aria-expanded', si); $('u', b).textContent = si ? 'Cerrar' : 'Cambiar'; };
+  if (typeof document !== 'undefined' && document.addEventListener) { document.addEventListener('click', e => { if (R && R.isConnected && z('pru') && !(e.target.closest && e.target.closest('.p-pruebas'))) despliega(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && R && R.isConnected && z('pru')) despliega(false); }); }
+  /* la comparación con los demás en la prueba elegida, siempre abierta (carrera.js). Llega un poco después: lo que se está leyendo no se mueve */
+  async function comparar() {
+    const h = z('cmp'), ev = S.ev, clave = `${S.s.id}|${ev}`; if (!h || typeof carCompararPrueba !== 'function' || h.dataset.de === clave) return; h.dataset.de = clave; h.style.opacity = .4;
+    const caja = document.createElement('div'); caja.className = 'card'; caja.innerHTML = `<h2>Comparar con otros nadadores</h2><p class="p-sub">En ${ev}. Elige con quién.</p>`; document.body.append(caja); caja.hidden = true;
+    let hay = false; try { hay = await carCompararPrueba(caja, s2(), ev); } catch (e) { /* sin carreras guardadas no se enseña */ } caja.remove(); caja.hidden = false;
+    if (!h.isConnected || h.dataset.de !== clave) return;
+    const ref = $('#p-temporada'), y = ref.getBoundingClientRect().top, bajo = z('pru').getBoundingClientRect().bottom, ab = y < bajo + 200 || (!h.hidden && y < innerHeight && h.getBoundingClientRect().top < bajo);
+    h.replaceChildren(...(hay ? [caja] : [])); h.hidden = !hay; h.style.opacity = '';
+    if (ab) { const d = ref.getBoundingClientRect().top - y; if (Math.abs(d) > 1) { const sigo = S.ancla && Math.abs(scrollY - S.ancla.sy) < 3; window.scrollBy({top: d, behavior: 'instant'}); if (sigo) S.ancla.sy = scrollY; } }
   }
   function pintar() {
-    const s = S.s, evs = Object.keys(s.evs).sort(ordEv), P = z('pru'), x = P.querySelector('.p-prs') ? P.querySelector('.p-prs').scrollLeft : null;
-    P.innerHTML = `<div class="p-prs">${evs.map(e => `<button class="p-pr${e === S.ev ? ' on' : ''}" data-ev="${e}" aria-pressed="${e === S.ev}">${fr(e)}${e}</button>`).join('')}</div>
-      <div class="p-pis">${['todo', '25m', '50m'].map(p => `<button data-pool="${p}" aria-pressed="${p === S.pool}" class="${p === S.pool ? 'on' : ''}" ${p === 'todo' ? 'title="Las dos piscinas juntas: lo nadado en 50 m, pasado a 25 m"' : (s.evs[S.ev] || []).some(m => m[2] === p) ? '' : 'disabled title="Sin marcas en esta piscina"'}>${p === 'todo' ? 'Todo' : pc(p)}</button>`).join('')}</div>`;
-    const L = P.querySelector('.p-prs'), on = L.querySelector('.on'); if (x !== null) L.scrollLeft = x; if (on && (on.offsetLeft < L.scrollLeft || on.offsetLeft + on.offsetWidth > L.scrollLeft + L.clientWidth)) L.scrollLeft = on.offsetLeft - 40;
-    plegables(R); if (TB && TB.isConnected) TABLERO.pintar(); carrera(); mejores(); franja(); evolucion(); posicion(); crecer(); referente(); metas(); chuleta(); plegables(document);
+    elegir();
+    plegables(R); if (TB && TB.isConnected) TABLERO.pintar(); carrera(); comparar(); mejores(); franja(); evolucion(); posicion(); crecer(); referente(); metas(); chuleta(); plegables(document);
   }
 
   /* el tiempo a apuntar, frente a lo que ya hace: en 50 m salen tiempos más altos que en 25 m, así que sin esto parece que tenga que ir más lento */
@@ -146,17 +172,10 @@ const PANEL = (() => {
     return l.de ? `Su ${fmt(l.de.cs)} de ${pc(l.de.pool)} equivale a ${fmt(l.hoy)} en ${pc(l.pool)}: ${m}` : `En ${pc(l.pool)} tiene ${fmt(l.hoy)}: ${m}`; };
   /* ── 1. última competición ── */
   function carrera() {
-    const U = S.U, s = S.s, host = z('s1'); if (!U) { host.innerHTML = ''; return; }
-    const r = U.carreras.find(x => x.ev === S.ev && x.pool === (S.pool === 'todo' ? S.rp : S.pool)) || U.carreras.find(x => x.ev === S.ev);
-    // la lista de pruebas ya está en el tablero: aquí solo sale cuando la prueba elegida no la nadó ese día
-    const xs = $('.p-cars', host) ? $('.p-cars', host).scrollLeft : 0;
-    host.innerHTML = `<h2>${r ? 'Su carrera por dentro' : 'Su última competición'}</h2><p class="p-sub">${esc(U.comp)}, ${dia(U.fecha)}.</p>
-      ${r ? '<div data-z="car"></div>' : `<div class="p-g p-g1"><div class="p-cars">${U.carreras.map(c => { const d = c.antes ? c.cs - c.antes : null; return `<button class="p-car${c === r ? ' on' : ''}" data-ev="${c.ev}" data-pool="${c.pool}">${fr(c.ev)}<span class="n">${c.ev}</span><b>${fmt(c.cs)}</b>
-        <small>${c.puesto ? c.puesto + 'º ' : ''}${pTag(c.pool)}</small><small class="${d !== null && d < 0 ? 'p-m' : ''}">${d === null ? 'Primera vez' : d < 0 ? 'Mejora ' + difH(d) : d === 0 ? 'Iguala su marca' : 'A ' + difH(d) + ' de su mejor'}</small></button>`; }).join('')}</div><div data-z="car"></div></div>`}`;
-    if (!r) { $('.p-cars', host).scrollLeft = xs; aLaVista($('.p-cars', host)); } const h = z('car');
-    if (!r) { h.innerHTML = `<div class="p-caja"><p class="p-sub" style="margin:0">No nadó ${S.ev} en esta competición. Elige una de las que sí nadó para ver la carrera.</p></div>`; return; }
+    const s = S.s, host = z('s1'), U = ultima(s, S.ev, S.pool === 'todo' ? null : S.pool) || ultima(s, S.ev), r = U && (U.carreras.find(x => x.pool === S.rp) || U.carreras[0]); if (!r) { host.innerHTML = ''; return; }
+    host.innerHTML = '<div data-z="car"></div>'; const h = z('car');
     const dist = parseInt(r.ev), edad = 2027 - s.y, cur = D.franjas[`${s.g}|${r.ev}|${r.pool}`], esp = s.ctos.find(c => c.amb === 'es' && c.min && c.min[r.ev]), me = esp && esp.min[r.ev][r.pool], meta = me ? Math.max(me[0] || 0, me[1] || 0) : 0;
-    h.innerHTML = `<div class="p-caja"><h3 class="p-tt">${r.ev} <b>${fmt(r.cs)}</b> ${pTag(r.pool)}</h3>
+    h.innerHTML = `<div class="p-caja"><h2>Su última carrera <span class="p-nw">en ${r.ev}</span></h2><p class="p-sub">${esc(U.comp)}, ${dia(r.f)}.</p><h3 class="p-tt"><b>${fmt(r.cs)}</b> ${pTag(r.pool)}</h3>
       <div class="p-dos"><div><h4>Dónde queda ese tiempo</h4>${escala([[r.cs, 'Esta vez', 1], r.antes && [r.antes, 'Su mejor de antes'], cur && cur[edad] && [cur[edad][3], `Lo normal a los ${edad} años`], meta && [meta, 'Mínima de España'], r.gan && [r.gan[r.gan.length - 1], 'Quien ganó']].filter(Boolean))}</div>
       <div data-z="tra"></div></div></div>`;
     const t = z('tra'); if (r.par && r.par.length > 1) tramos(t, r, dist); else veces(t, r);
@@ -207,7 +226,7 @@ const PANEL = (() => {
     // siempre delante, lo que ha nadado de verdad: este año en esa piscina; si no, el año pasado; si no, en la otra piscina
     const nadado = m => { const en = (p, t) => mejor(S.s, m.ev, p, {t}), o = otra(m.pool), [r, q] = [[en(m.pool, T), 'este año'], [en(m.pool, TA), 'el año pasado'], [en(o, T), 'este año'], [en(o, TA), 'el año pasado']].find(x => x[0]) || []; return r ? `<span class="p-real"><b>${fmt(r[1])}</b>${r[2] === m.pool ? '' : ' ' + pTag(r[2])}<small>su mejor marca<br>${q}, ${(q === 'este año' ? diaC : dia)(r[0])}</small></span>` : '<span class="p-real"><small>aún sin marca</small></span>'; };
     const junta = a && b && a.ev === b.ev && a.pool === b.pool;   // la misma prueba en las dos: una sola tarjeta con las dos frases, no dos casi iguales
-    const t = (et, m, p) => `<button class="p-car${m.ev === S.ev ? ' on' : ''}${junta || !a || !b ? ' sola' : ''}" data-ev="${m.ev}" data-pool="${m.pool}">${fr(m.ev)}<span class="n"><small>${et}</small>${m.ev} ${pTag(m.pool)}</span>${nadado(m)}<span class="p-cpre"><span><em>Previsión</em> para final de temporada</span>${pv(m.fin)}<small>${p}</small></span></button>`;
+    const t = (et, m, p) => `<button class="p-car${junta || !a || !b ? ' sola' : ''}" data-ir="p-prueba" data-ev="${m.ev}" data-pool="${m.pool}">${fr(m.ev)}<span class="n"><small>${et}</small>${m.ev} ${pTag(m.pool)}</span>${nadado(m)}<span class="p-cpre"><span><em>Previsión</em> para final de temporada</span>${pv(m.fin)}<small>${p}</small></span></button>`;
     const fa = a && (a.pct >= 50 ? `Si lo cumple, iría por delante del ${Math.min(99, a.pct)} % de su edad.` : 'Es donde más cerca quedaría de los de su edad.'), baja = b && `bajaría ${difH(b.fin - b.pas)} su mejor marca del año pasado (${fmt(b.pas)}).`;
     h.hidden = !a && !b; h.innerHTML = (junta ? t('La que mejor se le da para su edad y la que más progresa', a, `${fa} Además, ${baja}`) : (a ? t('La que mejor se le da para su edad', a, fa) : '') + (b ? t('La que más progresa', b, `Si lo cumple, ${baja}`) : '')) + `<p class="p-nota p-mejn"><span>Los tiempos <span class="p-pv">escritos así</span> son <b>cálculos</b>, no marcas: salen de lo que ya ha nadado y de cómo progresan los nadadores de su edad y su nivel.</span></p>`;
   }
@@ -328,7 +347,7 @@ const PANEL = (() => {
     const dos = l && (l[0] !== m.p[0] || l[1] !== m.p[1]) ? `<p class="p-nota"><b>¿Has visto otro puesto?</b> En Rankings sale ${l[0]}º de ${l[1]} en ${m.ev} porque allí cuentan las marcas de la temporada pasada y las de esta. Aquí solo las hechas desde septiembre: ${m.p[0]}º de ${m.p[1]}.</p>` : '';
     h.innerHTML = `<h3>Su puesto esta temporada</h3><p class="p-sub">Solo entre ${s.g === 'F' ? 'las nacidas' : 'los nacidos'} en ${s.y}, como ${s.g === 'F' ? 'ella' : 'él'}. No es toda la categoría.</p><div class="p-gran">${m ? `Su mejor puesto en ${A[S.amb]} es en <b>${m.ev}</b>: <b>${m.p[0]}º</b> de ${m.p[1]}.` : 'Aún no tiene puestos esta temporada.'}</div>
       <div class="p-seg">${A.map((a, i) => `<button data-amb="${i}" class="${i === S.amb ? 'on' : ''}">${a}</button>`).join('')}</div>${f.length ? '<div class="p-ejes"><span></span><span><span>primero</span><span>último</span></span><span></span></div>' : ''}
-      ${f.map(x => `<button class="p-pos${x.ev === S.ev ? ' on' : ''}" data-ev="${x.ev}" data-tip="${x.ev}: ${x.p[0]}º de ${x.p[1]}${x.a ? `\nEn la 25-26 acabó ${x.a[0]}º de ${x.a[1]}` : ''}"><span class="n">${fr(x.ev)}${x.ev}</span><span class="p-via">${x.a ? `<u style="left:${pct(x.a)}%"></u>` : ''}<i style="left:${pct(x.p)}%"></i></span><span class="v"><b>${x.p[0]}º</b> de ${x.p[1]}</span></button>`).join('')}
+      ${f.map(x => `<button class="p-pos" data-ev="${x.ev}" data-ir="p-prueba" data-tip="${x.ev}: ${x.p[0]}º de ${x.p[1]}${x.a ? `\nEn la 25-26 acabó ${x.a[0]}º de ${x.a[1]}` : ''}"><span class="n">${fr(x.ev)}${x.ev}</span><span class="p-via">${x.a ? `<u style="left:${pct(x.a)}%"></u>` : ''}<i style="left:${pct(x.p)}%"></i></span><span class="v"><b>${x.p[0]}º</b> de ${x.p[1]}</span></button>`).join('')}
       <p class="p-nota">Punto lleno: esta temporada. Círculo hueco: cómo acabó la 25-26. Aún quedan nadadores por marcar tiempo este año, así que el puesto se moverá.</p>${dos}<a class="p-lb" href="${fichaHref(s2(), 'ranking')}">Ver el ranking completo</a>`;
   }
   const s2 = () => SW[S.s.id] || {id: S.s.id};
@@ -370,7 +389,7 @@ const PANEL = (() => {
   function metas() {
     const s = S.s, L = s.ctos, h = z('obj'), M = z('metas'), xs = M.scrollLeft; if (!L.length) { $('#p-objetivos').hidden = true; return; }
     if (!S.meta) S.meta = L[0].id;
-    M.innerHTML = L.map(c => `<button class="p-meta${c.id === S.meta ? ' on' : ''}" data-meta="${c.id}" aria-pressed="${c.id === S.meta}">${esc(abre(c))}</button>`).join(''); M.scrollLeft = xs; aLaVista(M); R.style.setProperty('--p-pr-h', z('pru').offsetHeight + 'px');
+    M.innerHTML = L.map(c => `<button class="p-meta${c.id === S.meta ? ' on' : ''}" data-meta="${c.id}" aria-pressed="${c.id === S.meta}">${esc(abre(c))}</button>`).join(''); M.scrollLeft = xs; aLaVista(M); 
     const c = L.find(x => x.id === S.meta) || L[0], E = z('esc'); E.hidden = !(c.rk || c.min);
     if (c.rk) { porRanking(c, h); escalones(c, E); } else if (c.min) { porMinima(c, h); escalones(c, E); }
     else h.innerHTML = `<div class="p-caja"><h3>${esc(c.nombre)}</h3><p class="p-sub" style="margin:8px 0 0">${c.ft ? esc(c.ft) : dia(c.d1)}. ${esc(c.regla || estadoMeta(s, c)[1] + '.')} ${esc(c.lugar)}</p></div>`;

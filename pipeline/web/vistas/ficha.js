@@ -260,7 +260,7 @@ function alturaFija(el) {
   requestAnimationFrame(() => requestAnimationFrame(() => { ir(); setTimeout(ir, 300); }));   // otra vez tras cerrarse la ventana (que devuelve el scroll de antes)
 }
 
-/* Resumen: su última carrera con parciales y, con una lista de tarjetas, CUALQUIER otra carrera de la temporada (individual o relevo): sus datos, gráfica y comparación */
+/* Resumen: elegir CUALQUIER carrera de la temporada (individual o relevo) y ver sus datos, gráfica y comparación. La última de cada prueba ya está arriba, en «Prueba a prueba» (panel.js): aquí se empieza por elegir */
 function pintarUltimaCarrera(app, s) {
   const host = app.querySelector('#res-ult'); if (!host) return;
   Promise.all([cargarParciales(), typeof carListaCarreras === 'function' ? carListaCarreras(s) : Promise.resolve([]), typeof famCargarRelevos === 'function' ? famCargarRelevos(s) : Promise.resolve([])]).then(([P, R, REL]) => {
@@ -279,8 +279,6 @@ function pintarUltimaCarrera(app, s) {
     const deTemp = items.filter(o => o.c.fecha >= ini); if (deTemp.length) items = deTemp;
     items.sort((a, b) => String(b.c.fecha).localeCompare(String(a.c.fecha)) || b.num - a.num);
     if (!host.isConnected || !items.length) return;
-    const conParc = o => o.t === 'i' && parcCarreras(P, s, o.q.p.nombre).some(x => x.comp === String(o.c.id));
-    let k0 = items.findIndex(conParc); if (k0 < 0) k0 = 0;
     const lugarDeC = c => lugarDe(c.titulo, c.fecha, c.fecha) || (lugGenerico(c.lugar) ? '' : lugTitulo(c.lugar));
     const etq = o => o.t === 'i' ? `${o.q.p.nombre}${o.q.p.sexo === 'F' ? ' fem.' : o.q.p.sexo === 'M' ? ' masc.' : ''}` : `${o.rel.nombre} · relevo`;
     /* Pantalla para elegir: una tarjeta grande con las pruebas de la temporada agrupadas por competición (nombre, fecha y lugar) */
@@ -298,7 +296,7 @@ function pintarUltimaCarrera(app, s) {
       abrirModal();
     });
     const pinta = k => {
-      const o = items[k], cab = `<div class="h">${ico('crono')}${k === k0 ? 'Su última carrera' : 'Carrera elegida'} <span class="h-n">· ${esc(o.t === 'i' ? o.q.p.nombre : o.rel.nombre + ' relevo')} · ${dfmt(o.c.fecha)}</span>${glos('parcial')}</div>
+      const o = items[k], cab = `<div class="h">${ico('crono')}Carrera elegida <span class="h-n">· ${esc(o.t === 'i' ? o.q.p.nombre : o.rel.nombre + ' relevo')} · ${dfmt(o.c.fecha)}</span>${glos('parcial')}</div>
         <button type="button" class="btn ult-elegir" data-ult-elegir>Elegir otra carrera de la temporada (${items.length}) ›</button>
         <p class="tiny muted" style="margin:6px 0">${esc(o.c.titulo)}${lugarDeC(o.c) ? ' · ' + esc(lugarDeC(o.c)) : ''}</p>`;
       host.className = 'card'; host.onchange = null;
@@ -319,7 +317,9 @@ function pintarUltimaCarrera(app, s) {
       }
       host.querySelector('[data-ult-elegir]').onclick = () => elegir(k);
     };
-    pinta(k0);
+    host.className = 'card';
+    host.innerHTML = `<div class="h">${ico('crono')}Todas sus carreras y relevos</div><p class="tiny muted" style="margin:0 0 6px">Elige una para ver sus parciales y compararla.</p><button type="button" class="btn ult-elegir" data-ult-elegir>Elegir una carrera de la temporada (${items.length}) ›</button>`;
+    host.querySelector('[data-ult-elegir]').onclick = () => elegir(-1);
   });
 }
 
@@ -873,10 +873,10 @@ function resumenHTML(s, cat) {
     <div data-tablero></div>
     <div id="res-rel">${enRelevosHTML(s)}</div>
     <div data-panel></div>
-    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Próxima cita, comparar carreras, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
+    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Próxima cita, todas sus carreras y relevos, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
     <div id="res-prox-top"></div>
-    <div class="resumen">
     <div id="res-ult"></div>
+    <div class="resumen">
     ${filaPod}
     ${insigniasCard(s)}
     </div>
@@ -945,9 +945,9 @@ function vistaFicha(app, s, sub, params) {
       if (x) { ev.stopPropagation(); const o = SW[x.dataset.famX]; if (o && confirm(`¿Quitar a ${o.n} de «Mi nadador» en este dispositivo?`)) quitarDeFamilia(o.id); return; }
       if (b.dataset.fam !== String(s.id)) elegirEstrella(b.dataset.fam); });
     const q = app.querySelector('[data-quitar]'); if (q) q.onclick = () => { if (confirm(`¿Dejar de seguir a ${s.n} en este dispositivo?`)) quitarDeFamilia(s.id); };
+    pintarUltimaCarrera(app, s);
     pintarDirectoNadador(app, s);   // próximas competiciones y últimos resultados (directo de la FAN)
     pintarOficial(app, s); famAsociarCompeticiones(app, s);
-    pintarUltimaCarrera(app, s);
     pintarAnalisisJornada(app, s);
     pintarAnalisisResumen(app, s);
     pintarAndaluciaResumen(app, s);

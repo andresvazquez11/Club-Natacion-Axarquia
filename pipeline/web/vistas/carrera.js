@@ -494,6 +494,15 @@ async function carCompararFicha(host, s, ev, comp, dentro) {
   if (dentro) host.appendChild(caja); else host.insertAdjacentElement('afterend', caja);
 }
 
+/* Resumen del nadador: la comparación en una prueba (todas sus carreras guardadas de esa prueba) y el paso a la carrera completa. Devuelve si hay algo que enseñar */
+async function carCompararPrueba(host, s, ev) {
+  await carCompararFicha(host, s, ev, null, true);
+  if (!host.querySelector('[data-cc-card]')) return false;
+  const o = (await carListaCarreras(s)).find(x => x.q.p.nombre === ev);
+  if (o) { host.insertAdjacentHTML('beforeend', `<div class="car-acc"><button type="button" class="btn ghost" data-ult-ver>Ver la carrera completa: ${esc(dfmt(o.c.fecha))}</button></div>`); host.querySelector('[data-ult-ver]').onclick = () => carAbrirCarrera(o, s); }
+  return true;
+}
+
 /* ── Relevos: comparar la posta de un nadador con la de otros equipos ──
    carreras/<id>.json guarda `relevos`: [{num, nombre, sexo, cat, fecha, sesion, equipos: [[club, t, puesto, acumulados, [[nombre, año, licencia, tiempo de su posta]], estado, categoría, serie]]}] */
 const relOk = e => { const r = e[4] || []; return r.length === 4 && r.every(x => x[3] > 0) && e[1] > 0 && Math.abs(r.reduce((a, x) => a + x[3], 0) - e[1]) <= 30; };
