@@ -85,7 +85,7 @@ def main(argv):
         directo = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'directo.json'), encoding='utf-8'))
     except (OSError, ValueError):
         directo = None
-    r = 'si' if toca(directo, datetime.now()) else 'no'
+    r = 'si' if '--forzar' in argv or toca(directo, datetime.now()) else 'no'      # --forzar: lanzamiento manual que salta el filtro (p. ej. series publicadas en día sin competición)
     print(r)
     if '--salida' in argv:
         with open(argv[argv.index('--salida') + 1], 'a') as f:

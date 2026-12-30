@@ -426,10 +426,12 @@ RE_HORA = re.compile(r'^(\d{2})/(\d{2})/(\d{4}) - (\d{1,2}):(\d{2})\b')
 RE_SERIE = re.compile(r'^Serie (\d+) de (\d+)')
 RE_FINAL = re.compile(r'^Final(?: [AB])?, (.+?)\s*$')      # en las listas de las finales: «Final, Infantil Fem.» / «Final A, Junior Masc.» (cada una es una serie)
 RE_TIEMPO = r'(NT|\d{1,2}:\d{2}\.\d{2}|\d{1,2}\.\d{2})'
-RE_NADADOR = re.compile(r'^(\d{1,2}) ([^,]+), (.+?) ?(\d{2}) (.+?) ' + RE_TIEMPO + r'(?: \d+)?(?: (25m|50m))?\s*$')      # (puntos FINA/WA opcionales: «6:05.42 375 50m»)
-RE_EQUIPO = re.compile(r'^(\d{1,2}) (.+?) ' + RE_TIEMPO + r'(?: \d+)?(?: (25m|50m))?\s*$')
+RE_NADADOR = re.compile(r'^(\d{1,2}) ([^,]+), (.+?) ?(\d{2}) (.+?) ' + RE_TIEMPO + r'(?: (\d+))?(?: (25m|50m))?\s*$')      # 7: puntos AQUA (opcionales), 8: piscina de la marca: «6:05.42 375 50m»
+RE_EQUIPO = re.compile(r'^(\d{1,2}) (.+?) ' + RE_TIEMPO + r'(?: (\d+))?(?: (25m|50m))?\s*$')
 # Cabecera de cada sesión y sus horas («1 - JUEVES -1ª SESION 10/12/2026», «Apertura Instalación - 09:45», «Final Entrega Bajas - 10:30»)
-RE_SESION = re.compile(r'^(\d+) - ([^\W\d_]+)\s*-?\s*(\d+)ª\s*SESI[OÓ]N\s+(\d{2})/(\d{2})/(\d{4})', re.I)
+RE_SESION = re.compile(r'^(\d+) - (?:([^\W\d_]+)\s*-?\s*)?(\d+)ª\s*SESI[OÓ]N\s+(\d{2})/(\d{2})/(\d{4})', re.I)      # el día de la semana es opcional («1 - 1ª SESIÓN 19/12/2026»)
+RE_PREP2 = re.compile(r'^(\d{1,2}:\d{2})\s+(Apertura instalaci[oó]n|Calentamiento Grupo \d|Final Calentamiento)\s*$', re.I)      # variante: la hora va delante
+DIAS_ES = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo']
 RE_PREP = re.compile(r'^(Apertura Instalaci[oó]n|Inicio Calentamiento|Inicio Calentamiento Espec[ií]fico|Final Entrega Bajas[^-]*|Final Calentamiento)\s+-\s+(\d{1,2}:\d{2})\s*$', re.I)
 PREP_CLAVE = {'apertura': 'apertura', 'inicio calentamiento': 'calentamiento', 'inicio calentamiento especifico': 'especifico', 'final entrega bajas': 'bajas', 'final calentamiento': 'finCalentamiento'}
 
@@ -446,6 +448,23 @@ def cs_texto(t):
     return (int(m.group(1) or 0) * 60 + int(m.group(2))) * 100 + int(m.group(3)) if m else None
 
 
+def extras_inscripcion(pts, piscina):
+    """Lo que el PDF de series añade tras la marca de inscripción («1:21.81 220 50m»): puntos AQUA de esa marca (pts) y piscina en que se hizo (pi: 25 o 50)."""
+    return {**({'pts': int(pts)} if pts and int(pts) > 0 else {}), **({'pi': int(piscina[:2])} if piscina else {})}
+
+
+def conservar_extras_inscripcion(filas, previas):
+    """Los puntos AQUA (pts) y la piscina (pi) de la marca de inscripción solo vienen en el PDF de series; las filas que reconstruye la API de la FAN
+    al llegar los tiempos no los traen: se copian de la versión anterior del mismo nadador (misma marca de inscripción)."""
+    ant = {(norm(g['n']), g.get('nac')): g for g in previas or [] if g.get('n')}
+    for f in filas:
+        g = ant.get((norm(f['n']), f.get('nac')))
+        if g and f.get('ins') == g.get('ins'):
+            for k in ('pts', 'pi'):
+                if g.get(k) and not f.get(k):
+                    f[k] = g[k]
+
+
 def leer_series_texto(texto, grupo, nuestros, sesiones=None):
     """Texto de un PDF de series → [pruebas] con la misma forma que leer_lenex (sin tiempos todavía).
     Si el PDF trae sesiones («1 - JUEVES -1ª SESION»), cada prueba lleva su nombre y, en «sesiones» (lista opcional), sus horas de
@@ -454,7 +473,9 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
     for linea in (l.strip() for l in texto.splitlines()):
         m = RE_SESION.match(linea)
         if m:
-            ses = {'nombre': f'{m.group(2).capitalize()} · {m.group(3)}ª sesión', 'fecha': f'{m.group(6)}-{m.group(5)}-{m.group(4)}'}
+            fecha = f'{m.group(6)}-{m.group(5)}-{m.group(4)}'
+            dia = (m.group(2) or DIAS_ES[date.fromisoformat(fecha).weekday()]).capitalize()      # sin día escrito en el PDF, el de la fecha
+            ses = {'nombre': f'{dia} · {m.group(3)}ª sesión', 'fecha': fecha}
             if sesiones is not None:
                 sesiones.append(ses)
             actual, serie = None, 0
@@ -464,6 +485,14 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
             k = re.sub(r'\s+', ' ', m.group(1).lower().replace('ó', 'o').replace('í', 'i')).strip()
             k = 'final entrega bajas' if k.startswith('final entrega bajas') else k.replace('instalacion', '').strip()
             ses[PREP_CLAVE.get(k, k)] = f'{int(m.group(2).split(":")[0]):02d}:{m.group(2).split(":")[1]}'
+            continue
+        m = RE_PREP2.match(linea)
+        if m and ses is not None:
+            k = m.group(2).lower().replace('ó', 'o')
+            clave = 'apertura' if k.startswith('apertura') else 'finCalentamiento' if k.startswith('final') else 'calentamiento'
+            hora = f"{int(m.group(1).split(':')[0]):02d}:{m.group(1).split(':')[1]}"
+            if clave != 'calentamiento' or clave not in ses:      # varios grupos de calentamiento: vale el primero
+                ses[clave] = hora
             continue
         m = RE_PRUEBA.match(linea)
         if m:
@@ -510,7 +539,8 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
             club = m.group(5).strip()
             rfen = (nuestros.get((norm(nombre), nac)) or '?') if CLUB in club.upper() else None
             actual['filas'].append({'serie': serie, 'calle': int(m.group(1)), 'n': nombre, 'club': club, 'nac': nac, 't': None,
-                                    'ins': cs_texto(m.group(6)), 'puesto': None, 'cat': grupo_final, 'estado': '', 'rfen': rfen, 'parc': None})
+                                    'ins': cs_texto(m.group(6)), 'puesto': None, 'cat': grupo_final, 'estado': '', 'rfen': rfen, 'parc': None,
+                                    **extras_inscripcion(m.group(7), m.group(8))})
             continue
         m = RE_EQUIPO.match(linea)
         if m and 'x' in actual['nombre']:      # relevos: una línea por equipo
@@ -518,11 +548,15 @@ def leer_series_texto(texto, grupo, nuestros, sesiones=None):
             dup = re.match(r'^(.+?) \d+ \1$', club)      # «C.N. Mijas 10 C.N. Mijas» → «C.N. Mijas»
             club = dup.group(1) if dup else club
             actual['filas'].append({'serie': serie, 'calle': int(m.group(1)), 'n': f'{club} (relevo)', 'club': club, 'nac': None, 't': None,
-                                    'ins': cs_texto(m.group(3)), 'puesto': None, 'cat': '', 'estado': '', 'rfen': 'club' if CLUB in club.upper() else None, 'parc': None})
+                                    'ins': cs_texto(m.group(3)), 'puesto': None, 'cat': '', 'estado': '', 'rfen': 'club' if CLUB in club.upper() else None, 'parc': None,
+                                    **extras_inscripcion(m.group(4), m.group(5))})
     for p in pruebas.values():
         p['filas'].sort(key=lambda f: (f['serie'], f['calle']))
         p['nadadas'] = 0
     return [p for p in pruebas.values() if p['filas']]
+
+
+VERSION_SERIES = 2      # sube cuando el lector de series guarda datos nuevos (2: puntos AQUA y piscina de la inscripción): fuerza una relectura aunque el PDF no cambie
 
 
 def leer_series_pdf(docs, nuestros, previo=None, ahora=None):
@@ -530,7 +564,7 @@ def leer_series_pdf(docs, nuestros, previo=None, ahora=None):
     «previo»: lo leído la vez anterior; si es del mismo documento y reciente (< 3 h) se reutiliza, para no bajar un PDF de varios MB en cada vuelta."""
     urls = [d['url'] for d in docs if re.match(r'series', d.get('t', ''), re.I)]
     ahora = ahora or datetime.now(timezone.utc)
-    if previo and previo.get('origen') == 'pdf' and previo.get('urls') == urls and previo.get('leido'):
+    if previo and previo.get('origen') == 'pdf' and previo.get('urls') == urls and previo.get('leido') and previo.get('v') == VERSION_SERIES:
         try:
             if ahora - datetime.fromisoformat(previo['leido']) < timedelta(hours=3):
                 return previo
@@ -559,7 +593,7 @@ def leer_series_pdf(docs, nuestros, previo=None, ahora=None):
     if not pruebas:
         return None
     pruebas.sort(key=lambda p: (p['fecha'], p['hora'], p['num']))
-    return {'nombre': '', 'lugar': lugar_pdf, 'piscina': '', 'sesiones': sesiones, 'pruebas': pruebas, 'origen': 'pdf', 'urls': urls, 'leido': ahora.isoformat(timespec='seconds')}
+    return {'nombre': '', 'lugar': lugar_pdf, 'piscina': '', 'sesiones': sesiones, 'pruebas': pruebas, 'origen': 'pdf', 'urls': urls, 'v': VERSION_SERIES, 'leido': ahora.isoformat(timespec='seconds')}
 
 
 # ── Web de la competición sin results.lxf: SPLASH publica un PDF por prueba ──
@@ -583,7 +617,7 @@ ESTADO_TXT = {'dsq': 'DSQ', 'dns': 'DNS', 'dnf': 'DNF', 'baja': 'SICK', 'np': 'D
 
 def leer_resultados_texto(texto, grupo, nuestros):
     """Texto de un ResultList de SPLASH → [pruebas] como leer_lenex (con tiempo, puesto y parciales; sin serie ni calle)"""
-    pruebas, actual, ultima = {}, None, None
+    pruebas, actual, ultima, parc_de = {}, None, None, {}
     for linea in (l.strip() for l in texto.splitlines()):
         m = RE_PRUEBA.match(linea)
         if m:
@@ -605,7 +639,10 @@ def leer_resultados_texto(texto, grupo, nuestros):
                 actual['id'] += '-F'
             continue
         if RE_PARC.match(linea) and ultima is not None:          # parciales del último nadador (acumulados)
-            ultima['parc'] = [cs_texto(t) for _, t in re.findall(r'(\d+)m: ' + RE_TIEMPO, linea)] or None
+            # SPLASH los reparte en varias líneas por columnas (800 m: «50m 250m 450m 650m», luego «100m 300m…»): se juntan todos y se ordenan por distancia
+            d = parc_de.setdefault(id(ultima), {})
+            d.update({int(m_): cs_texto(t) for m_, t in re.findall(r'(\d+)m: ' + RE_TIEMPO, linea)})
+            ultima['parc'] = [v for _, v in sorted(d.items())] or None
             continue
         relevo = 'x' in actual['nombre']
         m = None if relevo else RE_RES.match(linea)
@@ -676,10 +713,10 @@ def completar_series(p, previa, pedir):
     salida leída antes, o el ResultList anterior ya completado) o, si no la hay, de su StartList (pedir() → {(nombre, año): (serie, calle)})."""
     if re.search(r'\dx|x\d', p.get('nombre') or '', re.I):
         return p   # relevos: sus equipos no se emparejan por nombre
-    mapa = {(norm(f['n']), f.get('nac')): (f['serie'], f.get('calle') or 0, f.get('ins')) for f in (previa or {}).get('filas', []) if f.get('serie')}
+    mapa = {(norm(f['n']), f.get('nac')): (f['serie'], f.get('calle') or 0, f.get('ins'), f.get('pi'), f.get('pts')) for f in (previa or {}).get('filas', []) if f.get('serie')}
     if not mapa and any(f.get('t') for f in p['filas']):
         try:
-            mapa = {k: (v[0], v[1], v[2] if len(v) > 2 else None) for k, v in pedir().items()}
+            mapa = {k: tuple(v) + (None,) * (5 - len(v)) for k, v in pedir().items()}
         except Exception as e:
             print('Aviso: sin lista de salida de', p.get('id'), e, file=sys.stderr)
     def poner(mapa):
@@ -689,6 +726,10 @@ def completar_series(p, previa, pedir):
                 f['serie'], f['calle'] = sc[0], sc[1]
                 if sc[2] and not f.get('ins'):
                     f['ins'] = sc[2]
+                if sc[2] and f.get('ins') == sc[2]:      # la piscina y los puntos de esa marca de inscripción (solo vienen en la lista de salida) pasan con ella
+                    for k, v in (('pi', sc[3]), ('pts', sc[4])):
+                        if v and not f.get(k):
+                            f[k] = v
     poner(mapa)
     if any(f.get('t') and not f.get('ins') for f in p['filas']) and not (previa or {}).get('insc'):      # el inscrito sale de la lista de salida; se intenta una sola vez por prueba
         p['insc'] = True
@@ -698,6 +739,10 @@ def completar_series(p, previa, pedir):
                 sc = lista.get((norm(f['n']), f.get('nac')))
                 if sc and len(sc) > 2 and sc[2] and not f.get('ins'):
                     f['ins'] = sc[2]
+                if sc and len(sc) > 2 and sc[2] and f.get('ins') == sc[2]:
+                    for k, v in zip(('pi', 'pts'), sc[3:5]):
+                        if v and not f.get(k):
+                            f[k] = v
         except Exception as e:
             print('Aviso: sin inscritos de', p.get('id'), e, file=sys.stderr)
     elif (previa or {}).get('insc'):
@@ -705,7 +750,7 @@ def completar_series(p, previa, pedir):
     # alguien que no estaba en la versión anterior (inscrito más tarde): se busca en la lista de salida actual
     if any(f.get('t') and not f.get('serie') for f in p['filas']):
         try:
-            poner({k: (v[0], v[1], v[2] if len(v) > 2 else None) for k, v in pedir().items()})
+            poner({k: tuple(v) + (None,) * (5 - len(v)) for k, v in pedir().items()})
         except Exception as e:
             print('Aviso: sin lista de salida de', p.get('id'), e, file=sys.stderr)
     return p
@@ -1146,6 +1191,7 @@ def completar_con_api(L, enlace, nuestros):
                 añadir_series_pendientes(filas, ev.get('start'), cand[0], nuestros)
             else:
                 conservar_series_sin_publicar(filas, cand[0].get('filas'))
+            conservar_extras_inscripcion(filas, cand[0].get('filas'))
             filas.sort(key=lambda f: (f['serie'], f['calle']))
             p['filas'], p['nadadas'] = filas, sum(1 for f in filas if f['t'] or f['estado'])
             if p.get('src') == 'horario':
@@ -1282,7 +1328,7 @@ EXTRAS = [
     {'id': 900002, 'titulo': '5ª Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-04-10', 'hasta': '2027-04-10',
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True, 'reemplaza': r'5ª Jornada Liga Prebenjam'},
     {'id': 900003, 'titulo': 'Final Liga Prebenjamín – Benjamín – Alevín - Málaga', 'ambito': 'Málaga', 'desde': '2027-05-29', 'hasta': '2027-05-29',
-     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True, 'reemplaza': r'Final Liga Prebenjam'},
+     'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Torre del Mar (Vélez - Málaga)', 'manual': True, 'reemplaza': r'Final (?:Jornada )?Liga Prebenjam'},
     {'id': 900004, 'titulo': 'XIV Campeonato de España Alevín', 'ambito': 'España', 'desde': '2027-07-08', 'hasta': '2027-07-11',
      'url': '', 'docs': [], 'web': None, 'webs': [], 'lugar': 'Sede a confirmar', 'manual': True},
     {'id': 900005, 'titulo': '3ª Jornada Liga Prebenjamín – Benjamín - Málaga', 'ambito': 'Málaga', 'desde': '2027-01-16', 'hasta': '2027-01-16',
@@ -1310,6 +1356,22 @@ EXTRAS = [
 
 # Sedes conocidas (pizarra del entrenador) de competiciones lejanas, cuya página la FAN aún no dice dónde se celebran
 LUGARES = {3144: 'Granada', 3145: 'Granada', 3187: 'Cádiz', 3191: 'Sevilla'}
+
+
+PISCINAS = {3144: '25 m'}      # id de la FAN → piscina, dato confirmado a mano (3ª Jornada Liga Alevín zona oriental, Las Gabias, 19-dic-2026)
+
+
+def conservar_series(ant):
+    """Lo leído la vez anterior de unas series en PDF (con sus pruebas), para no perderlo si esta vez no se pudieron leer; si no, None."""
+    return ant if ant and ant.get('origen') == 'pdf' and ant.get('pruebas') else None
+
+
+def sin_calendario_ahora(previo, ahora):
+    """Con una competición en curso (y ya leída) no se vuelve a leer el calendario de la FAN a cada disparo, solo en la pasada de cada hora (minutos 38 a 45):
+    fan.es se cuelga a ratos y esas lecturas se comían los 4 minutos del paso (se agotaba el tiempo y no se publicaba ningún resultado). Los resultados
+    salen de otra web (fanatacion.es), que no depende del calendario."""
+    en_curso = any(c.get('estado') == 'en_curso' and c.get('lenex') for c in (previo or {}).get('competiciones', []))
+    return en_curso and ahora.minute not in range(38, 46)
 
 
 def construir(hoy, nuestros, solo_resultados=False, previo=None):
@@ -1410,6 +1472,8 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
             if series:
                 c['lenex'] = series
         ant_l = next((x.get('lenex') for x in (previo or {}).get('competiciones', []) if x.get('id') == c.get('id')), None)
+        if not c.get('lenex') and c['estado'] != 'terminada':
+            c['lenex'] = conservar_series(ant_l)      # la FAN a veces retira un momento el enlace (al cambiar el PDF de series) o la página falla: no se pierde lo ya leído
         if c.get('estado') == 'en_curso':
             c['lenex'] = no_retroceder(c.get('lenex'), ant_l)
     previas_c = {x['id']: x for x in (previo or {}).get('competiciones', [])}
@@ -1433,6 +1497,9 @@ def construir(hoy, nuestros, solo_resultados=False, previo=None):
         cl = clasificacion_clubes(c.get('docs'), (previas.get(c['id']) or {}).get('clubes'))
         if cl:
             c['clubes'] = cl
+    for c in comps:      # competiciones cuyos PDF no dicen la longitud de la piscina (la web la necesita para comparar marcas: solo es comparable la misma piscina)
+        if c.get('lenex') and not c['lenex'].get('piscina') and c['id'] in PISCINAS:
+            c['lenex']['piscina'] = PISCINAS[c['id']]
     comps.sort(key=lambda c: (c['desde'], c['titulo']))
     return {'competiciones': comps}
 
@@ -1494,7 +1561,7 @@ def series_de_web(w, num, grupo, nuestros=None):
     from pypdf import PdfReader
     pdf = PdfReader(io.BytesIO(obtener(f'{w}StartList_{num}.pdf', binario=True)))
     texto = '\n'.join(pag.extract_text() or '' for pag in pdf.pages)
-    return {(norm(f['n']), f.get('nac')): (f['serie'], f['calle'], f.get('ins')) for p in leer_series_texto(texto, grupo, nuestros or {}) for f in p['filas']}
+    return {(norm(f['n']), f.get('nac')): (f['serie'], f['calle'], f.get('ins'), f.get('pi'), f.get('pts')) for p in leer_series_texto(texto, grupo, nuestros or {}) for f in p['filas']}
 
 
 def web_de_grupo(webs, grupo):
@@ -1543,6 +1610,23 @@ def relevos_de(L):
             out.append({'num': p.get('num'), 'nombre': p['nombre'], 'sexo': p.get('sexo') or '', 'cat': p.get('categoria') or '',
                         'fecha': p.get('fecha') or '', 'sesion': p.get('sesion') or '', 'equipos': eq})
     return out
+
+
+def datos_de_rescate(previo, nuevo):
+    """Competiciones que acaban de pasar a «terminada» y se han quedado SIN sus datos (carreras con serie y calle): las que se leen de listas
+    en PDF (web-pdf) los pierden en cuanto la FAN las retira al terminar, y entonces ya no hay nada que guardar en carreras/ (pasó con el
+    Campeonato de Andalucía de invierno, Cádiz, 3186). Se devuelve, con el mismo formato que directo.json, esas competiciones con los datos
+    de la última lectura anterior (`previo`, la copia que estaba publicada), para guardarlas con guardar_carreras antes de perderlas.
+    Solo las que no estén ya guardadas se escriben (guardar_carreras no reescribe una existente)."""
+    if not previo:
+        return None
+    antes = {str(c.get('id')): c for c in previo.get('competiciones', []) if (c.get('lenex') or {}).get('pruebas')}
+    out = []
+    for c in (nuevo or {}).get('competiciones', []):
+        p = antes.get(str(c.get('id')))
+        if c.get('estado') == 'terminada' and not (c.get('lenex') or {}).get('pruebas') and p:
+            out.append(dict(c, lenex=p['lenex']))
+    return {'competiciones': out} if out else None
 
 
 def guardar_carreras(d, carpeta, nuestros=None, series_fn=series_de_web, avisar=False):
@@ -1766,7 +1850,7 @@ def main():
             print(f"Clasificaciones de clubes: {sum(1 for v in cl1.values() if v.get('url'))} competiciones → {ruta_cl}")
     except Exception as e:      # esto es un extra: si falla, el directo sigue igual
         print('Aviso clasificaciones de clubes', e, file=sys.stderr)
-    nuevo = construir(hoy, nuestros_de(a.nadadores), a.solo_resultados and previo is not None, previo)
+    nuevo = construir(hoy, nuestros_de(a.nadadores), (a.solo_resultados or sin_calendario_ahora(previo, datetime.now())) and previo is not None, previo)
     ruta_arch = os.path.join(os.path.dirname(a.salida), 'parciales.json')
     arch0 = json.load(open(ruta_arch, encoding='utf-8')) if os.path.exists(ruta_arch) else None
     arch = archivar_parciales(nuevo, arch0)
@@ -1774,7 +1858,11 @@ def main():
         with open(ruta_arch, 'w', encoding='utf-8') as f:
             json.dump(arch, f, ensure_ascii=False, separators=(',', ':'))
         print(f"Parciales del club: {sum(len(v) for v in arch['n'].values())} carreras → {ruta_arch}")
-    nuevas = guardar_carreras(nuevo, os.path.join(os.path.dirname(a.salida), 'carreras'), nuestros_de(a.nadadores))
+    carpeta_car = os.path.join(os.path.dirname(a.salida), 'carreras')
+    nuevas = guardar_carreras(nuevo, carpeta_car, nuestros_de(a.nadadores))
+    rescate = datos_de_rescate(previo_orig, nuevo)     # competiciones que acaban de terminar y ya no tienen sus datos: se guardan los de la última lectura
+    if rescate:
+        nuevas += guardar_carreras(rescate, carpeta_car, nuestros_de(a.nadadores), avisar=True)
     n_ics = escribir_ics(nuevo, os.path.join(os.path.dirname(a.salida), 'ics')) + escribir_calendarios(nuevo, os.path.join(os.path.dirname(a.salida), 'ics'))
     if n_ics:
         print(f'Calendario (.ics): {n_ics} competiciones nuevas o cambiadas')

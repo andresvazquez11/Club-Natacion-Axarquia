@@ -17,7 +17,10 @@ Salida: ~/Desktop/CNA_Temporada_26-27.html
 import os, json, glob, re
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import piscinas as PI             # conversión entre piscinas (tabla de la RFEN)
 from sitio import url_sitio      # dirección de la web (sitio.json)
+import identidad                 # números de la RFEN que son la misma persona
+from identidad import clave_persona
 from collections import defaultdict
 from datetime import date, datetime
 
@@ -27,6 +30,7 @@ RAW_DIR  = os.environ.get('CNA_BASE', os.path.join(BASE_DIR, 'RAW_2526'))   # ca
 RAW_NEW  = os.environ.get('CNA_NEW', os.path.join(BASE_DIR, 'RAW_2627'))
 HTML_OUT = os.environ.get('CNA_OUT', os.path.expanduser('~/Desktop/CNA_Temporada_26-27.html'))
 # Historial de 6 temporadas y fotos semanales del ranking
+EXTRACTO = os.path.join(BASE_DIR, 'club_historico.json.gz')
 HIST_BASE = os.path.join(BASE_DIR, 'historial_base.json.gz')
 MARCAS_2526 = os.path.join(BASE_DIR, 'marcas_2526.json.gz')
 CLUB_OUT = os.environ.get('CNA_CLUB_OUT', os.path.join(os.path.dirname(os.path.abspath(HTML_OUT)), 'club.html'))   # 25-26 cerrada: no hace falta volver a descargarla
@@ -56,6 +60,12 @@ REF_POS = [1, 3, 8, 16, 24]
 PRUEBA_ORDER = ['50 Libre', '100 Libre', '200 Libre', '400 Libre', '800 Libre', '1500 Libre',
                 '50 Espalda', '100 Espalda', '200 Espalda', '50 Braza', '100 Braza', '200 Braza',
                 '50 Mariposa', '100 Mariposa', '200 Mariposa', '100 Estilos', '200 Estilos', '400 Estilos']
+
+
+def hoy_datos():
+    """El día de los datos: hoy, o el de la última lectura de la RFEN cuando se recalcula con la descarga guardada (CNA_HOY=AAAA-MM-DD).
+    Así la web no dice que está al día sin estarlo, ni guarda fotos semanales del ranking con marcas viejas."""
+    return date.fromisoformat(os.environ['CNA_HOY']) if os.environ.get('CNA_HOY') else date.today()
 
 
 def norm(s):
@@ -118,15 +128,20 @@ def load(raw_dir):
     if raw_dir.endswith('.gz'):
         import gzip
         with gzip.open(raw_dir, 'rt', encoding='utf-8') as fh:
-            return json.load(fh)
+            return identidad.unir(json.load(fh))
     rows = []
     for f in glob.glob(os.path.join(raw_dir, '*.json')):
         with open(f, encoding='utf-8') as fh:
             rows.extend(json.load(fh))
-    return rows
+    return identidad.unir(rows)
 
 
 DIRECTO = os.environ.get('CNA_DIRECTO', os.path.join(os.path.dirname(BASE_DIR), 'directo.json'))
+
+
+def es_provisional(r):
+    """Marca del directo de la FAN que la RFEN aún no ha publicado (la crea marcas_directo)."""
+    return str(r.get('id_competicion') or '').startswith('fan') or str(r.get('competition_name') or '').rstrip().lower().endswith('(provisional)')
 
 
 def marcas_directo(rows, directo):
@@ -182,9 +197,55 @@ def marcas_directo(rows, directo):
     return nuevas
 
 
+NIVELES = {'es': lambda i: True, 'an': lambda i: i['and'], 'ma': lambda i: i['mal']}
+
+
+def listas_ranking(marcas, info, ambitos, top=TOP_N):
+    """Listas de la página Rankings: {'sexo|año o categoría|prueba': {nivel: filas, 't'+nivel: total}}.
+    marcas = {(pid, prueba): {cs, pts, date, pool}}: la marca con la que cuenta cada nadador. Salen los `top` primeros y todos los del club."""
+    por = defaultdict(list)
+    for (pid, ev), b in marcas.items():
+        i = info[pid]
+        for sc in {str(i['y']), cat_of(i['g'], i['y'])[0] or 'ABS', 'ABS'}:
+            if f"{i['g']}|{sc}" in ambitos:
+                por[(f"{i['g']}|{sc}", ev)].append((b['cs'], pid))
+    listas = {}
+    for scope in sorted(ambitos):
+        for ev in PRUEBA_ORDER:
+            todos = sorted(por.get((scope, ev), []))
+            if not todos:
+                continue
+            obj = {}
+            for lv, entra in NIVELES.items():
+                ll = [(cs, pid) for cs, pid in todos if entra(info[pid])]
+                filas = []
+                for pos, (cs, pid) in enumerate(ll, 1):
+                    i, b = info[pid], marcas[(pid, ev)]
+                    if pos <= top or i['ax']:
+                        filas.append([i['n'], i['c'], i['p'], cs, b['pts'], pos, i['y'], 1 if i['ax'] else 0, b['date'], b['pool'], pid if i['ax'] else 0])
+                obj[lv], obj['t' + lv] = filas, len(ll)
+            listas[f'{scope}|{ev}'] = obj
+    return listas
+
+
+def escribir_rankings_piscina(best_rk_pool, info, ambitos):
+    """rankings_25m.json y rankings_50m.json: los mismos rankings con las marcas de una sola piscina (se cargan solo al elegirla)."""
+    for pool in ('25m', '50m'):
+        ls = listas_ranking({(pid, ev): b for (pid, ev, pl), b in best_rk_pool.items() if pl == pool}, info, ambitos)
+        ruta = os.path.join(os.path.dirname(os.path.abspath(HIST_OUT)), f'rankings_{pool}.json')
+        with open(ruta, 'w', encoding='utf-8') as f:
+            f.write(datos_web({'lists': ls, 'swimmers': []}))
+        print(f'Ranking de {pool}: {len(ls)} listas · {os.path.getsize(ruta) / 1e6:.1f} MB → {ruta}')
+
+
 def main():
     rows = [dict(r, _ss='25-26') for r in load(RAW_DIR)]
     rows_new = [dict(r, _ss='26-27') for r in load(RAW_NEW)] if os.path.exists(RAW_NEW) else []
+    if rows_new and os.path.exists(EXTRACTO):      # números que la RFEN ha cambiado esta temporada
+        import historial as H
+        cambio = identidad.nuevos(rows_new, [r for L in H.cargar(EXTRACTO).values() for r in L])
+        identidad.unir(rows_new, cambio)
+        if cambio: print(f'Números de la RFEN cambiados, unidos: {cambio}')
     rows += rows_new
     if os.path.exists(DIRECTO):
         with open(DIRECTO, encoding='utf-8') as fh:
@@ -223,6 +284,7 @@ def main():
     # ── Mejor marca por nadador+prueba e historial ─────────────────────────────
     best, hist, info, crono = {}, defaultdict(list), {}, {}
     best_pool = {}   # (pid, prueba, piscina) -> (cs, fecha)
+    best_rk_pool = {}   # lo mismo sin las provisionales, con puntos: para los rankings de una sola piscina
     records = {}     # récord del mundo por sexo, prueba y piscina (para convertir marcas entre 25 y 50 m)
     for r in rows:
         if not r.get('valor_original') or not r.get('profile_id'):
@@ -252,6 +314,12 @@ def main():
         kp = (pid, ev, r['id_tipo_piscina'])
         if kp not in best_pool or cs < best_pool[kp][0]:
             best_pool[kp] = (cs, iso(r['date']))
+        # Una marca PROVISIONAL (del directo de la FAN, aún no en la RFEN) sale en la ficha y en la evolución, pero NO entra en los
+        # rankings ni en los puestos de España/Andalucía/Málaga: los rivales de otros clubes de esa misma jornada aún no están, el puesto no sería real.
+        if es_provisional(r):
+            continue
+        if kp[2] in ('25m', '50m') and (kp not in best_rk_pool or cs < best_rk_pool[kp]['cs']):
+            best_rk_pool[kp] = {'cs': cs, 'pts': fina(r['record_mundo'], cs), 'pool': kp[2], 'date': iso(r['date'])}
         cur = best.get((pid, ev))
         if cur is None or cs < cur['cs']:
             best[(pid, ev)] = {'cs': cs, 'm': r['value'], 'pts': fina(r['record_mundo'], cs),
@@ -274,7 +342,7 @@ def main():
         for ev in sc:
             sc[ev].sort()
 
-    LEVELS = {'es': lambda i: True, 'an': lambda i: i['and'], 'ma': lambda i: i['mal']}
+    LEVELS = NIVELES
 
     def level_list(scope, ev, lv):
         return [(cs, pid) for cs, pid in scopes[scope][ev] if LEVELS[lv](info[pid])]
@@ -295,21 +363,8 @@ def main():
         club_scopes.add(f"{i['g']}|ABS")   # ranking Absoluto (todas las edades), disponible para todos
 
     # ── Listas de cada prueba y nivel (solo ámbitos con nadadores del club) ──
-    lists = {}
-    for scope in sorted(club_scopes):
-        for ev in PRUEBA_ORDER:
-            if ev not in scopes[scope]:
-                continue
-            ev_cur[0] = ev
-            obj = {}
-            for lv in LEVELS:
-                ll = level_list(scope, ev, lv)
-                out = [entry(k + 1, cs, pid) for k, (cs, pid) in enumerate(ll) if k < TOP_N]
-                out += [entry(k + 1, cs, pid) for k, (cs, pid) in enumerate(ll)
-                        if k >= TOP_N and info[pid]['ax']]
-                obj[lv] = out
-                obj['t' + lv] = len(ll)
-            lists[f'{scope}|{ev}'] = obj
+    lists = listas_ranking(best, info, club_scopes)
+    escribir_rankings_piscina(best_rk_pool, info, club_scopes)
 
     # ── Ficha de cada nadador del club ────────────────────────────────────────
     swimmers = []
@@ -546,14 +601,14 @@ def main():
     import relevos as RV
     club = {s['id']: (s['g'], s['y']) for s in swimmers}
     marcas, minfo = H.unir_marcas(H.cargar_marcas(MARCAS_2526), H.preparar_marcas({'2627': rows_new}, club))
-    relevos = RV.calcular(marcas, minfo, club, _CATS, date.today(), lambda c: CLUB_MATCH in c.upper(), records)
+    relevos = RV.calcular(marcas, minfo, _CATS, hoy_datos(), lambda c: CLUB_MATCH in c.upper())
     movimientos = escribir_historial(swimmers, rows_new, marcas, minfo)
     escribir_rankings_cronometro(marcas, minfo, swimmers)
     ruta_edades = os.path.join(BASE_DIR, 'edades_base.json.gz')
-    club_int = puestos_club(swimmers, hist, H.cargar(ruta_edades) if os.path.exists(ruta_edades) else {}, nombres_club(), records)
+    club_int = puestos_club(swimmers, hist, H.cargar(ruta_edades) if os.path.exists(ruta_edades) else {}, nombres_club())
 
     new_marks = len(rows_new)
-    data = {'fecha': date.today().strftime('%d/%m/%Y'), 'cats': cats_out, 'swimmers': swimmers,
+    data = {'fecha': hoy_datos().strftime('%d/%m/%Y'), 'cats': cats_out, 'swimmers': swimmers,
             'lists': lists, 'comparativa': comparativa, 'new_marks': new_marks, 'claves_ref': claves_ref, 'claves_by': claves_by, 'claves_ev': CLAVES_BENICIO,
             'destacados': destacados, 'wr': records, 'estrella_fija': None,
             'relevos': relevos, 'recs': records_club(swimmers, hist), 'mov': movimientos, 'historia': historia_club(rows_new), **club_int}
@@ -565,30 +620,26 @@ def main():
     for ruta, fija in ((HTML_OUT, ben['id'] if ben else None), (CLUB_OUT, None)):
         data['estrella_fija'] = fija
         with open(ruta, 'w', encoding='utf-8') as f:
-            f.write(plantilla.replace('/*__DATA__*/null', json.dumps(data, ensure_ascii=False, separators=(',', ':'))))
+            f.write(plantilla.replace('/*__DATA__*/null', datos_web(data)))
     print(f'{len(swimmers)} nadadores del club · {len(lists)} listas · {os.path.getsize(HTML_OUT)/1e6:.1f} MB')
-    escribir_nadadores_cronometro(swimmers, records)
+    escribir_nadadores_cronometro(swimmers)
     if os.environ.get('CNA_SUMMARY'):
         escribir_resumen(os.environ['CNA_SUMMARY'], swimmers, rows_new, claves, movimientos)
 
 
-def mejores_marcas(s, records):
+def mejores_marcas(s):
     """Mejor marca de competición de cada prueba en equivalente de piscina de 25 m (los entrenamientos son en 25 m):
     {'50 Libre': [cs_25m, fecha, competición, piscina_real, cs_real]}. Las marcas de 50 m se convierten con la
-    equivalencia de puntos World Aquatics (cs × récord 25 m ÷ récord 50 m, como conv() en la web) y se queda la mejor.
+    tabla de la RFEN (piscinas.py, la misma que conv() en la web) y se queda la mejor.
     Como bestPoolMarks() en la web: no cuentan los parciales (x[8])."""
     mm = {}
     for e in s.get('ev') or []:
-        w = (records.get(s['g']) or {}).get(e['e']) or {}
         for x in e.get('h') or []:
             if len(x) > 8 and x[8]:
                 continue
             cs, pool = x[1], x[2]
-            if pool == '25m':
-                c25 = cs
-            elif pool == '50m' and w.get('25m') and w.get('50m'):
-                c25 = round(cs * w['25m'] / w['50m'])
-            else:
+            c25 = PI.pasar(cs, pool, '25m', s['g'], e['e'])
+            if c25 is None:
                 continue
             cur = mm.get(e['e'])
             if cur is None or c25 < cur[0]:
@@ -596,18 +647,18 @@ def mejores_marcas(s, records):
     return mm
 
 
-def escribir_nadadores_cronometro(swimmers, records):
+def escribir_nadadores_cronometro(swimmers):
     """Lista del club para el cronómetro de entrenamientos (cronometro/nadadores.json): licencia RFEN, nombre,
     categoría, sexo, año y sus mejores marcas de competición en equivalente de 25 m. Son datos que ya muestra la web;
     el cronómetro los usa para sincronizar sus equipos y comparar cada tiempo de entrenamiento con la mejor marca."""
     carpeta = os.path.join(os.path.dirname(os.path.abspath(CLUB_OUT)), 'cronometro')
     if not os.path.isdir(carpeta):
         return
-    lista = [{'id': str(s['id']), 'n': s['n'], 'cat': s['cat'], 'g': s['g'], 'y': s['y'], 'mm': mejores_marcas(s, records)}
+    lista = [{'id': str(s['id']), 'n': s['n'], 'cat': s['cat'], 'g': s['g'], 'y': s['y'], 'mm': mejores_marcas(s)}
              for s in sorted(swimmers, key=lambda s: (s['cat'], s['n']))]
     ruta = os.path.join(carpeta, 'nadadores.json')
     with open(ruta, 'w', encoding='utf-8') as f:
-        json.dump({'fecha': date.today().isoformat(), 'nadadores': lista}, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump({'fecha': hoy_datos().isoformat(), 'nadadores': lista}, f, ensure_ascii=False, separators=(',', ':'))
     print(f'Cronómetro: {len(lista)} nadadores con sus marcas → {ruta} ({os.path.getsize(ruta) / 1e3:.0f} KB)')
 
 
@@ -649,12 +700,40 @@ def escribir_rankings_cronometro(marcas, info, swimmers):
         return
     ruta = os.path.join(carpeta, 'rankings.json')
     with open(ruta, 'w', encoding='utf-8') as f:
-        json.dump(rankings_cronometro(marcas, info, swimmers, date.today()), f, separators=(',', ':'))
+        json.dump(rankings_cronometro(marcas, info, swimmers, hoy_datos()), f, separators=(',', ':'))
     print(f'Cronómetro: rankings para el modo competición → {ruta} ({os.path.getsize(ruta) / 1e3:.0f} KB)')
 
 
-JS_ORDEN = ['comunes.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/club.js', 'vistas/campeonatos.js',
-            'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'app.js']
+JS_ORDEN = ['tiempos.js', 'piscinas.js', 'tildes.js', 'comunes.js', 'relevos-calc.js', 'minimas_ctos.js', 'iconos.js', 'graficos.js', 'vistas/comparativa.js', 'vistas/panel-calculo.js', 'vistas/tablero.js', 'vistas/panel.js', 'vistas/pelicula.js', 'vistas/pelicula-nadador.js', 'vistas/club.js', 'vistas/campeonatos.js',
+            'vistas/accesos.js', 'vistas/ctos.js', 'vistas/ficha.js', 'vistas/historial.js', 'vistas/comparar.js', 'vistas/elegir.js', 'vistas/rankings.js', 'vistas/entrenamientos.js', 'vistas/entrenos-editar.js', 'vistas/entrenos-comparar.js', 'vistas/entrenos-panel.js', 'vistas/entrenador-objetivos.js', 'vistas/entrenador-grupo.js', 'vistas/entrenador-inicio.js', 'vistas/carrera.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/tarjeta.js', 'vistas/directo.js', 'vistas/grupo.js', 'vistas/bienvenida.js', 'agua.js', 'efectos.js', 'vivo.js', 'vistas/espacio.js', 'vistas/lecturas.js', 'vistas/historia-club.js', 'app.js']
+
+
+def datos_web(data):
+    """Deduplicar filas de ranking y cadenas sin modificar los datos del generador."""
+    dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    if '_filas' in data:
+        return dump(data)
+    import copy
+    out = copy.deepcopy(data)
+    cadenas, filas = {}, {}
+    def pack(x):
+        if isinstance(x, dict):
+            return {k: pack(v) for k,v in x.items()}
+        if isinstance(x, list):
+            if len(x)>=8 and isinstance(x[0],str) and isinstance(x[1],str):
+                r = tuple(cadenas.setdefault(v,len(cadenas)) if isinstance(v,str) else v for v in x)
+                mask = sum(1<<j for j,v in enumerate(x) if isinstance(v,str))
+                return -(1+filas.setdefault((mask,)+r,len(filas)))
+            return [pack(v) for v in x]
+        return x
+    out['lists'] = pack(out['lists'])
+    for s in out['swimmers']:
+        for e in s['ev']:
+            if 'nb' in e:
+                e['nb'] = pack(e['nb'])
+    out['_filas'] = list(filas)
+    out['_texto'] = list(cadenas)
+    return dump(out)
 
 
 def montar_html():
@@ -662,14 +741,53 @@ def montar_html():
     leer = lambda n: open(os.path.join(WEB_DIR, n), encoding='utf-8').read()
     js = '\n'.join(f'/* ── {n} ── */\n' + leer(n) for n in JS_ORDEN)
     # Protección: nunca publicar una página con restos de un conflicto de git
-    for n in JS_ORDEN + ['estilos.css', 'plantilla.html']:
+    for n in JS_ORDEN + ['estilos.css', 'nuevo.css', 'plantilla.html']:
         if re.search(r'^(<<<<<<<|>>>>>>>) ', leer(n), re.M):
             raise SystemExit(f'ERROR: {n} tiene marcas de conflicto de git sin resolver; no se genera la página.')
-    return leer('plantilla.html').replace('/*__CSS__*/', leer('estilos.css')).replace('/*__JS__*/', js)
+    return leer('plantilla.html').replace('/*__CSS__*/', leer('estilos.css') + leer('nuevo.css')).replace('/*__JS__*/', js)
 
 
 HISTORIA_BASE = os.path.join(BASE_DIR, 'historia_base.json.gz')
 CAT_NOM = {'PRE': 'prebenjamines', 'BEN': 'benjamines', 'ALE': 'alevines', 'INF': 'infantiles', 'JUN': 'júniors', 'ABS': 'absolutos'}
+
+
+BASE_2526_GZ = os.path.join(BASE_DIR, 'base_2526.json.gz')
+
+
+def movimientos_club(rows_new, pids_prev, pids_now, fin_prev, fin_now):
+    """Quién se va y quién llega respecto a la temporada anterior: [pid, nombre, año nac., sexo, categoría, otro club].
+    Bajas: nadadores de la temporada anterior que aún no tienen marcas con el club; si ya compiten con otro club, se dice cuál
+    (si no, «aún sin competir»: puede ser un abandono o que todavía no haya competido). Altas: club del que vienen, si se sabe."""
+    import historial as H
+    def limpio(x): return ' '.join(str(x or '').split())
+    def cat(y, fin): e = fin - y; return H.EDAD_CAT.get(e, 'ABS' if e > 18 else 'PRE')
+    previo = {}
+    if os.path.exists(BASE_2526_GZ):
+        for r in H.cargar(BASE_2526_GZ):
+            pid = r.get('profile_id')
+            if pid in pids_prev or pid in pids_now:
+                previo[pid] = (limpio(r.get('nombre')).title(), int(r['fecha_nacimiento']), r['genero'], limpio(r.get('club')))
+    nuevo = {}
+    for r, d in H.limpiar(rows_new):
+        pid = r['profile_id']
+        if pid not in nuevo or nuevo[pid][0] <= d:
+            nuevo[pid] = (d, limpio(r.get('club')), limpio(r.get('nombre')).title(), int(r['fecha_nacimiento']), r['genero'])
+    bajas, altas = [], []
+    k_prev = {clave_persona(previo[p][0], previo[p][1]) for p in pids_prev if p in previo}
+    k_now = {clave_persona(*(nuevo[p][2:4] if p in nuevo else previo[p][:2])) for p in pids_now if p in nuevo or p in previo}
+    for pid in sorted(pids_prev - pids_now):
+        if pid not in previo or clave_persona(previo[pid][0], previo[pid][1]) in k_now: continue
+        n, y, g, _ = previo[pid]
+        dest = nuevo[pid][1] if pid in nuevo and 'AXARQ' not in nuevo[pid][1].upper() else ''
+        bajas.append([pid, n, y, g, cat(y, fin_prev), dest])
+    for pid in sorted(pids_now - pids_prev):
+        if pid in nuevo: _, _, n, y, g = nuevo[pid]
+        elif pid in previo: n, y, g, _ = previo[pid]
+        else: continue
+        if clave_persona(n, y) in k_prev: continue
+        orig = previo[pid][3] if pid in previo and 'AXARQ' not in previo[pid][3].upper() else ''
+        altas.append([pid, n, y, g, cat(y, fin_now), orig])
+    return {'bajas': bajas, 'altas': altas, 'fin': fin_prev, 'dest': True}
 
 
 def historia_club(rows_new):
@@ -689,9 +807,16 @@ def historia_club(rows_new):
     for k, t in enumerate(ts):
         h = dict(hist[t]); prev = hist[ts[k - 1]] if k else None
         pids = set(h.pop('pids', []))
-        h['altas'] = len(pids - set(prev['pids'])) if prev else None
-        h['bajas'] = len(set(prev['pids']) - pids) if prev else None
+        if prev and h.get('det') and prev.get('det'):      # mismo nombre y año con otro código RFEN = misma persona, no cuenta como alta ni baja
+            kp = {clave_persona(x[1], x[2]) for x in prev['det']['nad']}; kh = {clave_persona(x[1], x[2]) for x in h['det']['nad']}
+            h['altas'] = sum(1 for x in h['det']['nad'] if x[0] not in set(prev['pids']) and clave_persona(x[1], x[2]) not in kp)
+            h['bajas'] = sum(1 for x in prev['det']['nad'] if x[0] not in pids and clave_persona(x[1], x[2]) not in kh)
+        else:
+            h['altas'] = len(pids - set(prev['pids'])) if prev else None
+            h['bajas'] = len(set(prev['pids']) - pids) if prev else None
         h['nota'] = nota(h); h['mejor'] = t == mejor; h['curso'] = t == '2627'
+        if prev and h['curso'] and rows_new:
+            h['mov'] = movimientos_club(rows_new, set(prev['pids']), pids, 2000 + int(prev['t'][2:]), 2000 + int(t[2:]))
         sc = {c: v['t10'] * 3 + v['an3'] * 2 + v['ma1'] + v['pod'] * 2 for c, v in h['cats'].items()}
         h['catDest'] = max(sc, key=sc.get) if sc and max(sc.values()) > 0 else None
         B, M = [], []
@@ -776,10 +901,10 @@ def nombres_club():
     return n
 
 
-def puestos_club(swimmers, hist, base, nombres=None, wr=None):
+def puestos_club(swimmers, hist, base, nombres=None):
     """Puesto de cada prueba de cada nadador actual dentro del club: e['cl'] = {'hoy': [pos, n], 'hi': [pos, n, edad]}.
-    25 y 50 m juntas, como en Relevos: cada marca se convierte a su equivalente en 50 m con los récords del mundo
-    (puntos World Aquatics) y cuenta la mejor de cada nadador distinto (él incluido una sola vez), sea de la piscina que sea.
+    25 y 50 m juntas, como en Relevos: cada marca se convierte a su equivalente en 50 m con la tabla de la RFEN
+    (piscinas.py) y cuenta la mejor de cada nadador distinto (él incluido una sola vez), sea de la piscina que sea.
     hoy: nadadores actuales con mismo sexo y año. hi: marcas del club a su misma edad federativa (base cerrada de las dos
     piscinas + marcas actuales). pos = 1 + nº de otros nadadores con equivalente estrictamente mejor.
     Devuelve {'clh': {'g|E{edad}|prueba': [[pid, cs 50 m, cs real, piscina], …]}, 'cln': {pid: nombre}}: la lista
@@ -788,10 +913,7 @@ def puestos_club(swimmers, hist, base, nombres=None, wr=None):
     clh, cln, actuales = {}, {}, {str(s['id']) for s in swimmers}
 
     def a50(cs, pool, g, ev):
-        if pool == '50m':
-            return cs
-        w = ((wr or {}).get(g) or {}).get(ev) or {}
-        return round(cs * w['50m'] / w[pool]) if w.get('50m') and w.get(pool) else None
+        return PI.pasar(cs, pool, '50m', g, ev)
 
     def mejor(dic, pid, cs, pool, g, ev):      # dic[pid] = (cs 50 m, cs real, piscina): se queda con el mejor equivalente
         c = a50(cs, pool, g, ev)
@@ -874,7 +996,7 @@ def escribir_historial(swimmers, rows_new, marcas, info):
 
     # fotos del ranking: se añaden las semanas que falten y se rehace la semana en curso
     guardadas = H.cargar(HIST_RANK) if os.path.exists(HIST_RANK) else {}
-    hoy = date.today()
+    hoy = hoy_datos()
     actual = hoy - timedelta(days=(hoy.weekday() + 1) % 7)          # último domingo
     desde = (datetime.strptime(max(guardadas), '%Y-%m-%d').date() + timedelta(days=7)) if guardadas else date(2025, 10, 5)
     semanas = set(H.domingos(min(desde, actual), actual))
@@ -939,12 +1061,12 @@ def escribir_historial(swimmers, rows_new, marcas, info):
 
 def fmt_cs(cs):
     m, s, c = cs // 6000, cs % 6000 // 100, cs % 100
-    return f'{m}:{s:02d}.{c:02d}' if m else f'{s}.{c:02d}'
+    return f'{m}:{s:02d},{c:02d}' if m else f'{s},{c:02d}'
 
 
 def escribir_resumen(ruta, swimmers, rows_new, claves, movimientos=()):
     """Texto plano para el correo semanal."""
-    hace8 = (datetime.now().date().toordinal() - 8)
+    hace8 = (hoy_datos().toordinal() - 8)
     L = ['Informe C.N. Axarquía · Temporada 26-27', '',
          'ENLACES',
          '  · Página de Benicio (la tuya, con Benicio fijo como estrella):',

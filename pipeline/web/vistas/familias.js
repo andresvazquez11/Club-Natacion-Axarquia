@@ -42,7 +42,6 @@ async function lugaresRellenar(raiz) {
 }
 const lugarSpan = (titulo, d1, d2, previo = '', pre = '') => `<span class="fam-lugar" data-pre="${esc(pre)}" data-lg="${esc(String(titulo || '').replace(/\|/g, ' '))}|${esc(d1 || '')}|${esc(d2 || d1 || '')}">${previo ? esc(pre + previo) : ''}</span>`;
 
-const famSeg = cs => secs(cs);                                   // 1.15 → «1.15»
 const famEs = n => String(n).replace('.', ',');
 
 /* ── Compartir un resultado (imagen + mensaje para WhatsApp) ──────────────────────────────────────────
@@ -117,7 +116,7 @@ function compartirImagen(o) {
           x.fillStyle = 'rgba(255,255,255,.10)'; x.beginPath(); x.roundRect ? x.roundRect(56, y, W - 112, 56, 14) : x.rect(56, y, W - 112, 56); x.fill();
           x.fillStyle = '#ffffff'; x.font = F('800', 28); const nom = compartirAjuste(x, i.e, 330); x.fillText(nom, 78, y + 38); const wn = x.measureText(nom).width;
           x.fillStyle = '#b9d9ea'; x.font = F('600', 23); x.fillText(famPiscinaTxt(i.pool), 78 + wn + 12, y + 37);
-          const d = `${i.dif < 0 ? '−' : '+'}${famEs(famSeg(Math.abs(i.dif)))} s`;
+          const d = `${i.dif < 0 ? '−' : '+'}${tSeg(i.dif)}`;
           x.textAlign = 'right'; x.fillStyle = i.dif < 0 ? '#5ee6a8' : '#ffd400'; x.font = F('800', 28); x.fillText(d, W - 78, y + 38); const wd = x.measureText(d).width;
           x.fillStyle = '#eaf6ff'; x.font = F('600', 26); x.fillText(`${fmt(i.vieja)} → ${fmt(i.nueva)}`, W - 78 - wd - 18, y + 38); x.textAlign = 'left';
           y += 64; });
@@ -156,7 +155,7 @@ function compartirCarreraDe(p, f, vs) {
   const may = t => String(t || '').replace(/^./, m => m.toUpperCase()), nombre1 = famNombre(yo.n).split(' ')[0];
   if (vs && vs.txt) lineas.push({t: may(vs.txt), ok: !!vs.ok});
   if (posClas) lineas.push({t: `Clasificación oficial: ${yo.puesto || posClas}º de ${clas.length}${cat ? ' (' + cat + ')' : ''}.`});
-  if (posClas > 1 && clas[0]) lineas.push({t: `${nombre1} quedó a ${famEs(secs(yo.t - clas[0].t))} s del 1º de la clasificación (${famNombre(clas[0].n)}, ${fmt(clas[0].t)}).`});
+  if (posClas > 1 && clas[0]) lineas.push({t: `${nombre1} quedó a ${tSeg(yo.t - clas[0].t)} del 1º de la clasificación (${famNombre(clas[0].n)}, ${fmt(clas[0].t)}).`});
   if (posSerie > 1 && serie[0]) lineas.push({t: `La serie la ganó ${famNombre(serie[0].n)} (${fmt(serie[0].t)}).`});
   else if (posSerie === 1 && serie.length > 1) lineas.push({t: 'Ganó su serie.', ok: true});
   const dist = parseInt(p.nombre, 10), acu = yo.parc && yo.parc.length ? (yo.parc[yo.parc.length - 1] === yo.t ? yo.parc : [...yo.parc, yo.t]) : null;
@@ -345,20 +344,24 @@ function compartirVentana(o, blobs, texto) {
 /* Tarjeta «Avisos en el móvil» en el Resumen de MI nadador (o de los de la familia): lleva a la página donde se activan los avisos de ese nadador
    y, una vez activados, avisa de que lo están. Las elecciones se guardan en este móvil (cna_avisos) y en el intermediario (solo la dirección anónima). */
 /* Sin activar: tarjeta compacta (una línea y el botón) arriba del Resumen. Activados: una línea mínima al final del Resumen. */
+/* Sin el permiso del móvil no puede llegar ningún aviso: abrir la página de avisos y salir sin activarlos ya deja al nadador apuntado en cna_avisos,
+   así que eso solo no basta para darlos por activados (la tarjeta dejaba de salir a quien no los tenía). */
+const avisosPermiso = () => typeof Notification !== 'undefined' && Notification.permission === 'granted';
 function avisosEstado(s) {
   const mio = (BEN && String(BEN.id) === String(s.id)) || (typeof familiaIds === 'function' && familiaIds().includes(String(s.id)));
   if (!mio) return null;
   let L = {ids: []}; try { L = JSON.parse(localStorage.getItem('cna_avisos')) || L; } catch (e) { /* sin almacenamiento */ }
   const nombre = String(s.n).split(' ')[0];
-  return {nombre, href: `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}:${encodeURIComponent(s.cat || '')}`, on: (L.ids || []).includes(String(s.id))};
+  return {nombre, href: `avisos.html?n=${encodeURIComponent(s.id)}:${encodeURIComponent(nombre)}:${encodeURIComponent(s.cat || '')}`, on: (L.ids || []).includes(String(s.id)) && avisosPermiso()};
 }
 function avisosCardHTML(s) {      // arriba: solo si aún no los ha activado
   const e = avisosEstado(s); if (!e || e.on) return '';
-  return `<div class="card avisos-card"><div class="avisos-l">${ico('crono')}<span><b>Avisos en el móvil</b><small>Te enviamos notificaciones push directas al móvil cuando nade ${esc(e.nombre)}, con su resultado y el resumen de la jornada. <b>Necesitas tener la web instalada como app</b> (pantalla de inicio). <a href="instalar-app.pdf" target="_blank" rel="noopener">Cómo instalarla (PDF)</a></small></span><a class="btn" href="${e.href}">Activar</a></div></div>`;
+  const app = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);      // ya instalada: sobra explicar cómo instalarla
+  return `<div class="card avisos-card"><div class="avisos-l">${ico('campana')}<span><b>Recibe un aviso cuando nade ${esc(e.nombre)}</b><small>Con su resultado y el resumen de la jornada.${app ? '' : ' Antes hay que instalar la web en el móvil: <a href="#ayuda">cómo se hace</a>.'}</small></span><a class="btn" href="${e.href}">Activar</a></div></div>`;
 }
 function avisosPieHTML(s) {      // abajo: una línea mínima cuando ya están activados
   const e = avisosEstado(s); if (!e || !e.on) return '';
-  return `<p class="avisos-min">${ico('crono')}Avisos activados para ${esc(e.nombre)} · <a href="${e.href}">Gestionar</a></p>`;
+  return `<p class="avisos-min">${ico('campana')}Avisos activados para ${esc(e.nombre)} · <a href="${e.href}">Gestionar</a></p>`;
 }
 
 /* ── Frases ── */
@@ -367,9 +370,9 @@ function famFraseJornada(c) {
   const F = c.filas, n = F.length, pb = F.filter(f => f.pb), otras = F.filter(f => !f.pb && !f.primera && f.dif > 0).map(f => f.dif);
   const pr = `${n} prueba${n === 1 ? '' : 's'}`;
   const prim = F.filter(f => f.primera).length;
-  const mejores = pb.length ? `${pb.length} mejor${pb.length === 1 ? '' : 'es'} marca${pb.length === 1 ? '' : 's'}` : prim === n ? (n === 1 ? 'primera vez en esa prueba' : 'todas por primera vez') : prim ? `${prim} por primera vez, ninguna mejor marca` : 'ninguna mejor marca esta vez';
+  const mejores = pb.length ? `${pb.length} mejor${pb.length === 1 ? '' : 'es'} marca${pb.length === 1 ? '' : 's'}` : prim === n ? (n === 1 ? 'primera marca disponible en esa prueba y piscina' : 'sin marca previa en esa piscina') : prim ? `${prim} sin referencia previa en esa piscina, ninguna mejor marca` : 'ninguna mejor marca esta vez';
   let resto = '';
-  if (otras.length) { const a = Math.min(...otras), b = Math.max(...otras); resto = otras.length === 1 ? `, a ${famEs(famSeg(a))} s de su mejor` : `${pb.length ? ' y las demás' : ','} a entre ${famEs(famSeg(a))} y ${famEs(famSeg(b))} s de sus mejores`; }
+  if (otras.length) { const a = Math.min(...otras), b = Math.max(...otras); resto = otras.length === 1 ? `, a ${tDif(a)} de su mejor` : `${pb.length ? ' y las demás' : ','} a entre ${tDif(a)} y ${tDif(b)} de sus mejores`; }
   return `${pr}, ${mejores}${resto}.`;
 }
 /* Resumen cálido para la familia de cómo le fue en una competición, pensado para lo que ven las familias: qué ha pasado hoy,
@@ -404,16 +407,16 @@ function famResumenCalido(s, c, sinComparacion) {
   if (pb.length === n) L.push(n === 1 ? `¡Gran jornada de ${nombre}! Mejoró su mejor marca en ${pb[0].e}.` : `¡Jornada redonda de ${nombre}! Mejoró su mejor marca en las ${n} pruebas.`);
   else if (pb.length) L.push(`¡Buena jornada de ${nombre}! Mejoró su mejor marca en ${pb.length} de ${n} pruebas.`);
   else if (prim.length === n && !otraPisc.length) L.push(`${nombre} estrenó ${famListado(prim.map(f => f.e))} en competición: ya hay una primera marca de referencia para ir mejorando.`);
-  else if (prim.length) L.push(`${nombre} nadó ${n} prueba${n === 1 ? '' : 's'}, con ${famListado(prim.map(f => f.e))} por primera vez.`);
+  else if (prim.length) L.push(`${nombre} nadó ${n} prueba${n === 1 ? '' : 's'}, con ${famListado(prim.map(f => f.e))} sin referencia previa en esa piscina.`);
   else if (otraPisc.length === n) L.push(`${nombre} nadó ${famListado(otraPisc.map(f => f.e))} en piscina de ${otraPisc[0].pool.replace('m', ' m')}: primera marca ahí para ir mejorando.`);
   else {
     const cerca = resto.filter(f => f.dif > 0).sort((a, b) => a.dif - b.dif)[0];
-    L.push(`Jornada de rodaje para ${nombre}: ${n} prueba${n === 1 ? '' : 's'} nadada${n === 1 ? '' : 's'}.` + (cerca && cerca.dif < 150 ? ` En ${cerca.e} estuvo a solo ${famEs(famSeg(cerca.dif))} s de su mejor marca.` : ''));
+    L.push(`Jornada de rodaje para ${nombre}: ${n} prueba${n === 1 ? '' : 's'} nadada${n === 1 ? '' : 's'}.` + (cerca && cerca.dif < 150 ? ` En ${cerca.e} estuvo a solo ${tDif(cerca.dif)} de su mejor marca.` : ''));
   }
   // 2) lo mejor: la mayor mejora, los estrenos (si hubo mejoras además) y un buen puesto
   const mayor = [...pb].sort((a, b) => (a.dif / a.ant) - (b.dif / b.ant))[0];
-  if (mayor) L.push(`Lo mejor: ${mayor.e}, ${fmt(mayor.t)}, ${famEs(famSeg(-mayor.dif))} s menos que su mejor marca anterior.`);
-  if (prim.length && pb.length) L.push(`Además, primera vez en ${famListado(prim.map(f => f.e))}.`);
+  if (mayor) L.push(`Lo mejor: ${mayor.e}, ${fmt(mayor.t)}, ${tDif(mayor.dif)} respecto a su mejor marca anterior.`);
+  if (prim.length && pb.length) L.push(`Además, primera referencia disponible en ${famListado(prim.map(f => f.e))}.`);
   const podio = F.filter(f => f.puesto && f.de >= 4 && f.puesto <= 3).sort((a, b) => a.puesto - b.puesto)[0];
   if (podio) L.push(podio.puesto === 1 ? `¡Primer puesto ${famQuien(s, c.fecha)} en ${podio.e}: ${ord(podio)}!` : `Muy buen puesto ${famQuien(s, c.fecha)} en ${podio.e}: ${ord(podio)}.`);
   // 3) cómo va la temporada y frente a la anterior (solo si la competición es de esta temporada)
@@ -440,16 +443,16 @@ function famComparacionDatos(s, c) {
 const famPiscinaTxt = pool => String(pool || '').replace('m', ' m');
 function famComparacionTexto(cm) {
   const pl = famPiscinaTxt;
-  if (cm.filas.some(i => i.dif < 0)) return `${cm.titulo}: ${cm.filas.map(i => `${i.e} (${pl(i.pool)}) ${fmt(i.nueva)} en vez de ${fmt(i.vieja)}, −${famEs(famSeg(-i.dif))} s`).join('; ')}.`;
-  const i = cm.filas[0]; return `Su mejor ${i.e} (${pl(i.pool)}) de la temporada pasada fue ${fmt(i.vieja)}; esta temporada lleva ${fmt(i.nueva)}, a ${famEs(famSeg(i.dif))} s: queda temporada por delante.`;
+  if (cm.filas.some(i => i.dif < 0)) return `${cm.titulo}: ${cm.filas.map(i => `${i.e} (${pl(i.pool)}) ${fmt(i.nueva)} en vez de ${fmt(i.vieja)}, ${tDif(i.dif)}`).join('; ')}.`;
+  const i = cm.filas[0]; return `Su mejor ${i.e} (${pl(i.pool)}) de la temporada pasada fue ${fmt(i.vieja)}; esta temporada lleva ${fmt(i.nueva)}, a ${tDif(i.dif)}: queda temporada por delante.`;
 }
 /* La comparación en líneas (una por prueba): prueba y piscina · tiempo de ahora · «antes» y la diferencia en color */
 function famComparacionHTML(cm) {
   if (!cm || !cm.filas.length) return '';
   return `<div class="fam-cmp"><div class="fam-cmp-t">${esc(cm.titulo)}</div>${cm.filas.map(i => `<div class="fam-cmp-f"><span class="fam-cmp-l"><b>${esc(i.e)}</b> <small>${famPiscinaTxt(i.pool)}</small></span>
-    <span class="fam-cmp-a">${fmt(i.vieja)} → ${fmt(i.nueva)} <b class="${i.dif < 0 ? 'good' : 'bad'}">${i.dif < 0 ? '−' : '+'}${famEs(famSeg(Math.abs(i.dif)))} s</b></span></div>`).join('')}${cm.nota ? `<p class="fam-cmp-nota">${esc(cm.nota)}</p>` : ''}</div>`;
+    <span class="fam-cmp-a">${fmt(i.vieja)} → ${fmt(i.nueva)} <b class="${i.dif < 0 ? 'good' : 'bad'}">${i.dif < 0 ? '−' : '+'}${tSeg(i.dif)}</b></span></div>`).join('')}${cm.nota ? `<p class="fam-cmp-nota">${esc(cm.nota)}</p>` : ''}</div>`;
 }
-const famCalidoHTML = (s, c) => { const L = famResumenCalido(s, c, true); return L.length ? `<div class="fam-calido">${L.map(x => `<p>${esc(x)}</p>`).join('')}${famComparacionHTML(famComparacionDatos(s, c))}</div>` : ''; };
+const famCalidoHTML = (s, c) => { const L = famResumenCalido(s, c, true); return L.length ? `<div class="fam-calido">${L.map(x => `<p class="ana-p">${tPintarTexto(esc(x))}</p>`).join('')}${famComparacionHTML(famComparacionDatos(s, c))}</div>` : ''; };
 
 /* Cómo repartió el esfuerzo: frase a partir de los tiempos por tramo (centésimas) */
 function famFraseTramos(sp) {
@@ -459,8 +462,8 @@ function famFraseTramos(sp) {
   if (sp.length % 2 === 0) {
     const a = sp.slice(0, sp.length / 2).reduce((x, y) => x + y, 0), b = sp.slice(sp.length / 2).reduce((x, y) => x + y, 0), d = a - b, tot = a + b;
     reparto = Math.abs(d) / tot < .005 ? 'Repartió el esfuerzo de forma muy pareja.'
-      : d < 0 ? `Salió más rápido que llegó: la primera mitad fue ${famEs(famSeg(-d))} s más rápida que la segunda.`
-      : `Aceleró al final: la segunda mitad fue ${famEs(famSeg(d))} s más rápida que la primera.`;
+      : d < 0 ? `Salió más rápido que llegó: la primera mitad fue ${tDif(d)} más rápida que la segunda.`
+      : `Aceleró al final: la segunda mitad fue ${tDif(-d)} más rápida que la primera.`;
   } else reparto = j === sp.length - 1 ? 'Fue bajando el ritmo hacia el final.' : i === sp.length - 1 ? 'Acabó con su tramo más rápido.' : '';
   return {texto: `${reparto} El tramo más rápido fue el ${ord(i)} (${fmt(min)}) y el más lento el ${ord(j)} (${fmt(max)}).`.trim(), i, j};
 }
@@ -500,11 +503,11 @@ function primeraVisitaHTML() {
   return `<div class="card primera"><div class="h">${ico('nadador')}¿De quién quieres ver las estadísticas?</div>
     <p class="small" style="margin:2px 0 8px">Escribe el nombre y entra en su ficha. Allí puedes marcarlo como «mi nadador» y se abrirá directo la próxima vez.</p>
     ${buscadorHTML('q-primera', 'Nombre de tu nadador…')}
-    <div class="como-se-lee"><b>Cómo se leen los datos</b>
+    <details class="como-se-lee"><summary>Cómo se leen los datos</summary>
       <ul><li><b>Tiempo:</b> cuanto más bajo, mejor. Una marca nueva más baja es una mejora.</li>
       <li><b>★</b> marca la mejor marca personal en esa prueba y piscina.</li>
       <li><b>Puesto:</b> «14º de 19» es el puesto oficial de la competición; «5º de 7 en su año» es solo entre los nacidos en su mismo año.</li>
-      <li><b>Piscina de 25 o de 50 m:</b> no se comparan entre sí.</li></ul></div>
+      <li><b>Piscina de 25 o de 50 m:</b> en la de 25 se nada más rápido. Un tiempo con «≈» está pasado de una piscina a otra; el real está siempre al lado.</li></ul></details>
     <button type="button" class="ent-x-link" data-primera-ok>Entendido, no volver a mostrar</button></div>`;
 }
 
@@ -535,19 +538,19 @@ function famTemporadaDatos(s) {
   mejoras.sort((a, b) => b.rel - a.rel);
   const ins = typeof insignias === 'function' ? insignias(s) : [];
   const relevos = (FAM_RELV.get(String(s.id)) || []).filter(R => R.rel.fecha >= ini).length;   // los relevos cuentan como carreras (si ya están cargados)
-  return {ini, nombreTemp, comps: comps.length, carreras: filas.length + relevos, relevos, pbs: filas.filter(f => f.pb).length, primeras: filas.filter(f => f.primera).length,
+  return {ini, nombreTemp, comps: comps.length, carreras: (FAM_CARR.get(String(s.id)) ?? filas.length) + relevos, relevos, pbs: filas.filter(f => f.pb).length, primeras: filas.filter(f => f.primera).length,
     podios: filas.filter(f => f.puesto && f.puesto <= 3).length, victorias: filas.filter(f => f.puesto === 1).length, mejoras, insignias: ins.filter(b => b[3]).length, insigniasTotal: ins.length};
 }
 function famTemporadaFrases(s, T) {
   const nombre = String(s.n).split(' ')[0], plural = (n, u, v) => `${n} ${n === 1 ? u : v}`;
   const F = [`${nombre} ha nadado ${plural(T.carreras, 'carrera', 'carreras')} en ${plural(T.comps, 'competición', 'competiciones')} esta temporada.`];
-  if (T.mejoras.length) F.push(`Ha mejorado su marca en ${plural(T.mejoras.length, 'prueba', 'pruebas')}${T.mejoras[0] ? `; la mayor, ${T.mejoras[0].e}: ${famEs(famSeg(T.mejoras[0].bajada))} s menos que antes de la temporada` : ''}.`);
+  if (T.mejoras.length) F.push(`Ha mejorado su marca en ${plural(T.mejoras.length, 'prueba', 'pruebas')}${T.mejoras[0] ? `; la mayor, ${T.mejoras[0].e}: ${tDif(-T.mejoras[0].bajada)} respecto a antes de la temporada` : ''}.`);
   else if (T.pbs) F.push(`Ha batido ${plural(T.pbs, 'vez', 'veces')} su mejor marca personal.`);
   if (T.podios) F.push(`${plural(T.podios, 'puesto', 'puestos')} de podio en sus competiciones (por categoría desde Infantil; por año de nacimiento de Alevín para abajo)${T.victorias ? `, ${T.victorias} ${T.victorias === 1 ? 'victoria' : 'victorias'}` : ''}.`);
   return F;
 }
 /* Relevos que ha nadado el nadador (de las competiciones guardadas): [{c: carreras/<id>.json, rel}] */
-const FAM_REL = new Map(), FAM_RELV = new Map();
+const FAM_REL = new Map(), FAM_RELV = new Map(), FAM_CARR = new Map();      // FAM_CARR: carreras individuales de esta temporada según su panel (eliminatoria y final del mismo día son dos)
 function famCargarRelevos(s) {
   const k = String(s.id); if (FAM_REL.has(k)) return FAM_REL.get(k);
   const pr = (async () => {
@@ -592,7 +595,7 @@ function famTemporadaObj(s) {
   });
   const sueltos = (FAM_RELV.get(String(s.id)) || []).filter(R => !usados.has(R) && R.rel.fecha >= T.ini).map(R => famRelevoCarrera(R, s)).filter(Boolean);
   if (sueltos.length) grupos.push({comp: 'Otros relevos', donde: '', filas: sueltos.map(r => ({l: r.l, t: r.t, pb: false, n: `${r.posClas}º de ${r.de} equipos`}))});
-  const general = F.slice(); if (T.mejoras.length > 1) general.push(`Mejores avances: ${T.mejoras.slice(0, 3).map(m => `${m.e} (−${famEs(famSeg(m.bajada))} s)`).join(', ')}.`);
+  const general = F.slice(); if (T.mejoras.length > 1) general.push(`Mejores avances: ${T.mejoras.slice(0, 3).map(m => `${m.e} (${tDif(-m.bajada)})`).join(', ')}.`);
   return {temporada: true, cabecera: 'RESUMEN DE LA TEMPORADA', titulo: s.n, comp: `Temporada ${T.nombreTemp}`, donde: 'C.N. Axarquía · Natación', resumenP: general, carreras: [], filas: [], grupos,
     kpis: [[T.comps, T.comps === 1 ? 'competición' : 'competiciones'], [T.carreras, T.carreras === 1 ? 'carrera' : 'carreras'], [T.pbs + T.primeras, 'marcas nuevas ★'], [T.podios, T.podios === 1 ? 'podio' : 'podios']],
     enlace: `${COMPARTIR_WEB}#nadador/${s.id}/resultados`};
@@ -669,7 +672,7 @@ async function abrirTemporada(s) {
       <div class="kpis" style="margin:10px 0">${[[T.comps, 'competiciones', 'a'], [T.carreras, 'carreras', 'b'], [T.pbs, 'mejores marcas personales ★', 'c'], [T.podios, 'podios', 'd'], [`${T.insignias}/${T.insigniasTotal}`, 'insignias', 'e']].map(([v, l, c]) => `<div class="kpi kc kc-${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
       <div class="tp-tit tp-tit-c"><b>Sus competiciones</b><small>toca una para ver sus resultados</small></div>
       ${competicionesDe(s).filter(c => c.fecha >= T.ini).map(c => `<button type="button" class="tp-comp" ${cmpAttr(s, c.fecha, c.comp, '')}><div class="fam-l"><b>${esc(String(c.comp || 'Competición').replace(/\s*\(provisional\)/i, ''))}</b><small>${esc(famRango(c))} · ${c.filas.length} ${c.filas.length === 1 ? 'prueba' : 'pruebas'}</small></div><div class="fam-r"><b>›</b></div></button>`).join('')}
-      ${T.mejoras.length ? `<div class="tp-tit tp-tit-m"><b>Sus mayores mejoras</b><small>frente a lo que tenía antes de la temporada</small></div>${T.mejoras.slice(0, 6).map(m => `<div class="tp-mej"><div class="fam-l"><b>${esc(m.e)}</b><small>${fmt(m.antes)} → ${fmt(m.ahora)} · piscina de ${esc(m.pool.replace('m', ' m'))}</small></div><div class="fam-r"><b class="good">−${famEs(famSeg(m.bajada))} s</b></div></div>`).join('')}` : ''}
+      ${T.mejoras.length ? `<div class="tp-tit tp-tit-m"><b>Sus mayores mejoras</b><small>frente a lo que tenía antes de la temporada</small></div>${T.mejoras.slice(0, 6).map(m => `<div class="tp-mej"><div class="fam-l"><b>${esc(m.e)}</b><small>${fmt(m.antes)} → ${fmt(m.ahora)} · piscina de ${esc(m.pool.replace('m', ' m'))}</small></div><div class="fam-r">${difH(-m.bajada)}</div></div>`).join('')}` : ''}
       <div class="fam-botones" style="margin-top:12px">${compartirBtn(famTemporadaCompartir(s), 'Compartir su temporada')}</div>
       <p class="tiny muted" style="margin-top:8px">Cuenta desde el 1 de septiembre. «Mejora» = su mejor marca de la temporada frente a la mejor que tenía antes, en la misma piscina.</p>`;
     abrirModal();

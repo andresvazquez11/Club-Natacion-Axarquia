@@ -4,7 +4,7 @@ import os
 import sys
 import unittest
 import zipfile
-from datetime import date
+from datetime import date, datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import fan_directo as F
@@ -257,6 +257,24 @@ class TestGuardarCarreras(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(tmp, '9.json')))
         self.assertEqual(F.guardar_carreras(self.comp('en_curso'), tmp, None, lambda *a, **k: {}), [])
 
+    def test_rescate_al_terminar_sin_datos(self):
+        """Pasó con Cádiz (3186): al terminar, la FAN retira las listas en PDF y la competición se quedaba sin datos → no se guardaba nunca."""
+        import tempfile
+        antes, tmp = self.comp('en_curso'), tempfile.mkdtemp()
+        despues = {'competiciones': [{'id': 9, 'titulo': 'Jornada', 'desde': '2026-10-24', 'estado': 'terminada'}]}     # sin lenex
+        fn = lambda *a, **k: {}
+        self.assertEqual(F.guardar_carreras(despues, tmp, None, fn), [])        # sin el rescate no hay nada que guardar
+        r = F.datos_de_rescate(antes, despues)
+        self.assertEqual([c['id'] for c in r['competiciones']], [9])
+        self.assertEqual(r['competiciones'][0]['estado'], 'terminada')
+        self.assertIsNone(F.datos_de_rescate(antes, antes))                      # sigue en curso: nada que rescatar
+        self.assertIsNone(F.datos_de_rescate(None, despues))
+        fila = antes['competiciones'][0]['lenex']['pruebas'][0]['filas']
+        for i, f in enumerate(fila):
+            f['serie'], f['calle'] = 1, i + 1
+        self.assertEqual(F.guardar_carreras(F.datos_de_rescate(antes, despues), tmp, None, fn, avisar=True), [9])
+        self.assertTrue(os.path.exists(os.path.join(tmp, '9.json')))
+
 
 class TestCompletarSeries(unittest.TestCase):
     def prueba(self):
@@ -267,6 +285,18 @@ class TestCompletarSeries(unittest.TestCase):
         previa = {'filas': [{'n': 'Eva Sol', 'nac': 2014, 'serie': 4, 'calle': 2, 'ins': 7200}, {'n': 'Ana Mar', 'nac': 2015, 'serie': 4, 'calle': 3, 'ins': None}]}
         p = F.completar_series(self.prueba(), previa, lambda: self.fail('no debía pedir la lista de salida'))
         self.assertEqual([(f['serie'], f['calle'], f['ins']) for f in p['filas']], [(4, 2, 7200), (4, 3, None)])
+
+    def test_la_piscina_y_los_puntos_de_la_marca_pasan_al_resultado(self):
+        """18-dic-2026: al llegar el ResultList de una prueba, se perdía la piscina (pi) de la marca de inscripción y con ella la etiqueta y el gris de la diferencia."""
+        previa = {'filas': [{'n': 'Eva Sol', 'nac': 2014, 'serie': 4, 'calle': 2, 'ins': 7200, 'pi': 50, 'pts': 220},
+                            {'n': 'Ana Mar', 'nac': 2015, 'serie': 4, 'calle': 3, 'ins': 7300, 'pi': 25, 'pts': 190}]}
+        p = F.completar_series(self.prueba(), previa, lambda: self.fail('no debía pedir la lista de salida'))
+        self.assertEqual([(f['ins'], f.get('pi'), f.get('pts')) for f in p['filas']], [(7200, 50, 220), (7300, 25, 190)])
+
+    def test_la_piscina_tambien_viene_de_la_lista_de_salida(self):
+        previa = {'filas': []}
+        p = F.completar_series(self.prueba(), previa, lambda: {(F.norm('Eva Sol'), 2014): (1, 2, 7200, 50, 220), (F.norm('Ana Mar'), 2015): (1, 3, 7300, 25, 190)})
+        self.assertEqual([(f['serie'], f['ins'], f.get('pi'), f.get('pts')) for f in p['filas']], [(1, 7200, 50, 220), (1, 7300, 25, 190)])
 
     def test_quien_no_estaba_en_la_version_anterior_se_busca_en_la_lista_de_salida(self):
         previa = {'filas': [{'n': 'Eva Sol', 'nac': 2014, 'serie': 4, 'calle': 2, 'ins': 7200}]}      # Ana Mar se inscribió después
@@ -641,6 +671,36 @@ class TestSeriesPendientes(unittest.TestCase):
         self.assertEqual(p['n'], 'Ainhoa Davila Delcan')
 
 
+class TestExtrasInscripcion(unittest.TestCase):
+    def test_los_puntos_y_la_piscina_sobreviven_a_la_lectura_de_la_api(self):
+        from pipeline import fan_directo as f
+        previas = [{'n': 'Ana Lopez', 'nac': 2014, 'ins': 8181, 'pts': 220, 'pi': 50}, {'n': 'Eva Gil', 'nac': 2015, 'ins': 5000, 'pts': 150, 'pi': 25}]
+        filas = [{'n': 'Ana Lopez', 'nac': 2014, 'ins': 8181, 't': 8000},          # misma marca: los conserva
+                 {'n': 'Eva Gil', 'nac': 2015, 'ins': 4900, 't': 4800},            # otra marca de inscripción: no
+                 {'n': 'Luz Paz', 'nac': 2014, 'ins': 6000, 'pi': 25, 't': 6100}]  # sin anterior: queda como está
+        f.conservar_extras_inscripcion(filas, previas)
+        self.assertEqual([(x.get('pts'), x.get('pi')) for x in filas], [(220, 50), (None, None), (None, 25)])
+
+
+class TestExtrasSeReemplazan(unittest.TestCase):
+    def test_la_final_manual_se_retira_con_el_titulo_real_de_la_fan(self):
+        # dic-2026: la FAN publicó «Final Jornada Liga Prebenjamín…» y la manual «Final Liga Prebenjamín…» no se retiraba (dos el mismo día)
+        final = next(e for e in F.EXTRAS if e['id'] == 900003)
+        import re
+        self.assertTrue(re.search(final['reemplaza'], 'Final Jornada Liga Prebenjamín – Benjamín – Alevín - Málaga', re.I))
+        self.assertTrue(re.search(final['reemplaza'], 'Final Liga Prebenjamín – Benjamín – Alevín - Málaga', re.I))
+
+
+class TestSinCalendarioAhora(unittest.TestCase):
+    def test_en_vivo_solo_lee_el_calendario_en_la_pasada_horaria(self):
+        from pipeline import fan_directo as f
+        d = {'competiciones': [{'id': 1, 'estado': 'en_curso', 'lenex': {'pruebas': []}}]}
+        self.assertTrue(f.sin_calendario_ahora(d, datetime(2026, 12, 19, 11, 52)))
+        self.assertFalse(f.sin_calendario_ahora(d, datetime(2026, 12, 19, 11, 41)))
+        self.assertFalse(f.sin_calendario_ahora({'competiciones': [{'id': 1, 'estado': 'proxima'}]}, datetime(2026, 12, 19, 11, 52)))
+        self.assertFalse(f.sin_calendario_ahora(None, datetime(2026, 12, 19, 11, 52)))
+
+
 class TestRelevistasDeSalida(unittest.TestCase):
     def test_relevistas_antes_de_nadar(self):
         from pipeline import fan_directo as f
@@ -655,3 +715,94 @@ class TestRelevistasDeSalida(unittest.TestCase):
         self.assertEqual(r, 1)
         rel = L['pruebas'][0]['filas'][0]['rel']
         self.assertEqual([(x['n'], x['nac'], x['rfen']) for x in rel], [('Sara Escobar', 2012, '4476042'), ('Irene Galvez', 2012, '?')])
+
+
+class TestCacheSeriesPorVersion(unittest.TestCase):
+    """La lectura anterior de las series solo se reutiliza si es de la versión actual del lector (así los datos nuevos, como los puntos AQUA, se releen una vez)."""
+    def test_una_lectura_de_otra_version_no_se_reutiliza(self):
+        docs = [{'t': 'Series', 'url': 'u'}]
+        ahora = datetime.now(timezone.utc)
+        previo = {'origen': 'pdf', 'urls': ['u'], 'leido': ahora.isoformat(), 'pruebas': [{'num': 1}], 'v': F.VERSION_SERIES}
+        self.assertIs(F.leer_series_pdf(docs, {}, previo, ahora), previo)
+        viejo = dict(previo); viejo.pop('v')
+        self.assertIsNot(F.leer_series_pdf(docs, {}, viejo, ahora), viejo)
+
+
+class TestPiscinaConfirmada(unittest.TestCase):
+    def test_la_liga_alevin_de_las_gabias_es_de_25_m(self):
+        self.assertEqual(F.PISCINAS[3144], '25 m')
+
+
+class TestConservarSeries(unittest.TestCase):
+    """15-dic-2026: la FAN cambió el PDF de series de la Liga Alevín y su página dejó un rato solo el «Horario»: se perdieron las 38 pruebas ya leídas."""
+    def test_se_conserva_lo_leido_si_esta_vez_no_hay_series(self):
+        ant = {'origen': 'pdf', 'pruebas': [{'num': 1}], 'urls': ['u']}
+        self.assertIs(F.conservar_series(ant), ant)
+
+    def test_no_se_inventa_nada(self):
+        self.assertIsNone(F.conservar_series(None))
+        self.assertIsNone(F.conservar_series({}))
+        self.assertIsNone(F.conservar_series({'origen': 'pdf', 'pruebas': []}))
+        self.assertIsNone(F.conservar_series({'origen': 'web-pdf', 'pruebas': [{'num': 1}]}))
+
+
+class TestSeriesSinDiaEnLaSesion(unittest.TestCase):
+    """Series de la Liga Alevín (Splash, dic-2026): «1 - 1ª SESIÓN 19/12/2026», sin el día de la semana, y la hora delante en apertura y calentamiento."""
+    TEXTO = """3ª JORNADA LIGA PROVINCIAL ALEVIN - ZONA ORIENTAL
+1 - 1ª SESIÓN 19/12/2026
+8:55 Apertura instalación
+9:05 Calentamiento Grupo 1
+9:30 Calentamiento Grupo 2
+9:55 Final Calentamiento
+Prueba 1 Fem., 50m Braza Alevín Fem.
+19/12/2026 - 10:00 Lista de salida
+Serie 1 de 1
+3 KOHUTOVA, Bea 14 C.N. Mijas NT
+4 VAZQUEZ ALTAMIRANO, Benicio 15 C.N. Axarquia 1:21.81 220 50m
+2 - 2ª SESIÓN 19/12/2026
+14:55 Apertura instalación
+Prueba 19 Fem., 100m Libre Alevín Fem.
+19/12/2026 - 16:00 Lista de salida
+Serie 1 de 1
+1 BUCHET, Jade 14 C.N. Mijas 49.31 190 25m
+"""
+
+    def test_sesiones_con_el_dia_de_la_fecha_y_preparativos(self):
+        ses = []
+        pr = F.leer_series_texto(self.TEXTO, 'Series', {('benicio vazquez altamirano', 2015): '6200218'}, ses)
+        self.assertEqual([s['nombre'] for s in ses], ['Sabado · 1ª sesión', 'Sabado · 2ª sesión'])
+        self.assertEqual({k: ses[0][k] for k in ('apertura', 'calentamiento', 'finCalentamiento')}, {'apertura': '08:55', 'calentamiento': '09:05', 'finCalentamiento': '09:55'})
+        self.assertEqual([(p['num'], p['sesion'], p['hora']) for p in pr], [(1, 'Sabado · 1ª sesión', '10:00'), (19, 'Sabado · 2ª sesión', '16:00')])
+        self.assertEqual(pr[0]['filas'][1]['rfen'], '6200218')
+        # el PDF añade tras la marca los puntos AQUA y la piscina: se guardan (la web los pinta discretos junto a la marca de inscripción)
+        f = pr[0]['filas']
+        self.assertEqual((f[0]['ins'], f[0].get('pts'), f[0].get('pi')), (None, None, None))
+        self.assertEqual((f[1]['ins'], f[1]['pts'], f[1]['pi']), (8181, 220, 50))
+        self.assertEqual((pr[1]['filas'][0]['pts'], pr[1]['filas'][0]['pi']), (190, 25))
+
+
+class TestParcialesEnVariasLineas(unittest.TestCase):
+    """El 800 libre trae los parciales de 50 m repartidos en 4 líneas (columnas): antes solo se guardaba la última (200/400/600/800)."""
+    TEXTO = """Prueba 26 Masc., 800m Libre Alevín Masc.
+19/12/2026 - 17:46 Resultados
+ATIENZA CUENCA, Arturo 15 Universidad De Granada 10:26.46 -
+50m: 37.41 37.41 250m: 3:17.99 40.53 450m: 5:57.42 39.56 650m: 8:33.91 38.84
+100m: 1:16.63 39.22 300m: 3:58.67 40.68 500m: 6:36.36 38.94 700m: 9:11.86 37.95
+150m: 1:56.61 39.98 350m: 4:38.51 39.84 550m: 7:16.05 39.69 750m: 9:50.14 38.28
+200m: 2:37.46 40.85 400m: 5:17.86 39.35 600m: 7:55.07 39.02 800m: 10:26.46 36.32
+"""
+
+    def test_juntan_todas_las_lineas_en_orden(self):
+        p = F.leer_resultados_texto(self.TEXTO, 'G', {})[0]
+        parc = p['filas'][0]['parc']
+        self.assertEqual(len(parc), 16)
+        self.assertEqual(parc, sorted(parc))
+        self.assertEqual((parc[0], parc[3], parc[-1]), (3741, 15746, 62646))
+
+
+class TestMarcaProvisionalSinRanking(unittest.TestCase):
+    def test_es_provisional(self):
+        import generar as G
+        self.assertTrue(G.es_provisional({'id_competicion': 'fan3144', 'competition_name': 'x'}))
+        self.assertTrue(G.es_provisional({'competition_name': '3ª Jornada Liga Alevín (provisional)'}))
+        self.assertFalse(G.es_provisional({'id_competicion': 3144, 'competition_name': 'Liga'}))

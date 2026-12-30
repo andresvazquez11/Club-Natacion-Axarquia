@@ -13,6 +13,11 @@ on:
     - cron: '3,13,23,33,43,53 5-21 * * 5,6,0'
     - cron: '41 6-21 * * 1-4'
   workflow_dispatch:
+    inputs:
+      forzar:
+        description: 'Leer ya, aunque hoy no toque (series publicadas en un día sin competición)'
+        type: boolean
+        default: false
 
 concurrency:
   group: directo-fan
@@ -36,7 +41,7 @@ jobs:
 
       - name: ¿Toca leer ahora?
         id: gate
-        run: python3 pipeline/toca_leer.py --salida "$GITHUB_OUTPUT"
+        run: python3 pipeline/toca_leer.py --salida "$GITHUB_OUTPUT" ${{ inputs.forzar && '--forzar' || '' }}
 
       - uses: actions/setup-python@v6
         if: steps.gate.outputs.toca == 'si'
@@ -99,6 +104,91 @@ jobs:
       - name: Publicar si cambió
         if: steps.gate.outputs.toca == 'si'
         run: bash pipeline/publicar_directo.sh
+
+      # Cuando una competición del club ya terminó (pasó su último día) y aún no tiene análisis, se deja una señal (analisis_pendiente.json):
+      # ese push despierta al agente de Claude en la nube («CNA · Análisis de la jornada»), que escribe el análisis y lo sube a una rama analisis/<id>;
+      # publicar-analisis.yml lo verifica y lo publica. Solo a partir de las 9:00 (las últimas series ya están publicadas) y una vez por competición.
+      - name: Avisar al agente del análisis (competición terminada sin analizar)
+        if: steps.gate.outputs.toca == 'si'
+        continue-on-error: true
+        run: |
+          # 1) Lo normal: en cuanto sale el aviso «Jornada terminada · resumen del club» del ÚLTIMO día de la competición (todas las pruebas con resultado)
+          ID="$(python3 - <<'PY'
+          import json
+          d = json.load(open('directo.json')); ya = json.load(open('analisis.json'))
+          env = set(json.load(open('avisos_estado.json')).get('enviados', []))
+          c = [x for x in d.get('competiciones', []) if x.get('lenex') and str(x['id']) not in ya and f"j|{x['id']}|{x.get('hasta')}" in env]
+          c.sort(key=lambda x: x.get('hasta') or '')
+          print(c[-1]['id'] if c else '')
+          PY
+          )"
+          # 2) Red de seguridad: si ese aviso no salió, a partir de las 9:00 del día siguiente (cuando la competición figura como terminada)
+          if [ -z "$ID" ] && [ "$(date +%H)" -ge 9 ]; then ID="$(python3 pipeline/dossier_analisis.py --pendiente)"; fi
+          [ -n "$ID" ] || { echo "Nada pendiente de analizar"; exit 0; }
+          if [ -f analisis_pendiente.json ] && python3 -c "import json,sys;sys.exit(0 if str(json.load(open('analisis_pendiente.json')).get('id'))==sys.argv[1] else 1)" "$ID"; then
+            echo "Ya se avisó al agente por $ID"; exit 0
+          fi
+          printf '{"id": "%s", "avisado": "%s"}\n' "$ID" "$(date +'%Y-%m-%d %H:%M')" > analisis_pendiente.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analisis_pendiente.json
+          git commit -q -m "Competición $ID terminada: pendiente de análisis"
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase -X theirs -q && git push -q; then echo "Señal enviada por $ID"; exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 4))
+          done
+          exit 1
+
+      # Red de seguridad del análisis: si una competición terminada sigue SIN análisis publicado a las 11:00 del día siguiente a su último día
+      # (el agente no se despertó, falló, o su análisis no pasó el verificador), se abre UNA incidencia y te llega un correo para intervenir.
+      - name: Vigilar que el análisis de la jornada sale
+        id: vig_analisis
+        if: steps.gate.outputs.toca == 'si'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ID="$(python3 pipeline/dossier_analisis.py --pendiente)"
+          [ -n "$ID" ] || { echo "Todo analizado"; exit 0; }
+          LIMITE="$(python3 -c "import json,sys,datetime as d;c=[x for x in json.load(open('directo.json'))['competiciones'] if str(x['id'])==sys.argv[1]][0];print((d.datetime.fromisoformat(c['hasta'])+d.timedelta(days=1,hours=11)).strftime('%Y-%m-%d %H:%M'))" "$ID")"
+          [ "$(date +'%Y-%m-%d %H:%M')" \> "$LIMITE" ] || { echo "Aún hay margen para el análisis de $ID (hasta $LIMITE)"; exit 0; }
+          T="Análisis de la jornada $ID: no ha salido, hay que intervenir"
+          if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$T" --body "La competición $ID terminó y a las $LIMITE seguía sin análisis publicado. Mira el agente (https://claude.ai/code/routines/trig_014oig6pVyYswdsRXGyufaEA), la acción «Publicar el análisis de la jornada» (${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-analisis.yml) y los pull requests abiertos. Para hacerlo a mano: lanzar el agente («Run now») o pedírselo a Claude."
+            echo "enviar=si" >> "$GITHUB_OUTPUT"
+            echo "id=$ID" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Correo de aviso (el análisis no ha salido)
+        if: steps.vig_analisis.outputs.enviar == 'si'
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "⚠️ Análisis de la jornada ${{ steps.vig_analisis.outputs.id }}: no ha salido, hay que intervenir"
+          body: |
+            La competición ${{ steps.vig_analisis.outputs.id }} ya terminó y todavía no tiene análisis publicado. Hay que intervenir.
+
+            QUÉ HACER (de más fácil a más trabajo):
+
+            1) Relanzar el agente (lo más probable es que baste):
+               - Abre https://claude.ai/code/routines/trig_014oig6pVyYswdsRXGyufaEA y pulsa «Run now».
+               - Tarda unos 15-30 minutos. Cuando termine, GitHub lo verifica y lo publica solo, y salen los avisos a las familias.
+               - Mira cómo le fue en la lista de ejecuciones de esa misma página (si falló, el motivo está en el registro).
+
+            2) Si hay un pull request abierto (analisis/${{ steps.vig_analisis.outputs.id }}): el texto está escrito pero el verificador puso pegas.
+               - Abre ${{ github.server_url }}/${{ github.repository }}/pulls, lee el informe, y si los textos están bien pulsa «Merge pull request»: los avisos a las familias salen solos.
+               - Si prefieres que lo arreglen, abre Claude Code en la carpeta «CNA CLAUDE» y escribe: «revisamos el análisis de la competición ${{ steps.vig_analisis.outputs.id }}».
+
+            3) Si nada de lo anterior funciona: abre Claude Code en «CNA CLAUDE» y escribe: «el análisis de la competición ${{ steps.vig_analisis.outputs.id }} no salió, hazlo a mano». En CLAUDE.md (sección «Análisis de la jornada») están todos los pasos.
+
+            Más datos: acción de publicación ${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-analisis.yml · incidencias ${{ github.server_url }}/${{ github.repository }}/issues
 
       - name: Pasar los tiempos a las fichas
         if: steps.gate.outputs.toca == 'si'

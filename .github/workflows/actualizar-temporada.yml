@@ -16,6 +16,11 @@ on:
     - cron: '41 11 * * 4,5,6'
     - cron: '7 18 * * 4,5,6'
   workflow_dispatch:          # botón "Run workflow" → actualiza al momento
+    inputs:
+      leer_rfen:
+        description: 'Leer la RFEN (marcas nuevas). Sin marcar: recalcular con la última descarga guardada, para cambios de cálculo'
+        type: boolean
+        default: true
 
 
 # una actualización detrás de otra (nunca dos a la vez)
@@ -65,7 +70,7 @@ jobs:
       TZ: Europe/Madrid
       # automática = la lanzó el horario; manual = botón «Run workflow» (o un disparo a mano)
       # «tras competición» = la lanza el directo de la FAN al terminar un grupo con nadadores del club
-      TIPO: ${{ github.event_name == 'schedule' && 'automática' || github.actor == 'github-actions[bot]' && 'tras competición' || 'manual' }}
+      TIPO: ${{ github.event_name == 'schedule' && 'automática' || github.event_name == 'workflow_dispatch' && !inputs.leer_rfen && 'recálculo sin RFEN' || github.actor == 'github-actions[bot]' && 'tras competición' || 'manual' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -73,14 +78,42 @@ jobs:
         with:
           python-version: '3.12'
 
-      - run: pip install requests
+      - run: pip install requests "numpy>=2,<3"      # numpy: modelo de predicción (pipeline/prevision.py)
+
+      # RECALCULAR SIN LEER LA RFEN: cada lectura se guarda en la caché de GitHub (raw_2627, con el día en leido.txt). Al desmarcar «Leer la RFEN»
+      # se usa la última y se ahorran ≈11 minutos. GitHub borra las cachés que nadie usa en 7 días: si no queda ninguna, se lee la RFEN como siempre.
+      - name: Recuperar la última descarga guardada
+        if: github.event_name == 'workflow_dispatch' && !inputs.leer_rfen
+        id: guardada
+        uses: actions/cache/restore@v6
+        with:
+          path: raw_2627
+          key: raw-2627-la-ultima
+          restore-keys: raw-2627-
+
+      - name: Usar la descarga guardada
+        if: steps.guardada.outputs.cache-matched-key != ''
+        run: |
+          DIA=$(cat raw_2627/leido.txt); echo "CNA_HOY=$DIA" >> "$GITHUB_ENV"
+          echo "::notice::Se recalcula con las marcas leídas el $DIA ($(ls raw_2627/*.json | wc -l) archivos), sin leer la RFEN"
 
       - name: Descargar marcas 26-27 de la RFEN
+        if: steps.guardada.outputs.cache-matched-key == ''
         env:
           RFEN_USER: ${{ secrets.RFEN_USER }}
           RFEN_PASS: ${{ secrets.RFEN_PASS }}
           CNA_RAW_OUT: raw_2627
-        run: python pipeline/descargar.py --temporada 2627
+        run: |
+          python pipeline/descargar.py --temporada 2627
+          date +%F > raw_2627/leido.txt
+
+      - name: Guardar la descarga para poder recalcular sin repetirla
+        if: steps.guardada.outputs.cache-matched-key == ''
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: raw_2627
+          key: raw-2627-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Generar informe
         env:
@@ -88,7 +121,12 @@ jobs:
           CNA_NEW: raw_2627
           CNA_OUT: temporada.html
           CNA_SUMMARY: resumen.txt
-        run: python pipeline/generar.py
+        run: |
+          python pipeline/generar.py
+          bash pipeline/actualizar_lecturas.sh
+          # previsión de cada nadador con las marcas nuevas; si falla, la web sigue con la última que hubo y el correo lo avisa
+          python pipeline/prevision.py || { git checkout -q -- pipeline/prevision.json pipeline/referentes.json; echo "PREVISION_FALLA=1" >> "$GITHUB_ENV"; echo "::warning::La previsión no se ha podido recalcular"; }
+          node pipeline/panel.mjs
 
       - name: Publicar
         run: |
@@ -96,7 +134,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # la automática deja SIEMPRE su commit (aunque no cambie nada): es la marca que usa «check» para saber que esta semana ya se hizo
           VACIO=""; [ "$TIPO" = "automática" ] && VACIO="--allow-empty"
-          git add temporada.html club.html historial.json ranking.json historico_ranking.json.gz comparar.json cronometro/nadadores.json cronometro/rankings.json
+          git add temporada.html club.html lecturas.json historial.json ranking.json rankings_25m.json rankings_50m.json historico_ranking.json.gz comparar.json cronometro/nadadores.json cronometro/rankings.json panel pipeline/prevision.json pipeline/referentes.json
           [ -f ranking_cat.json ] && git add ranking_cat.json
           git commit $VACIO -m "Actualizar informe temporada 26-27 (${TIPO}) — $(date '+%d/%m/%Y %H:%M')" || echo "Sin cambios"
           for i in 1 2 3; do
@@ -105,10 +143,63 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             CNA_BASE=pipeline/base_2526.json.gz CNA_NEW=raw_2627 CNA_OUT=temporada.html CNA_SUMMARY=resumen.txt python pipeline/generar.py
-            git add temporada.html club.html historial.json ranking.json historico_ranking.json.gz comparar.json cronometro/nadadores.json cronometro/rankings.json
+            bash pipeline/actualizar_lecturas.sh
+            python pipeline/prevision.py || git checkout -q -- pipeline/prevision.json pipeline/referentes.json
+            node pipeline/panel.mjs
+            git add temporada.html club.html lecturas.json historial.json ranking.json rankings_25m.json rankings_50m.json historico_ranking.json.gz comparar.json cronometro/nadadores.json cronometro/rankings.json panel pipeline/prevision.json pipeline/referentes.json
             git commit $VACIO -m "Actualizar informe temporada 26-27 (${TIPO}) — $(date '+%d/%m/%Y %H:%M')" || exit 0
           done
           exit 1
+
+      # «La historia del CNA»: las cifras y los gráficos se recalculan solos (sin IA). Si cambian los récords, los oros o las promesas
+      # (o cambia la temporada), se deja una señal (historia_pendiente.json): ese push despierta al agente «CNA · Historia del club»,
+      # que reescribe el texto; publicar-historia.yml lo verifica y lo publica. Detalle en pipeline/historia_auto.py.
+      - name: Historia del club (cifras al día y aviso al agente del texto)
+        id: historia
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull -q --rebase origin main
+          python pipeline/historia_club.py
+          python pipeline/historia_auto.py senal
+          if python pipeline/historia_auto.py vigilar | grep -q VIGILAR; then
+            T="Historia del club: el texto lleva más de 2 días sin actualizarse"
+            if [ -z "$(gh issue list --state all --search "\"$T\" in:title" --json number --jq '.[].number')" ]; then
+              gh issue create --title "$T" --body "Hay una señal de actualización (historia_pendiente.json) sin atender. Mira el agente (https://claude.ai/code/routines/trig_01Hqc9bphcB5VHyeQFoNd4ZV), la acción «Publicar la historia del club» (${{ github.server_url }}/${{ github.repository }}/actions/workflows/publicar-historia.yml) y los pull requests abiertos."
+              echo "enviar=si" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          git add historia_club.json historia_pendiente.json 2>/dev/null || git add historia_club.json
+          git commit -q -m "Historia del club: cifras al día" || { echo "Sin cambios"; exit 0; }
+          for i in 1 2 3 4; do
+            git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0
+            sleep $((i * 4))
+          done
+          exit 1
+
+      - name: Correo de aviso (la historia del club lleva días sin actualizar su texto)
+        if: steps.historia.outputs.enviar == 'si'
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@4226df7daafa6fc901a43789c49bf7ab309066e7 # v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: andrescovidelpi@gmail.com
+          password: ${{ secrets.GMAIL_APP_PASSWORD }}
+          from: Directo C.N. Axarquía <andrescovidelpi@gmail.com>
+          to: andrescovidelpi@gmail.com
+          subject: "⚠️ Historia del club: el texto lleva más de 2 días sin actualizarse"
+          body: |
+            Había que actualizar el texto de «La historia del CNA» y han pasado más de 2 días sin que salga. La web sigue con el texto anterior (correcto, solo desfasado).
+
+            QUÉ HACER:
+
+            1) Abre https://claude.ai/code/routines/trig_01Hqc9bphcB5VHyeQFoNd4ZV y mira si el agente se ha ejecutado; pulsa «Run now» si no.
+            2) Mira ${{ github.server_url }}/${{ github.repository }}/pulls por si hay un pull request «Historia del club: revisar antes de publicar».
+            3) Si no ves nada: abre Claude Code en la carpeta «CNA CLAUDE» y escribe «la historia del club no se actualiza, mírala».
 
       - name: Preparar correo
         id: correo
@@ -121,7 +212,9 @@ jobs:
             echo "cuerpo<<$d"
             if [ "$TIPO" = "tras competición" ]; then
               echo "🏊 ACTUALIZACIÓN TRAS COMPETICIÓN — ha terminado un grupo con nadadores del club: sus tiempos de la FAN ya están en las fichas (provisionales hasta que los publique la RFEN)."
-            elif [ "$TIPO" = "manual" ]; then
+            elif [ -n "$CNA_HOY" ]; then
+              echo "🔁 RECÁLCULO SIN LEER LA RFEN — mismas marcas de la última lectura ($(date -d "$CNA_HOY" +%d/%m/%Y)), con los cálculos nuevos."
+            elif [ "$TIPO" = "manual" ] || [ "$TIPO" = "recálculo sin RFEN" ]; then
               echo "🖐️ ACTUALIZACIÓN MANUAL — lanzada a mano (botón «Run workflow»), no por el horario automático."
             else
               echo "✅ ACTUALIZACIÓN AUTOMÁTICA — la semanal, lanzada por el horario. El sistema funciona."
@@ -133,6 +226,7 @@ jobs:
             else
               echo; cat resumen.txt
             fi
+            if [ -n "$PREVISION_FALLA" ]; then echo; echo "⚠️ La previsión de los nadadores no se ha podido recalcular: la web sigue con la anterior. Si ha empezado una temporada nueva, hay que entrenar el modelo en el Mac (pipeline/prevision_entrenar.py). Abre Claude Code en «CNA CLAUDE» y escribe «la previsión no se actualiza, mírala»."; fi
             if python pipeline/visitas.py > "$RUNNER_TEMP/visitas.txt" 2>/dev/null && [ -s "$RUNNER_TEMP/visitas.txt" ]; then echo; cat "$RUNNER_TEMP/visitas.txt"; fi
             echo; echo "📊 Visitas a la web (solo tú, con tu contraseña): https://andresvazquez11.goatcounter.com"
             echo "   Qué secciones visita más la gente: en el panel, la lista «Pages»."

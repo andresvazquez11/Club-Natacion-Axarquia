@@ -27,9 +27,14 @@ const SW = Object.assign(Object.create(null), Object.fromEntries(DATA.swimmers.m
    · club.html (la que se comparte): cada familia elige al suyo y queda guardado en su dispositivo;
      también se puede mandar un enlace con ?nadador=ID para que ya venga elegido. */
 const ESTRELLA_LS = 'cna_estrella';
+/* La RFEN cambia a veces el número de un nadador. Quien lo guardó o abre un enlace con el otro número sigue viendo al mismo (pipeline/identidades.json) */
+const MISMO_NUM = {'7091647': '3135314'};
+const mismoNum = t => String(t).replace(/(?<!\d)\d{7}(?!\d)/g, n => MISMO_NUM[n] || n);
+try { ['cna_estrella', 'cna_familia', 'cna_avisos', 'cna_grupo'].forEach(k => { const v = localStorage.getItem(k); if (v && mismoNum(v) !== v) localStorage.setItem(k, mismoNum(v)); }); } catch (e) { /* sin almacenamiento */ }
+try { if (mismoNum(location.hash) !== location.hash) history.replaceState(null, '', location.pathname + location.search + mismoNum(location.hash)); } catch (e) { /* nada */ }
 function idEstrella() {
   if (DATA.estrella_fija) return String(DATA.estrella_fija);
-  const q = new URLSearchParams(location.search).get('nadador');
+  const q = new URLSearchParams(location.search).get('nadador') && mismoNum(new URLSearchParams(location.search).get('nadador'));
   if (q && Object.hasOwn(SW, q)) { try { localStorage.setItem(ESTRELLA_LS, q); } catch (e) {} return q; }
   try {
     const v = localStorage.getItem(ESTRELLA_LS);
@@ -126,22 +131,12 @@ const GLOSARIO = {
   presencias: ['Presencias', 'Cuántas veces un club mete a un nadador entre los 8 primeros de su año en cada prueba. Sirve para comparar clubes.'],
   inscripcion: ['Inscripción', 'El tiempo con el que el nadador se apunta a la competición. La federación usa su mejor marca de cualquier piscina, por eso a veces es de 50 m aunque la competición sea en 25 m.'],
   serie: ['Serie', 'Cada tanda de una prueba. En una prueba con muchos nadadores se nada por series; el puesto final se decide por tiempo entre todas.'],
-  piscina: ['Piscina de 25 m y de 50 m', 'En 25 m hay más giros y salen tiempos más rápidos que en 50 m. Por eso no se comparan entre sí; la «equivalencia» es solo orientativa.'],
+  piscina: ['Piscina de 25 m y de 50 m', 'En 25 m hay más giros y salen tiempos más rápidos que en 50 m. Para seguir a un nadador que cambia de piscina, la web pasa los tiempos de 50 m a 25 m restando los segundos de la tabla de la RFEN y los marca con «≈». Es orientativo: para mínimas, récords y rankings cuenta siempre la marca real.'],
   pb: ['Mejor marca personal (★)', 'Su mejor tiempo hasta ahora en esa prueba y esa piscina. La estrella marca cuando lo mejora.'],
   puesto: ['Puesto', 'En una competición, el puesto OFICIAL es el de la clasificación de la federación, que agrupa por tramos de edad (por ejemplo «14-90 años» = todos los de 14 años o más juntos). «En su año» es el puesto solo entre los nacidos en su mismo año.'],
   categorias: ['Categorías 2026-27 (RFEN)', 'Prebenjamín 2018-2019 · Benjamín 2016-2017 · Alevín 2014-2015 · Infantil 2012-2013 · Júnior 2009-2011 · Sub20 2007-2008 · Absoluta: todas las edades. En los rankings de la RFEN se filtra por año de nacimiento.'],
 };
 const glos = (k, txt) => GLOSARIO[k] ? `<span role="button" tabindex="0" class="glos" data-glos="${k}" aria-label="Qué es: ${esc(txt || GLOSARIO[k][0])}">?</span>` : '';
-/* Ventana con todos los términos (botón «Glosario» junto al interruptor de vista) */
-function abrirGlosario() {
-  abrirVentana(() => {
-    const box = document.querySelector('#modal .box');
-    box.innerHTML = `${ventanaVolverBtn()}<button class="close" onclick="closeEvo()">Cerrar ✕</button>
-      <h1 style="font-size:1.2rem;font-weight:900">Qué significan los términos</h1>
-      <div class="glosario">${Object.values(GLOSARIO).map(([t, d]) => `<div class="glos-fila"><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}</div>`;
-    abrirModal();
-  });
-}
 const SEXO = {M: 'Masc.', F: 'Fem.'};
 const SEXO_TXT = {M: 'Masculino', F: 'Femenino'};
 /* Banderas dibujadas (no emoji: el emoji 🇪🇸 sale como «ES» en Windows y Andalucía no tiene emoji) */
@@ -170,20 +165,19 @@ const SEASON_NEW = '2026-09-01';
 const STROKES = ['Libre', 'Espalda', 'Braza', 'Mariposa', 'Estilos'];
 
 /* ── formato ── */
-const fmt = cs => { const m = Math.floor(cs / 6000), s = Math.floor(cs % 6000 / 100), c = cs % 100;
-  return (m ? m + ':' + String(s).padStart(2, '0') : s) + '.' + String(c).padStart(2, '0'); };
-const secs = cs => (Math.abs(cs) / 100).toFixed(2);
-const gapS = d => d === 0 ? '—' : (d > 0 ? '+' : '−') + secs(d);
-const pctTxt = p => (p > 0 ? '+' : '') + p.toFixed(1) + '%';
+const fmt = tFmt;                                   // el formato y los colores de los tiempos, en tiempos.js
+const secs = cs => tNum(Math.abs(cs) / 100);
+const pctTxt = p => tSg(p) + tNum(Math.abs(p), 1) + '%';
 /* Lleva el elemento justo debajo de lo que queda fijo arriba (cabecera y, en móvil, las pestañas pegajosas) */
 function irAElemento(el, suave = true) {
+  if (typeof soltarVuelta === 'function') soltarVuelta();
   const tapa = [...document.querySelectorAll('.cab, .tabs')].filter(x => /fixed|sticky/.test(getComputedStyle(x).position))
     .reduce((a, x) => Math.max(a, x.classList.contains('tabs') ? parseFloat(getComputedStyle(x).top) + x.offsetHeight : x.offsetHeight), 0);
   window.scrollTo({top: scrollY + el.getBoundingClientRect().top - tapa - 12, behavior: suave ? 'smooth' : 'auto'});
 }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const club = c => esc(String(c).replace(/^C\.?\s?D\.?\s?N\.?\s?|^C\.?\s?N\.?\s?|^CLUB NATACION /i, '').trim()).slice(0, 26);
-const corto = n => esc(String(n).split(' ').slice(0, 2).join(' '));
+const corto = n => { const p = String(n).split(' '); let i = 1; while (i < p.length - 1 && /^(de|del|la|las|los|van|von|der)$/i.test(p[i])) i++; return esc(p.slice(0, i + 1).join(' ')); };   // nombre y primer apellido, con sus partículas («Martín de las Nieves»)
 const posB = (p, t) => `<span class="pos ${p == 1 ? 'p1' : p == 2 ? 'p2' : p == 3 ? 'p3' : p <= 10 ? 'p10' : ''}">${p}º</span>${t ? `<span class="of">/${t}</span>` : ''}`;
 const dfmt = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4) : '—';
 const dcls = d => !d ? '' : d >= SEASON_NEW ? 'new' : d < '2026-01-01' ? 'old' : '';
@@ -200,24 +194,27 @@ const catYrs = c => c.yt || c.yrs.join('-');
 const fichaHref = (s, sub) => (s.benicio ? '#mi' : `#nadador/${s.id}`) + (sub && sub !== 'resumen' ? '/' + sub : '');
 
 /* ── Piscinas de 25 y 50 m ──
-   Por defecto, todas juntas (convertidas a una sola piscina); o solo las marcas de 25 m, o solo las de 50 m. La conversión mantiene los puntos World Aquatics:
-   marca_destino = marca × récord_destino / récord_origen (récord del mundo de esa prueba y sexo en cada piscina).
+   Por defecto, todas juntas (convertidas a una sola piscina); o solo las marcas de 25 m, o solo las de 50 m.
+   La conversión suma o resta los segundos de la tabla de la RFEN (piscinas.js, pasarPiscina).
    Es una equivalencia orientativa; los rankings y las mínimas oficiales siguen siendo por piscina. */
 const PISC_LS = 'cna_piscina2';   // «2»: antes se guardaba otra cosa (separadas / todo a 25 / todo a 50) y todos vuelven al valor por defecto
 let PISC = (() => { try { return localStorage.getItem(PISC_LS) || 'jun'; } catch (e) { return 'jun'; } })();
 const piscDestino = () => PISC === 'jun' ? '25m' : null;                       // junto: piscina a la que se convierte todo
 const piscSolo = () => PISC === '50' ? '50m' : PISC === '25' ? '25m' : null;   // solo: la única piscina que se enseña, sin convertir
-function conv(cs, from, to, g, ev) {
-  if (!to || from === to) return cs;
-  const w = ((DATA.wr || {})[g] || {})[ev];
-  return w && w[from] && w[to] ? Math.round(cs * w[to] / w[from]) : null;
-}
+const conv = pasarPiscina;
 function piscSeg() {
-  return `<div class="seg" data-pisc title="«Todas juntas» convierte las marcas de 50 m a su equivalente en 25 m (puntos World Aquatics); «Solo» enseña únicamente las marcas reales de esa piscina">${[['jun', 'Todas juntas'], ['25', 'Solo 25 m'], ['50', 'Solo 50 m']]
+  return `<div class="seg" data-pisc title="«Todas juntas» convierte las marcas de 50 m a su equivalente en 25 m (tabla de la RFEN); «Solo» enseña únicamente las marcas reales de esa piscina">${[['jun', 'Todas juntas'], ['25', 'Solo 25 m'], ['50', 'Solo 50 m']]
     .map(([v, l]) => `<button data-v="${v}" class="${PISC === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 function bindPisc(root) {
-  root.querySelectorAll('[data-pisc] button').forEach(b => b.onclick = () => { PISC = b.dataset.v; try { localStorage.setItem(PISC_LS, PISC); } catch (e) {} route(); });
+  /* al cambiar de piscina se redibuja la pantalla: el selector (y con él la gráfica) se queda en el mismo sitio de la pantalla, no salta */
+  root.querySelectorAll('[data-pisc] button').forEach(b => b.onclick = () => {
+    const sel = b.closest('[data-pisc]'), cont = sel && sel.parentElement, idx = cont ? [...document.querySelectorAll('[data-pisc]')].indexOf(sel) : -1;
+    const top0 = sel ? sel.getBoundingClientRect().top : null;
+    PISC = b.dataset.v; try { localStorage.setItem(PISC_LS, PISC); } catch (e) {} route();
+    if (top0 === null) return;
+    const ajusta = () => { const n = document.querySelectorAll('[data-pisc]')[Math.max(0, idx)]; if (n) window.scrollBy(0, n.getBoundingClientRect().top - top0); };
+    ajusta(); setTimeout(ajusta, 250); setTimeout(ajusta, 700); });
 }
 /* mejor marca de una prueba convertida a la piscina elegida: [cs equivalente, cs original, piscina original, fecha] */
 function mejorConv(s, e) {
@@ -365,8 +362,6 @@ const ORDEN_NAD_TXT = [['imp', 'Importancia'], ['pts', 'Puntos'], ['es', 'Puesto
 DATA.swimmers.forEach(s => Object.assign(s, nadImp(s)));   // se calcula una vez al cargar
 const ctoTag = s => s.ctoEs ? ` <span class="cto-es" title="Ha nadado: ${esc(s.ctoEs.join(' · '))}">${FLAG_ES} Cto. España</span>` : '';
 
-/* Manual de uso (PDF publicado junto a la página) */
-const MANUAL_URL = 'manual.pdf';
 // Firma del autor: en el pie de la barra lateral y al final de la pantalla Club
 const FIRMA = '<a class="firma-l" href="https://www.instagram.com/andresvazquez11/" target="_blank" rel="noopener">Desarrollado por @andresvazquez11</a>';
 
@@ -401,17 +396,16 @@ function cierreBuscadores() {   // una sola vez, aunque se monten varios buscado
 }
 
 /* Relevos de un nadador: titular (T), en un equipo aún incompleto (I) o lo que le falta para entrar (F) */
-const REL = DATA.relevos || {cats: []};
 function relevosDe(s, pools = ['mix']) {
   const c = REL.cats.find(x => x.key === s.cat); if (!c) return [];
-  const out = [];
+  const out = [], yo = relPrincipal(s).id;
   c.rel.forEach(r => {
     if ((r.g !== 'X' && r.g !== s.g) || !r.of) return;   // solo relevos oficiales (de los Campeonatos de Andalucía y de España)
     pools.forEach(pl => {
-      const P = r.p[pl]; if (!P) return;
-      const t = P.eq.find(x => x[0] === s.id);
+      const P = relCalc(c, r, pl);
+      const t = P.eq.find(x => x[0] === yo);
       if (t) out.push({r, pl, P, rol: P.tot ? 'T' : 'I', leg: t[2], cs: t[3]});
-      else { const f = P.falta.find(x => x[0] === s.id); if (f) out.push({r, pl, P, rol: 'F', leg: f[1], cs: f[2], need: f[3], gap: f[4]}); }
+      else { const f = P.falta.find(x => x[0] === yo); if (f) out.push({r, pl, P, rol: 'F', leg: f[1], cs: f[2], need: f[3], gap: f[4]}); }
     });
   });
   return out;
@@ -423,11 +417,24 @@ function relOrig(x) {
   if (x.pl === 'mix' && fila) return x.rol === 'F' ? {cs: fila[5] ?? x.cs, pl: fila[6] || ''} : {cs: fila[5], pl: fila[6]};
   return {cs: x.cs, pl: x.pl === 'mix' ? '' : x.pl};
 }
-/* Nota al pie con el sistema de conversión entre piscinas (se pone en todos los sitios donde se convierten tiempos) */
-function convNota() {
-  const w = ((DATA.wr || {}).M || {})['100 Libre'] || {};
-  const ej = w['25m'] && w['50m'] ? ` Ejemplo (100 libre masculino, récords del mundo ${fmt(w['50m'])} en 50 m y ${fmt(w['25m'])} en 25 m): 1:00.00 en 25 m ≈ ${fmt(Math.round(6000 * w['50m'] / w['25m']))} en 50 m.` : '';
-  return `<p class="tiny muted conv-nota">${ico('historia')} <b>Conversión entre piscinas</b>: equivalencia por puntos World Aquatics. Marca en la otra piscina = marca × récord del mundo de esa prueba y sexo en la piscina de destino ÷ récord del mundo en la piscina de origen; así las dos marcas valen los mismos puntos (1000 × (récord ÷ marca)³).${ej} Es orientativa: los rankings, los récords oficiales y las mínimas cuentan la marca real en su piscina.</p>`;
+/* Cómo se convierte el tiempo entre piscinas: la cuenta de una prueba, con una marca de ejemplo (cs, hecha en 50 m) */
+function convCuenta(g, ev, cs) {
+  const v = segPiscinas(g, ev); if (v === null) return '';
+  return `<b>${fmt(cs)}</b> en 50 m − ${v.toFixed(2).replace('.', ',')} s = <b>${fmt(pasarPiscina(cs, '50m', '25m', g, ev))}</b> en 25 m`;
+}
+/* Los segundos de cada prueba, chicos y chicas */
+function convTabla(g, ev) {
+  const evs = Object.keys(TABLA_PISCINAS.M);
+  return `<details class="conv-tab"><summary>Ver los segundos de cada prueba</summary><table class="rt"><tr><th>Prueba</th><th class="num">Chicos</th><th class="num">Chicas</th></tr>${evs.map(x =>
+    `<tr${x === ev ? ' class="me"' : ''}><td>${x}</td>${['M', 'F'].map(q => `<td class="num">${segPiscinas(q, x).toFixed(2).replace('.', ',')} s</td>`).join('')}</tr>`).join('')}</table></details>`;
+}
+/* Nota con el sistema de conversión entre piscinas (se pone en todos los sitios donde se convierten tiempos).
+   Con prueba y marca de 50 m, el ejemplo es la del propio nadador. */
+function convNota(g, ev, cs50) {
+  const suya = cs50 && segPiscinas(g, ev) !== null, G = suya ? g : 'M', E = suya ? ev : '100 Libre';
+  return `<details class="tiny muted conv-nota"><summary>Cómo se convierte el tiempo entre piscinas</summary><p>En 25 m hay más virajes y se nada más rápido. Para comparar, a lo nadado en 50 m se le <b>restan</b> unos segundos fijos según la prueba (y se <b>suman</b> para pasar de 25 a 50 m).</p>
+    <p>${suya ? 'Su caso' : 'Ejemplo'}, ${E}${suya ? '' : ' de chicos'}: ${convCuenta(G, E, suya ? cs50 : 7400)}.</p>
+    <p>Los segundos son los de la tabla de conversión de la RFEN (normas 2022-23). Los tiempos calculados llevan «≈» y son orientativos: para mínimas, récords y rankings oficiales cuenta la marca real en su piscina.</p>${convTabla(G, suya ? ev : null)}</details>`;
 }
 /* Edad federativa: año en que TERMINA la temporada − año de nacimiento. La temporada va de octubre a septiembre,
    así que una marca de octubre de 2026 es de la 26-27 y cuenta con la edad de 2027 (Benicio, 2015 → 12 años). */
@@ -461,4 +468,13 @@ function rkBind(root) {
 function rankingsNavHTML(actual) {
   return `<nav class="tabs seccion-nav" aria-label="Rankings, campeonatos y comparar">${[['rankings', 'Rankings', '#rankings', 'barras'], ['campeonatos', 'Campeonatos', '#campeonatos', 'copa'], ['comparar', 'Comparar nadadores', '#comparar', 'balanza']]
     .map(([k, l, h, i]) => `<a href="${h}" class="${k === actual ? 'on' : ''}"${k === actual ? ' aria-current="page"' : ''}>${ico(i)}<span>${l}</span></a>`).join('')}</nav>`;
+}
+
+/* Convención del club en SVG. El eje Y crece hacia abajo. */
+function alturaTiempo(t,menor,mayor,arriba,abajo){
+ return mayor===menor?(arriba+abajo)/2:arriba+(mayor-t)/(mayor-menor)*(abajo-arriba);
+}
+function etiquetaPiscina(pl){
+ const m=String(pl).replace(/ /g,'');
+ return ['25m','50m'].includes(m)?`<span class="pool-tag" aria-label="Piscina de ${m.slice(0,2)} metros">${m.slice(0,2)} m</span>`:'';
 }

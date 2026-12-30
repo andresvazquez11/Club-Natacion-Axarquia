@@ -30,7 +30,7 @@ CERCA = 3            # se avisa cuando faltan CERCA series o menos (margen: el p
 def fmt(cs):
     m, r = divmod(int(cs), 6000)
     s, c = divmod(r, 100)
-    return f'{m}:{s:02d}.{c:02d}' if m else f'{s}.{c:02d}'
+    return f'{m}:{s:02d},{c:02d}' if m else f'{s},{c:02d}'      # con coma, como toda la web (tiempos.js)
 
 
 def nombre_corto(n):
@@ -170,6 +170,28 @@ def series_pendientes(p):
     return sorted({f['serie'] for f in p.get('filas', []) if f.get('serie') and not hecho(f)})
 
 
+def minutos(p):
+    m = re.match(r'(\d{1,2}):(\d{2})$', str(p.get('hora') or ''))
+    return int(m[1]) * 60 + int(m[2]) if m else None
+
+
+def delante_de(ps, grupos, hora):
+    """Series que quedan de las sesiones anteriores del mismo día (la mañana, para quien nada por la tarde). Con menos de 30 min entre la última prueba de una
+    y la primera de otra son grupos en paralelo (FAN 1 y FAN 2) y no se suman. Si esta sesión ya ha empezado, o ya es su hora, lo que falte de la anterior es
+    un resultado sin publicar: no cuenta."""
+    ini = minutos(ps[0])
+    if ini is None or hora >= ini // 60 or any(f.get('t') for p in ps for f in p.get('filas', [])):
+        return 0
+    n = 0
+    for otra in grupos:
+        fin = minutos(otra[-1])
+        if otra is ps or fin is None or ini - fin < 30 or otra[0].get('fecha') != ps[0].get('fecha'):
+            continue
+        ult = max((i for i, p in enumerate(otra) if any(f.get('t') for f in p.get('filas', []))), default=0)      # las pruebas ya pasadas no cuentan
+        n += sum(len(series_pendientes(p)) for p in otra[ult:])
+    return n
+
+
 def n_series(p):
     return len({f['serie'] for f in p.get('filas', []) if f.get('serie')})
 
@@ -279,7 +301,8 @@ def calcular(directo, estado, hoy, hora=12, hist=None):
         por_nadador = {}
         for ps in grupos.values():
             ps.sort(key=lambda p: (p.get('fecha') or '', p.get('hora') or '', p.get('num') or 0))
-            delante = 0                                  # series que faltan por nadar en las pruebas anteriores del mismo grupo
+        for ps in grupos.values():
+            delante = delante_de(ps, grupos.values(), hora)      # series que faltan por nadar antes: las de la sesión anterior y las pruebas anteriores del mismo grupo
             for p in ps:
                 pend = series_pendientes(p)
                 for f in p.get('filas', []):
@@ -303,7 +326,7 @@ def calcular(directo, estado, hoy, hora=12, hist=None):
                                 + f" · {r}º de {len(con_t)} en el total de la prueba" + (f" (provisional: {'falta 1 serie' if len(pend) == 1 else f'faltan {len(pend)} series'})" if pend else '') \
                                 + (f' · ¡mejor marca personal! (−{segs(mejora)} s)' if mejora else '') + '.'
                         marcar('r|' + base, primera, {'tipo': 'res', 'ids': [rf], 'titulo': f'Resultado de {nom}', 'cuerpo': cuerpo, 'url': url, 'tag': 'res' + base})
-                    elif f.get('serie'):
+                    elif f.get('serie') and (p.get('fecha') or hoy) == hoy:      # las de otro día no se avisan hoy
                         antes = delante + len([s for s in pend if s < f['serie']])
                         total = n_series(p)
                         donde = f"{p['nombre']} · serie {f['serie']}{' de ' + str(total) if total else ''}, calle {f.get('calle')}"
@@ -384,7 +407,17 @@ def resumen_texto(pares, pb=None):
     return '; '.join(una(p, f) for p, f in lista[:4]) + (f' y {resto} más' if resto > 0 else '') + '.' + (f" ★ = mejor marca personal ({nb})." if nb else '') + ' Toca para ver el resumen completo.'
 
 
+def con_otros_numeros(mensajes):
+    """Quien se apuntó con otro número de la RFEN del mismo nadador (identidades.json) también recibe el aviso."""
+    import identidad
+    otros = {}
+    for a, b in identidad.MISMO.items():
+        otros.setdefault(str(b), []).append(str(a))
+    return [dict(m, ids=list(m['ids']) + [o for i in m['ids'] for o in otros.get(str(i), [])]) if m.get('ids') else m for m in mensajes]
+
+
 def enviar(mensajes, clave):
+    mensajes = con_otros_numeros(mensajes)
     for i in range(0, len(mensajes), 50):
         r = urllib.request.Request(PROXY + '/?push=enviar', data=json.dumps({'mensajes': mensajes[i:i + 50]}).encode(), method='POST',
                                    headers={'Content-Type': 'application/json', 'X-Clave-Avisos': clave, 'User-Agent': UA})

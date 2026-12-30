@@ -16,9 +16,9 @@ function vistaElegir(app, p) {
       <div class="lista" id="est-l" style="margin-top:6px"></div>
     </div>`;
   const pinta = v => {
-    const vv = v.trim().toLowerCase();
-    const L = DATA.swimmers.filter(s => !vv || s.n.toLowerCase().includes(vv)).sort((a, b) => a.n.localeCompare(b.n));
-    document.getElementById('est-l').innerHTML = L.map(s => `<button class="fila" data-est="${s.id}">
+    const vv = sinAc(v.trim());
+    if(vv.length<2){document.getElementById("est-l").textContent="Escribe al menos dos letras para buscar.";return} const L = DATA.swimmers.filter(s => !vv || sinAc(s.n).includes(vv)).sort((a, b) => a.n.localeCompare(b.n));
+    document.getElementById('est-l').innerHTML = L.slice(0,12).map(s => `<button class="fila" data-est="${s.id}">
       <span><b>${esc(s.n)}</b><br><span class="muted">${s.y} · ${SEXO_TXT[s.g]}${s.catl ? ' · ' + esc(s.catl) : ''}</span></span>
       <span class="dcha">${anadir ? 'Añadir ›' : cambiar ? 'Cambiar a este ›' : 'Elegir ›'}</span></button>`).join('') || '<div class="vacio">Ningún nadador con ese nombre.</div>';
     document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => anadir ? anadirHijo(b.dataset.est) : cambiar ? cambiarNadador(b.dataset.est) : elegirEstrella(b.dataset.est));

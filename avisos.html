@@ -85,6 +85,7 @@ details summary{cursor:pointer;color:var(--acc);padding:8px 0;font-weight:700}
     <button id="b-activar" type="button">Activar avisos</button>
     <button id="b-guardar" type="button" class="oculto">Guardar mis avisos</button>
     <button id="b-quitar" type="button" class="sec oculto">Desactivar los avisos</button>
+    <button id="b-reparar" type="button" class="sec oculto">Reparar los avisos</button>
     <div class="estado" id="estado">Comprobando…</div>
   </div>
 
@@ -123,9 +124,12 @@ const nuevos = (new URLSearchParams(location.search).get('n') || '').split(',').
 let estadoServidor = null;
 
 async function registro() { const r = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; return r; }
-async function suscripcion() { if (!soporta) return null; const r = await navigator.serviceWorker.getRegistration(); return r ? r.pushManager.getSubscription() : null; }
+// Safari del iPhone a veces deja sin respuesta (para siempre) a getRegistration / getSubscription cuando el service worker se ha quedado a medias:
+// la página se quedaba en «Comprobando…». Con tiempo máximo, en vez de colgarse se ofrece «Reparar los avisos».
+const conTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), ms))]);
+async function suscripcion() { if (!soporta) return null; const r = await conTiempo(navigator.serviceWorker.getRegistration(), 6000); return r ? conTiempo(r.pushManager.getSubscription(), 6000) : null; }
 async function llamar(accion, cuerpo) {
-  const r = await fetch(PROXY + '/?push=' + accion, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo)});
+  const r = await fetch(PROXY + '/?push=' + accion, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});
   return Object.assign({http: r.status}, await r.json().catch(() => ({})));
 }
 const eleccion = () => ({ids: [...document.querySelectorAll('#lista-nadadores input:checked')].map(x => x.value), tipos: TIPOS.reduce((o, k) => (o[k] = $('t-' + k).checked, o), {})});
@@ -147,7 +151,10 @@ async function pintar() {
   if (esIOS && !instalada) { $('paso-activar').classList.add('oculto'); $('prueba').classList.add('oculto'); msg(''); return; }
   $('paso-activar').classList.remove('oculto');
   if (!soporta) { $('b-activar').classList.add('oculto'); msg('Este navegador no permite avisos. Instala la web en la pantalla de inicio y ábrela desde su icono (Chrome en Android; Safari en iPhone, con iOS 16.4 o más).', 'mal'); $('prueba').classList.add('oculto'); return; }
-  const sub = await suscripcion(), perm = Notification.permission;
+  $('b-reparar').classList.add('oculto');
+  let sub; const perm = Notification.permission;
+  try { sub = await suscripcion(); }
+  catch (e) { msg('Este móvil no responde al comprobar los avisos. Toca «Reparar los avisos» (borra el registro de avisos de esta web en este móvil y lo prepara de nuevo).', 'mal'); $('b-reparar').classList.remove('oculto'); return; }
   estadoServidor = sub ? await llamar('estado', {endpoint: sub.endpoint}).catch(() => null) : null;
   const activo = !!(sub && estadoServidor && estadoServidor.activo);
   if (activo) { const t = estadoServidor.tipos || {}; TIPOS.forEach(k => { $('t-' + k).checked = t[k] !== false; }); }
@@ -178,6 +185,17 @@ $('b-activar').onclick = async () => {
     msg('¡Listo! Avisos activados.', 'ok');
   } catch (e) { msg('No se pudo activar: ' + (e && e.message || e), 'mal'); }
   $('b-activar').disabled = false; pintar();
+};
+
+$('b-reparar').onclick = async () => {
+  $('b-reparar').disabled = true; msg('Reparando…');
+  try {
+    const regs = await conTiempo(navigator.serviceWorker.getRegistrations(), 6000).catch(() => []);
+    for (const r of regs) { try { const s = await conTiempo(r.pushManager.getSubscription(), 3000).catch(() => null); if (s) await s.unsubscribe().catch(() => {}); await r.unregister(); } catch (e) { /* se sigue con el resto */ } }
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    msg('Hecho. Cierra la app del todo, ábrela otra vez desde el icono «CNA» y vuelve a «Activar avisos».', 'ok');
+  } catch (e) { msg('No se pudo reparar: ' + (e && e.message || e), 'mal'); }
+  $('b-reparar').disabled = false;
 };
 
 $('b-guardar').onclick = async () => {

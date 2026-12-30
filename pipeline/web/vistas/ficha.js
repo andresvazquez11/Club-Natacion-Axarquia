@@ -17,7 +17,7 @@ function minimasDe(s) {
 }
 
 /* «a 2.31 s (7.2%) en 25 m» o «✓ conseguida (−0.40 s)» */
-const faltaTxt = r => r.bestd <= 0 ? `✓ conseguida (−${secs(r.bestd)} s)` : `a <b>${secs(r.bestd)} s</b> (${r.bestp.toFixed(1)}%, ${r.bestpl})`;
+const faltaTxt = r => r.bestd <= 0 ? `✓ conseguida (${difH(r.bestd)})` : `faltan ${faltaH(r.bestd)} (${r.bestp.toFixed(1).replace('.', ',')}%, ${r.bestpl})`;
 
 function analisis(s) {
   const F = [], M = [];
@@ -33,7 +33,7 @@ function analisis(s) {
   const prog = s.ev.map(e => { const h = e.h.filter(x => x[2] === e.pool).sort((a, b) => a[0] < b[0] ? -1 : 1);
     return {e, n: h.length, imp: h.length > 1 ? (h[0][1] - e.cs) / h[0][1] * 100 : 0, seg: h.length > 1 ? h[0][1] - e.cs : 0}; });
   const bestProg = prog.filter(p => p.n > 2 && p.imp > 0).sort((a, b) => b.imp - a.imp).slice(0, 3);
-  if (bestProg.length) F.push(['tendencia', `Mayor progresión: ${bestProg.map(p => `<b>${p.e.e}</b> (−${secs(p.seg)} s, ${p.imp.toFixed(1)}%)`).join(', ')}.`]);
+  if (bestProg.length) F.push(['tendencia', `Mayor progresión: ${bestProg.map(p => `<b>${p.e.e}</b> (${difH(-p.seg)}, ${p.imp.toFixed(1).replace('.', ',')}%)`).join(', ')}.`]);
   if (s.cat === 'ALE') {
     const mn = minimasDe(s), close = mn.rows.filter(r => r.bestp !== null).sort((a, b) => a.bestp - b.bestp);
     if (close.length) F.push(['diana', `Cerca de la mínima de España (${mn.age} años): ${close.slice(0, 3).map(r => `<b>${r.ev}</b> (${faltaTxt(r)})`).join(', ')}.`]);
@@ -49,12 +49,12 @@ function analisis(s) {
   if (byPts.length > 3) M.push(['diana', `Menos puntos: ${byPts.slice(-3).reverse().map(e => `<b>${e.e}</b> (${e.pts} pts)`).join(', ')}.`]);
   const threat = [];
   s.ev.forEach(e => { const nb = (e.nb.y || {}).ma; if (!nb) return; const i = nb.findIndex(x => x[0] === s.n && x[6] === s.y), b = nb[i + 1];
-    if (b && b[3] - e.cs < 100) threat.push(`<b>${e.e}</b>: ${esc(b[0])} a ${secs(b[3] - e.cs)} s`); });
+    if (b && b[3] - e.cs < 100) threat.push(`<b>${e.e}</b>: ${esc(b[0])} a ${tSeg(b[3] - e.cs)}`); });
   if (threat.length) M.push(['lupa', `Rivales de Málaga a menos de 1 s: ${threat.join('; ')}.`]);
   /* hito redondo: a menos de 1 s de bajar de una cifra de las que se celebran (un múltiplo de 5 s: 35.00, 1:15.00…) */
   const redondos = s.ev.map(e => { const b = Math.floor((e.cs - 1) / 500) * 500; return {e, b, gap: e.cs - b}; })
     .filter(x => x.b >= 2000 && x.gap > 0 && x.gap <= 100).sort((a, b) => a.gap - b.gap).slice(0, 3);
-  if (redondos.length) M.unshift(['diana', `Muy cerca de un hito: ${redondos.map(x => `<b>${x.e.e}</b> a ${secs(x.gap)} s de bajar de ${fmt(x.b).replace(/^0:/, '')}`).join('; ')}.`]);
+  if (redondos.length) M.unshift(['diana', `Muy cerca de un hito: ${redondos.map(x => `<b>${x.e.e}</b> a ${tSeg(x.gap)} de bajar de ${fmt(x.b).replace(/^0:/, '')}`).join('; ')}.`]);
   const stale = s.ev.filter(e => e.date && s.last && (Date.parse(s.last) - Date.parse(e.date)) / 864e5 > 120 && e.h.length > 1);
   if (stale.length) M.push(['historia', `Sin mejorar en más de 4 meses: ${stale.map(e => `<b>${e.e}</b> (desde ${dfmt(e.date)})`).join(', ')}.`]);
   return {F, M};
@@ -66,9 +66,14 @@ function objetivos(s) {
   const O = [];
   if (s.cat === 'ALE') {
     const mn = minimasDe(s), pend = mn.rows.filter(r => r.bestp !== null && r.bestp > 0).sort((a, b) => a.bestp - b.bestp);
-    if (pend[0]) O.push([FLAG_ES, `Mínima del Cto. de España en <b>${pend[0].ev}</b>: le faltan <b>${secs(pend[0].bestd)} s</b> (${pend[0].bestpl})`, Math.max(4, 100 - pend[0].bestp * 5), 'espana']);
+    if (pend[0]) O.push([FLAG_ES, `Mínima del Cto. de España en <b>${pend[0].ev}</b>: le faltan ${faltaH(pend[0].bestd)} (${pend[0].bestpl})`, Math.max(4, 100 - pend[0].bestp * 5), 'espana?ev=' + encodeURIComponent(pend[0].ev)]);
     if (mn.ok) O.push(['meta', `Ya tiene <b>${mn.ok}</b> mínima${mn.ok > 1 ? 's' : ''} del Cto. de España`, 100, 'espana']);
   }
+  // mínimas del próximo Campeonato de Andalucía con tabla (circular FAN): la más cercana y las que ya tiene
+  if (s.cat === 'ALE' && s.ev.length) { const hoyA = new Date().toISOString().slice(0, 10), cA = ctosDe(s, 'an').find(x => x.tabla === 'fan' && x.d2 >= hoyA), FA = cA && filasCto(s, cA);
+    if (FA) { const pa = FA.rows.filter(r => r.nivel === null && r.pct !== null).sort((a, b) => a.pct - b.pct)[0];
+      if (pa) O.push([FLAG_AN, `Mínima del Cto. de Andalucía en <b>${pa.ev}</b>: le faltan ${faltaH(pa.gap)} (${pa.pool.replace('m', ' m')}, mínima ${pa.objN})`, Math.max(4, 100 - pa.pct * 5), 'andalucia?ev=' + encodeURIComponent(pa.ev)]);
+      if (FA.ok) O.push(['meta', `Ya tiene <b>${FA.ok}</b> mínima${FA.ok > 1 ? 's' : ''} del Cto. de Andalucía${FA.okA ? ` (${FA.okA} con la A)` : ''}`, 100, 'andalucia']); } }
   // rival a superar: el que va justo delante en Málaga (o en Andalucía si ya es el primero de Málaga) con menor diferencia
   let riv = null;
   ['ma', 'an'].some(lv => {
@@ -77,18 +82,27 @@ function objetivos(s) {
       const d = e.cs - a[3]; if (!riv || d < riv.d) riv = {e, a, d, lv, pos: r[0]}; });
     return riv;
   });
-  if (riv) O.push(['barras', `Superar a <b>${esc(riv.a[0])}</b> (${club(riv.a[1])}) en <b>${riv.e.e}</b> y ser ${riv.pos - 1}º de ${riv.lv === 'ma' ? 'Málaga' : 'Andalucía'}: <b>${secs(riv.d)} s</b>`, Math.max(4, 100 - riv.d / 10), 'ranking?rev=' + encodeURIComponent(riv.e.e)]);
+  if (riv) O.push(['barras', `Mejorar en <b>${riv.e.e}</b> y ser ${riv.pos - 1}º de ${riv.lv === 'ma' ? 'Málaga' : 'Andalucía'}: ${faltaH(riv.d)}`, Math.max(4, 100 - riv.d / 10), 'ranking?rev=' + encodeURIComponent(riv.e.e)]);
   objetivosCtos(s).forEach(o => O.push(o));
+  // mínimas de España que la familia ha fijado como objetivo en una prueba (se sigue durante la temporada)
+  const op = objPriv(s.id);
+  Object.keys(op).forEach(k => { const [ev, pl] = k.split('|'), me = minEspana(s, ev, pl), e = s.ev.find(x => x.e === ev); if (!me || me.cs !== op[k] || !e) return;
+    const b = Math.min(...e.h.filter(x => !x[8] && x[2] === pl).map(x => x[1])); if (!isFinite(b)) return;
+    O.push([FLAG_ES, b <= me.cs ? `Mínima de España fijada en <b>${ev}</b>: ¡conseguida con ${fmt(b)}!` : `Su mínima de España fijada en <b>${ev}</b> (${fmt(me.cs)}): le faltan ${faltaH(b - me.cs)}`, b <= me.cs ? 100 : Math.max(4, 100 - (b - me.cs) / me.cs * 500), 'objetivos']); });
+  Object.keys(op).forEach(k => { const [ev, pl] = k.split('|'), ma = minAndalucia(s, ev, pl), e = s.ev.find(x => x.e === ev); if (!ma || ma.cs !== op[k] || !e) return;
+    if (minEspana(s, ev, pl) && minEspana(s, ev, pl).cs === op[k]) return;
+    const b = Math.min(...e.h.filter(x => !x[8] && x[2] === pl).map(x => x[1])); if (!isFinite(b)) return;
+    O.push([FLAG_AN, b <= ma.cs ? `Mínima de Andalucía fijada en <b>${ev}</b>: ¡conseguida con ${fmt(b)}!` : `Su mínima de Andalucía fijada en <b>${ev}</b> (${fmt(ma.cs)}): le faltan ${faltaH(b - ma.cs)}`, b <= ma.cs ? 100 : Math.max(4, 100 - (b - ma.cs) / ma.cs * 500), 'objetivos']); });
   // top-10 de España más cercano
   let t10 = null;
   s.ev.forEach(e => { const r = (e.rk.y || {}).es; if (!r || r[0] <= 10) return;
     const L = DATA.lists[`${s.g}|${s.y}|${e.e}`]; const d10 = L && L.es[9] ? e.cs - L.es[9][3] : null;
     if (d10 !== null && (!t10 || d10 / e.cs < t10.d / t10.e.cs)) t10 = {e, d: d10, pos: r[0]}; });
-  if (t10) O.push([FLAG_ES, `Entrar en el top-10 de España en <b>${t10.e.e}</b> (ahora ${t10.pos}º): <b>${secs(t10.d)} s</b>`, Math.max(4, 100 - t10.d / t10.e.cs * 1000), 'ranking?rev=' + encodeURIComponent(t10.e.e)]);
+  if (t10) O.push([FLAG_ES, `Entrar en el top-10 de España en <b>${t10.e.e}</b> (ahora ${t10.pos}º): ${faltaH(t10.d)}`, Math.max(4, 100 - t10.d / t10.e.cs * 1000), 'ranking?rev=' + encodeURIComponent(t10.e.e)]);
   // relevos
   const rd = relevosDe(s), tit = rd.filter(x => x.rol === 'T'), cerca = rd.filter(x => x.rol === 'F' && x.gap !== null && x.gap > 0).sort((a, b) => a.gap - b.gap);
   if (tit.length) O.push(['relevo', `Titular en ${[...new Set(tit.map(x => x.r.n))].map(n => `<b>${n}</b>`).join(', ')}`, 100, 'relevos']);
-  if (cerca[0]) O.push(['relevo', `Entrar en el <b>${cerca[0].r.n}</b>: le faltan <b>${secs(cerca[0].gap)} s</b> en ${cerca[0].leg} (≈ 50 m)`, Math.max(4, 100 - cerca[0].gap / 10), 'relevos']);
+  if (cerca[0]) O.push(['relevo', `Entrar en el <b>${cerca[0].r.n}</b>: le faltan ${faltaH(cerca[0].gap)} en ${cerca[0].leg} (≈ 50 m)`, Math.max(4, 100 - cerca[0].gap / 10), 'relevos']);
   return O;
 }
 /* icono de línea por nombre, o la bandera tal cual (las banderas ya son <svg>) */
@@ -134,7 +148,7 @@ function insigniasCard(s) {
 
 /* ── contenido de las sub-pantallas (cada bloque va sobre una tarjeta: nunca texto suelto sobre el agua) ── */
 const bloque = (icono, titulo, cuerpo, intro) => `<div class="card"><div class="h">${icoDe(icono)}${titulo}</div>${intro ? `<p class="small muted" style="margin-bottom:10px">${intro}</p>` : ''}${cuerpo}</div>`;
-const notaConv = () => `<div class="card">${convNota()}</div>`;
+const notaConv = () => convNota();
 
 /* Marcas (además de las pruebas): Perfil por estilo y distancia, Actividad por mes y todas sus competiciones */
 function perfilActividadHTML(s) {
@@ -187,36 +201,17 @@ function pintarAnalisis(s) {
 /* Vista Completa: una fila por prueba con la marca, dónde y cuándo se hizo y sus tres puestos */
 function marcasTablaCompleta(s, sk) {
   const fila = e => { const r = e.rk[sk] || {}, p = lv => r[lv] ? `${posB(r[lv][0])}<span class="of"> /${r[lv][1]}</span>` : '—';
-    return `<tr class="click" data-goto="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(e.e)}"><td>${franja(e.e)}<b>${esc(e.e)}</b></td><td class="num"><b>${fmt(e.cs)}</b></td><td>${esc(piscinaTxt(e.pool))}</td><td>${dfmt(e.date)}</td>
+    return `<tr class="click" data-fila="${esc(e.e)}" tabindex="0" role="button"><td>${franja(e.e)}<b>${esc(e.e)}</b></td><td class="num"><b>${fmt(e.cs)}</b></td><td>${esc(piscinaTxt(e.pool))}</td><td>${dfmt(e.date)}</td>
       <td class="num">${p('ma')}</td><td class="num">${p('an')}</td><td class="num">${p('es')}</td><td class="num">${e.pts}</td></tr>`; };
   return `<div class="card" style="margin-top:10px"><div class="tw"><table class="rt marcas-t"><tr><th>Prueba</th><th class="num">Marca</th><th>Piscina</th><th>Fecha</th><th class="num">Málaga</th><th class="num">Andalucía</th><th class="num">España</th><th class="num">Puntos${glos('pts')}</th></tr>
     ${[...s.ev].sort((a, b) => b.pts - a.pts).map(fila).join('')}</table></div>
     <p class="tiny muted" style="margin-top:6px">Su mejor marca real en cada prueba. Toca una fila para ver todas sus marcas, su evolución y sus tiempos por tramo.</p></div>`;
 }
 function tabPruebas(s, sk, p) {
-  const open = p.ev;
   return `<div class="card"><p class="small muted">De su mejor a su peor prueba (puesto en España entre ${esc(scopeLbl(s, sk))}). <b>Pulsa una prueba</b> para ver su evolución, sus marcas y sus parciales.</p>
     <details class="ent-ajustes"><summary>Ajustes de comparación${glos('puesto')}</summary>
       <div class="bar-row">${segScope(s, sk)}</div><div class="bar-row" style="margin-bottom:0">${piscSeg()}</div></details></div>
-    ${open ? '' : marcasTablaCompleta(s, sk)}
-    <div class="prs" style="margin-top:10px"${open ? '' : ' hidden'}>${s.ev.map(e => { const r = e.rk[sk] || {}, m = mejorConv(s, e), mej = e.first - e.cs, ab = open === e.e;
-      return `<div class="pr ${ab ? 'open' : ''}" id="pr-${e.e.replace(/ /g, '-')}">
-        <button class="pr-h" data-pr="${esc(e.e)}" aria-expanded="${ab}">
-          <span class="pr-n"><b>${e.e}</b> <span class="of">${m ? m[2] : e.pool}</span>${e.ss === '26-27' ? '<span class="ss">26-27</span>' : ''}</span>
-          <span class="pr-t"><b class="sun">${m ? fmt(m[1]) : fmt(e.cs)}</b><small>${e.pts} pts${m && m[2] !== '25m' ? ` · equivale a ${fmt(m[0])} en 25 m` : ''}</small></span>
-          <span class="pr-lv">${LV.map(([lv, l]) => r[lv] ? `<span><small class="lv-${lv}">${l.slice(0, 3)}.</small>${posB(r[lv][0])}</span>` : '').join('')}</span>
-          <span class="pr-x">${ab ? '▲' : '▼'}</span></button>
-        ${ab ? `<div class="pr-b">
-          <div class="kv"><span>Fecha</span><b class="cmp-l" ${cmpAttr(s, e.date, e.comp, e.e)}>${dtag(e.date)} ${esc(e.comp)} <span class="sun">›</span></b></div>
-          ${e.cpos ? `<div class="kv"><span>Puesto en esa competición</span><b>${posB(e.cpos[0])} de ${e.cpos[1]} ${puestoGrupo(s.g, s.y, s.cat, e.date)}</b></div>` : ''}
-          ${mej > 0 ? `<div class="kv"><span>Mejora en la temporada</span><b class="good">−${secs(mej)} s</b></div>` : ''}
-          <div class="kv"><span>Ranking (${scopeLbl(s, sk)})</span><b>${LV.map(([lv, l]) => r[lv] ? `<button type="button" class="cmp-l" ${rkfAttr(s, e.e, lv, sk)}>${l} ${r[lv][0]}º/${r[lv][1]} <span class="sun">›</span></button>` : '').filter(Boolean).join(' · ')}</b></div>
-          ${m ? `<div class="kv"><span>Marca real</span><b>${fmt(e.cs)} en ${e.pool}${m[2] !== e.pool ? ` · equivalente de ${fmt(m[1])} en ${m[2]}` : ''}</b></div>` : ''}
-          <div class="pr-acc"><a class="chip" href="#comparar?ids=${s.id}&ev=${encodeURIComponent(e.e)}">${ico('balanza')}Comparar esta prueba</a>
-            <a class="chip" href="${fichaHref(s, 'ranking')}?rev=${encodeURIComponent(e.e)}">${ico('barras')}Rivales y ranking</a>
-            <a class="chip" href="${fichaHref(s, 'evolucion')}?hev=${encodeURIComponent(e.e)}">${ico('tendencia')}Por temporadas</a></div>
-          <div data-parc-host></div>
-          <div class="bar-row" style="margin-top:10px">${piscSeg()}</div>${evolucionHTML(s, e)}</div>` : ''}</div>`; }).join('')}</div>${p.ev && piscDestino() ? '' : notaConv()}${perfilActividadHTML(s)}`;
+    ${marcasTablaCompleta(s, sk)}<div data-otras></div>${notaConv()}${perfilActividadHTML(s)}`;
 }
 
 /* Sus carreras de competición con parciales en una prueba (parciales.json, desde la 26-27), en la piscina de la última:
@@ -225,7 +220,7 @@ function parcCarreras(P, s, ev) {
   const dist = parseInt(ev, 10);
   let C = ((P.n || {})[String(s.id)] || []).filter(x => x[2] === ev).map(x => {
     const c = (P.c || {})[String(x[0])] || [], r = gParcCarrera(x[5], dist), gr = x[9] && gParcCarrera(x[9][1], dist);
-    return r && {comp: String(x[0]), nom: `${dfmt(x[1])} · ${c[0] || 'Competición'}`, corto: `${x[1].slice(8)}/${x[1].slice(5, 7)}`, sp: r.sp, paso: r.paso, t: x[4], pool: c[3],
+    return r && {ev, comp: String(x[0]), nom: `${dfmt(x[1])} · ${c[0] || 'Competición'}`, corto: `${x[1].slice(8)}/${x[1].slice(5, 7)}`, sp: r.sp, paso: r.paso, t: x[4], pool: c[3],
       kpis: [x[8] ? ['Frente a su inscripción', gDif(x[4] - x[8]), `inscrito con ${fmt(x[8])}`, x[4] <= x[8] ? 'good' : 'bad'] : null,
         x[6] ? ['Puesto', `${x[6]}º`, x[7] ? `serie ${x[7]}` : ''] : null],
       alt: gr && gr.sp.length === r.sp.length ? {nom: `${x[9][2] === 'p' ? 'Ganador de la prueba' : 'Ganador de su serie'} (${x[9][0]}, ${fmt(x[9][1][x[9][1].length - 1])})`, sp: gr.sp} : null};
@@ -256,6 +251,7 @@ function pintarParcFicha(app, s, ev, comp) {
 }
 /* Lleva la pantalla al principio de un bloque dejando libre lo que queda fijo arriba (cabecera y pestañas), una vez cerrada la ventana */
 function alturaFija(el) {
+  if (typeof soltarVuelta === 'function') soltarVuelta();
   const ir = () => {
     let off = 0; document.querySelectorAll('header, nav, div, section').forEach(e => { const st = getComputedStyle(e); if (st.position !== 'fixed' && st.position !== 'sticky') return;
       const r = e.getBoundingClientRect(); if (r.top <= 200 && r.bottom > 0 && r.bottom < window.innerHeight * 0.5 && r.width > window.innerWidth * 0.5) off = Math.max(off, r.bottom); });
@@ -264,7 +260,7 @@ function alturaFija(el) {
   requestAnimationFrame(() => requestAnimationFrame(() => { ir(); setTimeout(ir, 300); }));   // otra vez tras cerrarse la ventana (que devuelve el scroll de antes)
 }
 
-/* Resumen: su última carrera con parciales y, con una lista de tarjetas, CUALQUIER otra carrera de la temporada (individual o relevo): sus datos, gráfica y comparación */
+/* Resumen: elegir CUALQUIER carrera de la temporada (individual o relevo) y ver sus datos, gráfica y comparación. La última de cada prueba ya está arriba, en «Prueba a prueba» (panel.js): aquí se empieza por elegir */
 function pintarUltimaCarrera(app, s) {
   const host = app.querySelector('#res-ult'); if (!host) return;
   Promise.all([cargarParciales(), typeof carListaCarreras === 'function' ? carListaCarreras(s) : Promise.resolve([]), typeof famCargarRelevos === 'function' ? famCargarRelevos(s) : Promise.resolve([])]).then(([P, R, REL]) => {
@@ -283,8 +279,6 @@ function pintarUltimaCarrera(app, s) {
     const deTemp = items.filter(o => o.c.fecha >= ini); if (deTemp.length) items = deTemp;
     items.sort((a, b) => String(b.c.fecha).localeCompare(String(a.c.fecha)) || b.num - a.num);
     if (!host.isConnected || !items.length) return;
-    const conParc = o => o.t === 'i' && parcCarreras(P, s, o.q.p.nombre).some(x => x.comp === String(o.c.id));
-    let k0 = items.findIndex(conParc); if (k0 < 0) k0 = 0;
     const lugarDeC = c => lugarDe(c.titulo, c.fecha, c.fecha) || (lugGenerico(c.lugar) ? '' : lugTitulo(c.lugar));
     const etq = o => o.t === 'i' ? `${o.q.p.nombre}${o.q.p.sexo === 'F' ? ' fem.' : o.q.p.sexo === 'M' ? ' masc.' : ''}` : `${o.rel.nombre} · relevo`;
     /* Pantalla para elegir: una tarjeta grande con las pruebas de la temporada agrupadas por competición (nombre, fecha y lugar) */
@@ -297,12 +291,12 @@ function pintarUltimaCarrera(app, s) {
           <table class="rt">${g.L.slice().reverse().map(([o, j]) => {
             const eq = o.t === 'r' ? o.rel.equipos.find(e => (e[4] || []).some(r => String(r[2]) === String(s.id))) : null, t = o.t === 'i' ? o.yo.t : (eq ? eq[1] : 0), pu = o.t === 'i' ? o.yo.puesto : (eq ? eq[2] : 0);
             return `<tr class="click${j === k ? ' pk-on' : ''}" data-ult-k="${j}"><td><b>${esc(etq(o))}</b>${o.t === 'i' ? ` <span class="of">${esc(piscinaTxt(o.c.piscina || ''))}</span>` : ''}<div class="tiny muted">Prueba ${o.num}${o.t === 'r' ? ' · tu equipo' : ''}</div></td>
-              <td class="num"><b class="sun">${fmt(t)}</b><div class="tiny muted">${pu ? pu + 'º' : ''}</div></td></tr>`; }).join('')}</table>`).join('')}`;
+              <td class="num"><b class="t-nad">${fmt(t)}</b><div class="tiny muted">${pu ? pu + 'º' : ''}</div></td></tr>`; }).join('')}</table>`).join('')}`;
       box.querySelectorAll('[data-ult-k]').forEach(tr => tr.onclick = () => { closeEvo(); pinta(Number(tr.dataset.ultK)); alturaFija(host); });
       abrirModal();
     });
     const pinta = k => {
-      const o = items[k], cab = `<div class="h">${ico('crono')}${k === k0 ? 'Su última carrera' : 'Carrera elegida'} <span class="h-n">· ${esc(o.t === 'i' ? o.q.p.nombre : o.rel.nombre + ' relevo')} · ${dfmt(o.c.fecha)}</span>${glos('parcial')}</div>
+      const o = items[k], cab = `<div class="h">${ico('crono')}Carrera elegida <span class="h-n">· ${esc(o.t === 'i' ? o.q.p.nombre : o.rel.nombre + ' relevo')} · ${dfmt(o.c.fecha)}</span>${glos('parcial')}</div>
         <button type="button" class="btn ult-elegir" data-ult-elegir>Elegir otra carrera de la temporada (${items.length}) ›</button>
         <p class="tiny muted" style="margin:6px 0">${esc(o.c.titulo)}${lugarDeC(o.c) ? ' · ' + esc(lugarDeC(o.c)) : ''}</p>`;
       host.className = 'card'; host.onchange = null;
@@ -323,23 +317,53 @@ function pintarUltimaCarrera(app, s) {
       }
       host.querySelector('[data-ult-elegir]').onclick = () => elegir(k);
     };
-    pinta(k0);
+    host.className = 'card';
+    host.innerHTML = `<div class="h">${ico('crono')}Todas sus carreras y relevos</div><p class="tiny muted" style="margin:0 0 6px">Elige una para ver sus parciales y compararla.</p><button type="button" class="btn ult-elegir" data-ult-elegir>Elegir una carrera de la temporada (${items.length}) ›</button>`;
+    host.querySelector('[data-ult-elegir]').onclick = () => elegir(-1);
   });
 }
 
 /* Resumen: su evolución en una prueba (cambia con las pastillas) y su objetivo privado en ella */
+/* Mínima del Cto. de España (próximo con tabla) para una prueba y piscina; si solo hay en la otra piscina, se convierte */
+function minEspana(s, ev, pool) {
+  if (s.cat === 'ALE') {   // Alevín: tabla propia de la RFEN por edad
+    const age = s.cy === 1 ? 12 : 13, g = MINIMAS[pool] && MINIMAS[pool][s.g], v = g && g[ev] && g[ev][age];
+    if (v) return {cs: v, c: {nombre: 'Campeonato de España Alevín'}};
+    const otra = pool === '25m' ? '50m' : '25m', y = MINIMAS[otra] && MINIMAS[otra][s.g] && (MINIMAS[otra][s.g][ev] || {})[age];
+    const z = y ? conv(y, otra, pool, s.g, ev) : null; return z === null || !y ? null : {cs: Math.round(z), c: {nombre: 'Campeonato de España Alevín'}};
+  }
+  const hoy = new Date().toISOString().slice(0, 10), c = ctosDe(s, 'es').find(x => x.tabla && x.d2 >= hoy); if (!c) return null;
+  const m = (minimasCto(s, c) || {})[ev]; if (!m) return null;
+  const v = pl => m[pl] ? (m[pl].A != null ? m[pl].A : m[pl].B) : null;
+  let x = v(pool); if (x != null) return {cs: x, c};
+  const otra = pool === '25m' ? '50m' : '25m', y = v(otra); if (y == null) return null;
+  const z = conv(y, otra, pool, s.g, ev); return z === null ? null : {cs: Math.round(z), c};
+}
+/* Mínima del próximo Campeonato de Andalucía con tabla (circular FAN): la más fácil (B; la A si no hay B, p. ej. Júnior). null si no usa mínimas (por ranking) */
+function minAndalucia(s, ev, pool) {
+  const hoy = new Date().toISOString().slice(0, 10), c = ctosDe(s, 'an').find(x => x.tabla === 'fan' && x.d2 >= hoy); if (!c) return null;
+  const m = (minimasCto(s, c) || {})[ev]; if (!m) return null;
+  const nv = pl => m[pl] ? (m[pl].B != null ? 'B' : m[pl].A != null ? 'A' : null) : null, v = pl => nv(pl) ? m[pl][nv(pl)] : null;
+  const x = v(pool); if (x != null) return {cs: x, c, nivel: nv(pool)};
+  const otra = pool === '25m' ? '50m' : '25m', y = v(otra); if (y == null) return null;
+  const z = conv(y, otra, pool, s.g, ev); return z === null ? null : {cs: Math.round(z), c, nivel: nv(otra)};
+}
 function resEvoHTML(s, evName) {
   const e = s.ev.find(x => x.e === evName) || s.ev[0], to = piscDestino(), solo = piscSolo(), pool = to || solo;
   const rows = (to ? e.h.filter(x => !x[8]).map(x => { const c = conv(x[1], x[2], to, s.g, e.e); return c === null ? null :
-      [x[0], c, to, x[3], x[4] + (x[2] !== to ? ` · original ${fmt(x[1])} en ${x[2]}` : ''), x[5], x[6], x[7], x[8], x[9]]; }).filter(Boolean)
+      [x[0], c, to, x[3], x[4] + (x[2] !== to ? ` · original ${fmt(x[1])} en ${x[2]}` : ''), x[5], x[6], x[7], x[8], x[9], x[2] !== to ? [x[1], x[2]] : null]; }).filter(Boolean)
     : e.h.filter(x => x[2] === solo && !x[8])).sort((a, b) => a[0] < b[0] ? -1 : 1);
   const obj = objPriv(s.id)[e.e + '|' + pool] || null, best = rows.length ? Math.min(...rows.map(x => x[1])) : null;
-  const est = !obj ? '' : best <= obj ? `<b class="good">Objetivo conseguido</b> con ${fmt(best)}.` : `Le faltan <b>${secs(best - obj)} s</b> para su objetivo de ${fmt(obj)}.`;
+  const me = minEspana(s, e.e, pool), esMin = me && obj === me.cs, ma = minAndalucia(s, e.e, pool), esAn = !esMin && ma && obj === ma.cs, nom = esMin ? 'la mínima de España' : esAn ? 'la mínima de Andalucía' : 'su objetivo';
+  // una mínima solo está conseguida con una marca real en su piscina, nunca con un tiempo calculado
+  const min = esMin ? minEspana : esAn ? minAndalucia : null, hecha = min && rows.map(x => Array.isArray(x[10]) ? x[10] : [x[1], x[2]]).filter(([c, p]) => { const m = min(s, e.e, p); return m && c <= m.cs; }).sort((a, b) => a[0] - b[0])[0];
+  const calc = best !== null && Array.isArray(rows.find(x => x[1] === best)[10]) ? '≈ ' : '';
+  const est = !obj ? '' : hecha ? `<b class="good">${esMin ? 'Mínima de España conseguida' : 'Mínima de Andalucía conseguida'}</b> con ${fmt(hecha[0])} en ${hecha[1].replace('m', ' m')}.` : min && best !== null && best <= obj ? `Su mejor tiempo calculado (≈ ${fmt(best)}) ya baja de ${nom}, pero solo cuenta la marca real y todavía no la tiene.` : best === null ? 'Aún sin marcas en esta piscina para comparar con su objetivo.' : best <= obj ? `<b class="good">Objetivo conseguido</b> con ${calc}${fmt(best)}.` : `Le faltan ${faltaH(best - obj)} para ${nom} de ${fmt(obj)}.`;
   return `<p class="tiny muted" style="margin:0 0 4px">${esc(e.e)} · ${to ? `todas las marcas, convertidas a 25 m` : `solo piscina de ${solo.replace('m', ' m')}`}</p>${rows.length ? evoKpis(rows) : `<p class="empty">Sin marcas en piscina de ${(solo || '').replace('m', ' m')} en esta prueba.</p>`}
     ${rows.length > 1 ? evoChart(rows, s, pool === '25m' ? entrenosDe(s, e.e) : null, obj) : rows.length ? '<p class="empty">Con dos marcas en esta prueba se verá su evolución.</p>' : ''}
     <div class="obj-est" aria-live="polite">${est}</div>
-    <div class="obj-f"><label class="tiny muted" for="res-obj">${ico('diana')} Mi objetivo</label><input id="res-obj" inputmode="decimal" autocomplete="off" placeholder="${best ? fmt(Math.max(1, best - 100)) : '1:05.00'}" value="${obj ? fmt(obj) : ''}">
-      <button type="button" class="chip" data-obj-set>${obj ? 'Cambiar' : 'Fijar'}</button>${obj ? '<button type="button" class="chip" data-obj-del>Quitar</button>' : ''}</div>
+    <div class="obj-f"><label class="tiny muted" for="res-obj">${ico('diana')} Mi objetivo</label><input id="res-obj" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="${best ? fmt(Math.max(1, best - 100)) : '1:05.00'}" value="${obj ? fmt(obj) : ''}">
+      <button type="button" class="chip" data-obj-set>${obj ? 'Cambiar' : 'Fijar'}</button>${obj ? '<button type="button" class="chip" data-obj-del>Quitar</button>' : ''}${me && !esMin ? `<button type="button" class="chip" data-obj-min="${me.cs}" title="Mínima del ${esc(me.c.nombre)}">Fijar mínima de España (${fmt(me.cs)}${minEspana(s, e.e, '25m') && minEspana(s, e.e, '50m') ? ' · 25 y 50 m' : ''})</button>` : ''}${ma && !esAn ? `<button type="button" class="chip" data-obj-minan title="Mínima ${ma.nivel} del ${esc(ma.c.nombre)}">Fijar mínima de Andalucía ${ma.nivel} (${fmt(ma.cs)}${minAndalucia(s, e.e, '25m') && minAndalucia(s, e.e, '50m') ? ' · 25 y 50 m' : ''})</button>` : ''}</div>
     <p class="tiny muted" style="margin-top:4px">El objetivo es privado: se guarda solo en este dispositivo${to ? ' (en su equivalente en 25 m)' : ''}.</p>`;
 }
 function bindResEvo(app, s) {
@@ -347,8 +371,10 @@ function bindResEvo(app, s) {
   let ev = (card.querySelector('.chip.on') || {dataset: {}}).dataset.v || s.ev[0].e;
   const pinta = () => { c.innerHTML = resEvoHTML(s, ev); };
   c.addEventListener('click', e => {
-    const b = e.target.closest('[data-obj-set],[data-obj-del]'); if (!b) return;
+    const b = e.target.closest('[data-obj-set],[data-obj-del],[data-obj-min],[data-obj-minan]'); if (!b) return;
     const x = s.ev.find(y => y.e === ev) || s.ev[0], pl = piscDestino() || piscSolo();
+    if (b.hasAttribute('data-obj-minan')) { ['25m', '50m'].forEach(p2 => { const m2 = minAndalucia(s, x.e, p2); if (m2) objFijar(s.id, x.e, p2, m2.cs); }); pinta(); return; }
+    if (b.hasAttribute('data-obj-min')) { ['25m', '50m'].forEach(p2 => { const m2 = minEspana(s, x.e, p2); if (m2) objFijar(s.id, x.e, p2, m2.cs); }); pinta(); return; }   // vale para las dos piscinas, cada una con su mínima
     if (b.hasAttribute('data-obj-del')) { objFijar(s.id, x.e, pl, 0); pinta(); return; }
     const v = parseCs(c.querySelector('#res-obj').value);
     if (v == null || v < 1000) { c.querySelector('.obj-est').textContent = 'Escribe un tiempo como 2:50.00 o 38.50'; return; }
@@ -365,6 +391,32 @@ function familiaHTML(s) {
   return `<div class="fam" aria-label="Mi familia">${ids.map(chip).join('')}<a class="mas-hijo" href="#elegir">+ Añadir otro hijo o hija</a></div>`;
 }
 /* y el análisis de varias temporadas de «Para seguir mejorando» (historial.json) */
+/* Resumen: «Campeonato de Andalucía»: su puesto y si entra (por ranking, Alevín) o cuántas mínimas tiene (campeonatos con mínimas) */
+function pintarAndaluciaResumen(app, s) {
+  const host = app.querySelector('#res-an'); if (!host || !s.ev.length) return;
+  const hoy = new Date().toISOString().slice(0, 10), cMin = ctosDe(s, 'an').find(x => x.tabla === 'fan' && x.d2 >= hoy), enlace = fichaHref(s, 'andalucia');
+  const filaMin = () => { const F = cMin && filasCto(s, cMin); if (!F) return '';
+    const con = F.rows.filter(r => r.nivel !== null).sort((a, b) => a.nivel < b.nivel ? -1 : 1), cerca = F.rows.filter(r => r.nivel === null && r.pct !== null).sort((a, b) => a.pct - b.pct)[0];
+    const lk = (r, x) => `<a href="${fichaHref(s, 'andalucia')}?ev=${encodeURIComponent(r.ev)}">${esc(r.ev)}${x}</a>`;
+    return `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${F.ok}/${F.rows.length}</b> mínimas para el ${esc(cMin.nombre)}${F.okA ? ` · ${F.okA} con la A` : ''}<span class="tiny muted" style="display:block">Marcas válidas desde el ${dfmt(cMin.desde)}${F.ok ? '' : ' · todavía ninguna'}</span></span><span class="dcha">›</span></a>`
+      + (con.length ? `<p class="an-linea"><b>Con mínima:</b> ${con.map(r => lk(r, ' (' + r.nivel + ')')).join(', ')}</p>` : '')
+      + (cerca ? `<p class="an-linea"><b>Más cerca:</b> ${lk(cerca, ' (le faltan ' + tSeg(cerca.gap) + ')')}</p>` : ''); };
+  const pinta = filas => { const h = filas.filter(Boolean).join(''); if (h && host.isConnected) host.innerHTML = `<div class="card"><div class="h">${FLAG_AN}Campeonato de Andalucía</div><div class="lista">${h}</div></div>`; };
+  const soloMin = filaMin();
+  if (s.cat !== 'ALE') { pinta([soloMin]); return; }
+  cargarHistorial().then(async H => {
+    const filas = [];
+    for (const C of Object.values(H.clasif || {})) { const A = C.amb[`${s.g}|${s.y}`]; if (!A) continue;
+      const FAN = await marcasFanClasif(s, C.pruebas, C.desde, C.hasta), {me, prov, falta, dentro, casi} = clasifMe(C, A, FAN, s);
+      const sinM = me ? C.pruebas.filter((e, i) => !me.ev[i]) : [], provP = C.pruebas.filter((e, i) => prov[i]);
+      filas.push(!me ? `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b><span class="tiny muted" style="display:block">Todavía sin marcas válidas en estas pruebas (${clasifPlazo(C)})</span></span><span class="dcha">›</span></a>`
+        : `<a class="fila" href="${enlace}">${ico('diana')}<span><b>${esc(C.nombre)}</b>: ${me.prov ? 'puesto por recalcular (sus marcas nuevas de la FAN aún no están en la RFEN)' : `<b>${me.pos}º de ${A.n}</b> andaluces nacidos en ${s.y}`} · <b class="${dentro ? 'good' : casi ? 'sun' : 'bad'}">${dentro ? '✓ Dentro' : casi ? 'Le falta nadar ' + sinM.map(esc).join(', ') : 'Fuera'}</b>
+          <span class="tiny muted" style="display:block">Corte: ${C.corte}º${A.corte !== null ? ` (${A.corte} pts)` : ''} · ${dentro || casi ? (A.corte !== null && !me.prov ? `margen ${me.pts - A.corte} pts` : 'entra por puntos') : `le faltan ${falta} pts`} · ${me.pts} pts</span></span><span class="dcha">›</span></a>`
+        + (provP.length ? `<p class="an-linea"><b>Marca provisional de la FAN:</b> ${provP.map(esc).join(', ')}</p>` : '')
+        + (sinM.length ? `<p class="an-linea"><b>Sin marca válida (suma 0 puntos):</b> ${sinM.map(esc).join(', ')}</p>` : '')); }
+    filas.push(soloMin); pinta(filas);
+  }).catch(() => pinta([soloMin]));
+}
 function pintarAnalisisResumen(app, s) {
   if (!app.querySelector('#res-malo')) return;
   cargarHistorial().then(H => { const A = H.an[String(s.id)], l = app.querySelector('#res-malo');
@@ -378,17 +430,33 @@ function tabRankingFicha(s, sk, ev) {
   const txt = LV.map(([lv, lbl]) => { const r = e.rk[sk] && e.rk[sk][lv]; if (!r) return '';
     const nb = e.nb[sk][lv], i = nb.findIndex(x => x[0] === s.n && x[6] === s.y), a = nb[i - 1], b = nb[i + 1];
     return `<li class="click" ${rkfAttr(s, e.e, lv, sk)}><i class="ins-i">${nivelHTML(lv)}</i><b class="lv-${lv}">${lbl}</b>: <b class="sun">${r[0]}º de ${r[1]} ›</b>${r[0] == 1
-      ? (b ? ` · le sigue ${esc(b[0])} (${club(b[1])}) a ${secs(b[3] - e.cs)} s` : '')
-      : ` · a ${secs(r[2])} s del líder · delante: ${esc(a[0])} (${club(a[1])}) a ${secs(e.cs - a[3])} s`}</li>`; }).join('');
+      ? (b ? ` · le sigue ${esc(b[0])} (${club(b[1])}) a ${tSeg(b[3] - e.cs)}` : '')
+      : ` · a ${tSeg(r[2])} del líder · delante: ${esc(a[0])} (${club(a[1])}) a ${tSeg(e.cs - a[3])}`}</li>`; }).join('');
   return `<div class="card"><div class="bar-row"><p class="small muted">Comparando con: <b>${scopeLbl(s, sk)}</b></p>${segScope(s, sk)}</div>
     ${pruebaSel('rev', s.ev.map(x => x.e), e.e, Object.fromEntries(s.ev.map(x => [x.e, x.rk[sk] && x.rk[sk].es ? x.rk[sk].es[0] + 'º' : ''])))}</div>
-    ${bloque('diana', `Dónde está hoy en ${e.e} <span class="h-n">${e.pool} · ${fmt(e.cs)}</span>`, `<ul class="ins">${txt}</ul>`)}
+    ${bloque('diana', `Su puesto en ${e.e} <span class="h-n">${e.pool} · ${fmt(e.cs)}</span>`, `<ul class="ins">${txt}</ul><p class="tiny muted" style="margin-top:8px">Cuenta la mejor marca de cada nadador entre la temporada pasada y esta. El puesto <b>solo de esta temporada</b> está más abajo, semana a semana, y en su resumen.</p>`)}
     <details class="card rel-det"><summary>${ico('meta')}Ver los 10 primeros de Málaga, Andalucía y España</summary>
       <div class="grid g3" style="margin-top:10px">${LV.map(([lv, l]) => rivalLista(s, e, sk, lv, l)).join('')}</div></details>
     ${bloque('tendencia', `Su puesto semana a semana <span class="h-n">entre ${sk === 'c' && s.cat ? esc(s.catl) + ' completa' : 'los nacidos en ' + s.y}</span>`, '<div id="hist-host"><p class="empty">Cargando el ranking semanal…</p></div>')}`;
 }
 
 /* Sus relevos: los de su categoría en los que es titular (primero, destacados) y, en el resto, lo que le falta para entrar */
+/* Aviso en el resumen: los equipos de relevos en los que entraría, con los mismos equipos que la página de relevos.
+   insc = con su mejor marca de 14 meses (la que vale para inscribir) · hoy = solo con las marcas de esta temporada. Si no está en ninguno, nada. */
+function enRelevos(s) {
+  const c = REL.cats.find(x => x.key === s.cat), yo = relPrincipal(s).id, hoy = [], insc = []; if (!c) return {hoy, insc};
+  c.rel.filter(r => r.of && (r.g === 'X' || r.g === s.g)).forEach(r => {
+    const en = m => { const P = relCalc(c, r, 'mix', m); return P.tot ? P.eq.find(x => x[0] === yo) : null; }, a = en('14m'), b = a || en('act');
+    if (a) insc.push({r, x: a}); else if (b) hoy.push({r, x: b}); });
+  return {hoy, insc};
+}
+function enRelevosHTML(s) {
+  const {hoy, insc} = enRelevos(s); if (!hoy.length && !insc.length) return '';
+  const cuantos = L => L.length === 1 ? 'el equipo de un relevo' : `los equipos de ${L.length} relevos`;
+  const chips = (L, m) => `<div>${L.map(({r, x}) => `<a href="#club/${s.cat}/relevos?pl=mix&lv=an&m=${m}&r=${relId(r)}"><b>${esc(r.n)}</b><small>nadaría ${r.tipo === 'E' ? strokeOf(x[2]).toLowerCase() : esc(x[2].split(' ')[0]) + ' m'}</small></a>`).join('')}</div>`;
+  return `<div class="en-rel">${insc.length ? `<p>${ico('relevo')}<span><b>Entraría en ${cuantos(insc)}</b> de ${esc(s.catl)}<small>Con su mejor marca de los últimos 14 meses, la que vale para inscribir el relevo.</small></span></p>${chips(insc, '14m')}` : ''}
+    ${hoy.length ? `<p>${insc.length ? '' : ico('relevo')}<span><b>${insc.length ? 'Y en' : 'Entraría en'} ${cuantos(hoy)}</b>${insc.length ? '' : ' de ' + esc(s.catl)} si contaran solo las marcas de ahora<small>Con la mejor marca de 14 meses, la que vale para inscribir, iría ${s.g === 'F' ? 'otra compañera' : 'otro compañero'}.</small></span></p>${chips(hoy, 'act')}` : ''}</div>`;
+}
 function subRelevos(s) {
   const c = REL.cats.find(x => x.key === s.cat);
   if (!c) return '';
@@ -400,12 +468,12 @@ function subRelevos(s) {
       : x.rol === 'I' ? `En el equipo (${x.leg} · ${marca}), pero <span class="bad">faltan relevistas</span>`
       : x.need === null ? `Sin marca en ${x.leg}: <span class="good">con cualquier marca entraría</span> (al equipo le faltan relevistas)`
       : x.gap !== null && x.gap <= 0 ? `<span class="good">Entraría</span> (${x.leg})`
-      : `${x.cs ? `Su ${x.leg}: ${marca} · ` : `Sin marca en ${x.leg} · `}necesita <b>≈ ${fmt(x.need)}</b> <span class="of">en 50 m</span>${x.gap !== null ? ` · <span class="bad">le faltan ${secs(x.gap)} s</span>` : ''}`;
+      : `${x.cs ? `Su ${x.leg}: ${marca} · ` : `Sin marca en ${x.leg} · `}necesita <b>≈ ${fmt(x.need)}</b> <span class="of">en 50 m</span>${x.gap !== null ? ` · le faltan ${faltaH(x.gap)}` : ''}`;
     return `<a class="fila ${x.rol === 'T' ? 'tit' : ''}" href="#club/${s.cat}/relevos?pl=mix&lv=an&r=${relId(x.r)}">${ico('relevo')}
       <span><b>${x.r.n}</b><span class="rel-e">${estado}</span></span>
       <span class="dcha">${x.P.tot ? `≈ ${fmt(x.P.tot)}<small class="of">${x.P.lv.an.pos ? x.P.lv.an.pos + 'º de Andalucía' : '50 m'}</small>` : '<small class="of">incompleto</small>'}</span></a>`;
   };
-  const intro = `Relevo teórico con las mejores marcas de los últimos 14 meses (regla «suma de tiempos»), con 25 y 50 m juntas: cada marca se convierte a su equivalente en la otra piscina para elegir a los mejores. <a class="sun" href="#club/${s.cat}/relevos">Ver todos los relevos de ${esc(s.catl)} ›</a>`;
+  const intro = `Quién nadaría cada relevo, con la mejor marca de cada uno en los últimos 14 meses (la que vale para inscribir) y las piscinas de 25 y 50 m juntas. <a class="sun" href="#club/${s.cat}/relevos">Ver todos los relevos de ${esc(s.catl)} ›</a>`;
   return bloque('relevo', `Relevos de ${esc(s.catl)}`,
     rd.length ? `<div class="lista">${rd.map(fila).join('')}</div><p class="tiny muted" style="margin-top:8px">Pulsa un relevo para ver el equipo completo, sus marcas y quién más puede entrar.</p>`
       : `<p class="vacio">Ahora mismo ${nombreCorto(s)} no está entre los candidatos de los relevos de ${esc(s.catl)} (le falta marca en las pruebas de relevos o hay compañeros más rápidos).</p>`, intro) + notaConv();
@@ -435,7 +503,7 @@ function subClubDetalle(s, p) {
     pos: posB(x.pos), nom: esc(x.n), sub, marca: fmt(x.cs), pool: x.pool,
     cls: x.yo ? 'me yo' + (s.benicio ? ' mio' : '') : '',
     det: [['Equivale', enOtra(x, s.g, e.e) || '—'],
-      ...(x.yo ? [] : [['Dif.', `<b class="${x.c50 - yo.c50 < 0 ? 'bad' : 'good'}">${gapS(x.c50 - yo.c50)}</b> <span class="of">en 50 m</span>`]])],
+      ...(x.yo ? [] : [[`${nombreCorto(s)}, frente a él o ella`, `${difH(yo.c50 - x.c50)} <span class="of">en 50 m</span>`]])],
     acc: !x.yo && SW[x.pid] ? [['Ver ficha', `href="${fichaHref(SW[x.pid])}"`]] : [],
   });
   const hoy = rankingClubHoy(s, e.e), hi = rankingClubHist(s, e);
@@ -455,7 +523,7 @@ function subClubDetalle(s, p) {
     ${hi ? bloque('historia', `Histórico · CNA a los ${hi.edad} años`, listaCorta(hi.filas, x => fila(x, x.actual ? actual : '')),
       `La mejor marca de cada ${s.g === 'F' ? 'nadadora' : 'nadador'} del club a los ${hi.edad} años, desde la temporada 13-14. ${t.hi ? `La de ${nombreCorto(s)} es la ${t.hi}.` : ''}`)
       : '<div class="card vacio">Todavía no hay histórico del club para esta prueba a su edad.</div>'}
-    ${convNota()}`;
+    ${convNota(s.g, e.e, yo.pool === '50m' ? yo.cs : null)}`;
 }
 
 function segScope(s, sk) {
@@ -476,7 +544,7 @@ function abrirRankingFicha(s, evName, lv, sk = 'y') {
       <h1 style="font-size:1.2rem;font-weight:900">Ranking de ${NIVEL_NOM[lv]}</h1>
       <p class="muted small" style="margin:2px 0 10px">${franja(e.e)}<b>${e.e}</b> · ${scopeLbl(s, sk)} · ${esc(s.n)}: <b>${fmt(e.cs)}</b> <span class="of">${e.pool}</span></p>
       ${rivalLista(s, e, sk, lv, `${nivelHTML(lv)} ${NIVEL_NOM[lv]}`)}
-      <p class="tiny muted" style="margin-top:8px">Pulsa una línea para ver la fecha y la diferencia. En la de ${nombreCorto(s)} y en las de sus compañeros del club, «Ver competición» abre la competición en la que se hizo esa marca.</p>
+      <p class="tiny muted" style="margin-top:8px">Pulsa una línea para ver la fecha y la diferencia (verde y con −, va más rápido; naranja y con +, más lento). En la de ${nombreCorto(s)} y en las de sus compañeros del club, «Ver competición» abre la competición en la que se hizo esa marca.</p>
       <p style="margin-top:10px"><a class="btn ghost" href="#rankings?g=${s.g}&sc=${sk === 'y' ? s.y : s.cat}&ev=${encodeURIComponent(e.e)}&lv=${lv}">Ver el ranking completo ›</a></p>`;
     abrirModal(); rkBind(box);
   });
@@ -490,7 +558,7 @@ function rivalLista(s, e, sk, lv, lbl) {
     return rkFila({
       pos: posB(x[5]), nom: esc(x[0]), sub: `${club(x[1])} · ${x[6]}`, marca: fmt(x[3]),
       cls: me ? 'me yo' + (s.benicio ? ' mio' : '') : x[7] ? 'me' : '',
-      det: [['Fecha', dtag(x[8])], ...(me ? [] : [['Dif.', `<b class="${d < 0 ? 'bad' : 'good'}">${gapS(d)}</b>`]])],
+      det: [['Fecha', dtag(x[8])], ...(me ? [] : [[`${nombreCorto(s)}, frente a él o ella`, difH(-d)]])],
       acc: me ? [['Ver competición', cmpAttr(s, e.date, e.comp, e.e)]]
         : x[7] && cs ? [['Ver competición', cmpAttr(cs, x[8], compDe(cs, e.e, x[3], x[9]), e.e)], ['Ver ficha', `href="${fichaHref(cs)}"`]] : [],
     }); };
@@ -503,30 +571,30 @@ function rivalLista(s, e, sk, lv, lbl) {
 function tabMinimas(s) {
   const mn = minimasDe(s);
   const celda = (P, cls, ev) => !P.x ? `<td class="num muted" data-l="Su mejor ${cls}">—${P.man ? `<div class="tiny">${fmt(P.man[1])} con crono manual (${dfmt(P.man[0])}): no acredita</div>` : ''}</td>` :
-    `<td class="num click" data-l="Su mejor ${cls}" ${cmpAttr(s, P.x[0], P.x[3], ev)} title="Pulsa para ver la competición">${P.man ? `<div class="tiny muted">mejor con crono manual: ${fmt(P.man[1])} (${dfmt(P.man[0])}), no acredita</div>` : ''}<b>${fmt(P.x[1])}</b> ${dtag(P.x[0])}<div class="tiny ${P.d <= 0 ? 'good' : 'bad'}">${P.d <= 0 ? '✓ −' + secs(P.d) : '+' + secs(P.d) + ' s'} (${pctTxt(P.p)})</div></td>`;
+    `<td class="num click" data-l="Su mejor ${cls}" ${cmpAttr(s, P.x[0], P.x[3], ev)} title="Pulsa para ver la competición">${P.man ? `<div class="tiny muted">mejor con crono manual: ${fmt(P.man[1])} (${dfmt(P.man[0])}), no acredita</div>` : ''}<b>${fmt(P.x[1])}</b> ${dtag(P.x[0])}<div class="tiny ${P.d <= 0 ? 'good' : 'bad'}">${P.d <= 0 ? '✓ ' + tDif(P.d) : tDif(P.d)} (${pctTxt(P.p)})</div></td>`;
   return bloque(FLAG_ES, 'Mínimas del Campeonato de España', `<div class="note" style="margin-top:0"><b>XIV Campeonato de España Alevín</b> (8-11 de julio de 2027) · normativa RFEN 27-406 del 12/10/2026. Al ser ${esc(s.catl).toLowerCase()} de ${s.cy}º año le corresponde la columna de <b>${mn.age} años</b>. Tabla A = piscina de 50 m · Tabla B = piscina de 25 m.
       <ul style="margin:6px 0 0 18px"><li>Solo valen marcas <b>desde el 08/05/2026</b> hasta el 20/06/2027 y con <b>cronometraje electrónico o semiautomático</b> (las de crono manual se muestran aparte y no acreditan).</li>
         <li>Máximo <b>4 pruebas individuales</b>.</li>
         <li>Sin mínima se puede entrar por <b>acceso por ranking</b> (cupo total de 650 nadadores), según el porcentaje respecto a la mínima de 25 m en las distancias no oficiales de la Liga Alevín (75, 150, 300 y 600 m, desde el 01/10/2026). La RFEN no publica esas distancias en su ranking, así que aquí no se puede calcular.</li></ul></div>
     <div class="kpis" style="margin-bottom:12px"><div class="kpi hl"><b>${mn.ok}/${mn.rows.length}</b><span>mínimas conseguidas</span></div>
-      ${mn.rows.filter(r => r.bestp !== null).sort((a, b) => a.bestp - b.bestp).slice(0, 3).map(r => `<div class="kpi"><b>${r.bestd <= 0 ? '✓' : secs(r.bestd) + ' s'}</b><span>${r.ev} · ${r.bestd <= 0 ? 'conseguida' : `le faltan (${r.bestp.toFixed(1)}%, ${r.bestpl})`}</span></div>`).join('')}</div>
-    <table class="rt cards"><tr><th>Prueba</th><th class="num">Mínima 50 m (${mn.age} años)</th><th class="num">Su mejor 50 m</th><th class="num">Mínima 25 m (${mn.age} años)</th><th class="num">Su mejor 25 m</th><th>Estado</th></tr>
-    ${[...mn.rows].sort((a, b) => (a.bestp === null) - (b.bestp === null) || (a.bestp - b.bestp)).map(r => `<tr>
+      ${mn.rows.filter(r => r.bestp !== null).sort((a, b) => a.bestp - b.bestp).slice(0, 3).map(r => `<div class="kpi"><b>${r.bestd <= 0 ? '✓' : faltaH(r.bestd)}</b><span>${r.ev} · ${r.bestd <= 0 ? 'conseguida' : `le faltan (${r.bestp.toFixed(1).replace('.', ',')}%, ${r.bestpl})`}</span></div>`).join('')}</div>
+    <table class="rt cards min-t"><tr><th>Prueba</th><th class="num">Mínima 50 m (${mn.age} años)</th><th class="num">Su mejor 50 m</th><th class="num">Mínima 25 m (${mn.age} años)</th><th class="num">Su mejor 25 m</th><th>Estado</th></tr>
+    ${[...mn.rows].sort((a, b) => (a.bestp === null) - (b.bestp === null) || (a.bestp - b.bestp)).map(r => `<tr data-prueba="${esc(r.ev)}">
       <td class="t" data-l=""><b>${r.ev}</b></td>
       <td class="num" data-l="Mínima 50 m (${mn.age} años)"><b>${fmt(r.pools['50m'].min)}</b>${s.cy === 1 ? `<div class="tiny muted">el año que viene (13 años): ${fmt(r.pools['50m'].min13)}</div>` : ''}</td>${celda(r.pools['50m'], '50 m', r.ev)}
       <td class="num" data-l="Mínima 25 m (${mn.age} años)"><b>${fmt(r.pools['25m'].min)}</b>${s.cy === 1 ? `<div class="tiny muted">el año que viene (13 años): ${fmt(r.pools['25m'].min13)}</div>` : ''}</td>${celda(r.pools['25m'], '25 m', r.ev)}
       <td data-l="Estado">${r.bestp === null ? '<span class="muted">Sin marca</span>' : r.bestp <= 0 ? '<span class="good"><b>✓ Conseguida</b></span>'
-        : `faltan <b>${secs(r.bestd)} s</b> <span class="of">(${r.bestp.toFixed(1)}%, ${r.bestpl})</span><div class="meter"><i style="width:${Math.max(4, 100 - r.bestp * 5)}%"></i></div>`}</td></tr>`).join('')}</table>`);
+        : `faltan ${faltaH(r.bestd)} <span class="of">(${r.bestp.toFixed(1).replace('.', ',')}%, ${r.bestpl})</span><div class="meter"><i style="width:${Math.max(4, 100 - r.bestp * 5)}%"></i></div>`}</td></tr>`).join('')}</table>`);
 }
 
 /* Clasificación real para el Campeonato de Andalucía Alevín (circulares FAN): suma de puntos AQUA de 4 pruebas,
    ranking territorial por año de nacimiento, entran los 120 primeros. Datos en historial.json. */
 /* Marcas de la FAN (resultados provisionales de las competiciones ya nadadas) que la RFEN aún no tiene: las competiciones guardadas (carreras/<id>.json)
    y el directo. Devuelve, por cada prueba de la clasificación, su mejor marca desde «desde»: {cs, pool, fecha, comp, pts} (puntos AQUA) o null. */
-async function marcasFanClasif(s, pruebas, desde) {
+async function marcasFanClasif(s, pruebas, desde, hasta = '9999') {
   const mejor = pruebas.map(() => null), g = s.g, id = String(s.id);
   const puntos = (ev, pool, cs) => { const w = (((DATA.wr || {})[g] || {})[ev] || {})[pool]; return w && cs > 0 ? Math.round(1000 * Math.pow(w / cs, 3)) : 0; };
-  const mira = (ev, pool, cs, fecha, comp) => { const i = pruebas.indexOf(ev); if (i < 0 || !pool || !cs || fecha < desde) return;
+  const mira = (ev, pool, cs, fecha, comp) => { const i = pruebas.indexOf(ev); if (i < 0 || !pool || !cs || fecha < desde || fecha > hasta) return;
     const p = puntos(ev, pool, cs); if (p && (!mejor[i] || p > mejor[i].pts)) mejor[i] = {cs, pool, fecha, comp, pts: p}; };
   try {
     if (typeof carIndice === 'function') for (const x of carLista(await carIndice())) { if (String(x[2]) < desde) continue;
@@ -538,11 +606,23 @@ async function marcasFanClasif(s, pruebas, desde) {
   } catch (e) { /* sin marcas de la FAN: se queda la clasificación de la RFEN */ }
   return mejor;
 }
+/* Su situación en una clasificación por ranking (suma de puntos AQUA): {me, prov, falta, dentro}; las marcas provisionales de la FAN suman si valen más */
+const clasifPlazo = C => C.hasta ? `del ${dfmt(C.desde)} al ${dfmt(C.hasta)}` : `desde el ${dfmt(C.desde)}`;
+function clasifMe(C, A, FAN, s) {
+  const ev = C.pruebas; let me = A.club[String(s.id)];
+  const prov = ev.map((e, i) => FAN[i] && FAN[i].pts > (me && me.ev[i] || 0) ? FAN[i] : null);
+  if (prov.some(Boolean)) { const evP = ev.map((e, i) => prov[i] ? prov[i].pts : (me && me.ev[i]) || 0); me = Object.assign({}, me || {pos: null}, {ev: evP, pts: evP.reduce((a, b) => a + b, 0), prov: true}); }
+  const falta = me && A.corte !== null && me.pts < A.corte ? A.corte - me.pts : 0;
+  const dentro = !me ? false : me.prov ? (A.corte === null || me.pts >= A.corte) : me.pos <= C.corte;
+  // sin las cuatro pruebas nadadas en plazo no se da por dentro, aunque le lleguen los puntos (la circular no lo aclara)
+  const sin = me ? ev.filter((e, i) => !me.ev[i]) : [];
+  return {me, prov, falta, dentro: dentro && !sin.length, casi: dentro && sin.length > 0, sin};
+}
 function pintarClasif(s) {
   const host = document.getElementById('clasif-host'); if (!host) return;
   cargarHistorial().then(async H => {
     if (!document.body.contains(host)) return;
-    const fan = {}; for (const [k, C] of Object.entries(H.clasif || {})) fan[k] = await marcasFanClasif(s, C.pruebas, C.desde);
+    const fan = {}; for (const [k, C] of Object.entries(H.clasif || {})) fan[k] = await marcasFanClasif(s, C.pruebas, C.desde, C.hasta);
     if (!document.body.contains(host)) return;
     const amb = `${s.g}|${s.y}`;
     host.innerHTML = Object.entries(H.clasif || {}).map(([clave, C]) => {
@@ -550,21 +630,17 @@ function pintarClasif(s) {
       if (!C.amb[amb] && s.y === 2014 && C.pruebas.includes('200 Libre')) return `<div class="card" style="margin-bottom:12px"><h3>${C.nombre} <span class="muted small">· circular FAN ${C.circular}</span></h3>
         <p class="small" style="margin:0">Los nacidos en <b>2014</b> (segundo año) <b>no entran por ranking</b> en este campeonato, sino por <b>mínimas A y B</b>: sus mínimas, prueba a prueba, están justo debajo. El ranking de los 120 mejores es solo para los nacidos en 2015.</p></div>`;
       const cab = `<h3>${C.nombre} <span class="muted small">· circular FAN ${C.circular}</span></h3>
-        <p class="small muted" style="margin-bottom:10px">Entran los <b>${C.corte} mejores de Andalucía nacidos en ${s.y}</b> en la <b>suma de puntos AQUA</b> de ${ev.join(', ')} (marcas desde el ${dfmt(C.desde)}).</p>`;
+        <p class="small muted" style="margin-bottom:10px">Entran los <b>${C.corte} mejores de Andalucía nacidos en ${s.y}</b> en la <b>suma de puntos AQUA</b> de ${ev.join(', ')} (marcas ${clasifPlazo(C)}).</p>`;
       if (!A) return `<div class="card" style="margin-bottom:12px">${cab}<p class="empty">${s.y === 2014 && C.pruebas.includes('200 Libre') ? 'Los nacidos en 2014 entran por mínimas en este campeonato.' : 'Todavía no hay marcas válidas de su año para este campeonato.'}</p></div>`;
-      let me = A.club[String(s.id)];
-      // marcas provisionales de la FAN que la RFEN aún no publica: suman si valen más puntos que lo que ya tiene en esa prueba
-      const prov = ev.map((e, i) => FAN[i] && FAN[i].pts > (me && me.ev[i] || 0) ? FAN[i] : null);
-      const hayProv = prov.some(Boolean);
-      if (hayProv) { const evP = ev.map((e, i) => prov[i] ? prov[i].pts : (me && me.ev[i]) || 0); me = Object.assign({}, me || {pos: null}, {ev: evP, pts: evP.reduce((a, b) => a + b, 0), prov: true}); }
-      const falta = me && A.corte !== null && me.pts < A.corte ? A.corte - me.pts : 0;
+      const {me, prov, falta, dentro, casi, sin} = clasifMe(C, A, FAN, s);   // con las marcas provisionales de la FAN que la RFEN aún no publica
       const estado = !me ? `<div class="note">${nombreCorto(s)} todavía <b>no tiene ninguna marca válida</b> en estas pruebas desde el ${dfmt(C.desde)}.</div>`
         : `<div class="kpis" style="margin-bottom:10px">
             <div class="kpi hl"><b>${me.prov ? '—' : me.pos + 'º'}</b><span>${me.prov ? 'puesto: lo recalcula la RFEN con su marca nueva' : `de ${A.n} andaluces nacidos en ${s.y}`}</span></div>
             <div class="kpi"><b>${me.pts}</b><span>puntos AQUA (suma)${me.prov ? ', con marcas provisionales' : ''}</span></div>
-            <div class="kpi"><b class="${(me.prov ? (A.corte === null || me.pts >= A.corte) : me.pos <= C.corte) ? 'good' : 'bad'}">${(me.prov ? (A.corte === null || me.pts >= A.corte) : me.pos <= C.corte) ? '✓ Dentro' : 'Fuera'}</b><span>${A.corte !== null ? `corte (${C.corte}º): ${A.corte} pts` : `hay menos de ${C.corte} nadadores: entran todos`}</span></div>
-            <div class="kpi"><b>${falta ? '+' + falta : '—'}</b><span>${falta ? 'puntos que le faltan' : me.pos <= C.corte && A.corte !== null ? `margen: ${me.pts - A.corte} pts` : ''}</span></div></div>
-          <table class="rt cards"><tr><th>Prueba</th><th class="num">Sus puntos</th><th>Comentario</th></tr>
+            <div class="kpi"><b class="${dentro ? 'good' : casi ? 'sun' : 'bad'}">${dentro ? '✓ Dentro' : casi ? `${ev.length - sin.length} de ${ev.length}` : 'Fuera'}</b><span>${casi ? 'pruebas nadadas en plazo' : A.corte !== null ? `corte (${C.corte}º): ${A.corte} pts` : `hay menos de ${C.corte} nadadores: entran todos`}</span></div>
+            <div class="kpi"><b>${falta ? '+' + falta : A.corte !== null && me.pts >= A.corte ? me.pts - A.corte : '—'}</b><span>${falta ? 'puntos que le faltan' : A.corte !== null ? 'puntos por encima del corte' : 'todavía no hay corte'}</span></div></div>
+          ${casi ? `<div class="note">Por puntos entraría, pero <b>le falta nadar ${sin.join(' y ')}</b> antes del ${dfmt(C.hasta || '')}. La circular no aclara si se puede entrar sin las ${ev.length} pruebas; por eso no lo damos por dentro.</div>` : ''}
+          <table class="rt cards pts-t"><tr><th>Prueba</th><th class="num">Sus puntos</th><th></th></tr>
           ${ev.map((e, i) => `<tr><td class="t" data-l=""><b>${e}</b></td><td class="num" data-l="Puntos">${me.ev[i] || '<span class="bad">0</span>'}</td>
             <td data-l="" style="white-space:normal">${prov[i] ? `<span class="good">Marca provisional de la FAN: ${fmt(prov[i].cs)} (${prov[i].pool.replace('m', ' m')}, ${dfmt(prov[i].fecha)}). La RFEN la publicará en su actualización semanal.</span>` : me.ev[i] ? '' : `<span class="bad">Sin marca válida: suma 0. Nadarla le daría puntos.</span>`}</td></tr>`).join('')}</table>`;
       return `<div class="card" style="margin-bottom:12px">${cab}${estado}
@@ -626,8 +702,8 @@ function mejorMomentoHTML(s) {
   const niv = ['es', 'an', 'ma'].filter(lv => rk[lv]).map(lv =>
     `<span class="${rk[lv][0] <= TOP[lv] ? 'top' : ''}" ${rkfAttr(s, m.e, lv)}>${nivelHTML(lv)}${rk[lv][0]}º ${NIVEL_NOM[lv]} ›</span>`).join('');
   return `<button class="card mm" data-kd="pts">
-    <span class="h">${ico('crono')}Su mejor momento<span class="mm-ver">Sus pruebas ›</span></span>
-    <span class="mm-t"><span class="num-xl">${fmt(m.cs)}</span>${m.mejora > 0 ? `<span class="mejora" title="mejor que su marca anterior">${ico('tendencia')}${secs(m.mejora)} s</span>` : ''}</span>
+    <span class="h">${ico('crono')}Mejor puesto nacional por año (o puntos si no hay puesto)<span class="mm-ver">Sus pruebas ›</span></span>
+    <span class="mm-t"><span class="num-xl">${fmt(m.cs)}</span>${m.mejora > 0 ? `<span class="mejora" title="mejor que su marca anterior">${ico('tendencia')}${tDif(-m.mejora)}</span>` : ''}</span>
     <span class="mm-sub">${franja(m.e)}<b>${esc(m.e)}</b> · piscina ${piscinaTxt(m.pool)}${m.fecha ? ' · ' + dfmt(m.fecha) : ''}</span>
     ${niv ? `<span class="niveles">${niv}</span>` : ''}</button>`;
 }
@@ -637,16 +713,16 @@ const filasFrase = L => L.map(([i, t]) => `<div class="fila">${icoDe(i)}<span>${
 /* ── Vista Familias: lo esencial, con frases y sin siglas. Cada bloque enlaza a la vista Completa para ver todo el detalle. ── */
 const famRango = c => c.desde === c.fecha ? dfmt(c.fecha) : `${dfmt(c.desde)} – ${dfmt(c.fecha)}`;
 function famFilaResultado(f, s) {
-  const v = f.primera ? '<span class="chip-f">primera vez</span>' : f.pb ? `<span class="chip-f g">★ mejor marca · −${famEs(secs(f.dif))} s</span>`
-    : f.dif === 0 ? '<span class="chip-f g">igual que su mejor</span>' : `<span class="chip-f w">a ${famEs(secs(f.dif))} s de su mejor</span>`;
+  const v = f.primera ? '<span class="chip-f">primera registrada</span>' : f.pb ? `<span class="chip-f g">★ mejor marca · ${tDif(-Math.abs(f.dif))}</span>`
+    : f.dif === 0 ? '<span class="chip-f g">igual que su mejor</span>' : `<span class="chip-f w">a ${tDif(f.dif)} de su mejor</span>`;
   const anio = f.puesto ? `${f.puesto}º${f.de ? ' de ' + f.de : ''}` : '';
   const nom = s ? `<a class="fam-ver" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(f.e)}&pl=${f.pool}">${esc(f.e)} ›</a>` : esc(f.e);
-  return `<div class="fam-fila" data-of="${esc(f.e)}|${esc(f.fecha)}|${f.t}"><div class="fam-l"><b>${nom}</b><small>piscina de ${esc(piscinaTxt(f.pool))}${anio ? ` · <span class="fam-pu" data-anio="${esc(anio)}">${esc(anio)} en su año</span>` : ''}</small><span class="fam-acc"></span></div>
+  return `<div class="fam-fila" data-of="${esc(f.e)}|${esc(f.fecha)}|${f.t}"><div class="fam-l"><b>${nom}</b><small>piscina de ${esc(piscinaTxt(f.pool))}${anio ? `<span class="fam-pu" data-anio="${esc(anio)}">${esc(anio)} en su año</span>` : ''}</small><span class="fam-acc"></span></div>
     <div class="fam-r"><b>${fmt(f.t)}</b>${v}</div></div>`;
 }
 /* Detalle de cada carrera que llega de las carreras guardadas (carreras/<id>.json): serie, calle, puesto oficial… Lo rellena pintarOficial. */
 const FAM_DET = new Map();   // «prueba|fecha|tiempo» → {puesto, de, cat, serie, series, calle, enSerie, sexo, lugar}
-const famVsMejor = f => f.primera ? 'primera vez en esta prueba' : f.pb ? `★ mejor marca personal (−${famEs(secs(f.dif))} s)` : f.dif === 0 ? 'igual que su mejor marca' : `a ${famEs(secs(f.dif))} s de su mejor marca`;
+const famVsMejor = f => f.primera ? 'primera marca registrada en esta piscina' : f.pb ? `★ mejor marca personal (${tDif(-Math.abs(f.dif))})` : f.dif === 0 ? 'igual que su mejor marca' : `a ${tDif(f.dif)} de su mejor marca`;
 /* Mensaje para compartir una competición por WhatsApp: se arma al pulsar, con lo que ya se haya cargado */
 const famCompartir = (s, c) => ({preparar: () => Promise.all([famCargarDetalles(s), famCargarRelevos(s)]), armar: () => {
   const filas = c.filas.map(f => { const d = FAM_DET.get(`${f.e}|${f.fecha}|${f.t}`) || {};
@@ -664,7 +740,7 @@ const famCompartir = (s, c) => ({preparar: () => Promise.all([famCargarDetalles(
 }});
 function famCompHTML(s, c, abierta) {
   return `<details class="card fam-comp" data-desde="${esc(c.desde || '')}" data-fecha="${esc(c.fecha || '')}" data-nomcomp="${esc(c.comp || '')}"${abierta ? ' open' : ''}><summary><div class="dir-c-top">${dirFechaTile({desde: c.desde, hasta: c.fecha})}<div class="dir-c-tit"><b>${esc(c.comp || 'Competición')}</b>
-      ${lugarSpan(c.comp, c.desde, c.fecha, lugGenerico(c.lugar) ? '' : lugTitulo(c.lugar), 'Lugar: ')}<span class="fam-frase">${esc(famFraseJornada(c))}</span></div></div></summary>
+      ${lugarSpan(c.comp, c.desde, c.fecha, lugGenerico(c.lugar) ? '' : lugTitulo(c.lugar), 'Lugar: ')}<span class="fam-frase">${tColorear(esc(famFraseJornada(c)))}</span></div></div></summary>
     ${famCalidoHTML(s, c)}
     ${c.filas.map(f => famFilaResultado(f, s)).join('')}
     <div class="fam-botones">${compartirBtn(famCompartir(s, c))}<button type="button" class="mas" ${cmpAttr(s, c.fecha, c.comp, '')}>Ver la competición completa ›</button></div></details>`;
@@ -717,33 +793,33 @@ const resultadosHTML = s => { const C = competicionesDe(s);
 /* Una línea por prueba: marca real, piscina y su puesto en Málaga entre los de su año */
 function famFilaMarca(s, e) {
   const m = ((e.rk || {}).y || {}).ma;
-  return `<a class="fam-fila" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(e.e)}"><div class="fam-l"><b>${esc(e.e)}</b><small>piscina de ${esc(piscinaTxt(e.pool))}${e.date ? ' · ' + dfmt(e.date) : ''}</small></div>
-    <div class="fam-r"><b class="sun">${fmt(e.cs)}</b><small>${m ? `${m[0]}º de ${m[1]} en Málaga` : ''}</small></div></a>`;
+  return `<a class="fam-fila" data-fila="${esc(e.e)}" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(e.e)}"><div class="fam-l"><b>${esc(e.e)}</b><small>piscina de ${esc(piscinaTxt(e.pool))}${e.date ? ' · ' + dfmt(e.date) : ''}</small></div>
+    <div class="fam-r"><b class="t-nad">${fmt(e.cs)}</b><small>${m ? `${m[0]}º de ${m[1]} en Málaga` : ''}</small></div></a>`;
 }
 const marcasFamiliasHTML = s => `<div class="card"><p class="small muted" style="margin:0 0 6px">Su mejor marca real en cada prueba. <b>Toca una prueba</b> para ver todas sus marcas, su evolución y sus parciales.</p>
   ${[...s.ev].sort((a, b) => b.pts - a.pts).map(e => famFilaMarca(s, e)).join('')}</div>`;
 /* Progreso: la frase del año y, por prueba, de dónde viene y dónde está */
 function progresoHTML(s) {
   const filas = s.ev.map(e => { const h = (e.h || []).filter(x => !x[8] && x[2] === e.pool).sort((a, b) => a[0] < b[0] ? -1 : 1), p = h[0], bajo = p ? p[1] - e.cs : 0;
-    return `<a class="fam-fila" href="${fichaHref(s, 'evolucion')}?hev=${encodeURIComponent(e.e)}"><div class="fam-l"><b>${esc(e.e)}</b><small>${bajo > 0 ? `<span class="good">−${secs(bajo)} s</span> desde ${dfmt(p[0])}` : `${h.length} marca${h.length === 1 ? '' : 's'}`} · piscina de ${esc(piscinaTxt(e.pool))}</small></div>
+    return `<a class="fam-fila" href="${fichaHref(s, 'evolucion')}?hev=${encodeURIComponent(e.e)}"><div class="fam-l"><b>${esc(e.e)}</b><small>${bajo > 0 ? `${difH(-bajo)} desde ${dfmt(p[0])}` : `${h.length} marca${h.length === 1 ? '' : 's'}`} · piscina de ${esc(piscinaTxt(e.pool))}</small></div>
       <div class="fam-r">${spark(h, 90, 26)}<b>${fmt(e.cs)}</b></div></a>`; }).join('');
   const M = mejorasDe(s), mx = M.length ? Math.max(...M.map(m => m.bajada)) : 0;
   const barras = M.length ? `<div class="card"><div class="h">${ico('tendencia')}¿En qué ha mejorado más este último año?</div>${M.map(m => `<a class="fam-barra" href="${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(m.e)}&pl=${m.pool}"><span class="fam-barra-n"><b>${esc(m.e)}</b><small>${fmt(m.desde)} → ${fmt(m.mejor)} · ${esc(piscinaTxt(m.pool))}</small></span>
-      <span class="fam-barra-t"><i style="width:${Math.max(6, Math.round(m.bajada / mx * 100))}%"></i></span><b class="good">−${famEs(secs(m.bajada))} s</b></a>`).join('')}
+      <span class="fam-barra-t"><i style="width:${Math.max(6, Math.round(m.bajada / mx * 100))}%"></i></span>${difH(-m.bajada)}</a>`).join('')}
     <p class="tiny muted" style="margin-top:6px">Compara su primera marca de los últimos 12 meses con su mejor marca de ese periodo, en la misma piscina.</p></div>` : '<div class="card"><p class="small muted" style="margin:0">Aún no hay suficientes marcas en el último año para calcular su mejora.</p></div>';
   return `${barras}
     <div class="card"><div class="h">${ico('tendencia')}Su evolución por prueba</div>${filas}
-    <p class="tiny muted" style="margin-top:6px">Toca una prueba para ver sus marcas temporada a temporada.</p></div>
-    <div class="card fam-mas"><p class="small" style="margin:0 0 8px">Para ver rankings, puntos o comparar con compañeros, usa la vista Completa.</p><button type="button" class="btn ghost" data-vista="completa">Ver la vista Completa</button></div>`;
+    <p class="tiny muted" style="margin-top:6px">Toca una prueba para ver sus marcas temporada a temporada.</p></div>`;
 }
 /* «Su última competición»: fecha, frase de la jornada, cada carrera y compartir (Resumen de Familias y de Completa) */
 /* Resumen (Familias): la última competición en pequeño; cada carrera con su detalle está en la pestaña Resultados */
 function famUltimaResumen(s) {
   const u = competicionesDe(s)[0]; if (!u) return '';
   return `<div class="card" id="res-ultima" data-ult-fecha="${esc(u.fecha || u.desde || '')}"><div class="h">${ico('carriles')}Su última competición</div>
-      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div><p class="small" style="margin:8px 2px" data-ult-frase>${esc(famFraseJornada(u))}</p>
+      <div class="dir-c-top">${dirFechaTile({desde: u.desde, hasta: u.fecha})}<div class="dir-c-tit"><b>${esc(u.comp || 'Competición')}</b>${lugarSpan(u.comp, u.desde, u.fecha, lugGenerico(u.lugar) ? '' : lugTitulo(u.lugar), 'Lugar: ')}</div></div><p class="small" style="margin:8px 2px" data-ult-frase>${tColorear(esc(famFraseJornada(u)))}</p>
       <div class="fam-minis" data-ult-minis>${u.filas.map(f => `<span class="fam-mini"><b>${esc(f.e)}</b> ${fmt(f.t)}${f.pb ? ' <i class="good">★</i>' : ''}</span>`).join('')}</div>
-      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver cada prueba: puesto, foto finish y compartir ›</a></div></div>`;
+      <div class="fam-botones"><a class="btn" href="${fichaHref(s, 'resultados')}">Ver los resultados de la competición ›</a></div>
+      ${extrasFicha("ultima")}</div>`;
 }
 /* Pestañas de la ficha, siempre arriba: Resumen + los accesos de este nadador (antes eran botones pequeños a mitad de página) */
 /* Pestañas de la ficha: 6 principales; las que son «variantes» de una van como pastillas debajo:
@@ -766,7 +842,7 @@ function fichaTabsHTML(s, sub) {
 function comoVaHTML(s) {
   const f = fraseProgreso(s); if (!f) return '';
   return `<div class="card como-va"><div class="h">${ico('tendencia')}Cómo va</div>
-    <p class="como-va-t">En <b>${esc(f.e)}</b> ha bajado <b class="good">${secs(f.bajada)} s</b> en el último año <span class="muted">(de ${fmt(f.desde)} a ${fmt(f.mejor)}, piscina de ${esc(piscinaTxt(f.pool))})</span>.${f.n > 1 ? ` Ha mejorado en <b>${f.n}</b> pruebas.` : ''}</p>
+    <p class="como-va-t">En <b>${esc(f.e)}</b> ha bajado ${difH(-f.bajada)} en el último año <span class="muted">(de ${fmt(f.desde)} a ${fmt(f.mejor)}, piscina de ${esc(piscinaTxt(f.pool))})</span>.${f.n > 1 ? ` Ha mejorado en <b>${f.n}</b> pruebas.` : ''}</p>
     <a class="mas" href="${fichaHref(s, 'evolucion')}?hev=${encodeURIComponent(f.e)}">Ver su evolución ›</a></div>`;
 }
 function portadaHTML(s, cat) {
@@ -781,49 +857,32 @@ function portadaHTML(s, cat) {
     </div>`;
   return portada;
 }
+/* Resumen: el panel (panel.js) responde por orden a lo que pregunta un padre: última competición, temporada, objetivos y qué toca ahora.
+   Debajo quedan las herramientas de siempre: comparar con un rival, compartir la temporada, insignias y avisos. */
 function resumenHTML(s, cat) {
   const portada = portadaHTML(s, cat);
   if (!s.ev.length) return portada + '<div class="vacio" style="margin-top:12px">Todavía no tiene marcas esta temporada</div>';
-
-  const {F, M} = analisis(s), O = objetivos(s);
-  const destaca = frasesCortas(F), mejorar = frasesCortas(M);
-  const objetivosL = O.map(([i, t, pc, dest]) => `<a class="fila" href="${objHref(s, dest)}">${icoDe(i)}<span class="obj-t">${t}<span class="meter"><i style="width:${Math.min(100, pc)}%"></i></span></span><span class="dcha">›</span></a>`).join('');
-  const comps = ultimasComps(s).map(c => { const lv = nivelComp(s, c.d, c.c);
-    return `<button class="fila" ${cmpAttr(s, c.d, c.c, c.mejor ? c.mejor[1] : '')}>${lv ? nivelHTML(lv) : ico('meta')}<span><b>${esc(c.c)}</b> · ${dfmt(c.d)}</span>
-      <span class="dcha">${c.mejor ? `${c.mejor[0]}º · ${esc(c.mejor[1])}` : `${c.n} prueba${c.n > 1 ? 's' : ''}`}</span></button>`; }).join('');
-
   const pd = podiosDe(s);
-  const filaPod = pd.comps ? `<button class="fila" data-kd="pod">${ico('medalla')}<span><b>${pd.victorias}</b> victoria${pd.victorias === 1 ? '' : 's'} · <b>${pd.podios}</b> podio${pd.podios === 1 ? '' : 's'} en ${pd.comps} competicion${pd.comps === 1 ? '' : 'es'}</span><span class="dcha">›</span></button>` : '';
-  const evsRes = [...s.ev].sort((a, b) => b.pts - a.pts).slice(0, 6).map(e => e.e), mm = mejorMomento(s), evIni = mm && evsRes.includes(mm.e) ? mm.e : evsRes[0];
+  const filaPod = pd.comps ? `<div class="card"><div class="lista"><button class="fila" data-kd="pod">${ico('medalla')}<span><b>${pd.victorias}</b> victoria${pd.victorias === 1 ? '' : 's'} · <b>${pd.podios}</b> podio${pd.podios === 1 ? '' : 's'} en ${pd.comps} competicion${pd.comps === 1 ? '' : 'es'}</span><span class="dcha">›</span></button></div></div>` : '';
   return `${portada}
     ${fichaTabsHTML(s, 'resumen')}
+    ${familiaHTML(s)}
+    ${PELN.portada(s)}
     ${avisosCardHTML(s)}
     <div id="res-hoy"></div>
-    ${familiaHTML(s)}
+    <div data-tablero></div>
+    <div id="res-rel">${enRelevosHTML(s)}</div>
+    <div data-panel></div>
+    <div class="mas-ficha p-pleg" id="mas-ficha" data-corto="Próxima cita, todas sus carreras y relevos, podios e insignias"><h2 class="mas-ficha-t">Más de su temporada</h2>
     <div id="res-prox-top"></div>
-    ${famUltimaResumen(s)}
-    ${temporadaCardHTML(s)}
-    ${logrosHTML(s)}
-    <div class="resumen">
-    ${mejorMomentoHTML(s)}
-    <div class="card" id="res-evo"><div class="h">${ico('tendencia')}Su evolución</div>
-      ${evsRes.length > 1 ? chipsHTML('evr', evsRes.map(x => [x, esc(x)]), evIni) : ''}
-      <div class="bar-row">${piscSeg()}</div>
-      <div id="res-evo-c">${resEvoHTML(s, evIni)}</div>
-      <a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
-    ${comoVaHTML(s)}
     <div id="res-ult"></div>
-    <div class="card"><div class="lista"><button class="fila" data-kd="top3">${ico('tendencia')}<span>Suma de sus 3 mejores pruebas: <b>${s.top3} pts</b>${glos('pts')}</span><span class="dcha">›</span></button></div></div>
-    ${destaca.length ? `<div class="card"><div class="h">${ico('medalla')}Dónde destaca</div><div class="lista">${filasFrase(destaca)}</div></div>` : ''}
-    ${mejorar.length || O.length ? `<div class="card"><div class="h">${ico('diana')}Para seguir mejorando</div>
-      <div class="lista" id="res-malo">${filasFrase(mejorar)}</div>
-      ${O.length ? `<div class="h h-sub">Próximos objetivos</div><div class="lista">${objetivosL}</div>` : ''}</div>` : ''}
-    <div class="card"><div class="h">${ico('carriles')}Últimas competiciones</div><div class="lista">${comps}${filaPod}</div>
-      <a class="mas" href="${fichaHref(s, 'marcas')}">Ver todas sus marcas ›</a></div>
+    <div class="resumen">
+    ${filaPod}
     ${insigniasCard(s)}
-    ${avisosPieHTML(s)}
+    </div>
     ${s.benicio && ESTRELLA_ELEGIBLE ? `<p class="tiny muted" style="text-align:center;margin-top:10px"><button type="button" class="ent-x-link" data-quitar>Dejar de seguir a ${esc(String(s.n).split(' ')[0])} en este dispositivo</button></p>` : ''}
-    </div>`;
+    </div>
+    ${avisosPieHTML(s)}`;
 }
 
 /* ── vista ── */
@@ -835,28 +894,68 @@ function paramsSub(sub, p) {
   return q;
 }
 
+/* «Su última jornada, contada»: el análisis hecho por Claude (analisis.json) de la competición más reciente en la que nadó.
+   Mientras es nuevo para este móvil sale ARRIBA del todo y abierto; cuando ya se ha leído sigue ARRIBA, plegado en una línea. */
+function pintarAnalisisJornada(app, s) {
+  if (typeof analisisCargar !== 'function') return;
+  analisisCargar().then(A => {
+    const L = Object.entries(A || {}).filter(([, a]) => a && a.nadadores && a.nadadores[String(s.id)]).sort((x, y) => String(y[1].fecha || '').localeCompare(String(x[1].fecha || '')));
+    const arriba = app.querySelector('#res-hoy');
+    if (!L.length || !arriba || !arriba.isConnected || app.querySelector('[data-ana-nad]')) return;
+    const [cid, a0] = L[0], clave = `${cid}|${s.id}`, nuevo = anaReciente(a0) && !anaVistos().has(clave);
+    const parr = t => anaCronicaHTML(t);
+    const bloque = ([id, a]) => `<div class="tiny muted">${esc(a.titulo || 'Competición')}${a.fecha ? ' · ' + dfmt(a.fecha) : ''}</div>${parr(a.nadadores[String(s.id)])}`;
+    const cuerpo = `${bloque(L[0])}${L.length > 1 ? `<details class="dir-mas"><summary>Jornadas anteriores (${L.length - 1})</summary>${L.slice(1).map(bloque).join('<hr style="border:0;border-top:1px solid var(--ln);margin:8px 0">')}</details>` : ''}
+      ${a0.club ? `<details class="dir-mas ana-club-en" data-ana-club-k="club|${esc(cid)}"><summary>Cómo fue la jornada del club</summary>${anaCronicaHTML(a0.club, {club: true})}</details>` : ''}
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn ghost comp-b" data-ana-comp="${esc(cid)}" data-ana-fecha="${esc(a0.fecha || '')}">${ico('enviar')}Compartir por WhatsApp</button>
+      <span class="tiny muted">Escrito por Claude con los resultados y el historial; solo cifras reales.</span></div>`;
+    let div;
+    if (nuevo) {
+      div = document.createElement('div'); div.className = 'card ana-nad ana-nueva'; div.dataset.anaNad = '1';
+      div.innerHTML = `<div class="h"><span class="ana-pill">Nuevo</span>${ico('crono')}Cómo le fue en su última jornada</div>${cuerpo}`;
+      anaAlVer(div, clave);
+    } else {
+      div = document.createElement('details'); div.className = 'card ana-nad ana-leida ana-arriba'; div.dataset.anaNad = '1';
+      div.innerHTML = `<summary>${ico('crono')}Su última jornada, contada · ${a0.fecha ? dfmt(a0.fecha).slice(0, 5) : ''}</summary><div class="ana-mini-c">${cuerpo}</div>`;
+    }
+    arriba.before(div);
+    const dc = div.querySelector('[data-ana-club-k]'); if (dc) dc.addEventListener('toggle', () => { if (dc.open) anaMarcar(dc.dataset.anaClubK); });      // al abrir la crónica del club desde aquí, ya no sale como «nueva» en el Club
+    const bc = div.querySelector('[data-ana-comp]');
+    if (bc) bc.onclick = async () => { const d = typeof dirCargar === 'function' ? await dirCargar(false) : null, c = d && (d.competiciones || []).find(x => String(x.id) === bc.dataset.anaComp);
+      if (c && typeof tarjetaAbrir === 'function') tarjetaAbrir(c, 'n:' + bc.dataset.anaFecha + ':' + s.id); };
+  });
+}
 function vistaFicha(app, s, sub, params) {
+  if (sub === 'pelicula') return PELN.vista(app, s, params);
+  if(sub==='marcas'&&(params.analisis||params.ev))PISC=({'25m':'25','50m':'50'})[params.pl]||'jun';
   const cat = s.cat ? catOf(s.cat) : null;
   if (sub !== 'resumen' && !['resultados', 'progreso'].includes(sub) && !accesosDe(s).some(a => a[0] === sub)) {   // no aplica a este nadador: a su pantalla principal
     history.replaceState(null, '', fichaHref(s)); sub = 'resumen'; params = {};
   }
   if (sub === 'resumen') {
     app.innerHTML = resumenHTML(s, cat);
+
     app.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => abrirKpiFicha(s, b.dataset.kd));
     const camb = app.querySelector('[data-cambiar]');
     if (camb) camb.onclick = () => { location.hash = '#elegir?cambiar=1'; };      // abre el buscador SIN borrar nada: si no se elige a nadie, se vuelve y todo sigue igual
     bindResEvo(app, s); bindPisc(app);
+    const pn = app.querySelector('[data-panel]'); if (pn) PANEL.ficha(pn, s);
     app.querySelectorAll('[data-fam]').forEach(b => b.onclick = ev => {
       const x = ev.target.closest && ev.target.closest('[data-fam-x]');      // la ✕ de la tarjeta: dejar de seguir a ese hijo o hija
       if (x) { ev.stopPropagation(); const o = SW[x.dataset.famX]; if (o && confirm(`¿Quitar a ${o.n} de «Mi nadador» en este dispositivo?`)) quitarDeFamilia(o.id); return; }
       if (b.dataset.fam !== String(s.id)) elegirEstrella(b.dataset.fam); });
     const q = app.querySelector('[data-quitar]'); if (q) q.onclick = () => { if (confirm(`¿Dejar de seguir a ${s.n} en este dispositivo?`)) quitarDeFamilia(s.id); };
+    pintarUltimaCarrera(app, s);
     pintarDirectoNadador(app, s);   // próximas competiciones y últimos resultados (directo de la FAN)
     pintarOficial(app, s); famAsociarCompeticiones(app, s);
-    pintarUltimaCarrera(app, s);
+    pintarAnalisisJornada(app, s);
     pintarAnalisisResumen(app, s);
+    pintarAndaluciaResumen(app, s);
+    relCargarProv().then(si => { const h = app.querySelector('#res-rel'); if (si && h && location.hash.includes(String(s.id))) h.innerHTML = enRelevosHTML(s); });   // con un resultado provisional puede entrar o salir de un equipo
   } else vistaSub(app, s, sub, paramsSub(sub, params));
   app.querySelectorAll('.badge').forEach(b => b.onclick = () => abrirInsignia(b));   // ventanita centrada: explica qué es y cómo se consigue
+  if(s.ev.length && typeof lecturaFicha==='function') lecturaFicha(s,app,params);
+  if(s.ev.length && app.querySelector("[data-extra]")) espacioCNA(s,app,params);
   const est = app.querySelector('[data-mi-estrella]');
   if (est) est.onclick = () => elegirEstrella(s.id);
 }
@@ -872,6 +971,12 @@ function volverSubHTML(s, sub, p) {
 }
 
 /* Sub-pantallas de los accesos: «‹ Volver», título y el contenido de cada una */
+/* Al llegar desde un objetivo o la tarjeta del resumen: abre la tabla y marca la fila de esa prueba */
+function resaltarPrueba(app, ev) {
+  const fila = [...app.querySelectorAll('[data-prueba]')].find(x => x.dataset.prueba === ev); if (!fila) return;
+  for (let d = fila.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+  fila.classList.add('resalta'); setTimeout(() => fila.scrollIntoView({block: 'center', behavior: 'smooth'}), 150);
+}
 function vistaSub(app, s, sub, p) {
   const sk = s.cat ? (p.sk || 'y') : 'y';
   const href = q => fichaHref(s, sub) + (q ? '?' + q : '');
@@ -882,7 +987,7 @@ function vistaSub(app, s, sub, p) {
     : !s.ev.length && sub !== 'espana' && sub !== 'andalucia' ? '<div class="vacio">Todavía no tiene marcas esta temporada</div>'
     : sub === 'resultados' ? resultadosHTML(s)
     : sub === 'progreso' ? progresoHTML(s)
-    : sub === 'marcas' ? (!p.ev && window.innerWidth < 700 ? marcasFamiliasHTML(s) : tabPruebas(s, sk, p))   // en el móvil, la lista sencilla; la tabla ancha, en pantallas grandes
+    : sub === 'marcas' ? (window.innerWidth < 700 ? marcasFamiliasHTML(s)+'<div data-otras></div>' : tabPruebas(s, sk, p))   // en el móvil, la lista sencilla; la tabla ancha, en pantallas grandes
     : sub === 'ranking' ? tabRankingFicha(s, sk, rev)
     : sub === 'espana' ? (s.cat === 'ALE' ? tabMinimas(s) : tabCtos(s, 'es'))
     : sub === 'andalucia' && s.cat !== 'ALE' ? tabCtos(s, 'an')
@@ -895,36 +1000,38 @@ function vistaSub(app, s, sub, p) {
     ${volverSubHTML(s, sub, p)}
     <div class="card sub-cab"><span class="ante">${esc(s.n)}</span><h1>${tit}</h1></div>
     ${fichaTabsHTML(s, sub)}
+
+    ${s.ev.length ? extrasFicha(sub) : ""}
     <section style="margin-top:12px">${body}</section>`;
 
   const keep = o => { const q = new URLSearchParams(Object.assign({}, p, o)); location.hash = href(q.toString()); };
   app.querySelectorAll('[data-sk] button').forEach(b => b.onclick = () => keep({sk: b.dataset.v}));
   onChips(app, 'rev', v => keep({rev: v}));
   app.querySelectorAll('[data-pr]').forEach(b => b.onclick = () => keep({ev: p.ev === b.dataset.pr ? '' : b.dataset.pr}));
+  if (sub === 'relevos') relAlDia(app);
   if (sub === 'entrenos') pintarEntrenosNadador(app, s, p);
-  if (sub === 'marcas' && p.ev) pintarParcFicha(app, s, p.ev, p.c);
+  if (sub === 'marcas') prepararFilas(app,s,p);
   if (sub === 'resultados') { pintarOficial(app, s); famAsociarCompeticiones(app, s); }
   if (sub === 'resultados' && typeof carRelevosFicha === 'function') carRelevosFicha(app, s);
   if (s.ev.length) {
     if (sub === 'evolucion') { pintarHistorial(s, 'historial', p, keep); pintarAnalisis(s); }
     if (sub === 'ranking') pintarHistorial(s, 'ranking', Object.assign({}, p, {rev}), keep);
     if (sub === 'andalucia' && s.cat === 'ALE') pintarClasif(s);
+    if ((sub === 'andalucia' || sub === 'espana') && p.ev) resaltarPrueba(app, p.ev);
   }
   app.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => { location.hash = el.dataset.goto; });
   app.querySelectorAll('[data-ver-todo]').forEach(b => b.onclick = () => { const c = b.parentElement;
     c.querySelector('[data-rk-corto]').remove(); c.querySelector('[data-rk-todo]').hidden = false; b.remove(); });
   rkBind(app);
   bindPisc(app);
-  // al abrir una prueba, que se vea su cabecera
-  if (sub === 'marcas' && p.ev) setTimeout(() => { const el = document.getElementById('pr-' + p.ev.replace(/ /g, '-'));
-    if (el) { const t = el.getBoundingClientRect().top; if (t < 50 || t > innerHeight * 0.55) window.scrollTo(0, scrollY + t - 60); } }, 0);
+
 }
 
 /* Ventana con el detalle de cada dato del Resumen: qué pruebas, cuándo, dónde y con qué marca */
 function abrirKpiFicha(s, k) {
   const ir = ev => `${fichaHref(s, 'marcas')}?ev=${encodeURIComponent(ev)}`;
   const filaEv = (e, extra) => `<tr class="click" ${cmpAttr(s, e.date, e.comp, e.e)}><td><b>${e.e}</b> <span class="of">${e.pool}</span><div>${dtag(e.date)} ${edadTag(e.date, s.y)} <span class="tiny muted">${esc(e.comp || '')}</span></div></td>
-      <td class="num"><b class="sun">${fmt(e.cs)}</b><div class="tiny muted">${e.pts} pts</div></td><td class="num">${extra || ''}</td></tr>`;
+      <td class="num"><b class="t-nad">${fmt(e.cs)}</b><div class="tiny muted">${e.pts} pts</div></td><td class="num">${extra || ''}</td></tr>`;
   const pos = (e, lv) => { const r = (e.rk.y || {})[lv]; return r ? `<button type="button" class="cmp-l" ${rkfAttr(s, e.e, lv)}>${posB(r[0], r[1])} <span class="sun">›</span></button>` : '—'; };
   const nadadas = []; s.ev.forEach(e => e.h.forEach(x => nadadas.push([e, x])));
   const filaNado = ([e, x]) => `<tr class="click" ${cmpAttr(s, x[0], x[3], e.e)}><td>${dtag(x[0])} ${edadTag(x[0], s.y)} <b>${e.e}</b> <span class="of">${x[2]}</span><div class="tiny muted">${esc(x[3] || '')} · ${esc(x[4] || '')}</div></td>
@@ -952,11 +1059,11 @@ function abrirKpiFicha(s, k) {
     const mn = minimasDe(s);
     tit = `Mínimas del Campeonato de España (${mn.age} años)`;
     cuerpo = `<table class="rt">${[...mn.rows].sort((a, b) => (a.bestp === null) - (b.bestp === null) || a.bestp - b.bestp).map(r => `<tr><td><b>${r.ev}</b></td>
-        <td class="num">${r.bestp === null ? '<span class="muted">sin marca</span>' : r.bestp <= 0 ? '<span class="good">✓ conseguida</span>' : `faltan <b>${secs(r.bestd)} s</b> <span class="of">${r.bestpl}</span>`}</td></tr>`).join('')}</table>
+        <td class="num">${r.bestp === null ? '<span class="muted">sin marca</span>' : r.bestp <= 0 ? '<span class="good">✓ conseguida</span>' : `faltan ${faltaH(r.bestd)} <span class="of">${r.bestpl}</span>`}</td></tr>`).join('')}</table>
       <p style="margin-top:10px"><a class="btn ghost" href="${fichaHref(s, 'espana')}">Ver en Cto. España →</a></p>`;
   } else {
     const L = [...s.ev].sort((a, b) => b.pts - a.pts).slice(0, 3);
-    tit = 'Sus 3 mejores pruebas (puntos)'; cuerpo = `<table class="rt">${L.map(e => filaEv(e)).join('')}</table>`;
+    tit = 'Mejores pruebas por puntos'; cuerpo = `<table class="rt">${L.map(e => filaEv(e)).join('')}</table>`;
   }
   const conRanking = /data-rkf/.test(cuerpo);
   abrirVentana(() => {
@@ -995,6 +1102,6 @@ async function famAsociarCompeticiones(app, s) {
     if (!R.length || !card.isConnected || card.querySelector('.fam-fila[data-rel]')) continue;
     const filas = R.map(r => `<div class="fam-fila" data-rel><div class="fam-l"><b><a class="fam-ver" href="#directo?c=${m.id}&n=${Number(s.id)}">${esc(r.n)} (relevo) ›</a></b><small>equipo ${esc(carClubCorto ? carClubCorto(r.club) : r.club)}${r.puesto ? ` · ${r.puesto}º` : ''} · su ${r.posta}ª posta${r.tp ? `: ${fmt(r.tp)}` : ''}</small></div><div class="fam-r"><b>${fmt(r.t)}</b></div></div>`).join('');
     const bot = card.querySelector('.fam-botones'); if (bot) bot.insertAdjacentHTML('beforebegin', filas); else card.insertAdjacentHTML('beforeend', filas);
-    const fr = card.querySelector('.fam-frase'); if (fr) fr.textContent += ` · y ${R.length} relevo${R.length === 1 ? '' : 's'}`;
+    const fr = card.querySelector('.fam-frase'); if (fr) fr.innerHTML = tColorear(esc(fr.textContent.replace(/[. ]+$/, ''))) + ` y ${R.length} relevo${R.length === 1 ? '' : 's'}`;
   }
 }

@@ -8,7 +8,7 @@ import { cargar, evalIn } from './cargar.mjs';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 // texto real de un ResultList de SPLASH (el mismo que usan las pruebas de pipeline/fan_directo.py)
 const RES16 = fs.readFileSync(path.join(AQUI, '..', '..', 'tests', 'datos', 'fan_resultlist_16.txt'), 'utf8');
-const ctx = cargar(['comunes.js', 'iconos.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/directo.js'],
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/directo.js'],
   { swimmers: [{ id: 5960779, n: 'Thomas Capelli', y: 2014, g: 'M', ev: [] }], cats: [], lists: {} });
 const leer = (t, g) => { ctx.__t = t; ctx.__g = g; return JSON.parse(evalIn(ctx, 'JSON.stringify(dirLeerResultadosTexto(__t, __g))')); };
 
@@ -56,9 +56,9 @@ test('dirEtiquetaWeb y dirWebsDe: un grupo por cada web de la jornada', () => {
 test('dirParciales: acumulado y tramo, con o sin el tiempo final en la lista', () => {
   ctx.__f = { t: 12818, parc: [2851, 5981, 9360] };
   const h = evalIn(ctx, 'dirParciales(__f, dirDist("200 Libre"))').replace(/<[^>]+>/g, '');
-  assert.match(h, /^50 m28\.51100 m31\.3059\.81150 m33\.791:33\.60200 m34\.582:08\.18$/);      // cada tramo en su cajita: distancia, tramo (principal) y acumulado debajo
+  assert.match(h, /^50 m28,51100 m31,3059,81150 m33,791:33,60200 m34,582:08,18$/);      // cada tramo en su cajita: distancia, tramo (principal) y acumulado debajo
   ctx.__f = { t: 16109, parc: [3470, 7761, 12225, 16109] };
-  assert.match(evalIn(ctx, 'dirParciales(__f, 200)').replace(/<[^>]+>/g, ''), /^50 m34\.70/);
+  assert.match(evalIn(ctx, 'dirParciales(__f, 200)').replace(/<[^>]+>/g, ''), /^50 m34,70/);
   ctx.__f = { t: 3816, parc: [3816] };
   assert.equal(evalIn(ctx, 'dirParciales(__f, 50)'), '');
   assert.equal(evalIn(ctx, 'dirDist("4x50 Estilos")'), 200);
@@ -82,5 +82,5 @@ test('dirLeerResultadosTexto: el tiempo de reacción va aparte del club', () => 
   assert.deepEqual([p.filas[0].club, p.filas[0].t, p.filas[0].rt], ['Navial', 32407, 78]);
   assert.deepEqual([p.filas[1].club, p.filas[1].rt], ['C.N.Mairena Aljarafe', null]);
   assert.deepEqual([p.filas[6].club, p.filas[6].rt], ['C.D. Natacion Ciudad De Algeciras', 70]);
-  assert.deepEqual(JSON.parse(evalIn(ctx, "JSON.stringify([dirReaccion(78), dirReaccion(-5), dirReaccion(null), dirRtLenex('+78')])")), ['+0,78 s', '−0,05 s', '', 78]);
+  assert.deepEqual(JSON.parse(evalIn(ctx, "JSON.stringify([dirReaccion(78), dirReaccion(-5), dirReaccion(null), dirRtLenex('+78')])")), ['0,78 s', '−0,05 s', '', 78]);
 });

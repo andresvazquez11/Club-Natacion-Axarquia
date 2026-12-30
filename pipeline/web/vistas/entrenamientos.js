@@ -4,8 +4,14 @@
 
 const ENT_ESTILOS = ['libre', 'espalda', 'braza', 'mariposa', 'estilos'];
 const ENT_LS = 'cna_entrenador';      // en este móvil ya entró un entrenador aprobado: se muestran sus accesos
-const esEntrenadorLocal = () => { try { return localStorage.getItem(ENT_LS) === '1'; } catch (e) { return false; } };
-const entMarcarLocal = si => { try { si ? localStorage.setItem(ENT_LS, '1') : localStorage.removeItem(ENT_LS); } catch (e) {} entNavModo(); };
+const ENT_FAM_LS = 'cna_ent_familia';   // «ver como familia»: el modo sigue activo pero se ocultan sus accesos (para probar la web como un padre) hasta volver a entrar
+const entActivoLocal = () => { try { return localStorage.getItem(ENT_LS) === '1'; } catch (e) { return false; } };
+const entVistaFamilia = () => { try { return localStorage.getItem(ENT_FAM_LS) === '1'; } catch (e) { return false; } };
+const esEntrenadorLocal = () => entActivoLocal() && !entVistaFamilia();
+const entFamiliaPon = si => { try { si ? localStorage.setItem(ENT_FAM_LS, '1') : localStorage.removeItem(ENT_FAM_LS); } catch (e) {} };
+/* Enlace del pie: entrar como entrenador, o (si ya estás en «ver como familia») volver al modo entrenador */
+const entAccesoHTML = () => `<a class="ent-acc" href="#entrenamientos">${entActivoLocal() && entVistaFamilia() ? 'Volver al modo entrenador' : 'Acceso entrenadores'}</a>`;
+const entMarcarLocal = si => { try { si ? localStorage.setItem(ENT_LS, '1') : localStorage.removeItem(ENT_LS); if (!si) localStorage.removeItem(ENT_FAM_LS); } catch (e) {} entNavModo(); };
 /* El botón «Modo entrenador» de la barra se marca cuando el modo está activo en este móvil */
 function entNavModo() {
   const on = esEntrenadorLocal();
@@ -32,6 +38,13 @@ const entLunes = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDa
 const ENT_DIAS_SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const entDiaSemana = dia => ENT_DIAS_SEM[new Date(dia + 'T12:00:00').getDay()];
 
+/* De quién es un entreno. Los antiguos solo llevan el nombre: si ese nombre es de una única cuenta, son de la misma persona */
+const entNorm = t => sinAc(String(t || '').trim()), ENT_COACHES = new WeakMap();
+function entCoachId(s, S) {
+  if (!s) return ''; if (s.coachEmail) return String(s.coachEmail).toLowerCase(); const n = entNorm(s.coach); if (!n) return '';
+  if (!ENT_COACHES.has(S)) { const M = new Map(); S.forEach(x => { const k = entNorm(x.coach); if (k && x.coachEmail) M.set(k, (M.get(k) || new Set()).add(String(x.coachEmail).toLowerCase())); }); ENT_COACHES.set(S, M); }
+  const c = ENT_COACHES.get(S).get(n); return c && c.size === 1 ? [...c][0] : n;
+}
 /* Une los datos del cronómetro: cada tiempo con su sesión, su prueba y el nadador de la web (por licencia RFEN).
    D = {sesiones, resultados, nadadores} (listas de {id, ...}); sw = nadadores de la web por licencia. */
 function entTiempos(D, sw) {
@@ -46,7 +59,7 @@ function entTiempos(D, sw) {
     const web = n.rfen && Object.hasOwn(sw, String(n.rfen)) ? sw[String(n.rfen)] : null;
     const fecha = Number(s.fecha) || 0, ts = Number(r.ts) > 0 ? Number(r.ts) : null;
     const rota = entRota(r.rota), ritmo = entRitmoGuardado(r.ritmo);
-    return {id: r.id, sesId: r.sesId, fecha, dia: entDia(fecha), hora: entHora(fecha), fin: Number(s.fin) || null, coach: s.coach || '', sim: entEsSim(s), ronda: entEntero(r.ronda),
+    return {id: r.id, sesId: r.sesId, fecha, dia: entDia(fecha), hora: entHora(fecha), fin: Number(s.fin) || null, coach: s.coach || '', coachId: entCoachId(s, D.sesiones), sim: entEsSim(s), ronda: entEntero(r.ronda),
       ts, horaSerie: ts ? entHora(ts) : '', comp: r.comp === true, inicio: r.comp === true ? 'plataforma' : ['agua', 'plataforma'].includes(r.inicio) ? r.inicio : null,
       estilo, dist, rota, ritmo, ev: estilo && dist ? `${dist} ${entEstiloNombre(estilo)}${rota ? ` · ${entRotaTxt(rota)}` : ''}` : null, cs: entCs(r.ms), parciales: r.parciales || null, nota: (r.nota && String(r.nota).trim().slice(0, 200)) || null,
       gId: r.gId || null, calle: (gru.get(r.gId) || {}).nombre || '', salida: Number(r.salida) > 0 ? Number(r.salida) : null,
@@ -70,8 +83,8 @@ const entPlausible = t => t.cs > 0 && t.cs >= (t.dist || 50) * 20;
 /* Filtra por categoría ('all' o clave), estilo ('all' o estilo) y periodo en días ('all' o número) */
 function entFiltrar(T, f, ahora = Date.now()) {
   const desde = f.dias && f.dias !== 'all' ? ahora - Number(f.dias) * 864e5 : -Infinity;
-  return T.filter(t => (!f.cat || f.cat === 'all' || t.cat === f.cat) && (!f.anio || f.anio === 'all' || t.y === Number(f.anio))
-    && (!f.estilo || f.estilo === 'all' || t.estilo === f.estilo) && t.fecha >= desde
+  return T.filter(t => (!f.co || f.co === 'todos' || t.coachId === f.co) && (!f.cat || f.cat === 'all' || t.cat === f.cat) && (!f.anio || f.anio === 'all' || t.y === Number(f.anio))
+    && (!f.estilo || f.estilo === 'all' || t.estilo === f.estilo) && (!f.prueba || t.ev === f.prueba) && t.fecha >= desde
     && (!f.sem || entLunes(t.fecha) === f.sem) && (!f.dia || t.dia === f.dia) && (!f.ses || t.sesId === f.ses));
 }
 
@@ -160,8 +173,8 @@ function entStatsNadador(T, nId, ev) {
     media: Math.round(media(L)), mejora: L[0].cs - mejor.cs, mejoraPct: (L[0].cs - mejor.cs) / L[0].cs * 100,
     tendencia: k ? (media(L.slice(-k)) - media(L.slice(0, k))) / media(L.slice(0, k)) * 100 : null};
 }
-const entPct = v => v == null ? '—' : `<b class="${v <= 0 ? 'good' : 'bad'}">${v <= 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%</b>`;
-const entPctMejora = v => v == null ? '—' : v > 0 ? `<b class="good">${v.toFixed(1)}%</b>` : '0%';
+const entPct = v => v == null ? '—' : `<b class="${v <= 0 ? 'good' : 'bad'}">${v <= 0 ? '−' : '+'}${Math.abs(v).toFixed(1).replace('.', ',')}%</b>`;
+const entPctMejora = v => v == null ? '—' : v > 0 ? `<b class="good">${v.toFixed(1).replace('.', ',')}%</b>` : '0%';
 /* Mejora real de un nadador en una prueba: su mejor tiempo del periodo frente a su mejor ANTERIOR a ese periodo.
    Si es la primera vez que la nada, no hay con qué comparar («—»); si solo hay tiempos de este periodo, primero frente a mejor. */
 function entMejoraVal(T, st) {
@@ -174,7 +187,7 @@ function entMejoraVal(T, st) {
 function entMejoraCelda(T, st) {
   const v = entMejoraVal(T, st);
   if (!v) return '<span class="muted" title="Primera vez en esta prueba: aún no hay con qué compararlo">—</span>';
-  const txt = Math.abs(v.pct) < 0.05 ? '0%' : `${v.pct > 0 ? '' : '−'}${Math.abs(v.pct).toFixed(1)}%`;
+  const txt = Math.abs(v.pct) < 0.05 ? '0%' : `${v.pct > 0 ? '' : '−'}${Math.abs(v.pct).toFixed(1).replace('.', ',')}%`;
   return `<b class="${v.pct > 0.05 ? 'good' : v.pct < -0.05 ? 'bad' : ''}" title="${v.tip}">${txt}</b>`;
 }
 
@@ -205,14 +218,14 @@ function entListaGrupoDia(D, ev) {
   const dia = D.dias[D.dias.length - 1], best = new Map();
   D.puntos.filter(t => t.dia === dia.dia).forEach(t => { const b = best.get(t.nId); if (!b || t.cs < b.cs) best.set(t.nId, t); });
   const L = [...best.values()].sort((a, b) => a.cs - b.cs), mn = L[0].cs;
-  return `<div class="ent-graf">${barsHTML(L.map(t => [esc(t.n), mn / t.cs * 100, `<b>${fmt(t.cs)}</b> <span class="of">+${((t.cs - mn) / 100).toFixed(1)} s</span>`,
+  return `<div class="ent-graf">${barsHTML(L.map(t => [esc(t.n), mn / t.cs * 100, `<b>${fmt(t.cs)}</b> <span class="of">+${((t.cs - mn) / 100).toFixed(1).replace('.', ',')} s</span>`,
     `${t.rfen ? `data-href="#nadador/${t.rfen}"` : ''}${tipAttr(`${t.n}\n${fmt(t.cs)}${t.cs <= dia.mediana ? ' · más rápido que la mediana' : ' · más lento que la mediana'}`)}`]), 100)}</div>
     <p class="tiny muted">Mejor tiempo de cada nadador el ${dfmt(dia.dia)}, del más rápido al más lento. La mediana del grupo es ${fmt(dia.mediana)}. Con más días de tiempos aquí se verá cómo evoluciona el grupo.</p>`;
 }
 function entGraficoDispersion(D, ev) {
   if (!D.puntos.length) return '<p class="empty">Sin tiempos en esta prueba.</p>';
   const movil = typeof window !== 'undefined' && window.innerWidth < 600;
-  const W = movil ? 400 : 760, H = movil ? 250 : 270, P = {l: 50, r: 14, t: 14, b: 30};
+  const W = Math.max(movil ? 400 : 760, D.dias.length * 82), H = movil ? 250 : 270, P = {l: 50, r: 14, t: 14, b: 30};
   const ts = D.dias.map(d => d.fecha), cs = D.puntos.map(t => t.cs);
   const t0 = Math.min(...ts), t1 = Math.max(...ts), tr = (t1 - t0) || 1;
   const mn = Math.min(...cs), mx = Math.max(...cs), pad = Math.max((mx - mn) * .1, 20), lo = Math.max(0, mn - pad), hi = mx + pad;
@@ -223,13 +236,13 @@ function entGraficoDispersion(D, ev) {
   for (let k = 0; k <= 4; k++) { const c = lo + (hi - lo) * k / 4, y = Y(c);
     g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" class="ent-eje"/><text x="${P.l - 6}" y="${y + 4}" text-anchor="end" class="ent-tx">${fmt(Math.round(c))}</text>`; }
   const paso = Math.ceil(D.dias.length / (movil ? 5 : 8)) || 1;
-  D.dias.forEach((d, i) => { if (!(i % paso)) g += `<text x="${X(d.fecha)}" y="${H - 8}" text-anchor="middle" class="ent-tx">${d.dia.slice(8)}/${d.dia.slice(5, 7)}</text>`; });
+  D.dias.forEach((d, i) => { if (!(i % paso)) g += `<text x="${X(d.fecha)}" y="${H - 8}" text-anchor="${X(d.fecha) > W - 34 ? 'end' : 'middle'}" class="ent-tx">${d.dia.slice(8)}/${d.dia.slice(5, 7)}</text>`; });
   if (D.dias.length > 1) g += `<polygon class="ent-banda" points="${[...D.dias.map(d => X(d.fecha) + ',' + Y(d.max)), ...[...D.dias].reverse().map(d => X(d.fecha) + ',' + Y(d.min))].join(' ')}"/>`;
   D.puntos.forEach(t => { const c = `<circle cx="${xDia(t.dia)}" cy="${Y(t.cs)}" r="4" class="ent-punto"><title>${esc(t.n)} · ${dfmt(t.dia)} · ${fmt(t.cs)}</title></circle>`;
     g += t.rfen ? `<a href="#nadador/${t.rfen}">${c}</a>` : c; });
   if (D.dias.length > 1) g += `<polyline fill="none" class="ent-mediana" points="${D.dias.map(d => X(d.fecha) + ',' + Y(d.mediana)).join(' ')}"/>`;
-  return `<svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dispersión de tiempos del grupo">${g}</svg>
-    <div class="ent-leyenda"><span><i class="ent-l-punto"></i>cada tiempo (pulsa para ver al nadador)</span><span><i class="ent-l-med"></i>mediana del grupo</span><span><i class="ent-l-banda"></i>del más rápido al más lento</span></div>`;
+  return `<svg data-recorrido="${D.dias.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dispersión de tiempos del grupo">${g}</svg>
+    <div class="ent-leyenda"><span><i class="ent-l-punto"></i>el mejor de cada nadador ese día (púlsalo para ver quién es)</span><span><i class="ent-l-med"></i>el del medio del grupo</span><span><i class="ent-l-banda"></i>del más rápido al más lento</span></div>`;
 }
 
 
@@ -250,7 +263,7 @@ function entGraficoSeries(tabla, rondas, elegidos) {
   const comp = new Set((tabla.series || []).filter(s => s.comp).map(s => s.ronda));
   const pocos = filas.length <= 4;   // con pocos nadadores, su último tiempo escrito al final de la línea
   const movil = typeof window !== 'undefined' && window.innerWidth < 600;
-  const W = movil ? 400 : 760, H = movil ? 250 : 280, P = {l: 50, r: pocos ? 58 : 14, t: 16, b: 30};
+  const W = Math.max(movil ? 400 : 760, rondas.length * 82), H = movil ? 250 : 280, P = {l: 50, r: pocos ? 58 : 14, t: 16, b: 30};
   const cs = filas.flatMap(f => rondas.map(r => f.t[r] && f.t[r].cs).filter(Boolean));
   const mn = Math.min(...cs), mx = Math.max(...cs), pad = Math.max((mx - mn) * .1, 30), lo = mn - pad, hi = mx + pad;
   const X = i => rondas.length === 1 ? (P.l + W - P.r) / 2 : P.l + i * (W - P.l - P.r) / (rondas.length - 1);
@@ -272,7 +285,7 @@ function entGraficoSeries(tabla, rondas, elegidos) {
     const u = [...rondas].reverse().find(r => f.t[r]);
     if (pocos && u != null) puntos += `<text x="${X(rondas.indexOf(u)) + 8}" y="${Y(f.t[u].cs) + 4}" class="ent-etq">${fmt(f.t[u].cs)}</text>`;
   });
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Progreso de cada nadador en las series elegidas">${g}${puntos}</svg>
+  return `<div class="ent-graf"><svg data-recorrido="${rondas.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Progreso de cada nadador en las series elegidas">${g}${puntos}</svg>
     ${entLeyenda(filas.map(f => [entColorNad(tabla, f.nId), f.n]))}</div>`;
 }
 
@@ -297,7 +310,7 @@ function entGraficoRango(CR, colorDe, rl) {
   if (!CR || !CR.lineas.length || !CR.slots.length) return '<p class="empty">Sin tiempos de estos nadadores entre esas fechas.</p>';
   const movil = typeof window !== 'undefined' && window.innerWidth < 600;
   const pocos = CR.lineas.length <= 4;
-  const W = movil ? 400 : 760, H = movil ? 260 : 290, P = {l: 50, r: pocos ? 58 : 14, t: 16, b: 40}, n = CR.slots.length;
+  const W = Math.max(movil ? 400 : 760, CR.slots.length * 82), H = movil ? 260 : 290, P = {l: 50, r: pocos ? 58 : 14, t: 16, b: 40}, n = CR.slots.length;
   const cs = [...CR.lineas.flatMap(l => Object.values(l.t).map(t => t.cs)), ...(rl && rl.cs ? [rl.cs] : [])];
   const mn = Math.min(...cs), mx = Math.max(...cs), pad = Math.max((mx - mn) * .1, 20), lo = mn - pad, hi = mx + pad;
   const X = i => n === 1 ? (P.l + W - P.r) / 2 : P.l + i * (W - P.l - P.r) / (n - 1);
@@ -324,7 +337,7 @@ function entGraficoRango(CR, colorDe, rl) {
   const linea = rl && rl.cs ? `<g class="ent-rl${rl.fijo ? ' fijo' : ''}" data-rl><line x1="${P.l}" x2="${W - P.r}" y1="${Y(rl.cs)}" y2="${Y(rl.cs)}" class="ent-rl-l"/>
     <text x="${P.l + 6}" y="${Y(rl.cs) - 6}" class="ent-rl-tx">${rl.fijo ? 'Ritmo fijado' : 'Ritmo'} ${fmt(rl.cs)}${rl.fijo ? '' : ' · arrástrala'}</text>
     <rect x="${P.l}" y="${Y(rl.cs) - 14}" width="${W - P.l - P.r}" height="28" class="ent-rl-hit"${rl.fijo ? '' : ' role="slider" tabindex="0" aria-label="Línea de ritmo: flechas arriba y abajo para moverla" aria-valuetext="' + fmt(rl.cs) + '"'}/></g>` : '';
-  return `<div class="ent-graf"><svg class="chart ent-chart" viewBox="0 0 ${W} ${H}" data-lo="${lo}" data-hi="${hi}" data-t="${P.t}" data-b="${H - P.b}" role="img" aria-label="Todas las series de los nadadores elegidos">${g}${puntos}${linea}</svg></div>`;
+  return `<div class="ent-graf"><svg data-recorrido="${CR.slots.length}" class="chart ent-chart" viewBox="0 0 ${W} ${H}" data-lo="${lo}" data-hi="${hi}" data-t="${P.t}" data-b="${H - P.b}" role="img" aria-label="Todas las series de los nadadores elegidos">${g}${puntos}${linea}</svg></div>`;
 }
 /* Cuántos tiempos van por debajo de la línea de ritmo (más rápidos): en total, por serie y por nadador */
 function entBajoRitmo(CR, cs) {
@@ -357,7 +370,7 @@ function entGraficoConstanciaNad(R, colorDe) {
       + `<rect x="${X(-r.sd)}" y="${y + 7}" width="${Math.max(2, 2 * r.sd * k)}" height="${FH - 14}" rx="4" fill="${col}" class="ent-cst-banda"/>`
       + `<line x1="${x0}" x2="${x0}" y1="${y + 4}" y2="${y + FH - 4}" class="ent-cst-media"/>`;
     r.L.forEach(x => { const d = x.t.cs - r.media;
-      g += entPunto(X(d), yc, col, `${fmt(x.t.cs)} · ${r.n}\n${dfmt(x.s.dia)} · serie ${x.s.ronda}\n${d <= 0 ? '−' : '+'}${secs(Math.round(d))} s de su media`); });
+      g += entPunto(X(d), yc, col, `${fmt(x.t.cs)} · ${r.n}\n${dfmt(x.s.dia)} · serie ${x.s.ronda}\n${tDif(Math.round(d))} de su media`); });
     g += `<text x="${W - P.r + 8}" y="${yc + 4}" class="ent-etq">±${(r.sd / 100).toFixed(2).replace('.', ',')}</text>`;
   });
   return `<div class="ent-graf"><svg class="chart ent-chart ent-chart-ritmo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Constancia de cada nadador: lo que se separa cada serie de su tiempo medio">${g}</svg></div>`;
@@ -463,9 +476,9 @@ function entGraficoRitmo(D, ref, serieTxt) {
     const xs = f.pts.map(x => X(x.pct));
     if (xs.length > 1) g += `<line x1="${Math.min(...xs)}" x2="${Math.max(...xs)}" y1="${yc}" y2="${yc}" class="ent-rango"/>`;
     f.pts.forEach(x => { const xx = X(x.pct), dif = (x.t.cs - x.o.cs) / 100;
-      const tip = `${fmt(x.t.cs)} · ${x.pct.toFixed(1)} %\n${f.n} · ${serieTxt(x.r)}\nObjetivo ${fmt(x.o.cs)} (${ENT_BASE[x.o.base]}) · ${dif <= 0 ? '−' : '+'}${Math.abs(dif).toFixed(2)} s\n${ENT_FORMA[x.zona]} ${Z[x.zona]}`;
+      const tip = `${fmt(x.t.cs)} · ${x.pct.toFixed(1).replace('.', ',')} %\n${f.n} · ${serieTxt(x.r)}\nObjetivo ${fmt(x.o.cs)} (${ENT_BASE[x.o.base]}) · ${dif <= 0 ? '−' : '+'}${tNum(Math.abs(dif))} s\n${ENT_FORMA[x.zona]} ${Z[x.zona]}`;
       g += `<g class="ent-pt-g"${entTip(tip)}><circle cx="${xx}" cy="${yc}" r="14" class="ent-hit"/>${entForma(x.zona, xx, yc)}</g>`; });
-    g += `<text x="${W - P.r + 8}" y="${yc + 4}" class="ent-tx ent-tx-media">${f.media.toFixed(1)} %</text>`;
+    g += `<text x="${W - P.r + 8}" y="${yc + 4}" class="ent-tx ent-tx-media">${f.media.toFixed(1).replace('.', ',')} %</text>`;
   });
   g += `<line x1="${X(100)}" x2="${X(100)}" y1="${P.t - 6}" y2="${H - P.b}" class="ent-cien"/><text x="${X(100)}" y="${P.t - 10}" text-anchor="middle" class="ent-tx ent-tx-cien">${ref === 'mejor' ? 'su marca' : (ref === 'mio' ? 'su ritmo' : 'su ritmo de ' + ref)}</text>`;
   const cuenta = z => D.filas.filter(f => f.zona === z).length;
@@ -523,8 +536,8 @@ function entTablaRitmo(D, serieTxt, fichaA) {
   return `<details class="ent-tabla-ritmo"><summary class="small">Ver en tabla</summary><div class="tw"><table class="rt ent-mat"><tr><th>Nadador</th><th class="num">Objetivo</th>${rondas.map(r => `<th class="num">${serieTxt(r)}</th>`).join('')}<th class="num">Media</th></tr>
     ${D.filas.map(f => `<tr><td style="white-space:nowrap"><b>${fichaA(f.rfen, esc(f.n))}</b>${entAn(f.y)}<div class="tiny muted">${ENT_BASE[f.base]}</div></td><td class="num">${fmt(f.pts[0].o.cs)}</td>
       ${rondas.map(r => { const x = f.pts.find(p => p.r === r); if (!x) return '<td class="num vacia">—</td>'; const d = (x.t.cs - x.o.cs) / 100;
-        return `<td class="num">${fmt(x.t.cs)}<div class="tiny ${d <= 0 ? 'good' : 'bad'}">${ENT_FORMA[x.zona]} ${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(1)}</div></td>`; }).join('')}
-      <td class="num"><b>${f.media.toFixed(1)} %</b></td></tr>`).join('')}</table></div></details>`;
+        return `<td class="num">${fmt(x.t.cs)}<div class="tiny ${d <= 0 ? 'good' : 'bad'}">${ENT_FORMA[x.zona]} ${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(1).replace('.', ',')}</div></td>`; }).join('')}
+      <td class="num"><b>${f.media.toFixed(1).replace('.', ',')} %</b></td></tr>`).join('')}</table></div></details>`;
 }
 
 /* Relevos del entrenamiento (los guarda el cronómetro en la sesión): equipos por tiempo y la posta de cada nadador */
@@ -630,6 +643,31 @@ function entMontarGraficaDia(host, G) {
    Arriba el nadador y sus números; abajo el selector de series. Todo con aviso al pasar el dedo.
    El cronómetro guarda los parciales acumulados en milésimas cada 50 m (el último es el tiempo final; null = no tomado).
    Solo valen las series completas de más de 50 m que no son rota (en la rota cada parcial es el final de un tramo). */
+// El cronómetro guarda tiempos acumulados. Un toque ausente deja un hueco.
+function entDetalleParciales(t) {
+  if (!Array.isArray(t?.parciales) || t.parciales.length < 2) return [];
+  const acumulados = t.parciales.map(v => typeof v === 'number' && v > 0 ? v : null);
+  if (!acumulados.slice(0, -1).some(v => v != null)) return [];
+  return acumulados.map((ms, i) => {
+    const anterior = i ? acumulados[i - 1] : 0;
+    return {acumulado: ms == null ? null : entCs(ms),
+      tramo: ms != null && anterior != null && ms > anterior ? entCs(ms - anterior) : null};
+  });
+}
+
+function entParcialesEnTabla(t) {
+  const puntos = entDetalleParciales(t);
+  const max = Math.max(1, ...puntos.map(p => p.tramo || 0));
+  const mejor = Math.min(...puntos.filter(p => p.tramo > 0).map(p => p.tramo));
+  return `<div class="ent-splits" style="text-align:left;white-space:normal;min-width:132px">
+    <small>Tramo · tiempo / acumulado</small>
+    ${puntos.map((p, i) => `<div style="margin:8px 0">
+      <small>${i + 1} · <b>${p.tramo == null ? '—' : fmt(p.tramo)}</b> / ${p.acumulado == null ? '—' : fmt(p.acumulado)}</small>
+      ${p.tramo == null ? '' : `<div aria-hidden="true" style="width:${100*p.tramo/max}%;height:6px;border-radius:4px;background:${p.tramo === mejor ? '#58be9e' : '#658fd2'}"></div>`}
+    </div>`).join('')}
+  </div>`;
+}
+
 function entParciales(t) {
   if (!t || t.rota || !Array.isArray(t.parciales) || !(t.dist > 50) || t.dist % 50) return null;
   const p = t.parciales.map(v => v == null ? NaN : Number(v));
@@ -713,7 +751,7 @@ function entMontarParciales(host, tabla, st) {
         <div><span>Serie ${ronda}</span><b>${fmt(x.t.cs)}</b><i>${esc(S.ev || '')}</i></div>
         <div><span>Mejor 50</span><b>${fmt(mejor)}</b><i>${entTramo(x.sp.indexOf(mejor))}</i></div>
         <div><span>Peor 50</span><b>${fmt(peor)}</b><i>${entTramo(x.sp.indexOf(peor))}</i></div>
-        <div><span>Caída</span><b>+${secs(peor - mejor)} s</b><i>del mejor al peor 50</i></div>
+        <div><span>Caída</span>${difH(peor - mejor)}<i>del mejor al peor 50</i></div>
         <div><span>Frente al grupo</span><b class="${x.t.cs <= medG ? 'good' : 'bad'}">${entDifTip(x.t.cs - medG)}</b><i>media ${fmt(Math.round(medG))} (${mismos.length})</i></div>
       </div>
       <div class="ent-tabs" role="tablist">${ENT_PV.map(([v, t]) => `<button role="tab" aria-selected="${v === vista}" class="${v === vista ? 'on' : ''}" data-pv="${v}">${t}</button>`).join('')}</div>
@@ -758,7 +796,7 @@ function entMontarComparar(host, C) {
     if (rlOn && !rl) rl = medianaDe(CR);
     const fijo = rlOn && rl && rl === fijada(), B = rlOn && rl && CR.lineas.length ? entBajoRitmo(CR, rl) : null;
     const ctl = CR.lineas.length ? `<div class="ent-rl-ctl">${gSwitch('data-rl-on', rlOn, 'Línea de ritmo')}${rlOn ? `
-        <input class="ent-rl-in" data-rl-in inputmode="decimal" value="${rl ? fmt(rl) : ''}" aria-label="Ritmo de la línea (por ejemplo 1:20.00)"${fijo ? ' disabled' : ''}>
+        <input class="ent-rl-in" data-rl-in inputmode="text" value="${rl ? fmt(rl) : ''}" aria-label="Ritmo de la línea (por ejemplo 1:20,00)"${fijo ? ' disabled' : ''}>
         <button type="button" class="chip" data-rl-paso="-50"${fijo ? ' disabled' : ''}>−0,5 s</button><button type="button" class="chip" data-rl-paso="50"${fijo ? ' disabled' : ''}>+0,5 s</button>
         <button type="button" class="chip${fijo ? ' on' : ''}" data-rl-fijo>${fijo ? 'Fijada · soltar' : 'Fijar'}</button>` : ''}</div>
       ${B ? `<p class="small ent-rl-res" data-rl-res>${entBajoTxt(B, rl)}</p>` : ''}` : '';
@@ -827,7 +865,7 @@ function entMontarComparar(host, C) {
 }
 
 /* Su mejor marca de competición de esa prueba en equivalente de 25 m (los entrenamientos son en piscina de 25 m):
-   las de 50 m se convierten con conv() (puntos World Aquatics). {cs, fecha, pool, real} o null. Sin parciales (x[8]). */
+   las de 50 m se convierten con conv() (tabla de la RFEN). {cs, fecha, pool, real} o null. Sin parciales (x[8]). */
 function entMejorCompeticion(s, ev) {
   const e = (s && s.ev || []).find(x => x.e === ev);
   let best = null;
@@ -920,7 +958,7 @@ function entComparar(T, t) {
   const ult = t.ev ? entUltimoEntrenoPrevio(T, t) : null;
   return {comp, ent, ult, difComp: comp ? (t.cs - comp.cs) / 100 : null, difEnt: ent ? (t.cs - ent.cs) / 100 : null, difUlt: ult ? (t.cs - ult.cs) / 100 : null};
 }
-const entDif = d => d == null ? '' : `<b class="${d <= 0 ? 'good' : 'bad'}">${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)} s</b> ${Math.abs(d) < 0.005 ? 'igual' : d < 0 ? 'más rápido' : 'más lento'}`;
+const entDif = d => d == null ? '' : `<b class="${d <= 0 ? 'good' : 'bad'}">${d <= 0 ? '−' : '+'}${tNum(Math.abs(d))} s</b> ${Math.abs(d) < 0.005 ? 'igual' : d < 0 ? 'más rápido' : 'más lento'}`;
 const entOrigen = c => c.pool === '50m' ? `de ${fmt(c.real)} en 50 m` : '25 m';
 /* Tabla pequeña: con qué se compara (y de cuándo es ese tiempo) y si hoy fue más rápido o más lento */
 function entCompararHTML(c) {
@@ -1030,12 +1068,12 @@ function entJornadaHTML(TD, fichaA) {
       const rs = g.ts.filter(t => (t.ev || 'Sin prueba') === ev).sort((a, b) => a.cs - b.cs);
       return `<table class="rt ent-jor-t"><tr><th>#</th><th>Nadador</th><th class="num">Tiempo</th><th class="num">Dif.</th></tr>${rs.map((t, k) => `<tr class="${k === 0 ? 'ent-jor-1' : ''}"><td>${k + 1}</td>
         <td><b>${fichaA(t.rfen, esc(t.n))}</b>${entAn(t.y)}${t.calle ? ` <span class="tiny muted">· ${esc(t.calle)}</span>` : ''}</td>
-        <td class="num">${k === 0 ? `<b class="good">${fmt(t.cs)}</b>` : fmt(t.cs)}</td><td class="num tiny muted">${k === 0 ? '' : '+' + ((t.cs - rs[0].cs) / 100).toFixed(2)}</td></tr>`).join('')}</table>`;
+        <td class="num">${k === 0 ? `<b class="good">${fmt(t.cs)}</b>` : fmt(t.cs)}</td><td class="num tiny muted">${k === 0 ? '' : '+' + ((t.cs - rs[0].cs) / 100).toFixed(2).replace('.', ',')}</td></tr>`).join('')}</table>`;
     };
     return `<section class="ent-jor-b${comp ? ' ent-jor-comp' : ''}">
       <div class="ent-jor-h"><span class="ent-jor-n">Serie ${i + 1}</span><b>${evs.length === 1 ? franja(evs[0]) + esc(evs[0]) : 'Varias pruebas'}</b>
         <span class="tiny muted">${esc(hora)}${comp ? ' · simulación de competición' : ''} · ${g.ts.length} ${g.ts.length === 1 ? 'nadador' : 'nadadores'}</span>
-        <button type="button" class="ent-jor-ver" data-jor-ses="${esc(g.sesId)}">Ver detalle ›</button></div>
+        ${g.ts.some(t => !t.ev) && ENTE.puede(g.sesId) ? `<button type="button" class="ent-jor-ver" data-edita="${esc(g.sesId)}">Poner la prueba</button>` : `<button type="button" class="ent-jor-ver" data-jor-ses="${esc(g.sesId)}">Ver detalle ›</button>`}</div>
       ${evs.length === 1 ? tabla(evs[0]) : evs.map(ev => `<div class="ent-jor-sub">${franja(ev)}${esc(ev)}</div>${tabla(ev)}`).join('')}</section>`;
   }).join('');
 }
@@ -1048,6 +1086,7 @@ async function entCargar(forzar) {
   const ficha = await db.collection('entrenadores').doc(String(ENT.user.email || '').toLowerCase()).get().catch(() => null);
   const f = ficha && ficha.exists ? ficha.data() : null;
   if (!f || f.bloqueado === true || (f.aprobado !== true && f.admin !== true)) { ENT.estado = 'denegado'; entMarcarLocal(false); entCacheBorrar(); return; }
+  ENT.admin = f.admin === true; ENT.nombre = f.nombre || '';
   const leer = c => db.collection(c).get().then(q => q.docs.map(d => Object.assign({id: d.id}, d.data())));
   // Lo grande (sesiones, tiempos, nadadores, calles) sale de la copia del navegador + solo lo que cambió
   // El botón «Actualizar» (forzar) relee todo si la copia tiene más de 6 horas: así se corrige cualquier cambio que no llegara sellado
@@ -1097,25 +1136,45 @@ async function entPreparar(host, pintar) {
 
 /* ── Sección Entrenamientos (#entrenamientos) ── */
 function vistaEntrenamientos(app, p) {
+  entFamiliaPon(false);   // entrar aquí = volver al modo entrenador (si estaba en «ver como familia»)
+  document.querySelectorAll('.ent-acc').forEach(x => { x.textContent = 'Acceso entrenadores'; });
   const ok = (v, re) => re.test(String(v || '')) ? String(v) : '';
-  const f = {cat: p.cat || 'all', anio: ok(p.anio, /^\d{4}$/) || 'all', estilo: p.estilo || 'all', dias: p.dias || 'all', cev: p.cev || '', cn: p.cn || '', gev: p.gev || '',
+  const f = {v: ok(p.v, /^(dia|grupo|asist|prueba|comp|obj)$/), gc: ok(p.gc, /^[A-Za-z]{2,6}$/), sx: ok(p.sx, /^[TFM]$/), pe: ok(p.pe, /^\d{2,4} [A-Z][a-z]+$/), eo: ok(p.eo, /^[a-z]+$/), pp: ok(p.pp, /^(jun|25m|50m)$/), cc: ok(p.cc, /^[a-z0-9_-]{1,70}$/), co: ok(p.co, /^[^<>"']{1,120}$/), cat: p.cat || 'all', anio: ok(p.anio, /^\d{4}$/) || 'all', estilo: p.estilo || 'all', prueba: ok(p.prueba, /^[^<>]{1,120}$/), dias: p.dias || 'all', cev: p.cev || '', cn: p.cn || '', gev: p.gev || '',
     sem: ok(p.sem, /^\d{4}-\d{2}-\d{2}$/), dia: ok(p.dia, /^\d{4}-\d{2}-\d{2}$/), ses: ok(p.ses, /^[A-Za-z0-9_-]{1,64}$/),
     sa: ok(p.sa, /^\d{1,3}$/), sb: ok(p.sb, /^\d{1,3}$/), gs: ok(p.gs, /^(-|\d{1,3}(,\d{1,3}){0,30})$/), gf: ok(p.gf, /^[A-Za-z0-9_-]{1,64}(,[A-Za-z0-9_-]{1,64}){0,40}$/), gr: ok(p.gr, /^(200|400|mejor|mio)$/), gt: ok(p.gt, /^\d{2,3}$/), rl: ok(p.rl, /^\d{3,6}$/),
     cd: ok(p.cd, /^\d{4}-\d{2}-\d{2}$/), ch: ok(p.ch, /^\d{4}-\d{2}-\d{2}$/),
     pn: ok(p.pn, /^[A-Za-z0-9_-]{1,64}$/), pt: ok(p.pt, /^(series|ritmo|parc)$/), pr: ok(p.pr, /^\d{1,3}$/), pv: ok(p.pv, /^(constancia|mitades)$/)};
   app.innerHTML = `
-    <div class="card sub-cab"><span class="ante">Modo entrenador</span><h1>Entrenamientos</h1></div>
+    <div class="card sub-cab"><h1>Modo entrenador</h1></div>
     <div id="ent-host" style="margin-top:12px"></div>`;
   const host = app.querySelector('#ent-host');
   entPreparar(host, () => pintarEntrenamientos(host, f));
 }
 function pintarEntrenamientos(host, f) {
   const T = ENT.T || [];
+  // Cada entrenador entra viendo lo suyo; si no tiene entrenos (o elige otro), los de todos o los de ese compañero
+  const suyos = t => ENTE.esMia(ENTE.sesion(t.sesId)), COA = [...new Map([...T].filter(t => t.coachId).map(t => [t.coachId, {id: t.coachId, n: t.coach || t.coachId, mio: suyos(t)}])).values()].sort((a, b) => b.mio - a.mio || a.n.localeCompare(b.n)), mio = COA.find(c => c.mio), otroIgual = c => COA.some(x => x !== c && entNorm(x.n) === entNorm(c.n));
+  if (!f.v && (f.dia || f.ses)) f = Object.assign({}, f, {v: 'dia'});   // enlaces antiguos a un día
+  f = Object.assign({}, f, {co: f.co === 'todos' || COA.some(c => c.id === f.co) ? f.co : mio ? mio.id : 'todos'}); ENTE.avisa(() => { const y = window.scrollY; pintarEntrenamientos(host, f); window.scrollTo(0, y); });
+  const filtroCo = COA.length > 1 ? selHTML('co', 'Entrenador', [...(mio ? [[mio.id, 'Mis entrenos']] : []), ['todos', 'Todos los entrenadores'], ...COA.filter(c => c !== mio).map(c => [c.id, otroIgual(c) ? `${c.n} (${c.id.split('@')[0]})` : c.n])], f.co) : '';
   const hrefDe = o => { const q = Object.assign({}, f, o);
     return '#entrenamientos?' + Object.entries(q).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&'); };
   const go = o => { location.hash = hrefDe(o); };
+  // Lo del grupo (prueba, competición, objetivos y a quién mirar) no depende de que haya entrenos: se dibuja aparte (entrenador-grupo.js)
+  const enGrupo = ['prueba', 'comp', 'obj'].includes(f.v), pestanas = chipsHTML('vp', [['', 'Inicio'], ['dia', 'Entrenos'], ['prueba', 'Pruebas'], ['comp', window.innerWidth < 400 ? 'Compet.' : 'Competición'], ['obj', 'Objetivos']], enGrupo || !f.v ? f.v : 'dia').replace('class="chips"', 'class="chips ei-tabs"').replace('class="chips"', 'class="chips en-pest en-sec"');
+  const pie = `<p class="small muted" style="margin-top:14px">Modo entrenador activo con ${esc(ENT.user && ENT.user.email)} · <a href="#" id="ent-fam">Ver como familia</a> · <a href="#" id="ent-salir">Salir del modo entrenador</a> · <a href="#" id="ent-act">Actualizar</a> · <a href="avisar.html">Enviar un aviso a las familias</a> · <a href="cronometro/">Abrir el cronómetro</a> · <a href="cronometro/manual.pdf" target="_blank" rel="noopener">Manual del cronómetro</a></p>`;
+  const enlaza = () => { onChips(host, 'vp', v => go({v, dia: '', ses: ''})); host.querySelector('#ent-fam').onclick = e => { e.preventDefault(); entFamiliaPon(true); location.hash = '#club'; location.reload(); }; host.querySelector('#ent-salir').onclick = async e => { e.preventDefault(); await entSalir(); entPreparar(host, () => pintarEntrenamientos(host, f)); }; host.querySelector('#ent-act').onclick = async e => { e.preventDefault(); await entCargar(true); pintarEntrenamientos(host, f); }; };
+  if (enGrupo || !f.v) { host.innerHTML = `${pestanas}<div data-eg-zona></div>${pie}`; enlaza(); (f.v ? EGR : EIN).monta(host.querySelector('[data-eg-zona]'), f, T, go); return; }
+  const pruebasDisponibles = entResumen(entFiltrar(T, {...f, prueba: '', estilo: 'all', dia: '', ses: ''})).pruebas;
+  const filtroPrueba = ['dia', 'grupo'].includes(f.v) ? `<label class="ent-busca-prueba" style="display:grid;gap:6px;margin:12px 0">
+    <b>Prueba</b><select data-ent-prueba aria-label="Prueba" style="width:100%;min-height:44px">
+      <option value="">Todas las pruebas</option>
+      ${f.prueba && !pruebasDisponibles.some(p => p.ev === f.prueba) ? `<option value="${esc(f.prueba)}" selected>${esc(f.prueba)} (sin resultados)</option>` : ''}
+      ${pruebasDisponibles.map(p => `<option value="${esc(p.ev)}"${p.ev === f.prueba ? ' selected' : ''}>${esc(p.ev)}</option>`).join('')}
+    </select></label>` : '';
   // F0: todos los filtros menos el día (para elegir día); F: también el día elegido
   const F0 = entFiltrar(T, Object.assign({}, f, {dia: '', ses: ''})), F = entFiltrar(T, f), R = entResumen(F);
+  const RT = entResumen(F0), FO = F0.length ? ENTP.forma(F0, F0.reduce((a, t) => t.dia > a ? t.dia : a, '')) : [];
   const cuenta = o => entFiltrar(T, Object.assign({}, f, o)).length;
   const cats = DATA.cats.filter(c => T.some(t => t.cat === c.key));
   const anios = [...new Set(T.filter(t => f.cat === 'all' || t.cat === f.cat).map(t => t.y).filter(Boolean))].sort((a, b) => b - a);
@@ -1133,18 +1192,18 @@ function pintarEntrenamientos(host, f) {
     `;
   const filtrosB = `
     ${f.sem ? `<div class="flt"><span class="flt-l">Semana</span><span class="chip on">Semana del ${dfmt(f.sem)}</span><a href="${hrefDe({sem: '', dia: ''})}" class="ent-x">Quitar</a></div>` : ''}
-    ${dias.length ? `<div class="flt"><span class="flt-l">Día</span>${chipsHTML('dia', [['', 'Todos'], ...dias.slice(0, f.sem ? 7 : 14).map(d => [d, diaTxt(d), F0.filter(t => t.dia === d).length]),
-      ...(f.dia && !dias.slice(0, f.sem ? 7 : 14).includes(f.dia) ? [[f.dia, diaTxt(f.dia)]] : [])], f.dia)}</div>` : ''}`;
+`;
 
   // Entrenamiento del día: el día elegido (o el último con tiempos) como tabla nadadores × series,
   // cada serie por separado y la comparación de una serie con otra
   const diaVer = f.dia || dias[0];
+  const elegirFecha = dias.length ? `<label style="display:grid;gap:6px;margin:0 0 12px"><b>Fecha del entreno</b><select data-ent-fecha aria-label="Fecha del entreno" style="width:100%;min-height:44px">${dias.map(d => `<option value="${esc(d)}"${d === diaVer ? ' selected' : ''}>${esc(ENTP.may(ENTP.diaTxt(d)))}</option>`).join('')}</select></label>` : '';
   const TD = diaVer ? F0.filter(t => t.dia === diaVer) : [];
   const sesDia = entResumen(TD).entrenamientos.sort((a, b) => a.fecha - b.fecha);
   const sesSel = sesDia.find(e => e.sesId === f.ses) || sesDia[sesDia.length - 1];
   // Cómo se llama cada entrenamiento en los botones: la hora y SU PRUEBA («11:10 · 200 Espalda»); el entrenador solo si ese día hubo varios
   const variosCoach = new Set(sesDia.map(e => e.coach || '')).size > 1;
-  const etSes = e => `${e.hora} · ${e.pruebas.length ? esc(e.pruebas.join(' + ')) : esc(e.coach || 'Entreno')}${variosCoach && e.coach && e.pruebas.length ? ' · ' + esc(e.coach) : ''}`;
+  const etSes = e => `${e.hora} · ${e.pruebas.length ? esc(e.pruebas.join(' + ')) : 'Sin prueba'}${variosCoach && e.coach ? ' · ' + esc(e.coach) : ''}`;
   const tabla = sesSel ? entTabla(TD.filter(t => t.sesId === sesSel.sesId)) : null;
   // Entrenamiento elegido arriba del todo: manda sobre todo lo de debajo (series, grupo, tiempos, asistencia…); se puede cambiar aquí o en la tarjeta del día
   const filtrosSes = sesDia.length > 1 ? `<div class="flt"><span class="flt-l">Entrenamiento</span>${chipsHTML('ses', [['', 'Todos', sesDia.length], ...sesDia.map(e => [e.sesId, `${etSes(e)}`, e.series])], f.ses)}</div>` : '';
@@ -1152,13 +1211,13 @@ function pintarEntrenamientos(host, f) {
   // Día de simulacro de competición (cada prueba es un entrenamiento aparte): por defecto, TODAS las pruebas una debajo de otra, cada una con su
   // clasificación; al elegir un entrenamiento se ve con todo el detalle de siempre (tabla por series, ritmo, parciales…)
   const jornadaApilada = sesDia.length > 1 && !f.ses && TD.some(t => t.comp);
+  const resDia = tabla && !jornadaApilada && tabla.series.length ? ENTP.resumenDia(T, TD, tabla, sesSel) : null;
   let diaHTML = '', graficaDia = null;
   if (jornadaApilada) {
     const nPruebas = new Set(TD.map(t => t.sesId + '#' + t.ronda)).size, coaches = [...new Set(sesDia.map(e => e.coach).filter(Boolean))], ult = sesDia[sesDia.length - 1];
     diaHTML = `
-    <div class="card" id="ent-dia"><div class="h">${ico('crono')}Jornada del ${entDiaSemana(diaVer)} ${dfmt(diaVer)} <span class="h-n">(${sesDia[0].hora}–${entHora(ult.fin || ult.fecha)} · ${esc(coaches.join(' y '))} · ${nPruebas} ${nPruebas === 1 ? 'prueba' : 'pruebas'} · ${new Set(TD.map(t => t.nId)).size} nadadores)</span></div>
-      <div class="ent-sel">Ese día hubo ${sesDia.length} entrenamientos (una prueba cada uno). Pulsa una prueba (aquí o en «Ver detalle» de cada bloque) para verla con todo el detalle:</div>${chipsHTML('ses', [['', 'Toda la jornada', sesDia.length], ...sesDia.map(e => [e.sesId, `${etSes(e)}`, e.series])], '')}
-      ${entJornadaHTML(TD, fichaA)}</div>`;
+    <div class="pnl en"><div class="p-caja" id="ent-dia"><h2>${ENTP.may(ENTP.diaTxt(diaVer))}</h2><p class="p-sub">De ${sesDia[0].hora} a ${entHora(ult.fin || ult.fecha)}${coaches.length ? `, con ${esc(coaches.join(' y '))}` : ''}. ${nPruebas} ${nPruebas === 1 ? 'serie' : 'series'} y ${new Set(TD.map(t => t.nId)).size} nadadores.</p>${chipsHTML('ses', [['', 'Toda la jornada', sesDia.length], ...sesDia.map(e => [e.sesId, `${etSes(e)}`, e.series])], '')}
+      ${entJornadaHTML(TD, fichaA)}</div></div>`;
   } else if (tabla && tabla.series.length) {
     const mejorDe = {}; tabla.series.forEach(s => { mejorDe[s.ronda] = Math.min(...tabla.filas.filter(x => x.t[s.ronda]).map(x => x.t[s.ronda].cs)); });
     const serieTxt = s => `Serie ${s.ronda}${s.ev ? ' · ' + esc(s.ev) : ''}`;
@@ -1169,13 +1228,17 @@ function pintarEntrenamientos(host, f) {
     const gf = f.gf ? f.gf.split(',').filter(n => tabla.filas.some(x => x.nId === n)) : [];   // nadadores elegidos (vacío = todo el grupo)
     graficaDia = {tabla, gs, gf, serieTxt, fichaA, gr: ['200', '400', 'mejor', 'mio'].includes(f.gr) ? f.gr : '', gt: [50, 100, 150, 200].includes(Number(f.gt)) ? Number(f.gt) : 0};
     diaHTML = `
-    <div class="card" id="ent-dia"><div class="h">${ico('crono')}Entrenamiento del ${entDiaSemana(diaVer)} ${dfmt(diaVer)} <span class="h-n">(${sesSel.hora}${sesSel.fin ? '–' + entHora(sesSel.fin) : ''} · ${esc(sesSel.coach)} · ${tabla.series.length} series · ${tabla.filas.length} nadadores)</span></div>
-      ${sesDia.length > 1 ? `<div class="ent-sel">Ese día hubo ${sesDia.length} entrenamientos:</div>${chipsHTML('ses', [...(TD.some(t => t.comp) ? [['', 'Toda la jornada', sesDia.length]] : []), ...sesDia.map(e => [e.sesId, `${etSes(e)}`, e.series])], sesSel.sesId)}` : ''}
+    <div class="pnl en"><div class="p-caja" id="ent-dia"><h2>${ENTP.may(ENTP.diaTxt(diaVer))}</h2>
+      ${sesDia.length > 1 ? `${chipsHTML('ses', [...(TD.some(t => t.comp) ? [['', 'Toda la jornada', sesDia.length]] : []), ...sesDia.map(e => [e.sesId, `${etSes(e)}`, e.series])], sesSel.sesId)}` : ''}
+      <details class="ent-sec" data-sec="tabla" open><summary><b>Tiempos por nadador</b><span class="ent-sec-r">Busca un nombre y consulta sus series</span><span class="dir-chev" aria-hidden="true">›</span></summary>
+      <label style="display:grid;gap:6px;margin:8px 0">Buscar nadador<input type="search" data-ent-busca placeholder="Nombre o apellido"></label><p data-ent-sin-coincidencias hidden>Sin coincidencias en este entreno.</p>
       <div class="tw"><table class="rt ent-mat"><tr><th>Nadador</th>${tabla.series.map(s => `<th class="num${s.comp ? ' ent-col-comp' : ''}">${serieTxt(s)}<span class="tiny">${s.hora || '&nbsp;'}${s.comp ? ' · <b>simulación de competición</b>' : s.inicio === 'plataforma' ? ' · plataforma' : ''}</span></th>`).join('')}</tr>
-        ${tabla.filas.map(x => `<tr><td style="white-space:nowrap"><b>${fichaA(x.rfen, esc(x.n))}</b>${entAn(x.y)}</td>${tabla.series.map(s => { const t = x.t[s.ronda], c = s.comp ? ' ent-col-comp' : '';
+        ${tabla.filas.map(x => `<tr data-ent-nombre="${esc(x.n)}"><td style="white-space:nowrap"><b>${fichaA(x.rfen, esc(x.n))}</b>${entAn(x.y)}</td>${tabla.series.map(s => { const t = x.t[s.ronda], c = s.comp ? ' ent-col-comp' : '';
+          if (t && entDetalleParciales(t).length) return `<td class="num${c}"><details><summary style="cursor:pointer" aria-label="Parciales de ${esc(x.n)}, serie ${s.ronda}"><b class="${t.cs === mejorDe[s.ronda] ? 'good' : ''}">${fmt(t.cs)}</b> <small>Parciales</small></summary>${entParcialesEnTabla(t)}</details></td>`;
           return t ? `<td class="num${c}">${t.cs === mejorDe[s.ronda] ? `<b class="good">${fmt(t.cs)}</b>` : fmt(t.cs)}</td>` : `<td class="num vacia${c}">—</td>`; }).join('')}</tr>`).join('')}</table></div>
       <p class="tiny muted" style="margin-top:4px">En verde, el más rápido de cada serie. Pulsa un nombre para abrir su ficha.</p>
-      ${entCallesHTML(tabla)}
+      ${entCallesHTML(tabla)}</details>
+      ${resDia.html}
       ${entRelevosHTML(sesSel.sesId)}
       ${tabla.series.some(x => x.comp) ? '<div id="ent-sim"></div>' : ''}
       <details class="ent-sec" data-sec="series"><summary><b>Series</b><span class="ent-sec-r">Compara una serie con otra: quién mejora y cuánto (${tabla.series.length} ${tabla.series.length === 1 ? 'serie' : 'series'})</span><span class="dir-chev" aria-hidden="true">›</span></summary>
@@ -1187,14 +1250,14 @@ function pintarEntrenamientos(host, f) {
       ${entDatosParciales(tabla).length ? `<details class="ent-sec" data-sec="parc"><summary><b>Parciales</b><span class="ent-sec-r">Cada 50 m: dónde gana y dónde pierde tiempo cada nadador</span><span class="dir-chev" aria-hidden="true">›</span></summary>
         <div class="ent-sel">Los parciales de cada 50 de un nadador en una serie: dónde gana y dónde pierde tiempo, frente al grupo y frente a sus otras series.${glos('parcial')}</div>
         <div id="ent-parc"></div></details>` : ''}
-    </div>`;
+    </div></div>`;
   }
   const vacio = !T.length
     ? '<div class="vacio">Todavía no hay entrenamientos. Aparecerán aquí en cuanto los entrenadores tomen tiempos con el cronómetro.</div>'
     : !F.length ? '<div class="vacio">Sin tiempos con estos filtros.</div>' : '';
   const ents = R.entrenamientos.map(e => `
     <details class="ent-ses${e.tiempos.some(t => t.comp) ? ' ent-ses-comp' : ''}"><summary><b>${dfmt(entDia(e.fecha))}</b>${e.tiempos.some(t => t.comp) ? ' <span class="tag ent-comp">Simulación de competición</span>' : ''} <b>${e.hora}${e.fin ? '–' + entHora(e.fin) : ''}</b> <span class="muted">${esc(e.coach)}</span>${e.sim ? '<span class="tag ent-sim">Simulación</span>' : ''}
-      <span class="ent-ses-r">${e.pruebas.map(ev => `${franja(ev)}${esc(ev)}`).join(' ') || 'Sin prueba'} · ${e.nads} nad. · ${e.tiempos.length} tiempos · <a href="${hrefDe({dia: entDia(e.fecha), ses: e.sesId, sa: '', sb: '', gs: '', gf: ''})}">Ver por series</a></span></summary>
+      <span class="ent-ses-r">${e.pruebas.map(ev => `${franja(ev)}${esc(ev)}`).join(' ') || 'Sin prueba'} · ${e.nads} nad. · ${e.tiempos.length} tiempos · <a href="${hrefDe({dia: entDia(e.fecha), ses: e.sesId, v: 'dia', sa: '', sb: '', gs: '', gf: ''})}">Ver por series</a></span></summary>
       <table class="rt"><tr><th>Nadador</th><th>Prueba</th><th class="num">Tiempo</th></tr>
       ${[...e.tiempos].sort((a, b) => a.ronda - b.ronda || a.cs - b.cs).map(t => `<tr class="${t.rfen ? 'click' : ''}${t.comp ? ' ent-fila-comp' : ''}"${t.rfen ? ` data-href="#nadador/${t.rfen}"` : ''}>
         <td><b>${esc(t.n)}</b>${entAn(t.y)}${t.rfen ? ' <span class="tiny muted">· ver ficha</span>' : ''}${entCompararHTML(entComparar(T, t))}</td><td>${t.ev ? franja(t.ev) + esc(t.ev) : '—'}<span class="tiny muted"> · serie ${esc(t.ronda)}${t.horaSerie ? ' · ' + t.horaSerie : ''}${t.calle ? ' · ' + esc(t.calle) : ''}</span>${entCompTag(t)}</td><td class="num"><b>${fmt(t.cs)}</b></td></tr>`).join('')}</table>
@@ -1212,7 +1275,9 @@ function pintarEntrenamientos(host, f) {
   // El grupo (la categoría elegida o todo el club): asistencia, estilos y dispersión de tiempos
   const G = entGrupo(F, (ENT.datos && ENT.datos.sesiones) || []), catNom = f.cat === 'all' ? 'Todo el club' : ((DATA.cats.find(c => c.key === f.cat) || {}).label || f.cat);
   const gev = R.pruebas.some(x => x.ev === f.gev) ? f.gev : (R.pruebas[0] || {}).ev;
-  const DG = gev ? entDispersion(F, gev) : null, ultimo = DG && DG.dias[DG.dias.length - 1], primero = DG && DG.dias[0];
+  // un punto por nadador y día (su mejor tiempo): con todos los tiempos no se distinguía nada
+  const FG = gev ? [...F.filter(t => t.ev === gev).reduce((M, t) => { const k = t.nId + t.dia, b = M.get(k); if (!b || t.cs < b.cs) M.set(k, t); return M; }, new Map()).values()] : [];
+  const DG = gev ? entDispersion(FG, gev) : null, ultimo = DG && DG.dias[DG.dias.length - 1], primero = DG && DG.dias[0];
   // Asistencia de cada nadador: al final de la página, plegada (se abre si el entrenador la quiere ver)
   const colS = G.lista.slice(-14);
   const asistencia = `
@@ -1224,15 +1289,15 @@ function pintarEntrenamientos(host, f) {
       <p class="tiny muted">Cada columna es un entrenamiento (el día del mes); el cuadrado relleno indica que vino, aunque no nadara. Se ven los últimos ${colS.length}. Pulsa un nombre para abrir su ficha.</p>
     </details>`;
   const grupo = !gev ? '' : `
-    <div class="card"><div class="h">${ico('tendencia')}Cómo va el grupo en cada prueba · ${esc(catNom)}</div>
+    <div class="pnl en"><div class="p-caja"><h2>De un entreno a otro</h2><p class="p-sub">Elige una prueba y mira cómo cambia cada uno.</p>${chipsHTML('gev', R.pruebas.map(x => [x.ev, esc(x.ev)]), gev)}<div data-comp-grupo></div></div></div>
+    <details class="card ent-asist"><summary><span class="h" style="margin:0">El grupo entero en ${esc(gev)}</span><span class="dir-chev" aria-hidden="true">›</span></summary>
       ${gev ? `
-        ${chipsHTML('gev', R.pruebas.map(x => [x.ev, `${franja(x.ev)}${esc(x.ev)}`, x.n]), gev)}
-        ${gKpis([['Mediana', fmt(ultimo.mediana), `${dfmt(ultimo.dia)}${glos('mediana')}`], ['Más rápido', fmt(ultimo.min), ''], ['Más lento', fmt(ultimo.max), ''], ['Diferencia', `${((ultimo.max - ultimo.min) / 100).toFixed(1)} s`, `${ultimo.n} tiempos`]])}
+        ${gKpis([['Mediana', fmt(ultimo.mediana), `${dfmt(ultimo.dia)}${glos('mediana')}`], ['Más rápido', fmt(ultimo.min), ''], ['Más lento', fmt(ultimo.max), ''], ['Diferencia', `${((ultimo.max - ultimo.min) / 100).toFixed(1).replace('.', ',')} s`, `${ultimo.n} nadadores`]])}
         ${DG.dias.length > 1 ? entGraficoDispersion(DG, gev) : entListaGrupoDia(DG, gev)}
         ${DG.dias.length > 1 ? `<p class="tiny muted" style="margin-top:6px">Mediana del grupo: ${fmt(primero.mediana)} el ${dfmt(primero.dia)} → ${fmt(ultimo.mediana)} el ${dfmt(ultimo.dia)}
           (${entPct((ultimo.mediana - primero.mediana) / primero.mediana * 100)}). Diferencia entre el más rápido y el más lento: ${fmt(primero.max - primero.min)} → ${fmt(ultimo.max - ultimo.min)}.</p>` : ''}` : ''}
       ${(pg => pg ? `<details class="ent-sec"><summary><b>Mejores tiempos</b><span class="ent-sec-r">${esc(gev)} · ${pg.nads.length} nadadores: mejor tiempo de cada uno, su mejora y su marca de competición</span><span class="dir-chev" aria-hidden="true">›</span></summary>${tablaPrueba(pg)}</details>` : '')(R.pruebas.find(x => x.ev === gev))}
-    </div>`;
+    </details>`;
 
   // Comparar series: una prueba, un periodo (por defecto el entreno que se está viendo) y TODAS las series del periodo
   const evDia = (() => { const c = {}; TD.forEach(t => { if (t.ev) c[t.ev] = (c[t.ev] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0]; })();
@@ -1261,38 +1326,63 @@ function pintarEntrenamientos(host, f) {
   const resumenFiltros = activos.map(esc).join(' · ');
   host.innerHTML = `
     ${(n => n ? `<div class="ent-aviso-sim"><b>Datos de simulación.</b> ${n} de ${R.entrenamientos.length} entrenamientos son de prueba (marcados «Simulación») y se borrarán antes de empezar con datos reales. Lo que toméis vosotros no se toca.</div>` : '')(R.entrenamientos.filter(e => e.sim).length)}
-    ${vacio ? filtrosCat + filtrosA + filtrosB : ''}
+    ${pestanas}${filtroPrueba}
+    ${vacio ? `<a href="${hrefDe({prueba:'', estilo:'all', cat:'all', anio:'all', dias:'all', dia:'', ses:'', sem:''})}">Mostrar todos los resultados</a>${filtrosCat + filtrosA + filtrosB}` : ''}
     ${vacio || `
-    <p class="small muted" style="margin:2px 0 10px">${R.entrenamientos.length} entrenamientos · ${R.tiempos} tiempos · ${R.nadadores.length} nadadores · ${R.pruebas.length} pruebas</p>
+    <div class="ei-ctl">${filtroCo}${chipsHTML('v', [['dia', 'Por día'], ['grupo', 'Cómo van'], ['asist', 'Asistencia']], f.v).replace('class="chips"', 'class="chips en-pest"')}</div>
     ${filtrosB}
+    ${f.v === 'dia' ? `<div class="ei-dos"><div class="pnl en"><div class="p-caja ei-cal">${elegirFecha}<details><summary>Calendario mensual</summary><div data-cal></div></details><details${window.innerWidth >= 900 ? ' open' : ''}><summary data-cal-t></summary><div class="ei-l" data-cal-l></div></details></div></div>
+    <div>${diaHTML || comparar}${jornadaApilada ? comparar : ''}</div></div>` : ''}
+    ${f.v === 'grupo' ? `${FO.length > 1 ? `<div class="pnl en">${ENTP.formaHTML(FO)}</div>` : ''}${grupo}` : ''}
+    ${f.v === 'asist' ? `<p class="en-tot">${RT.entrenamientos.length} entrenamientos, ${RT.nadadores.length} nadadores y ${RT.tiempos.toLocaleString('es', {useGrouping: 'always'})} tiempos.</p>${asistencia.replace('<details class="card ent-asist">', '<details class="card ent-asist" open>')}
+    <details class="card ent-asist ent-lista"><summary><span class="h" style="margin:0">Todos los entrenos <span class="h-n">(${R.entrenamientos.length})</span></span><span class="dir-chev" aria-hidden="true">›</span></summary>${ents}</details>` : ''}
     <details class="ent-filtros"${ENT_FILTROS_ABIERTO ? ' open' : ''}><summary><span class="ent-filtros-b">＋ Filtros${activos.length ? ` <i class="ent-filtros-n">${activos.length}</i>` : ''}</span>${resumenFiltros ? `<span class="ent-filtros-r">${resumenFiltros}</span>` : ''}</summary>
-      <div class="ent-filtros-panel">${filtrosCat}${filtrosA}${filtrosSes}</div></details>
-    ${diaHTML || comparar}${jornadaApilada ? comparar : ''}
-    ${grupo}
-    <details class="card ent-asist ent-lista"><summary><span class="h" style="margin:0">${ico('crono')}Lista de entrenamientos del periodo <span class="h-n">(${R.entrenamientos.length})</span></span><span class="dir-chev" aria-hidden="true">›</span></summary>
-      <p class="tiny muted" style="margin:8px 0 4px">Todos los entrenamientos que cumplen los filtros, uno a uno. Pulsa uno para ver sus tiempos.</p>${ents}</details>
-    ${asistencia}`}
-    <p class="small muted" style="margin-top:14px">Modo entrenador activo con ${esc(ENT.user && ENT.user.email)} · <a href="#" id="ent-salir">Salir del modo entrenador</a> · <a href="#" id="ent-act">Actualizar</a> · <a href="avisar.html">Enviar un aviso a las familias</a> · <a href="cronometro/">Abrir el cronómetro</a> · <a href="cronometro/manual.pdf" target="_blank" rel="noopener">Manual del cronómetro</a></p>`;
+      <div class="ent-filtros-panel">${filtrosCat}${filtrosA}${filtrosSes}</div></details>`}
+    ${pie}`;
   const fd = host.querySelector('.ent-filtros');   // si se deja abierto, sigue abierto al cambiar un filtro (se pliega al volver a entrar)
   if (fd) fd.addEventListener('toggle', () => { ENT_FILTROS_ABIERTO = fd.open; });
+  onChips(host, 'v', v => go({v, ...(v === 'asist' ? {prueba: ''} : {})})); onChips(host, 'co', v => go({co: v, dia: '', ses: '', sem: '', gs: '', gf: '', pr: '', cn: '', cev: ''}));
   onChips(host, 'cat', v => go({cat: v}));
   onChips(host, 'anio', v => go({anio: v}));
   onChips(host, 'estilo', v => go({estilo: v}));
   onChips(host, 'dias', v => go({dias: v}));
   onChips(host, 'cev', v => go({cev: v, cn: '', cd: '', ch: '', rl: ''}));
   onChips(host, 'gev', v => go({gev: v}));
-  onChips(host, 'dia', v => go({dia: v, ses: '', sa: '', sb: '', gs: '', gf: '', pr: '', cev: '', cd: '', ch: ''}));
   onChips(host, 'ses', v => go({ses: v, dia: v ? diaVer : f.dia, sa: '', sb: '', gs: '', gf: '', gr: '', pr: ''}));
   host.querySelectorAll('[data-jor-ses]').forEach(b => { b.onclick = () => go({ses: b.dataset.jorSes, dia: diaVer, sa: '', sb: '', gs: '', gf: '', gr: '', pr: ''}); });
+  if (f.v !== 'dia') graficaDia = null;
   if (graficaDia) { entMontarGraficaDia(host, graficaDia); entMontarParciales(host, graficaDia.tabla, f); }
   if (graficaDia) entMontarSimulacro(host, graficaDia.tabla);
   host.querySelectorAll('details[data-sec]').forEach(d => d.addEventListener('toggle', () => { if (d.open) entRecordar({pt: d.dataset.sec}); }));
-  if (comparaDatos) entMontarComparar(host, comparaDatos);
+  if (resDia && f.v === 'dia') ENTP.montaDia(host, T, resDia, tabla);
+  const cal = host.querySelector('[data-cal]'), otroDia = (dia, ses = '') => { ENT.verDia = true; go({v: 'dia', dia, ses, sa: '', sb: '', gs: '', gf: '', pr: '', cev: '', cd: '', ch: ''}); };
+  const prueba = host.querySelector('[data-ent-prueba]');
+  if (prueba) prueba.onchange = () => {
+    const valor = prueba.value;
+    const dia = entFiltrar(T, {...f, prueba: valor, estilo: 'all', ses: '', dia: diaVer}).length ? diaVer : '';
+    go({prueba: valor, dia, ses: '', estilo: 'all', sa: '', sb: '', gs: '', gf: '', pr: '', gev: '', cev: ''});
+  };
+  const fecha = host.querySelector('[data-ent-fecha]');
+  if (fecha) fecha.onchange = () => otroDia(fecha.value);
+  const buscar = host.querySelector('[data-ent-busca]');
+  if (buscar) buscar.oninput = () => {
+    const palabras = sinAc(buscar.value).trim().split(/\s+/).filter(Boolean);
+    let visibles = 0;
+    for (const fila of host.querySelectorAll('[data-ent-nombre]')) {
+      fila.hidden = !palabras.every(p => sinAc(fila.dataset.entNombre).includes(p));
+      if (!fila.hidden) visibles++;
+    }
+    host.querySelector('[data-ent-sin-coincidencias]').hidden = visibles > 0;
+  };
+  if (ENT.verDia) { ENT.verDia = false; const d = window.innerWidth < 900 && host.querySelector('#ent-dia'); if (d) requestAnimationFrame(() => d.scrollIntoView({block: 'start', behavior: 'smooth'})); }
+  if (cal) { const LS = host.querySelector('[data-cal-l]'), elegida = f.ses || (jornadaApilada ? '' : (sesSel || {}).sesId); EIN.calendario(cal, F0, diaVer, d => otroDia(d), m => { const X = RT.entrenamientos.filter(e => entDia(e.fecha).startsWith(m)); LS.innerHTML = X.map(e => EIN.filaEnt(e, e.sesId === elegida || (!elegida && entDia(e.fecha) === diaVer))).join(''); host.querySelector('[data-cal-t]').textContent = `${X.length === 1 ? 'El entreno' : `Los ${X.length} entrenos`} de ${EIN.MES[+m.slice(5) - 1]}`; }); LS.onclick = e => { const b = e.target.closest('[data-ed]'); if (b) otroDia(b.dataset.ed, b.dataset.es); }; }
+  if (!resDia) host.querySelectorAll('[data-edita]').forEach(b => { b.onclick = () => ENTE.deSesion(b.dataset.edita, T); });
+  ENTC.montaGrupo(host, F, gev); ENTP.montaForma(host, FO);
+  if (comparaDatos && f.v === 'dia') entMontarComparar(host, comparaDatos);
   const irC = host.querySelector('[data-ir-comparar]'), cC = host.querySelector('#ent-comparar');
   if (irC && cC) irC.onclick = () => irAElemento(cC);
   host.querySelectorAll('[data-href]').forEach(tr => tr.onclick = () => { location.hash = tr.dataset.href; });
-  host.querySelector('#ent-salir').onclick = async e => { e.preventDefault(); await entSalir(); entPreparar(host, () => pintarEntrenamientos(host, f)); };
-  host.querySelector('#ent-act').onclick = async e => { e.preventDefault(); await entCargar(true); pintarEntrenamientos(host, f); };
+  enlaza();
 }
 
 /* ── Ficha del nadador: sus entrenamientos (#nadador/<id>/entrenos) ── */
@@ -1301,43 +1391,15 @@ function pintarEntrenosNadador(app, s, p) {
   const host = app.querySelector('#ent-host'); if (!host) return;
   entPreparar(host, () => {
     const T = (ENT.T || []).filter(t => t.rfen === String(s.id));
-    if (!T.length) { host.innerHTML = '<div class="vacio">Todavía no tiene tiempos de entrenamiento.</div>'; return; }
-    const R = entResumen(T);
-    const evs = R.pruebas.map(x => x.ev);
-    const ev = evs.includes(p.ev) ? p.ev : evs[0];
-    const filas = ev ? entEvolucion(T, T[0].nId, ev) : [];
-    const mejor = filas.length ? Math.min(...filas.map(t => t.cs)) : null;
-    const comp = ev ? entMejorCompeticion(s, ev) : null;
-    const nSim = R.entrenamientos.filter(e => e.sim).length;
-    host.innerHTML = `
-      ${nSim ? `<div class="ent-aviso-sim"><b>Datos de simulación.</b> ${nSim} de ${R.entrenamientos.length} entrenamientos son de prueba y se borrarán antes de empezar con datos reales.</div>` : ''}
-      <div class="kpis" style="margin-bottom:12px">
-        <div class="kpi hl"><b>${R.entrenamientos.length}</b><span>entrenamientos</span></div>
-        <div class="kpi"><b>${R.tiempos}</b><span>tiempos</span></div>
-        <div class="kpi"><b>${R.pruebas.length}</b><span>pruebas</span></div>
-        <div class="kpi"><b>${dfmt(R.entrenamientos[0] ? entDia(R.entrenamientos[0].fecha) : '')}</b><span>último entreno</span></div>
-      </div>
-      ${ev ? `<div class="card">${chipsHTML('ev', R.pruebas.map(x => [x.ev, `${franja(x.ev)}${esc(x.ev)}`, x.n]), ev)}
-        ${(st => st ? `<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 0">
-          <div class="kpi"><b>${fmt(st.media)}</b><span>media (${st.veces} ${st.veces === 1 ? 'vez' : 'veces'})</span></div>
-          <div class="kpi"><b>${entPctMejora(st.mejoraPct)}</b><span>mejora desde el primero (${fmt(st.primero.cs)})</span></div>
-          <div class="kpi"><b>${entPct(st.tendencia)}</b><span>tendencia de sus últimos tiempos</span></div>
-        </div>` : '')(entStatsNadador(T, T[0].nId, ev))}
-        <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0">
-          <div class="kpi"><b>${fmt(mejor)}</b><span>mejor en entreno</span></div>
-          <div class="kpi"><b>${comp ? fmt(comp.cs) : '—'}</b><span>mejor en competición (25 m)${comp ? `<br>${entOrigen(comp)} · ${dfmt(comp.fecha)}` : ''}</span></div>
-        </div>
-        ${filas.length >= 2 ? evoChart(filas.map(t => [t.dia, t.cs, '', 'Entrenamiento']), null) : '<p class="empty">Con dos días de tiempos en esta prueba se verá su evolución.</p>'}
-        <div id="ent-parc-nad"></div>
-        <table class="rt" style="margin-top:8px"><tr><th>Entreno</th><th class="num">Tiempo</th><th>Parciales 50 m</th></tr>
-          ${[...T.filter(t => t.ev === ev)].sort((a, b) => b.fecha - a.fecha || b.ronda - a.ronda).map(t => `<tr${t.comp ? ' class="ent-fila-comp"' : ''}><td><b>${dfmt(t.dia)}</b> <span class="muted">${t.horaSerie || t.hora} · </span><b>serie ${esc(t.ronda)}</b>${entCompTag(t)}${t.sim ? ' <span class="tag ent-sim">Simulación</span>' : ''}${t.nota ? `<div class="tiny ent-nota">Nota: ${esc(t.nota)}</div>` : ''}${entCompararHTML(entComparar(T, t))}</td><td class="num"><b>${fmt(t.cs)}</b>${t.cs === mejor ? ' <span class="good tiny">mejor</span>' : ''}</td>
-            <td class="tiny">${t.parciales && t.parciales.length > 1 ? t.parciales.map((v, i, a) => v == null || (i && a[i - 1] == null) ? '—' : fmt(entCs(i ? v - a[i - 1] : v))).join(' · ') : ''}</td></tr>`).join('')}</table>
-      </div>` : ''}`;
-    onChips(host, 'ev', v => { location.hash = fichaHref(s, 'entrenos') + '?ev=' + encodeURIComponent(v); });
+    ENTE.avisa(() => { const y = window.scrollY; pintarEntrenosNadador(app, s, p); window.scrollTo(0, y); });
+    const suyo = () => { if (!esEntrenadorLocal()) return; const d = document.createElement('div'); d.className = 'pnl en'; d.innerHTML = EOB.caja(s); d.onclick = e => { if (EOB.pulsa(e)) e.stopPropagation(); }; host.prepend(d); };
+    if (!T.length) { host.innerHTML = '<div class="vacio">Todavía no tiene tiempos de entrenamiento.</div>'; suyo(); return; }
+    const ev = ENTP.ficha(host, s, T, p.ev, v => { location.hash = fichaHref(s, 'entrenos') + '?ev=' + encodeURIComponent(v); });
     // sus series de esta prueba con parciales: cada 50 frente a la anterior y a su mejor, y todas superpuestas
     const C = T.filter(t => t.ev === ev && entParciales(t)).sort((a, b) => a.fecha - b.fecha || a.ronda - b.ronda)
       .map(t => ({nom: `${dfmt(t.dia)} · serie ${t.ronda}`, corto: `${t.dia.slice(8)}/${t.dia.slice(5, 7)}·${t.ronda}`, sp: entParciales(t), paso: 50, t: t.cs}));
     const hp = host.querySelector('#ent-parc-nad');
-    if (C.length && hp) { hp.innerHTML = `<div class="h h-sub">${ico('crono')}Parciales de sus series</div><div></div>`; gParcPanel(hp.lastElementChild, C, {que: 'Serie', etiqueta: 'Serie'}); }
+    if (C.length && hp) { hp.innerHTML = `<div class="p-caja"><h2>Cada 50 metros</h2><p class="p-sub">${esc(ev)}</p><div></div></div>`; gParcPanel(hp.firstElementChild.lastElementChild, C, {que: 'Serie', etiqueta: 'Serie'}); }
+    suyo();
   });
 }

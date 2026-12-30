@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
 const DATA = { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } };
-const ctx = cargar(['comunes.js', 'iconos.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/directo.js'], structuredClone(DATA));
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'vistas/prueba-historia.js', 'vistas/familias.js', 'vistas/directo.js'], structuredClone(DATA));
 const cats = t => { ctx.__t = t; return evalIn(ctx, '[...(dirCatsDe(__t) || [])].sort().join(",")'); };
 const corto = t => { ctx.__t = t; return evalIn(ctx, 'dirNombreCorto(__t)'); };
 
@@ -56,10 +56,10 @@ import { fileURLToPath } from 'node:url';
 
 test('Alevín (calendario del entrenador): las próximas son exactamente las que le tocan', () => {
   const d = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../directo.json'), 'utf8'));
-  const prox = d.competiciones.filter(c => c.desde >= '2026-12-01' && (ctx.__c = c) && evalIn(ctx, "dirCompDeCat(__c, 'ALE')"));
-  assert.deepEqual(prox.map(c => c.desde), ['2026-12-19', '2027-01-29', '2027-02-27', '2027-04-10', '2027-05-15', '2027-05-29', '2027-06-18', '2027-07-08'],
+  const prox = d.competiciones.filter(c => c.desde >= '2027-01-01' && (ctx.__c = c) && evalIn(ctx, "dirCompDeCat(__c, 'ALE')"));
+  assert.deepEqual(prox.map(c => c.desde), ['2027-01-29', '2027-02-27', '2027-04-10', '2027-05-15', '2027-05-29', '2027-06-18', '2027-07-08'],
     prox.map(c => c.desde + ' ' + c.titulo).join(' | '));
-  // 19/12 3ª Liga zonal (Granada) · 29-31/1 Andalucía Alevín invierno (Cádiz) · 27/2, 10/4 y 29/5 Liga y Final (Torre del Mar) · 15/5 6ª Liga zonal (Granada) · 18-20/6 Andalucía Alevín verano (Sevilla) · 8-11/7 España
+  // desde enero: las ya nadadas salen del calendario · 29-31/1 Andalucía Alevín invierno (Cádiz) · 27/2, 10/4 y 29/5 Liga y Final (Torre del Mar) · 15/5 6ª Liga zonal (Granada) · 18-20/6 Andalucía Alevín verano (Sevilla) · 8-11/7 España
 });
 
 test('clasificación: por defecto como siempre; se pueden unir años y grupos (tiempos de FAN 1 y FAN 2 juntos)', () => {

@@ -5,7 +5,7 @@
 
 const TJ = {ancho: 1080, fondo: ['#0f3a6b', '#071a33'], oro: '#f2c94c', texto: '#ffffff', suave: '#9db6d6', linea: 'rgba(255,255,255,.12)'};
 const tjFuente = (peso, px) => `${peso} ${px}px -apple-system, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-const tjCorto = n => { const w = String(n || '').split(/\s+/).filter(Boolean), i = w.findIndex((t, k) => k > 0 && !/^(de|del|la|las|los|y)$/i.test(t)); return i > 0 ? w[0] + ' ' + w[i] : w[0] || ''; };   // nombre + primer apellido (sin partículas)
+const tjCorto = n => { const w = tildar(n || '').split(/\s+/).filter(Boolean), i = w.findIndex((t, k) => k > 0 && !/^(de|del|la|las|los|y)$/i.test(t)); return i > 0 ? w[0] + ' ' + w[i] : w[0] || ''; };   // nombre + primer apellido (sin partículas)
 const tjClub = n => String(n || '').replace(/^(C\.?\s?N\.?|C\.?D\.?N\.?|Club (Natacion|Natación))(?=\s)\s*/i, '').trim() || String(n || '');
 
 function tjLienzo(alto) {
@@ -81,7 +81,7 @@ function tjDestacados(R, rels = []) {
   const L = [], nm = x => tjCorto(x.nom), pbs = R.filter(x => x.pb), pods = R.filter(x => x.pos && x.pos <= 3), top = R.filter(x => x.pos && x.pos > 3 && x.pos <= 10);
   const mejor = pbs.slice().sort((a, b) => dirPct(a) - dirPct(b))[0];
   if (pbs.length) L.push(`${pbs.length} mejor${pbs.length > 1 ? 'es' : ''} marca${pbs.length > 1 ? 's' : ''} personal${pbs.length > 1 ? 'es' : ''} en ${R.length} carreras (${Math.round(pbs.length / R.length * 100)} %).`);
-  if (mejor) L.push(`Mayor mejora: ${nm(mejor)}, −${secs(-mejor.dif)} s en ${mejor.p.nombre} (${fmt(mejor.f.t)}).`);
+  if (mejor) L.push(`Mayor mejora: ${nm(mejor)}, ${tDif(mejor.dif)} en ${mejor.p.nombre} (${fmt(mejor.f.t)}).`);
   const rp = rels.filter(x => x.puesto && x.puesto <= 3);
   if (pods.length || rp.length) L.push(`${pods.length + rp.length} podio${pods.length + rp.length > 1 ? 's' : ''}: ${[...pods.slice(0, 4).map(x => `${nm(x)} (${x.pos}º ${x.p.nombre})`), ...rp.map(x => `relevo ${x.p.nombre} ${x.p.categoria || ''} (${x.puesto}º)`.replace(/\s+/g, ' '))].join(', ')}${pods.length > 4 ? '…' : '.'}`);
   if (top.length) L.push(`${top.length} carrera${top.length > 1 ? 's' : ''} entre los 10 primeros: ${top.slice(0, 3).map(x => `${nm(x)} (${x.pos}º)`).join(', ')}${top.length > 3 ? '…' : '.'}`);
@@ -270,7 +270,7 @@ function tjJornada(c, fecha) {
           tjTexto(x, tjCorto(r.nom), 27, y + 30, {x: xn, peso: 800, col: '#ffffff', max: W - gw - 120});
           tjTexto(x, fmt(r.f.t), 28, y + 30, {x: cx + W - (r.pb ? 28 : 0), alin: 'right', peso: 800, col: r.pb ? AMA : '#ffffff'});
           if (r.pb) tjTexto(x, '★', 26, y + 30, {x: cx + W - 9, alin: 'center', col: AMA});
-          const mejora = r.pb && r.dif != null ? ' · ★ −' + secs(-r.dif) + ' s' : '';
+          const mejora = r.pb && r.dif != null ? ' · ★ ' + tDif(r.dif) : '';
           const col2 = r.dst ? (r.dst.pasa ? (r.dst.letra === 'A' ? AMA : VERDE) : '#8fa8bd') : (r.letra === 'A' ? AMA : r.letra === 'B' ? VERDE : TX2);
           tjTexto(x, r.l2 + mejora, 18, y + 55, {x: xn, col: col2, peso: r.dst && r.dst.pasa || r.letra ? 700 : 500, max: W - gw});
           if (i < g.items.length - 1) { x.fillStyle = LIN; x.fillRect(cx, y + HF - 7, W, 1); }
@@ -410,21 +410,33 @@ function tjCompeticion(c) {
 /* Ventana con la tarjeta como imagen (se puede mantener pulsada para guardarla) y botón de compartir/guardar */
 function tarjetaAbrir(c, spec) {
   if (!c || !c.lenex || typeof abrirVentana !== 'function') return false;
-  const m = /^(jd|[sjc]):(.+)$/.exec(spec || ''); if (!m) return false;
+  const m = /^(jd|[sjcgn]):(.+)$/.exec(spec || ''); if (!m) return false;
+  const gN = m[1] === 'n' ? (([f, id]) => ({fecha: f, g: {nombre: tjCorto(SW[id] ? SW[id].n : ''), ids: SW[id] ? [String(id)] : []}}))(m[2].split(':')) : null, opN = {club: TJ_CLUB_N};
+  if (m[1] === 'g' || m[1] === 'n') {      // grupo: necesita el análisis (si aún no se ha pedido, se pide y se vuelve a intentar) y que haya grupo elegido
+    if (ANALISIS === undefined) { analisisCargar().then(() => tarjetaAbrir(c, spec)); return true; }
+    if (m[1] === 'g' && !grupoLeer().ids.length) { grupoEditar(c, m[2]); return true; }
+    if (m[1] === 'n' && !gN.g.ids.length) return false;
+  }
   let cv, nombre = 'cna-resultados';
   if (m[1] === 's') {
     const [pid, n] = [m[2].replace(/:\d+$/, ''), Number((/:(\d+)$/.exec(m[2]) || [])[1])], p = c.lenex.pruebas.find(q => String(q.id || q.num) === pid);
     if (!p || !n) return false; cv = tjSerie(c, p, n); nombre = `cna-${p.nombre.replace(/\W+/g, '-')}-serie-${n}`;
   } else if (m[1] === 'c') { cv = tjCompeticion(c); nombre = 'cna-resumen-campeonato';
+  } else if (m[1] === 'g') { cv = tjGrupo(c, m[2], grupoLeer()); nombre = 'cna-resumen-grupo-' + m[2];
+  } else if (m[1] === 'n') { cv = tjGrupo(c, gN.fecha, gN.g, opN); nombre = 'cna-resumen-' + gN.g.nombre.replace(/\W+/g, '-') + '-' + gN.fecha;
   } else { if (!/^\d{4}-\d{2}-\d{2}$/.test(m[2])) return false; cv = m[1] === 'jd' ? tjJornadaDetalle(c, m[2]) : tjJornada(c, m[2]); nombre = `cna-resumen-${m[2]}${m[1] === 'jd' ? '-detalle' : ''}`; }
   const cvs = Array.isArray(cv) ? cv : [cv], urls = cvs.map(q => q.toDataURL('image/png')), url = urls[0];
   abrirVentana(() => {
     const box = document.querySelector('#modal .box');
-    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'c' ? 'Resumen del campeonato' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
+    box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">${m[1] === 's' ? 'Serie terminada' : m[1] === 'g' ? esc(grupoLeer().nombre) : m[1] === 'n' ? esc('Resumen de ' + gN.g.nombre) : m[1] === 'c' ? 'Resumen del campeonato' : m[1] === 'jd' ? 'Resumen de la jornada · detalle' : 'Resumen de la jornada'}</h1>
       ${cvs.length > 1 ? `<p class="small muted" style="margin:6px 0 0">Son ${cvs.length} imágenes, cada una cabe en la pantalla del móvil. «Compartir o guardar» las envía todas juntas.</p>` : ''}
       ${urls.map((u, i) => `<img src="${u}" alt="Tarjeta de resultados${cvs.length > 1 ? ` ${i + 1} de ${cvs.length}` : ''}" style="width:100%;height:auto;border-radius:12px;margin:10px 0;display:block">`).join('')}
-      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar${cvs.length > 1 ? ` (${cvs.length} imágenes)` : ''}</button>${m[1] === 's' || m[1] === 'c' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
+      <div class="fam-botones"><button type="button" class="btn" data-tj-comp>Compartir o guardar${cvs.length > 1 ? ` (${cvs.length} imágenes)` : ''}</button>${m[1] === 'g' ? '<button type="button" class="btn ghost" data-tj-wa>Enviar el texto por WhatsApp</button><button type="button" class="btn ghost" data-tj-grupo>Cambiar el grupo</button>' : m[1] === 'n' ? '<button type="button" class="btn ghost" data-tj-wa>Enviar el texto por WhatsApp</button>' : ''}${m[1] === 's' || m[1] === 'c' || m[1] === 'n' ? '' : `<button type="button" class="btn ghost" data-tj-otra>${m[1] === 'jd' ? 'Ver el resumen para compartir' : 'Ver el detalle completo'}</button>`}</div>
+      ${m[1] === 'n' ? `<label class="ent-sw" style="margin:6px 0"><input type="checkbox" data-tj-club${TJ_CLUB_N ? ' checked' : ''}>Con la crónica del club como primera página</label>` : ''}
       <p class="tiny muted">También puedes mantener pulsada una imagen para guardarla.</p>`;
+    const ck = box.querySelector('[data-tj-club]'); if (ck) ck.onchange = () => { TJ_CLUB_N = ck.checked; closeEvo(); setTimeout(() => tarjetaAbrir(c, spec), 50); };
+    const wa = box.querySelector('[data-tj-wa]'); if (wa) wa.onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(m[1] === 'n' ? tjGrupoTexto(c, gN.fecha, gN.g, opN) : tjGrupoTexto(c, m[2], grupoLeer())), '_blank', 'noopener');
+    const gr = box.querySelector('[data-tj-grupo]'); if (gr) gr.onclick = () => { closeEvo(); setTimeout(() => grupoEditar(c, m[2]), 50); };
     const otra = box.querySelector('[data-tj-otra]'); if (otra) otra.onclick = () => tarjetaAbrir(c, (m[1] === 'jd' ? 'j:' : 'jd:') + m[2]);
     box.querySelector('[data-tj-comp]').onclick = async () => {
       const blobs = await Promise.all(cvs.map(q => new Promise(ok => q.toBlob(ok, 'image/png')))), files = blobs.map((b, i) => new File([b], nombre + (blobs.length > 1 ? `-${i + 1}de${blobs.length}` : '') + '.png', {type: 'image/png'}));
@@ -436,13 +448,152 @@ function tarjetaAbrir(c, spec) {
   return true;
 }
 
+
+/* ── Resumen de un GRUPO de nadadores (p. ej. el grupo de un hijo) en una jornada, para compartir por WhatsApp ──
+   El grupo se guarda solo en este dispositivo. Cada nadador lleva sus carreras (tiempo, mejora frente a su mejor marca, ritmo y puesto) y un
+   texto: el análisis hecho por Claude tras la competición (analisis.json) o, si aún no está, uno automático con reglas fijas. */
+const GRUPO_LS = 'cna_grupo';
+let TJ_CLUB_N = true;
+
+/* Análisis «nuevo / ya leído»: cada móvil recuerda qué análisis ya ha visto. Nuevo = arriba del todo y abierto; ya leído = plegado (se ve el título y se abre al tocar). */
+const ANA_VISTO_LS = 'cna_ana_visto';
+const anaVistos = () => { try { return new Set(JSON.parse(localStorage.getItem(ANA_VISTO_LS) || '[]')); } catch (e) { return new Set(); } };
+function anaMarcar(clave) { const v = anaVistos(); v.add(clave); try { localStorage.setItem(ANA_VISTO_LS, JSON.stringify([...v].slice(-300))); } catch (e) {} }
+const anaReciente = a => !!(a && a.fecha) && (Date.now() - Date.parse(a.fecha)) / 864e5 <= 21;      // solo se anuncia como «nuevo» durante 3 semanas
+/* Se da por leído cuando el bloque se ve (≥ 60 %) un segundo y medio seguido */
+function anaAlVer(el, clave) {
+  if (!('IntersectionObserver' in window)) { anaMarcar(clave); return; }
+  let t = null; const ver = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting && (e.intersectionRatio >= .6 || e.intersectionRect.height >= Math.min(420, e.boundingClientRect.height * .6))) { if (!t) t = setTimeout(() => { anaMarcar(clave); ver.disconnect(); el.classList.remove('ana-nueva'); const p = el.querySelector('.ana-pill'); if (p) p.remove(); }, 1500); }
+    else if (t) { clearTimeout(t); t = null; }
+  }), {threshold: [0, .3, .6, 1]});
+  ver.observe(el);
+}
+      // resumen de un solo nadador: ¿con la crónica del club como primera página?
+function grupoLeer() {
+  try { const g = JSON.parse(localStorage.getItem(GRUPO_LS) || 'null'); if (g && Array.isArray(g.ids)) return {nombre: String(g.nombre || 'Mi grupo').slice(0, 40), ids: g.ids.map(String).filter(x => Object.hasOwn(SW, x)).slice(0, 8)}; } catch (e) {}
+  return {nombre: 'Mi grupo', ids: []};
+}
+const grupoGuardar = g => { try { localStorage.setItem(GRUPO_LS, JSON.stringify({nombre: g.nombre, ids: [...new Set(g.ids.map(String))].slice(0, 8)})); } catch (e) {} };
+/* Análisis hecho por Claude (analisis.json: {"<id de competición>": {club, nadadores: {"<id RFEN>": texto}, grupo: {…}}}); undefined = aún sin pedir */
+let ANALISIS;
+const analisisCargar = () => ANALISIS !== undefined ? Promise.resolve(ANALISIS) : fetch('analisis.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => (ANALISIS = d || {}));
+const tjDif = cs => (cs < 0 ? '−' : '+') + secs(cs);
+const tjDist = nombre => { const m = /^(\d+)\s*m?\b/i.exec(String(nombre || '')); return m ? Number(m[1]) : 0; };
+const tjRitmo = r => { const d = tjDist(r.p.nombre); return d >= 200 && r.f.t ? Math.round(r.f.t / d * 50) : 0; };      // cs por 50 m, solo en 200 m o más
+/* Texto automático de un nadador (reglas fijas sobre sus resultados del día); solo cosas verificables */
+function tjTextoAuto(R, nombre) {
+  if (!R.length) return `${nombre} no tiene carreras con tiempo este día.`;
+  const pb = R.filter(r => r.pb), fr = tjCorto(nombre).split(' ')[0], pods = R.filter(r => r.pos && r.pos <= 3);
+  const L = [`${fr} nadó ${R.length} prueba${R.length === 1 ? '' : 's'}${pb.length ? ` y mejoró su marca en ${pb.length === R.length && R.length > 1 ? 'todas' : pb.length}` : ''}.`];
+  if (pb.length) { const m = pb.reduce((a, b) => b.dif < a.dif ? b : a); L.push(`La mayor mejora, en ${m.p.nombre}: ${tDif(m.dif)} respecto a su mejor marca.`); }
+  else { const cerca = R.filter(r => r.dif != null).sort((a, b) => a.dif - b.dif)[0]; if (cerca) L.push(`Lo más cerca de su mejor marca: ${cerca.p.nombre}, a ${tDif(cerca.dif)}.`); }
+  if (pods.length) L.push(`Subió al podio en ${pods.map(r => r.p.nombre).join(', ')}.`);
+  return L.join(' ');
+}
+function tjGrupoDatos(c, fecha, g) {
+  const R = tjCarrerasDia(c, fecha), SIN = tjSinTiempoDia(c, fecha), ia = (ANALISIS && ANALISIS[String(c.id)]) || null;
+  return g.ids.map(id => {
+    const rs = R.filter(x => String(x.f.rfen) === id).sort((a, b) => (a.p.hora || '').localeCompare(b.p.hora || '') || a.p.num - b.p.num), sin = SIN.filter(x => String(x.f.rfen) === id), nom = SW[id].n;
+    return {id, nom, rs, sin, txt: (ia && ia.nadadores && ia.nadadores[id]) || tjTextoAuto(rs, nom), ia: !!(ia && ia.nadadores && ia.nadadores[id])};
+  });
+}
+function tjLineasN(x, t, px, ancho) { x.font = tjFuente(500, px); let l = '', n = 1; String(t).split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (x.measureText(q).width > ancho && l) { n++; l = w; } else l = q; }); return n; }
+function tjGrupo(c, fecha, g, op = {}) {
+  const D = tjGrupoDatos(c, fecha, g), ctx0 = tjLienzo(10).x, HR = 74, TXTP = 25, LH = 34;
+  const parrs = d => String(d.txt).split(/\n\s*\n/), altTxt = d => parrs(d).reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 900) * LH + 14, -14), f2 = cs => fmt(cs);
+  const alt = d => 92 + d.rs.length * HR + d.sin.length * 54 + (d.rs.length || d.sin.length ? 0 : 40) + 30 + altTxt(d) + 40;
+  // primera página: la crónica del club de esa jornada (si ya está en analisis.json)
+  const ana = (ANALISIS && ANALISIS[String(c.id)]) || null, parrClub = ana && ana.club && op.club !== false ? String(ana.club).split(/\n\s*\n/) : [];
+  const altClub = parrClub.length ? 96 + parrClub.reduce((a, t) => a + tjLineasN(ctx0, t, TXTP, 940) * LH + 18, 0) + 26 : 0;
+  const total = altClub + D.reduce((a, d) => a + alt(d), 0), alto = 300 + total + 190, {cv, x} = tjLienzo(alto), cortes = [];
+  const d0 = fecha === '*' ? null : new Date(fecha + 'T12:00:00'), dia = d0 ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d0.getDay()] + ' ' + d0.getDate() + '/' + (d0.getMonth() + 1) : 'toda la competición';
+  tjCabecera(x, c, g.nombre, 'Resumen · ' + dia + ' · ' + g.ids.length + ' nadador' + (g.ids.length === 1 ? '' : 'es'));
+  let y = 280;
+  if (altClub) {
+    x.fillStyle = 'rgba(242,201,76,.10)'; x.fillRect(40, y, TJ.ancho - 80, altClub - 18);
+    x.fillStyle = TJ.oro; x.fillRect(40, y, 6, altClub - 18);
+    tjTexto(x, 'LA JORNADA DEL CLUB', 22, y + 46, {x: 64, peso: 800, col: TJ.oro});
+    let yc = y + 90; parrClub.forEach(t => { yc = tjParrafo(x, t, TXTP, yc, 940, 64, TJ.texto, LH) + 18; });
+    tjTexto(x, 'Análisis de Claude', 18, y + altClub - 30, {x: 1016, alin: 'right', col: TJ.suave});
+    y += altClub;
+  }
+  D.forEach(d => {
+    cortes.push(y - 14); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(40, y, TJ.ancho - 80, alt(d) - 18);
+    const pbs = d.rs.filter(r => r.pb).length;
+    tjTexto(x, tjCorto(d.nom), 38, y + 56, {x: 64, peso: 800, max: 640});
+    tjTexto(x, d.rs.length ? `${d.rs.length} carrera${d.rs.length === 1 ? '' : 's'}${pbs ? ` · ${pbs} ★` : ''}` : 'sin carreras', 24, y + 54, {x: 1016, alin: 'right', col: pbs ? TJ.oro : TJ.suave});
+    let yy = y + 92;
+    d.rs.forEach(r => {
+      x.fillStyle = TJ.linea; x.fillRect(64, yy - 6, TJ.ancho - 128, 1);
+      tjTexto(x, r.p.nombre + (r.fase ? ' · ' + r.fase : ''), 27, yy + 30, {x: 64, peso: 700, max: 470});
+      const rit = tjRitmo(r), serie = r.enSerie && r.deSerie > 1 ? `${r.enSerie}º de ${r.deSerie} en su serie` : '';
+      tjTexto(x, [rit ? `ritmo ${f2(rit)} / 50 m` : '', serie].filter(Boolean).join(' · '), 20, yy + 58, {x: 64, col: TJ.suave, max: 560});
+      tjTexto(x, f2(r.f.t), 33, yy + 38, {x: 760, alin: 'right', peso: 800, col: r.pb ? TJ.oro : TJ.texto});
+      if (r.pb) tjTexto(x, '★', 28, yy + 38, {x: 792, alin: 'center', col: TJ.oro});
+      if (r.dif != null) tjTexto(x, tjDif(r.dif), 22, yy + 62, {x: 760, alin: 'right', col: r.dif <= 0 ? '#5ee6a8' : '#ffb27a'});
+      if (r.pos) tjInsignia(x, r.pos, 990, yy + 34, false); else if (r.puesto) tjTexto(x, r.puesto + 'º', 26, yy + 42, {x: 1000, alin: 'right', col: TJ.suave});
+      yy += HR;
+    });
+    d.sin.forEach(r => { tjTexto(x, r.p.nombre, 24, yy + 30, {x: 64, col: TJ.suave, max: 520}); tjTexto(x, r.txt, 24, yy + 30, {x: 1000, alin: 'right', peso: 800, col: r.nunca ? TJ.suave : '#ff8f8f'}); yy += 54; });
+    if (!d.rs.length && !d.sin.length) yy += 40;
+    yy += 14; x.fillStyle = TJ.oro; x.fillRect(64, yy - 4, 4, altTxt(d) + 6);
+    yy += 22; parrs(d).forEach((t, k) => { yy = tjParrafo(x, t, TXTP, yy, 900, 86, TJ.texto, LH) + (k < parrs(d).length - 1 ? 14 : 0); });
+    if (d.ia) tjTexto(x, 'Análisis de Claude', 18, yy + 4, {x: 1016, alin: 'right', col: TJ.suave});
+    y += alt(d);
+  });
+  tjTexto(x, '★ mejor marca personal · verde = más rápido que su mejor marca · medalla = podio', 19, alto - 74, {x: 60, col: TJ.suave, max: 960});
+  tjPie(x, alto); return tjPaginar(cv, c, g.nombre, cortes, alto - 190);
+}
+/* Mensaje de WhatsApp con el mismo resumen en texto */
+function tjGrupoTexto(c, fecha, g, op = {}) {
+  const D = tjGrupoDatos(c, fecha, g), d0 = fecha === '*' ? null : new Date(fecha + 'T12:00:00'), dia = d0 ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d0.getDay()] + ' ' + d0.getDate() + '/' + (d0.getMonth() + 1) : '';
+  const L = [`*${g.nombre}* · ${String(c.titulo || '').replace(/\s*\(provisional\)/i, '')}${dia ? ' (' + dia + ')' : ''}`, ''];
+  const ana = (ANALISIS && ANALISIS[String(c.id)]) || null;
+  if (ana && ana.club && op.club !== false) L.push(ana.club, '');
+  D.forEach(d => {
+    L.push(`*${tjCorto(d.nom)}*`);
+    d.rs.forEach(r => { const rit = tjRitmo(r); L.push(`• ${r.p.nombre}: ${fmt(r.f.t)}${r.pb ? ' ★' : ''}${r.dif != null ? ` (${tjDif(r.dif)})` : ''}${rit ? ` · ritmo ${fmt(rit)}/50` : ''}${r.puesto ? ` · ${r.puesto}º` : ''}`); });
+    d.sin.forEach(r => L.push(`• ${r.p.nombre}: ${r.txt}`));
+    L.push(d.txt, '');
+  });
+  return L.join('\n').replace(/(\d)\.(\d)/g, '$1,$2') + `\n${COMPARTIR_WEB}#directo?c=${Number(c.id)}`;
+}
+/* Elegir el grupo: buscador, lista de elegidos (se quitan con un toque) y nombre. Al guardar, abre el resumen del día */
+function grupoEditar(c, fecha, alGuardar) {      // alGuardar: desde el directo se vuelve a la vista del grupo en vez de abrir el resumen
+  const g = grupoLeer();
+  abrirVentana(() => {
+    const box = document.querySelector('#modal .box');
+    const pinta = () => {
+      box.innerHTML = `<button class="close" onclick="closeEvo()">Cerrar ✕</button><h1 style="font-size:1.2rem;font-weight:900">Mi grupo de nadadores</h1>
+        <p class="small muted" style="margin:6px 0 10px">Elige hasta 8 nadadores (por ejemplo, el grupo de entreno de tu hijo). Se guarda solo en este móvil.</p>
+        <input class="search" data-g-nom type="text" value="${esc(g.nombre)}" maxlength="40" aria-label="Nombre del grupo" style="margin-bottom:8px">
+        <div class="fam" data-g-sel>${g.ids.map(id => `<button type="button" data-g-quita="${esc(id)}"><b>${esc(String(SW[id].n).split(' ')[0])}</b><small>quitar ✕</small></button>`).join('') || '<span class="muted small">Aún no hay nadadores en el grupo.</span>'}</div>
+        <input class="search" data-g-q type="search" placeholder="Busca un nadador por su nombre…" autocomplete="off" style="margin-top:10px"><div class="lista" data-g-l style="margin-top:6px"></div>
+        <div class="fam-botones" style="margin-top:12px"><button type="button" class="btn" data-g-ok${g.ids.length ? '' : ' disabled'}>${alGuardar ? 'Guardar grupo' : 'Guardar y ver el resumen'}</button></div>`;
+      const nom = box.querySelector('[data-g-nom]'); nom.oninput = () => { g.nombre = nom.value.trim() || 'Mi grupo'; };
+      box.querySelectorAll('[data-g-quita]').forEach(b => b.onclick = () => { g.ids = g.ids.filter(i => i !== b.dataset.gQuita); pinta(); });
+      const q = box.querySelector('[data-g-q]'), lista = box.querySelector('[data-g-l]');
+      q.oninput = () => { const v = sinAc(q.value.trim()); if (v.length < 2) { lista.textContent = ''; return; }
+        const L = DATA.swimmers.filter(s => sinAc(s.n).includes(v) && !g.ids.includes(String(s.id))).sort((a, b) => a.n.localeCompare(b.n)).slice(0, 8);
+        lista.innerHTML = L.map(s => `<button class="fila" data-g-add="${s.id}"><span><b>${esc(s.n)}</b><br><span class="muted">${s.y}${s.catl ? ' · ' + esc(s.catl) : ''}</span></span><span class="dcha">Añadir ›</span></button>`).join('') || '<div class="vacio">Ningún nadador con ese nombre.</div>';
+        lista.querySelectorAll('[data-g-add]').forEach(b => b.onclick = () => { if (g.ids.length < 8) { g.ids.push(String(b.dataset.gAdd)); pinta(); } }); };
+      box.querySelector('[data-g-ok]').onclick = () => { grupoGuardar(g); closeEvo(); setTimeout(() => alGuardar ? alGuardar() : tarjetaAbrir(c, 'g:' + fecha), 50); };
+    };
+    pinta(); abrirModal();
+  });
+}
+
 /* ── Avisos desde el directo: campanita en cada serie y en el nadador del club ── */
 const AV_PROXY = () => (typeof DIR_PROXY === 'string' && DIR_PROXY) || 'https://cna-directo.andrescovidelpi.workers.dev';
 const avLlamar = (a, o) => fetch(AV_PROXY() + '/?push=' + a, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(o)}).then(r => r.json());
 const avBtn = (clave, texto) => `<button type="button" class="av-b" data-av="${esc(clave)}" aria-pressed="false" aria-label="${esc(texto)}" title="${esc(texto)}">${ico('campana')}</button>`;
 let AV_ESTADO = null;
+let AV_COLGADO = false;      // Safari del iPhone a veces no contesta nunca a getRegistration/getSubscription: con tiempo máximo la campanita avisa en vez de quedarse muda
+const avTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), ms))]);
 async function avSub() {
-  try { if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null; const r = await navigator.serviceWorker.getRegistration(); return r ? await r.pushManager.getSubscription() : null; } catch (e) { return null; }
+  try { if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null; const r = await avTiempo(navigator.serviceWorker.getRegistration(), 5000); AV_COLGADO = false; return r ? await avTiempo(r.pushManager.getSubscription(), 5000) : null; }
+  catch (e) { AV_COLGADO = /tiempo/.test(String(e && e.message)); return null; }
 }
 async function avEstado(forzar) {
   if (AV_ESTADO && !forzar && Date.now() - AV_ESTADO.t < 20e3) return AV_ESTADO;
@@ -475,9 +626,19 @@ async function avActivar() {
     return await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: avB64(AV_CLAVE)});
   } catch (x) { avAviso('No se pudieron activar los avisos.', 'avisos.html', 'Probar aquí'); return null; }
 }
+/* La campanita y la página de avisos comparten lo guardado en este móvil: así la tarjeta «Activar» del Resumen no sigue saliendo a quien ya los tiene */
+function avRecordar(id, on) {
+  try {
+    const L = Object.assign({ids: [], nombres: {}, cats: {}}, JSON.parse(localStorage.getItem('cna_avisos') || '{}')), s = Object.hasOwn(SW, id) ? SW[id] : null;
+    L.ids = (L.ids || []).map(String).filter(x => x !== String(id));
+    if (on) { L.ids.push(String(id)); if (s) { (L.nombres = L.nombres || {})[id] = String(s.n).split(' ')[0]; (L.cats = L.cats || {})[id] = s.cat || ''; } }
+    localStorage.setItem('cna_avisos', JSON.stringify(L));
+  } catch (e) { /* sin almacenamiento */ }
+}
 async function avAlternar(b) {
   let e, nuevo = false;
   if (await avSub()) e = await avEstado(true);
+  else if (AV_COLGADO) { avAviso('El móvil no responde a los avisos.', 'avisos.html', 'Reparar'); return; }
   else { b.disabled = true; const sub = await avActivar(); b.disabled = false; if (!sub) return; e = AV_ESTADO = {t: Date.now(), sub, est: null}; nuevo = true; }
   const [t, v] = [b.dataset.av.slice(0, 2), b.dataset.av.slice(3)], cid = new URLSearchParams(location.hash.split('?')[1] || '').get('c') || '';
   const est = e.est || {ids: [], cats: [], sr: [], tipos: {}}, ids = [...(est.ids || [])], sr = [...(est.sr || [])], cats = [...(est.cats || [])];
@@ -488,6 +649,7 @@ async function avAlternar(b) {
   try {
     const r = await avLlamar('alta', {sub: e.sub.toJSON(), ids, cats, sr, tipos: Object.keys(est.tipos || {}).length ? est.tipos : AV_TIPOS});
     if (!r.ok) throw new Error(r.error || 'error');
+    if (t === 'id') avRecordar(v, !quita);
     AV_ESTADO = null; b.classList.toggle('on', !quita); b.setAttribute('aria-pressed', quita ? 'false' : 'true');
     avAviso((nuevo ? 'Avisos activados. ' : '') + (quita ? 'Aviso quitado.' : t === 'sr' ? 'Te avisaremos cuando termine esta serie.' : 'Te avisaremos de este nadador.'));
   } catch (x) { avAviso('No se pudo guardar. ¿Hay conexión?'); }

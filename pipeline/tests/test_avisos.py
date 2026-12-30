@@ -28,7 +28,7 @@ def calc_personal(*a, **k):
 
 class TestAvisos(unittest.TestCase):
     def test_formato_de_tiempo(self):
-        self.assertEqual((A.fmt(10814), A.fmt(4152), A.fmt(6000)), ('1:48.14', '41.52', '1:00.00'))
+        self.assertEqual((A.fmt(10814), A.fmt(4152), A.fmt(6000)), ('1:48,14', '41,52', '1:00,00'))
 
     def test_resultado_con_puesto_en_su_serie_y_total_provisional(self):
         p = prueba('p1', 1, '100 Braza', [fila(1, 3, 'Ana Perez', None, 9000), fila(1, 4, 'BENICIO VAZQUEZ', '6200218', 9500, 2), fila(2, 4, 'Luis Gil', None, None), fila(2, 5, 'Pepe Gil', None, None)])
@@ -47,9 +47,9 @@ class TestAvisos(unittest.TestCase):
         m, est = calc_personal(d(9000, None, None), est, '2026-11-28'); self.assertEqual(m, [])            # sigue «pronto», no se repite
         m, est = calc_personal(d(9000, 9100, None), est, '2026-11-28'); self.assertEqual([x['titulo'] for x in m], ['Benicio sale ahora'])
         m, est = calc_personal(d(9000, 9100, 10814), est, '2026-11-28')
-        self.assertEqual([x['tipo'] for x in m], ['res', 'resumen']); self.assertIn('100 Braza: 1:48.14 · 3º de 3 en el total de la prueba', m[0]['cuerpo'])
+        self.assertEqual([x['tipo'] for x in m], ['res', 'resumen']); self.assertIn('100 Braza: 1:48,14 · 3º de 3 en el total de la prueba', m[0]['cuerpo'])
         self.assertEqual(m[1]['titulo'], 'Benicio ha terminado: resumen de la jornada')
-        self.assertEqual(m[1]['cuerpo'], '100 Braza 1:48.14 (3º de 3). Toca para ver el resumen completo.')
+        self.assertEqual(m[1]['cuerpo'], '100 Braza 1:48,14 (3º de 3). Toca para ver el resumen completo.')
         self.assertEqual(m[1]['url'], 'club.html#nadador/6200218/resultados')
         m, est = calc_personal(d(9000, 9100, 10814), est, '2026-11-28'); self.assertEqual(m, [])           # nada se repite
 
@@ -74,7 +74,7 @@ class TestAvisos(unittest.TestCase):
         m, _ = calc_personal(d, {'comps': {'77': '2026-11-28'}}, '2026-11-28'); self.assertIn('descalificado', m[0]['cuerpo'])
         pr = [prueba('p' + str(i), i, f'{50 * i} Libre', [fila(1, 1, 'BENICIO X', '6200218', 3000 + i, 1)], hora=f'1{i}:00') for i in range(1, 6)]
         m, _ = calc_personal(comp(pr), {'comps': {'77': '2026-11-28'}}, '2026-11-28')
-        self.assertEqual([x['cuerpo'] for x in m if x['tipo'] == 'resumen'], ['50 Libre 0:30.01 (1º de 1); 100 Libre 0:30.02 (1º de 1); 150 Libre 0:30.03 (1º de 1); 200 Libre 0:30.04 (1º de 1) y 1 más. Toca para ver el resumen completo.'.replace('0:30', '30')])
+        self.assertEqual([x['cuerpo'] for x in m if x['tipo'] == 'resumen'], ['50 Libre 0:30,01 (1º de 1); 100 Libre 0:30,02 (1º de 1); 150 Libre 0:30,03 (1º de 1); 200 Libre 0:30,04 (1º de 1) y 1 más. Toca para ver el resumen completo.'.replace('0:30', '30')])
         _, est = calc_personal({'competiciones': []}, {'comps': {'1': '2026-01-01'}, 'enviados': ['r|1|p|1']}, '2026-11-28'); self.assertEqual((est['comps'], est['enviados']), ({}, []))
 
     def test_serie_terminada_va_a_quien_la_sigue_y_con_foto(self):
@@ -82,7 +82,7 @@ class TestAvisos(unittest.TestCase):
         m, est = A.calcular(comp([p]), {'comps': {'77': '2026-11-28'}}, '2026-11-28')
         s = [x for x in m if x.get('sr')]
         self.assertEqual(len(s), 1); self.assertEqual(s[0]['sr'], ['77|p1|1']); self.assertEqual(s[0]['url'], 'club.html#directo?c=77&tarjeta=s:p1:1')
-        self.assertIn('1º Ana 1:30.00', s[0]['cuerpo']); self.assertNotIn('ids', s[0])
+        self.assertIn('1º Ana 1:30,00', s[0]['cuerpo']); self.assertNotIn('ids', s[0])
         m, _ = A.calcular(comp([p]), est, '2026-11-28'); self.assertEqual([x for x in m if x.get('sr')], [])      # no se repite
 
     def test_jornada_terminada_un_aviso_del_club_con_foto(self):
@@ -208,7 +208,7 @@ class TestResumenJornada(unittest.TestCase):
             p['fecha'] = '2026-12-11'
         c = {'id': 7, 'titulo': 'Cto', 'desde': '2026-12-10', 'hasta': '2026-12-13', 'lenex': {'pruebas': [elim, fin, rel]}}
         t = R.resumen({'competiciones': [c]}, date(2026, 12, 11))
-        self.assertIn('2 podios · 1 relevo', t); self.assertIn('Relevo 4x100 Libre Junior Masc.', t); self.assertIn('2º · 3:37.61  (Oscar 52.61 · Luis 54.94)', t)
+        self.assertIn('2 podios · 1 relevo', t); self.assertIn('Relevo 4x100 Libre Junior Masc.', t); self.assertIn('2º · 3:37,61  (Oscar 52,61 · Luis 54,94)', t)
         self.assertIn('NADARON MÁS DE UNA VEZ: Oscar Lowe (2)', t)
 
 
@@ -265,6 +265,20 @@ class TestFinalesAB(unittest.TestCase):
         mapa = A.cats_por_nac([elim, fin])
         self.assertEqual(A.letra_final(fin, fin['filas'][0], mapa), '')      # una sola serie en su categoría: final única
         self.assertEqual(A.letra_final(fin, fin['filas'][1], mapa), '')
+    def test_tarde_no_avisa_por_la_manana(self):
+        def d(manana, tarde1=None, sesion2='2', hora2='16:00', fecha2='2026-11-28'):
+            b = prueba('p2', 2, '100 Libre', [fila(1, 4, 'Luis Gil', None, tarde1), fila(2, 4, 'BENICIO VAZQUEZ', '6200218')], sesion2, hora2)
+            b['fecha'] = fecha2
+            return comp([prueba('p1', 1, '100 Braza', [fila(i + 1, 4, 'Ana Perez', None, t) for i, t in enumerate(manana)]), b])
+        def antes(x, hora=10):
+            return [y['titulo'] for y in A.calcular(x, {'comps': {'77': '2026-11-28'}}, '2026-11-28', hora)[0] if y['tipo'] == 'antes']
+        self.assertEqual(antes(d([9000, None, None, None])), [])                           # quedan 3 de la mañana + 1 de la tarde
+        self.assertEqual(antes(d([9000, 9000, 9000, None])), ['Benicio nada pronto'])
+        self.assertEqual(antes(d([9000, None, None, None], 7000)), ['Benicio sale ahora'])   # la tarde ya empezó: lo que falta de la mañana es un resultado sin publicar
+        self.assertEqual(antes(d([9000, None, None, None]), 16), ['Benicio nada pronto'])    # ya es la hora de la tarde
+        self.assertEqual(antes(d([9000, None, None, None], None, 'FAN 2', '10:05')), ['Benicio nada pronto'])   # en paralelo: cada grupo lleva su cuenta
+        self.assertEqual(antes(d([9000, 9000, 9000, 9000], None, '2', '10:00', '2026-11-29')), [])      # nada mañana: hoy no se avisa
+
     def test_texto_con_final_unica(self):
         from pipeline import avisos as A
         self.assertEqual(A.texto_pases(4, 6, 4, 3), '14 pases a final (4 Final A, 6 Final B, 4 en final única (sin A ni B)), 3 sin plaza')

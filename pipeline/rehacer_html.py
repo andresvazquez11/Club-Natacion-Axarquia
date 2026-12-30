@@ -14,5 +14,5 @@ for nombre in ('temporada.html', 'club.html'):
     i = html.index('const DATA = ') + len('const DATA = ')
     data, _ = json.JSONDecoder().raw_decode(html, i)
     with open(ruta, 'w', encoding='utf-8') as f:
-        f.write(plantilla.replace('/*__DATA__*/null', json.dumps(data, ensure_ascii=False, separators=(',', ':'))))
+        f.write(plantilla.replace('/*__DATA__*/null', G.datos_web(data)))
     print(f'{nombre}: rehecha con la plantilla actual (datos del {data.get("fecha", "?")})')

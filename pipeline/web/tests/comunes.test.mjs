@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
 const DATA = { swimmers: [], cats: [], lists: {} };
-const nuevo = opts => cargar(['comunes.js', 'iconos.js'], structuredClone(DATA), opts);
+const nuevo = opts => cargar(['comunes.js', 'relevos-calc.js', 'iconos.js'], structuredClone(DATA), opts);
 
 test('estiloDe distingue el estilo por el nombre de la prueba', () => {
   const c = nuevo();
@@ -75,14 +75,36 @@ test('fichaHref: #mi/<sub> para el elegido y #nadador/<id>/<sub> para el resto; 
 test('SW no tiene prototipo y idEstrella ignora ids que no son nadadores', () => {
   const D = { swimmers: [{ id: 5, n: 'Ana', cat: 'ALE', ev: [] }], cats: [], lists: {} };
   const ls = new Map([['cna_estrella', 'constructor']]);
-  const c = cargar(['comunes.js', 'iconos.js'], structuredClone(D), { ls });
+  const c = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js'], structuredClone(D), { ls });
   assert.equal(evalIn(c, 'Object.getPrototypeOf(SW)'), null);
   assert.equal(evalIn(c, "'constructor' in SW"), false);
   assert.equal(evalIn(c, 'BEN_ID'), null);
   assert.equal(ls.has('cna_estrella'), false);              // el valor guardado malo se descarta
   const ls2 = new Map([['cna_estrella', '5']]);
-  assert.equal(evalIn(cargar(['comunes.js', 'iconos.js'], structuredClone(D), { ls: ls2 }), 'BEN_ID'), '5');
-  const c3 = cargar(['comunes.js', 'iconos.js'], structuredClone(D));
+  assert.equal(evalIn(cargar(['comunes.js', 'relevos-calc.js', 'iconos.js'], structuredClone(D), { ls: ls2 }), 'BEN_ID'), '5');
+  const c3 = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js'], structuredClone(D));
   c3.location.search = '?nadador=__proto__';
   assert.equal(evalIn(c3, 'idEstrella()'), null);
+});
+
+test('la marca más rápida queda abajo en las gráficas de tiempos', () => {
+  const c=nuevo();
+  assert.equal(evalIn(c,'alturaTiempo(2900,2900,3600,25,90)'),90);
+  assert.equal(evalIn(c,'alturaTiempo(3600,2900,3600,25,90)'),25);
+  assert.equal(evalIn(c,'alturaTiempo(2900,2900,2900,25,90)'),57.5);
+});
+test('las dos longitudes de piscina usan la etiqueta común',()=>{
+  const c=nuevo();
+  for(const n of [25,50]) assert.match(evalIn(c,`etiquetaPiscina('${n}m')`),new RegExp('class="pool-tag".*>'+n+' m</span>'));
+  assert.equal(evalIn(c,"etiquetaPiscina('')"),'');
+});
+
+test('conversión entre piscinas: resta la tabla de la RFEN y la nota enseña la cuenta con la marca del nadador', () => {
+  const c = nuevo();
+  assert.equal(evalIn(c, `conv(7381, '50m', '25m', 'M', '100 Libre')`), 7221);
+  assert.equal(evalIn(c, `conv(7381, '50m', null, 'M', '100 Libre')`), 7381);
+  assert.equal(evalIn(c, `conv(8000, '25m', '50m', 'M', '100 Estilos')`), null);
+  const n = evalIn(c, `convNota('M', '100 Libre', 7381)`);
+  assert.match(n, /1:13,81<\/b> en 50 m − 1,60 s = <b>1:12,21<\/b> en 25 m/);
+  assert.doesNotMatch(n, /World Aquatics|récord del mundo|undefined|NaN/);
 });

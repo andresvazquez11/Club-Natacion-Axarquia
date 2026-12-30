@@ -1,20 +1,6 @@
 {
- "leido": "2026-12-11 23:39",
+ "leido": "2026-12-21 15:35",
  "competiciones": {
-  "26-465": {
-   "codigo": "26-465",
-   "titulo": "XXXVI COPA DE ESPAÑA DE CLUBES DE NATACION - DIVISIÓN DE HONOR",
-   "fecha": "18/12/26",
-   "lugar": "SABADELL",
-   "url": "https://rfen.es/especialidades/natacion/section/web-natacion-copa-clubes-division-de-honor-2026/"
-  },
-  "26-466": {
-   "codigo": "26-466",
-   "titulo": "XXXVI COPA DE ESPAÑA DE CLUBES DE NATACION - PRIMERA DIVISIÓN",
-   "fecha": "18/12/26",
-   "lugar": "PONTEVEDRA",
-   "url": "https://rfen.es/especialidades/natacion/section/web-natacion-copa-clubes-primera-division-2026/"
-  },
   "27-031": {
    "codigo": "27-031",
    "titulo": "MEETING INTERNACIONAL DE GINEBRA",
@@ -57,6 +43,20 @@
    "lugar": "",
    "url": ""
   },
+  "27-477": {
+   "codigo": "27-477",
+   "titulo": "CXIV CAMPEONATO DE ESPAÑA ABSOLUTO TRIALS P50 - ASTRALPOOL",
+   "fecha": "27/05/27",
+   "lugar": "Palma de Mallorca",
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1796206000_7479.pdf"
+  },
+  "27-406": {
+   "codigo": "27-406",
+   "titulo": "XIV CAMPEONATO DE ESPAÑA NATACIÓN ALEVÍN P50",
+   "fecha": "8/07/27",
+   "lugar": "POR DETERMINAR",
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1791877937_5376.pdf"
+  },
   "CTO. DEL MUNDO ABSOLUTO P25": {
    "codigo": "",
    "titulo": "CTO. DEL MUNDO ABSOLUTO P25",
@@ -70,6 +70,20 @@
    "fecha": "2/12/26",
    "lugar": "Austin",
    "url": "https://www.omegatiming.com/2026/2026-toyota-u-s-open-championships-live-results"
+  },
+  "26-465": {
+   "codigo": "26-465",
+   "titulo": "XXXVI COPA DE ESPAÑA DE CLUBES DE NATACION - DIVISIÓN DE HONOR",
+   "fecha": "18/12/26",
+   "lugar": "SABADELL",
+   "url": "https://rfen.es/especialidades/natacion/section/web-natacion-copa-clubes-division-de-honor-2026/"
+  },
+  "26-466": {
+   "codigo": "26-466",
+   "titulo": "XXXVI COPA DE ESPAÑA DE CLUBES DE NATACION - PRIMERA DIVISIÓN",
+   "fecha": "18/12/26",
+   "lugar": "PONTEVEDRA",
+   "url": "https://rfen.es/especialidades/natacion/section/web-natacion-copa-clubes-primera-division-2026/"
   }
  },
  "pdfs": {
@@ -87,6 +101,12 @@
   },
   "https://intranet.rfen.es/upload/sectionFiles/1794312221_8153.pdf": {
    "url": "https://intranet.rfen.es/upload/sectionFiles/1794312221_8153.pdf"
+  },
+  "https://intranet.rfen.es/upload/sectionFiles/1796206000_7479.pdf": {
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1796206000_7479.pdf"
+  },
+  "https://intranet.rfen.es/upload/sectionFiles/1791877937_5376.pdf": {
+   "url": "https://intranet.rfen.es/upload/sectionFiles/1791877937_5376.pdf"
   }
  }
 }

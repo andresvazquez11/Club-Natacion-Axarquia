@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
 const DATA = { swimmers: [], cats: [], lists: {} };
-const ctx = cargar(['comunes.js', 'iconos.js', 'app.js'], structuredClone(DATA));
+const ctx = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'app.js'], structuredClone(DATA));
 const SW = { '7': { id: 7, cat: 'BEN' }, '8': { id: 8, cat: 'ALE' }, '9': { id: 9, cat: 'BEN' } };
 const BEN = SW['9'];
 const r = (h, ben = null) => { ctx.__h = h; ctx.__b = ben; ctx.__s = SW; return evalIn(ctx, 'resolverRuta(__h, __b, __s)'); };
@@ -65,7 +65,7 @@ test('primer tramo desconocido se trata como #inicio', () => {
 });
 
 test('«objetivos» (enlace antiguo): el Alevín va a España y todas las demás categorías a Andalucía', () => {
-  const c2 = cargar(['comunes.js', 'iconos.js', 'app.js'],
+  const c2 = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'app.js'],
     { swimmers: [], cats: [], lists: {}, relevos: { cats: [{ key: 'BEN', rel: [] }] }, claves_by: { '7': {} } });
   const x = h => { c2.__h = h; c2.__s = SW; return evalIn(c2, 'resolverRuta(__h, null, __s)'); };
   assert.equal(x('#nadador/9/objetivos').sub, 'andalucia');     // BEN: Andalucía

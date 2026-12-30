@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
-const ctx = cargar(['comunes.js', 'iconos.js', 'vistas/familias.js', 'app.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } });
+const ctx = cargar(['tildes.js', 'comunes.js', 'relevos-calc.js', 'iconos.js', 'vistas/familias.js', 'app.js'], { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } });
 const t = s => { ctx.__s = s; return evalIn(ctx, 'lenguajeTexto(__s)'); };
 
 test('lenguajeTexto: siglas de la federación en palabras normales (vista Familias)', () => {
@@ -52,4 +52,11 @@ test('lugTexto: lo que escribe lugaresRellenar ya está en lenguaje sencillo (si
   }
   ctx.__l = evalIn(ctx, "lugTitulo('MALAGA')");
   assert.equal(evalIn(ctx, "lugTexto('Lugar: ', __l)"), 'Lugar: Málaga');
+});
+
+test('tildes en los nombres: palabra a palabra, sin tocar los dudosos, los extranjeros ni lo ya bien escrito', () => {
+  assert.equal(t('Hector Andres Vazquez Garcia'), 'Héctor Andrés Vázquez García');
+  assert.equal(t('Angel Lupiañez Alcoba · Benicio Diz Leguizamon'), 'Ángel Lupiáñez Alcoba · Benicio Diz Leguizamón');
+  for (const x of ['Oscar Lowe Lea', 'Maia Lucia Balint', 'Martina Joseba Mariano', 'García Ocón', 'Diez pruebas', 'duran tres días']) assert.equal(t(x), x);
+  assert.equal(t(t('Jose Maria Perez')), 'José María Pérez');
 });

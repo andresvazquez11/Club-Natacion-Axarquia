@@ -134,7 +134,7 @@ async function enviarAviso(env, sub, mensaje) {
   const endpoint = String((sub && sub.endpoint) || '');
   let u; try { u = new URL(endpoint); } catch (e) { return {error: 'dirección no válida'}; }
   if (u.protocol !== 'https:' || !PUSH_OK(u.hostname)) return {error: 'servicio de avisos no permitido'};
-  const cabeceras = {'Authorization': await firmaVapid(env, endpoint), 'TTL': '120', 'Urgency': 'high'};
+  const cabeceras = {'Authorization': await firmaVapid(env, endpoint), 'TTL': '1800', 'Urgency': 'high'};
   let cuerpo;
   if (mensaje && sub.keys && sub.keys.p256dh && sub.keys.auth) {
     try { cuerpo = await cifrarAviso(sub, JSON.stringify(mensaje)); } catch (e) { return {error: 'claves del móvil no válidas'}; }
@@ -275,7 +275,10 @@ export default {
             : !(v.tipos && v.tipos[m.tipo]) ? false
             : (m.ids && m.ids.length) ? m.ids.some(id => (v.ids || []).includes(String(id)))
             : !cats.length || (v.cats || []).some(c => cats.includes(c)) || (m.tipo === 'club' && !(v.cats || []).length);
-          if (quiere) tareas.push([clave, v, limpio(m)]);
+          // m.excluir = ids de nadadores: no se manda a quien ya recibe el aviso «resumen» de alguno de ellos (así una familia con un nadador en la jornada recibe UN solo aviso, no el suyo y el del club)
+          const excluir = Array.isArray(m.excluir) ? m.excluir.map(String) : [];
+          const yaAvisado = excluir.length && v.tipos && v.tipos.resumen && (v.ids || []).some(id => excluir.includes(String(id)));
+          if (quiere && !yaAvisado) tareas.push([clave, v, limpio(m)]);
         }
         for (let i = 0; i < tareas.length; i += 20) await Promise.all(tareas.slice(i, i + 20).map(async ([clave, v, m]) => {
           const r = await enviarAviso(env, v.sub, m);

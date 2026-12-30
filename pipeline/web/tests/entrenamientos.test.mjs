@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargar, evalIn } from './cargar.mjs';
 
 const DATA = { swimmers: [], cats: [], lists: {}, relevos: { cats: [] } };
-const ARCH = ['comunes.js', 'iconos.js', 'graficos.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js', 'vistas/entrenamientos.js'];
+const ARCH = ['comunes.js', 'relevos-calc.js', 'iconos.js', 'graficos.js', 'minimas_ctos.js', 'vistas/accesos.js', 'vistas/ctos.js', 'vistas/entrenamientos.js'];
 const ctx = cargar(ARCH, structuredClone(DATA));
 const ev = (expr, ...args) => { ctx.__a = args; return JSON.parse(evalIn(ctx, `JSON.stringify(${expr}(...__a))`)); };
 
@@ -69,7 +69,7 @@ test('accesosDe: Entrenamientos solo en móviles donde entró un entrenador', ()
 });
 
 test('rutas: #entrenamientos es una sección y entrenos una pantalla de la ficha', () => {
-  const c = cargar(['comunes.js', 'iconos.js', 'app.js'], structuredClone(DATA));
+  const c = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'app.js'], structuredClone(DATA));
   c.__s = { '7': { id: 7, cat: 'BEN' } };
   const r = h => { c.__h = h; return evalIn(c, 'resolverRuta(__h, null, __s)'); };
   assert.equal(r('#entrenamientos?cat=ALE').sec, 'entrenamientos');
@@ -86,15 +86,15 @@ test('entTiempos: la serie siempre es un entero (nunca HTML guardado en la base 
 });
 
 test('entMejorCompeticion: siempre en equivalente de 25 m; la de 50 m se convierte y gana si es mejor', () => {
-  const c = cargar(ARCH, { ...structuredClone(DATA), wr: { M: { '50 Libre': { '25m': 2000, '50m': 2100 } } } });
+  const c = cargar(ARCH, structuredClone(DATA));
   const s = { g: 'M', ev: [{ e: '50 Libre', h: [
     ['2026-01-10', 3200, '25m', 'A', '', 0, 0, 0, 0],
-    ['2026-02-10', 3300, '50m', 'B', '', 0, 0, 0, 0],      // 3300 × 2000/2100 = 3143 en 25 m: mejor
+    ['2026-02-10', 3203, '50m', 'B', '', 0, 0, 0, 0],      // 32.03 − 0.60 = 31.43 en 25 m: mejor
     ['2026-03-10', 3000, '25m', 'P', '', 0, 0, 0, 1],      // parcial: no cuenta
   ] }] };
   c.__s = s;
   const m = JSON.parse(evalIn(c, `JSON.stringify(entMejorCompeticion(__s, '50 Libre'))`));
-  assert.deepEqual(m, { cs: 3143, fecha: '2026-02-10', pool: '50m', real: 3300 });
+  assert.deepEqual(m, { cs: 3143, fecha: '2026-02-10', pool: '50m', real: 3203 });
   assert.equal(evalIn(c, `entMejorCompeticion(__s, '100 Libre')`), null);
 });
 
@@ -321,10 +321,10 @@ test('parciales: series con parciales del entreno y sus tres gráficas', () => {
   const barras = evalIn(ctx, 'entGraficoBarrasParc(__D[1], __D[1].filas[0], {ronda: 1, sp: __D[0].filas[0].sp})');
   assert.equal((barras.match(/class="ent-pb"/g) || []).length, 2);
   assert.equal((barras.match(/ent-pb-ant/g) || []).length, 2);
-  assert.match(barras, /Serie 1: 33\.00 \(\+1\.00 s\)/);   // 34.00 frente a 33.00 de su serie 1
+  assert.match(barras, /Serie 1: 33,00 \(\+1,00\ss\)/);   // 34.00 frente a 33.00 de su serie 1
   const mit = evalIn(ctx, 'entGraficoMitades(__D[0], "a")');
   assert.ok(mit.indexOf('Bea') < mit.indexOf('Ana'));        // Bea +2.00 s, Ana +4.00 s: primero la que menos cae
-  assert.match(mit, /1ª mitad 33\.00 · 2ª mitad 37\.00/);
+  assert.match(mit, /1ª mitad 33,00 · 2ª mitad 37,00/);
   const cons = evalIn(ctx, 'entGraficoConstancia([{k: "r1", nombre: "Serie 1", sp: [3300, 3700], col: "red", on: true}, {k: "r2", nombre: "Serie 2", sp: [3400, 3400], col: "blue", on: false}], "Ana")');
   assert.equal((cons.match(/<polyline/g) || []).length, 2);
 });
@@ -416,7 +416,20 @@ test('entJornadaHTML: cada prueba de la jornada en su bloque, en orden, con su c
   assert.match(bloques[2], /Serie 3[\s\S]*Varias pruebas/);                          // dos pruebas en la misma serie: se separan dentro del bloque
   // cada bloque solo lleva a sus nadadores, ordenados por tiempo, con la diferencia respecto al primero
   assert.ok(bloques[0].indexOf('Beto') < bloques[0].indexOf('Ana'));                // Beto (más rápido) antes que Ana
-  assert.match(bloques[0], /\+5\.00/);                                               // Ana, 5,00 s por detrás
+  assert.match(bloques[0], /\+5,00/);                                               // Ana, 5,00 s por detrás
   assert.ok(!bloques[0].includes('Cris') && !bloques[1].includes('Ana'));
   assert.match(bloques[0], /Calle 2/);
+});
+
+test('el filtro por prueba separa las series de un día con varios estilos y distancias', () => {
+  const tiempos = ev('entTiempos', D, SW);
+  const dia = tiempos.find(t => t.sesId === 's1').dia;
+  const libre = tiempos.find(t => t.id === 'r1').ev;
+  const espalda = tiempos.find(t => t.id === 'r3').ev;
+  const marcasLibre = ev('entFiltrar', tiempos, {dia, prueba: libre});
+  assert.deepEqual(marcasLibre.map(t => t.id).sort(), ['r1', 'r2']);
+  const marcasEspalda = ev('entFiltrar', tiempos, {dia, prueba: espalda});
+  assert.deepEqual(marcasEspalda.map(t => t.id), ['r3']);
+  assert.deepEqual(ev('entTabla', marcasEspalda).series.map(s => s.ronda), [2]);
+  assert.equal(ev('entFiltrar', tiempos, {prueba: libre}).length, 3);
 });

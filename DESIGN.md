@@ -1,7 +1,7 @@
 ---
 version: 1
 name: CNA-design
-description: Sistema visual del Club Natación Axarquía. Web de estadísticas para padres y entrenadores que se siente "dentro de una piscina", pero con la seriedad de una web de competición. Modo por defecto "Agua clara" (luminoso, turquesa, tarjetas tipo cristal) y modo opcional "Acuático" (piscina real de noche, paneles oscuros legibles). El amarillo del logo es el único acento cálido.
+description: Sistema visual del Club Natación Axarquía. Web de estadísticas para padres y entrenadores que se siente "dentro de una piscina", pero con la seriedad de una web de competición. Modo por defecto "Acuático" (piscina real de noche, paneles oscuros legibles) y modo opcional "Agua clara" (la misma piscina a pleno sol, tarjetas blancas). El amarillo del logo es el único acento cálido.
 ---
 
 # DESIGN.md · Club Natación Axarquía
@@ -20,23 +20,49 @@ Un agente o diseñador que lo lea debe poder construir una pantalla nueva que pa
 
 | | Agua clara (botón «Claro») | Acuático (por defecto) |
 |---|---|---|
-| Idea | Agua turquesa a pleno sol | Piscina de competición, agua profunda |
-| Fondo | degradado `#6fd6ec → #a8e9f6 → #e6f9fd → #f7fdff` (de arriba a abajo), con reflejos de luz muy suaves arriba | azulejos del fondo vistos a través del agua (juntas dobladas), reflejos de luz finos, **línea negra del carril**; base `#05365f → #032a4d`. Puede ser una foto real de agua optimizada |
-| Superficie de datos | blanco 84 % + desenfoque, borde `#dff3f8` | `rgba(3,22,44,.82)` + desenfoque, borde `rgba(255,255,255,.08)` |
-| Texto principal | `#08303c` | `#eaf6ff` |
-| Texto secundario | `#3d6976` | `#bcd8ea` |
-| Etiquetas de sección | `#2a6f82` | `#8fd0f2` |
-| Números grandes | `#0a5fe0` | `#ffffff` |
-| Enlaces / iconos activos | `#0a6cff` | `#8fd0f2` (activo en barra: `#ffd400`) |
-| Barra inferior | blanco 96 % | `rgba(2,16,32,.95)` |
+| Idea | La misma piscina, a pleno sol | Piscina de competición, agua profunda |
+| Fondo | azulejos `#8fdcf1` con junta blanca, reflejos de sol y carril azul `#1666a8` suave; sin manchas violetas ni rosas | azulejos del fondo vistos a través del agua, reflejos de luz finos, **línea negra del carril** y luces aurora (turquesa, violeta, azul, rosa); base `#05365f → #032a4d` |
+| Cabecera | azul marino del club `#0a2a66 → #0b479f`, letra blanca, botón de modo amarillo | `#050f2b` |
+| Superficie de datos | blanco liso, sombra azulada; **nada de letra suelta sobre los azulejos** | `rgba(3,22,44,.82)` + desenfoque, borde `rgba(255,255,255,.08)` |
+| Portada | foto con su color, velo azul y título en blanco | foto con velo azul noche |
+| Texto principal | `#07264a` | `#eaf6ff` |
+| Texto secundario | `#36546b` | `#bcd8ea` |
+| Botón elegido | azul liso `#0b4db3`, letra blanca | degradado `#6ee7ff → #a78bfa` |
+| Enlaces | `#0a4fb0` | `#7fe3ff` (activo en barra: `#ffd400`) |
+| Barra inferior | blanca; el activo, azul con raya amarilla | `#050f2b` |
 
-El modo elegido se recuerda en el dispositivo; sin elección, se abre en Acuático. En Acuático, cada toque agita el agua del fondo ~2,6 s (`agitarAgua` en `agua.js`: más refracción en los azulejos y reflejos más vivos, que se calman solos); nada se dibuja encima del contenido. Con `prefers-reduced-motion` el agua no se mueve ni salpica.
+El modo elegido se recuerda en el dispositivo; sin elección, se abre en Acuático. **La piscina, el cristal y las luces son la identidad de la web (decidido por el usuario el 22-dic-2026): no aplanarlos.** En el ordenador el agua se mueve y se agita al tocar; en el móvil el fondo está quieto (calentaba el teléfono) y quieto también con `prefers-reduced-motion`. Los gráficos se dibujan al verse, con un destello en la punta de la línea (`vivo.js`, `graficos.js`).
 
 ## 3. Color
 
 - **Acento del club:** amarillo `#ffd400` (sale del logo). Solo para lo importante: botón de modo, podios, top de España/Andalucía, aro del avatar. Nunca para fondos grandes.
-- **Mejora / positivo:** `#0a7a43` sobre `#dcf7ea` (claro) · `#5ee6a8` sobre `rgba(52,211,153,.15)` (acuático).
-- **A mejorar / aviso:** `#b07800` (claro) · `#ffd400` (acuático).
+- **Mejora / positivo:** `#0a7040` sobre `#dcf7ea` (claro) · `#5ee6a8` sobre `rgba(52,211,153,.15)` (acuático).
+- **Empeora / lo que falta:** naranja `#b24300` (claro) · `#ff9466` (acuático). El amarillo ya no significa «peor».
+- **Aviso** (entrenos, simulacros): `#8c5f00` (claro) · `#ffd400` (acuático).
+
+### Reglas de los tiempos (decididas por el usuario el 26-dic-2026; valen para TODA la página y para lo que se añada)
+
+| Qué es | Cómo se ve | En el código (`pipeline/web/tiempos.js`) |
+|---|---|---|
+| Tiempo nadado | color del texto principal, negrita, con coma: `2:12,96` | `tFmt` / `fmt` |
+| Baja (mejora) | **verde y con «−»**: `−4,12 s` | `difH(d)` |
+| Sube (empeora) | **naranja y con «+»**: `+0,23 s` | `difH(d)` |
+| Lo que falta para una mínima u objetivo | naranja, sin signo, tras «faltan» | `faltaH(cs)` |
+| Lo que le sobra | verde, sin signo, tras «sobran» | `sobraH(cs)` |
+| Previsión (no nadado) | amarillo (azul en claro), cursiva y con serifa; a rayas en gráficas | clase `.p-pv` |
+| Lo normal a su edad | blanco (azul muy oscuro en claro), **a puntos** en gráficas | `--p-claro` + `.p-ref` |
+| Tramos de una carrera | barras hasta 4 tramos; **desde 8 (400, 800, 1500), líneas**: abajo = más rápido y se lee al deslizar. Una diferencia de un minuto o más se escribe «+1:18,90», no «+78,90 s» | `tramos()` / `tramosLargos()`, `tSeg()` |
+| El nivel del club | bloque de Club bajo el buscador: puesto de España y de Andalucía según cuántos nadadores son más rápidos que lo normal para su edad (ranking completo de la 25-26, clubes con 40 nadadores o más). Siempre se dice que es una cuenta nuestra, no una clasificación oficial | `PANEL.nivelClub()`, `pipeline/nivel-club.mjs` |
+| Nuestros destacados | Club: entre el 3 % más rápido de su edad, por categoría con el 10 %, y de dónde venimos. Todo número abre la lista de quiénes son (`panel/nivel.json`, se carga al pulsar); de otros clubes, solo totales. Cuenta en `nivel-club.mjs`; la evolución, en `nivel_historia.json` (se rehace con `nivel-historia.mjs`) | `vistas/panel.js` |
+| La película del club | `#nadador/<id>/pelicula` (`pelicula-nadador.js`), «En qué destaca»: carrera de barras de las pruebas de un nadador, mes a mes, con las temporadas terminadas; un color por estilo; sin muñecos ni gráficas que ya estén en la ficha. Las del club (se cambia con los botones de arriba, tocando la tarjeta que asoma a la derecha o deslizando el dedo): `#club/pelicula/<cuál>`, con entrada directa a cada una desde «El club en movimiento», arriba en la página Club, justo debajo de los botones. Cada animación mide lo que queda libre (`libre()`) y entra entera en la pantalla del móvil con sus mandos. Son carreras que **se acumulan** (podios, top 10 y podios por categoría) y las curvas del club. Corren día a día, un color por barra, aro amarillo = sigue en el club, corona para quien va primero; chispas solo al adelantar y al final. Lo que no se acumula no va en carrera. Quien se retira se queda en gris con su edad; quien compite en otro club va a rayas, con el club y la edad, hasta que lo deja (comprobado con el ranking completo). «El club»: una calle por categoría y cada punto es un nadador (naranja sale, amarillo sube de categoría, verde entra). Se ve como vídeo (por defecto) o «Paso a paso», temporada a temporada; tocar una barra, una curva o la piscina abre su detalle. «España»: nuestro nivel frente a otros clubes. Solo temporadas cerradas | `vistas/pelicula.js` |
+| Franjas por edad | dos por encima de lo normal (10 y 25 % más lentos) y tres por debajo (25, 10 y 3 % más rápidos), más intensas cuanto más rápido; el número a la derecha, **sin leyenda**. Siempre con todos los nadadores del ranking, nunca con los de «Comparar» | `franjasEdad()` + `--p-banda` |
+| Lo esperado, referentes y rivales | azul | `--p-otro` |
+| El mejor de toda la prueba | morado, solo en los resultados en directo | `.tt-mor` |
+| Distancia a otros (podio, ganador) | negrita sin color ni signo | `tSeg(cs)` |
+
+- **Textos escritos:** el párrafo va en el color secundario para que destaquen los tiempos; cada prueba, en una etiqueta con el color de su estilo (`.prb`). Lo hace `tPintarTexto` al mostrarlos: los textos guardados no se tocan.
+- `pipeline/web/tests/tiempos.test.mjs` vigila estas reglas: si un cambio escribe segundos a mano o vuelve a juntar dos colores, falla.
+
 - **Color de cada estilo** (franja vertical de 4 × 14 px junto al nombre de la prueba):
 
   | Libre | Espalda | Braza | Mariposa | Estilos |

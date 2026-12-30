@@ -1,7 +1,7 @@
 /* Enrutador. Cuatro secciones: Mi nadador (#mi, #nadador/<id>), Club, Campeonatos y Rankings (+ Comparar y «elegir nadador»).
    resolverRuta() es pura: traduce una dirección (también las antiguas #benicio…, #inicio) a la pantalla que toca. */
 const SYNC_LS = 'cna_sync';   // última vez con conexión (para el aviso «sin conexión»)
-const SUB_NADADOR = ['resumen', 'resultados', 'progreso', 'marcas', 'evolucion', 'ranking', 'espana', 'andalucia', 'relevos', 'club', 'entrenos'];
+const SUB_NADADOR = ['resumen', 'resultados', 'progreso', 'marcas', 'evolucion', 'ranking', 'espana', 'andalucia', 'relevos', 'club', 'entrenos', 'pelicula'];
 const SUB_EQUIV = {pruebas: 'marcas', historial: 'evolucion', rivales: 'ranking', minimas: 'espana'};
 function resolverRuta(hash, ben, sw) {
   const raw = String(hash || '').replace(/^#/, '');
@@ -30,7 +30,7 @@ function resolverRuta(hash, ben, sw) {
     if (canon !== '#' + raw) x.redirigir = canon;
     return x;
   }
-  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
+  if (['club', 'campeonatos', 'rankings', 'comparar', 'entrenamientos', 'directo', 'historia', 'ayuda'].includes(sec0)) return {sec: sec0, sub: parts[1] || '', params, parts};
   if (sec0 === 'elegir') return {sec: 'elegir', sub: '', params, parts};      // «Añadir otro hijo o hija» (o elegir nadador si no hay ninguno)
   return Object.assign(ben ? resolverRuta('#mi', ben, sw) : aClub(), {redirigir: ben ? '#mi' : '#club'});
 }
@@ -54,14 +54,14 @@ function nombrePantalla(h, ben, sw) {
     const a = s && typeof accesosDe === 'function' ? accesosDe(s).find(x => x[0] === r.sub) : null;
     return a ? a[1] : {resultados: 'Resultados', progreso: 'Progreso'}[r.sub] || 'la pantalla anterior';
   }
-  return {club: 'Club', campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', directo: 'Competiciones', elegir: 'Elegir nadador'}[r.sec] || 'la pantalla anterior';
+  return {club: 'Club', campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', directo: 'Competiciones', elegir: 'Elegir nadador', ayuda: 'Ayuda'}[r.sec] || 'la pantalla anterior';
 }
 /* ── Contador de visitas por sección (GoatCounter) ──
    Cada pantalla se apunta como «sección», sin ids de nadador ni filtros, para ver qué partes se usan más.
    No cuenta: la página personal de Andrés (estrella fija) ni los dispositivos marcados con ?no-contar
    (se guarda skipgc, que es lo que respeta GoatCounter; ?contar lo quita). Las estadísticas no se enlazan desde la
    página: el enlace va solo en el correo de cada actualización. */
-const NOM_SECC = {marcas: 'Marcas', evolucion: 'Temporadas', ranking: 'Rankings', espana: 'Cto. España', andalucia: 'Cto. Andalucía',
+const NOM_SECC = {pelicula: 'En movimiento', marcas: 'Marcas', evolucion: 'Temporadas', ranking: 'Rankings', espana: 'Cto. España', andalucia: 'Cto. Andalucía',
   relevos: 'Sus relevos', club: 'En el club', entrenos: 'Entrenamientos', resumen: 'Resumen', resultados: 'Resultados', progreso: 'Progreso'};
 function seccionVisita(h, ben, sw) {
   const r = resolverRuta(h, ben, sw);
@@ -70,10 +70,10 @@ function seccionVisita(h, ben, sw) {
     return {path: `${mio ? 'mi-nadador' : 'otro-nadador'}/${sub}`, title: `${mio ? 'Mi nadador' : 'Ficha de otro nadador'} · ${NOM_SECC[sub] || sub}`};
   }
   if (r.sec === 'club') {
-    const tab = ['nadadores', 'relevos', 'records', 'historia'].includes(r.parts[2]) ? r.parts[2] : 'portada';
-    return {path: `club/${tab}`, title: `Club · ${{portada: 'Portada', nadadores: 'Nadadores', relevos: 'Relevos', records: 'Récords', historia: 'Historia'}[tab]}`};
+    const tab = ['nadadores', 'relevos', 'records', 'historia'].includes(r.parts[2]) ? r.parts[2] : r.parts[1] === 'pelicula' ? 'pelicula' : 'portada';
+    return {path: `club/${tab}`, title: `Club · ${{portada: 'Portada', nadadores: 'Nadadores', relevos: 'Relevos', records: 'Récords', historia: 'Historia', pelicula: 'La película'}[tab]}`};
   }
-  const T = {campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', elegir: 'Elegir nadador'};
+  const T = {campeonatos: 'Campeonatos', rankings: 'Rankings', comparar: 'Comparar', entrenamientos: 'Entrenamientos', elegir: 'Elegir nadador', ayuda: 'Ayuda'};
   return {path: r.sec, title: T[r.sec] || r.sec};
 }
 const noContar = () => { try { return localStorage.getItem('skipgc') === 't'; } catch (e) { return false; } };
@@ -110,9 +110,9 @@ const LENGUAJE_FAMILIAS = [
   [/\b([IVXLCDM][ivxlcdm]{1,6})(?= (?:Campeonato|Trofeo|Copa|Memorial|Torneo|Open|Liga|Desafio|Desafío|Jornada)\b)/g, (m, r) => !/^(Mix|Mil|Mid|Dim|Mi|Di|Li|Vi)$/i.test(r) && /^(?=[IVXLCDM])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(r.toUpperCase()) ? r.toUpperCase() : m],
   [/\bAndalucia\b/g, 'Andalucía'], [/\bPrebenjamin\b/g, 'Prebenjamín'], [/\bAlevin\b/g, 'Alevín'], [/\bMalaga\b/g, 'Málaga'], [/\bCordoba\b/g, 'Córdoba'], [/\bNatacion\b/g, 'Natación'],
   [/(?<=Prebenjam[ií]n-|Andalucía |Andalucia )Benjamin\b(?=[ -]|$)/g, 'Benjamín'],
-  [/Frente a su inscripción/g, 'Respecto a su inscripción'], [/\bTodas juntas\b/g, 'Todas (equivalente en 25 m)'], [/\bparciales\b/g, 'tiempos por tramo'], [/\bParciales\b/g, 'Tiempos por tramo'],
+  [/Frente a su inscripción/g, 'Respecto a su inscripción'], [/\bTodas juntas\b/g, '25 y 50 m juntas'], [/\bparciales\b/g, 'tiempos por tramo'], [/\bParciales\b/g, 'Tiempos por tramo'],
 ];
-const lenguajeTexto = t => LENGUAJE_FAMILIAS.reduce((x, [a, b]) => x.replace(a, b), t);
+const lenguajeTexto = t => LENGUAJE_FAMILIAS.reduce((x, [a, b]) => x.replace(a, b), typeof tildar === 'function' ? tildar(t) : t);
 function lenguajeAplicar(raiz) {
   if (!raiz) return;      // el lenguaje sencillo («puntos», «tiempos por tramo»…) vale para todos
   const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {acceptNode: n => /[A-Za-zÁÉÍÓÚáéíóú]/.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT});
@@ -120,7 +120,10 @@ function lenguajeAplicar(raiz) {
   L.forEach(n => { const v = lenguajeTexto(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
 }
 function lenguajeFamilias() {
-  const app = document.getElementById('app'); if (!app || typeof MutationObserver === 'undefined') return;
+  if (typeof MutationObserver === 'undefined') return;
+  ['app', 'modal'].forEach(id => { const el = document.getElementById(id); if (el) lenguajeVigilar(el); });
+}
+function lenguajeVigilar(app) {
   let pendiente = false, rondas = 0, t0 = 0;
   new MutationObserver(() => { if (pendiente) return; pendiente = true; Promise.resolve().then(() => { pendiente = false;
     // cortafuegos: si dos retoques se deshacen el uno al otro, esto se repetiría sin parar y colgaría la página; tras 40 vueltas seguidas en 2 s se deja de insistir
@@ -136,6 +139,30 @@ let lastFicha = null;       // nadador de la última ficha mostrada
 let volverA = null;         // pantalla a la que lleva el botón «Volver» de la ficha
 const scrollPos = {};       // altura de scroll de cada pantalla visitada
 let RESTORE_Y = null;       // al cambiar un filtro dentro de la misma pantalla, altura a recuperar tras dibujar
+/* Volver al punto exacto. No basta con la altura: parte de la página llega un instante después (el panel del club, el de cada nadador)
+   y otra cambia (un análisis ya leído se pliega). Se apunta qué se tocó, a qué altura de la pantalla estaba y qué desplegables
+   había abiertos; al volver se coloca ahí mismo y se corrige mientras la página termina de cargarse, hasta que se toca la pantalla. */
+const VUELTAS = {}; let TOCADO = null, soltarVuelta = () => {};
+const vueltaFirma = e => e.tagName + '|' + (e.getAttribute('href') || '') + '|' + (e.dataset.id || e.dataset.cel || '') + '|' + (e.textContent || '').trim().slice(0, 60);
+function vueltaApuntar(app) {
+  const t = TOCADO; TOCADO = null; let el = t && Date.now() - t.t < 1500 && app.contains(t.el) ? t.el : null;
+  if (!el) el = [...app.querySelectorAll('h2,h3,.card,.dir-c,summary,.p-gen')].find(e => { const r = e.getBoundingClientRect(); return r.height && r.top > 60 && r.top < innerHeight; });
+  const v = {y: window.scrollY, abiertos: [...app.querySelectorAll('details[open] > summary')].map(vueltaFirma)};
+  if (el) { v.sel = el.tagName; v.firma = vueltaFirma(el); v.top = el.getBoundingClientRect().top; v.n = [...app.querySelectorAll(v.sel)].filter(e => vueltaFirma(e) === v.firma).indexOf(el); }
+  return v;
+}
+function vueltaRecuperar(app, v) {
+  soltarVuelta(); if (!v || typeof ResizeObserver === 'undefined') return;
+  const hechos = new Set(), EV = ['touchstart', 'pointerdown', 'wheel', 'keydown', 'hashchange'];
+  const poner = () => {
+    app.querySelectorAll('details:not([open]) > summary').forEach(s => { const f = vueltaFirma(s); if (v.abiertos.includes(f) && !hechos.has(f)) { hechos.add(f); s.parentElement.open = true; } });
+    const el = v.firma && [...app.querySelectorAll(v.sel)].filter(e => vueltaFirma(e) === v.firma)[v.n], r = el && el.getBoundingClientRect();
+    window.scrollTo({top: r && r.height ? window.scrollY + r.top - v.top : v.y, behavior: 'instant'});
+  };
+  const ro = new ResizeObserver(poner), fin = setTimeout(() => soltarVuelta(), 4000);
+  soltarVuelta = () => { ro.disconnect(); clearTimeout(fin); EV.forEach(e => window.removeEventListener(e, soltarVuelta, true)); soltarVuelta = () => {}; };
+  poner(); ro.observe(app); EV.forEach(e => window.addEventListener(e, soltarVuelta, {capture: true, passive: true}));
+}
 function route() {
   closeEvo();
   const app = document.getElementById('app');
@@ -153,6 +180,7 @@ function route() {
   const esFicha = sec === 'nadador';
   if (esFicha && r.id !== lastFicha) volverA = lastHash;
   if (!esFicha) volverA = null;
+  if (lastHash && key !== lastSec && typeof app.contains === 'function') VUELTAS[lastHash] = vueltaApuntar(app);
   if (lastHash) scrollPos[lastHash] = window.scrollY;   // recordar por dónde iba en la pantalla que deja
   lastHash = location.hash || '#club';
   pilaNav = apuntarNav(pilaNav, lastHash);
@@ -162,13 +190,15 @@ function route() {
   document.documentElement.classList.toggle('ligero', sec === 'directo');   // en el directo, fondo quieto: menos trabajo para el móvil
   if (sec === 'club') {
     vistaClub(app, Object.assign({cat: r.parts[1], tab: r.parts[2]}, params));
-    app.insertAdjacentHTML('beforeend', `<p class="small"><a class="manual-l" href="${MANUAL_URL}" target="_blank" rel="noopener">Manual de uso</a>${FIRMA}</p>`);
+    app.insertAdjacentHTML('beforeend', `<p class="small"><a class="manual-l" href="#ayuda">Ayuda y vídeo</a>${entAccesoHTML()}${FIRMA}</p>`);
   }
   else if (sec === 'campeonatos') vistaCampeonatos(app, params);
   else if (sec === 'rankings') vistaRankings(app, params);
   else if (sec === 'comparar') vistaComparar(app, params);
   else if (sec === 'entrenamientos') vistaEntrenamientos(app, params);
   else if (sec === 'directo') vistaDirecto(app, params);
+  else if (sec === 'historia') vistaHistoriaClub(app);
+  else if (sec === 'ayuda') vistaAyuda(app);
   else if (sec === 'elegir') vistaElegir(app, params);
   else vistaFicha(app, SW[r.id], r.sub, params);
 
@@ -176,12 +206,12 @@ function route() {
   const cmpId = sec === 'comparar' ? (params.ids || '').split(',')[0] : null;
   const navSec = sec === 'elegir' ? 'nadador'
     : sec === 'nadador' ? (BEN && r.id === String(BEN.id) ? 'nadador' : (volverA || '').startsWith('#rankings') ? 'rankings' : 'club')
-    : sec === 'comparar' ? (BEN && cmpId === String(BEN.id) ? 'nadador' : (cmpId ? 'club' : 'rankings')) : sec === 'campeonatos' ? 'rankings' : sec;
+    : sec === 'comparar' ? (BEN && cmpId === String(BEN.id) ? 'nadador' : (cmpId ? 'club' : 'rankings')) : sec === 'campeonatos' ? 'rankings' : sec === 'historia' ? 'club' : sec;
   const ne = document.getElementById('nav-ent'); if (ne) ne.hidden = !(esEntrenadorLocal() || sec === 'entrenamientos');   // «Entrenador» solo para quien ya entró como entrenador
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.sec === navSec));
   // al cambiar de sección o de nadador se sube arriba; al cambiar un filtro se mantiene la posición
   // al volver a una pantalla ya vista se recupera su altura; si es nueva, se empieza arriba
-  if (key !== lastSec) window.scrollTo(0, scrollPos[location.hash || '#club'] || 0);
+  if (key !== lastSec) { window.scrollTo(0, scrollPos[location.hash || '#club'] || 0); vueltaRecuperar(app, VUELTAS[location.hash || '#club']); }
   else window.scrollTo(0, yAntes);      // mismo apartado (p. ej. otra prueba): no saltar arriba
   lastSec = key;
   if (typeof lugaresRellenar === 'function') lugaresRellenar(app);   // el lugar de cada competición sale de la federación, no de «Provincia»
@@ -200,14 +230,13 @@ function arrancar() {
     cab.insertAdjacentHTML('beforeend', `<a class="directo-b" id="cab-directo" href="#directo?c=${encodeURIComponent(c.id)}" aria-label="Ver la competición en directo"><span class="dir-punto"></span>EN DIRECTO</a>`);
   } catch (e) {} });   // punto «en directo» en la pestaña Competiciones   // botón «Directo» en rojo si hay competición
   marcarContador();
-  document.getElementById('nav-foot').innerHTML = `<a class="manual-l" href="${MANUAL_URL}" target="_blank" rel="noopener">Manual de uso</a>${actBtn(`Actualizado ${DATA.fecha}`)}<br>Datos: RFEN${FIRMA}`;
+  document.getElementById('nav-foot').innerHTML = `<a class="manual-l" href="#ayuda">Ayuda y vídeo</a>${entAccesoHTML()}${actBtn(`Actualizado ${DATA.fecha}`)}<br>Datos: RFEN${FIRMA}`;
   document.addEventListener('click', e => { if (e.target.closest('[data-actualizar]')) abrirActualizar(); });
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-fbar-t]'); if (fb) fbarAlternar(fb);
     else if (e.target.classList && e.target.classList.contains('fbar') && e.target.classList.contains('hoja')) fbarAlternar(e.target.querySelector('[data-fbar-t]'));   // toque en el fondo oscuro: cierra la hoja
     const cp = e.target.closest('[data-copiar]');
     if (cp) { navigator.clipboard.writeText(cp.dataset.copiar).then(() => compartirAviso('Enlace copiado: pégalo en tu calendario.'), () => compartirAviso('No se pudo copiar: ' + cp.dataset.copiar)); return; }
-    if (e.target.closest('[data-glosario]')) abrirGlosario();
     const bt = e.target.closest('[data-temporada]'); if (bt && SW[bt.dataset.temporada]) abrirTemporada(SW[bt.dataset.temporada]);   // resumen de la temporada
     const bc = e.target.closest('[data-comp]'); if (bc) { e.preventDefault(); e.stopPropagation(); compartirResultado(COMPARTIR.get(bc.dataset.comp)); }   // compartir por WhatsApp
     const an = e.target.closest('[data-ancla]'); if (an) { e.preventDefault(); const el = document.getElementById(an.dataset.ancla); if (el) irAElemento(el); }
@@ -221,14 +250,37 @@ function arrancar() {
     try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* sin service worker: no pasa nada */ }
   }
   sinConexionIniciar();
-  bienvenidaIniciar();
   if (typeof MutationObserver !== 'undefined') {   // filtros compactos (barra resumida + desplegables) en todas las pantallas, también las que se pintan más tarde
     const app = document.getElementById('app'); let pend = false, rondas = 0, t0 = 0;
     new MutationObserver(() => { if (pend) return; pend = true; Promise.resolve().then(() => { pend = false;
       const ahora = Date.now(); if (ahora - t0 > 2000) { t0 = ahora; rondas = 0; } if (++rondas > 40) return;   // cortafuegos (ver lenguajeFamilias): nunca un bucle infinito
       compactarFiltros(app); }); }).observe(app, {childList: true, subtree: true});
   }
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';   // la altura al volver la pone la web (ver «Volver al punto exacto»)
+  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('a,button,[data-id],summary'); if (el) TOCADO = {el, t: Date.now()}; }, true);
   window.addEventListener('hashchange', route);
+  /* iPhone: si la página se va (otra app u otra pantalla) con el teclado abierto o cerrándose, Safari puede dejar la cabecera y la barra inferior subidas la altura del teclado,
+     y al volver no avisa de ningún cambio. Por eso se recolocan también al volver y al cambiar de pantalla, varias veces (Safari tarda en asentarse), y con un desplazamiento
+     de verdad de 1 px: mover la página al sitio donde ya está no hace nada. Mientras se escribe o hay un dedo en la pantalla no se toca. */
+  const fijas = ['cab', 'nav'].map(i => document.getElementById(i)).filter(Boolean);
+  if (fijas.length) {
+    let t = 0, tandas = [], dedo = false;
+    const escribe = () => { const a = document.activeElement; return !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName); };
+    const pintarFijas = () => fijas.forEach(b => { b.style.display = 'none'; void b.offsetHeight; b.style.display = ''; });
+    const reponer = () => { clearTimeout(t); t = setTimeout(() => { if (!escribe()) pintarFijas(); }, 120); };
+    const empujar = () => { if (dedo || escribe() || document.hidden) return; const y = window.scrollY, d = y > 0 ? -1 : 1;
+      pintarFijas(); window.scrollTo(window.scrollX, y + d); requestAnimationFrame(() => { if (Math.abs(window.scrollY - y - d) < 1) window.scrollTo(window.scrollX, y); }); };
+    const recolocar = () => { tandas.forEach(clearTimeout); tandas = [60, 350, 900].map(ms => setTimeout(empujar, ms)); };
+    const tactil = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+    if (window.visualViewport) { visualViewport.addEventListener('resize', reponer); visualViewport.addEventListener('scroll', reponer); }
+    if (tactil) {
+      ['touchstart', 'touchend', 'touchcancel'].forEach(e => document.addEventListener(e, x => { dedo = x.touches.length > 0; }, {passive: true}));
+      document.addEventListener('focusout', recolocar);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) recolocar(); else if (escribe()) document.activeElement.blur(); });   // al irse se cierra el teclado (lo escrito se queda)
+      window.addEventListener('pageshow', recolocar); window.addEventListener('orientationchange', recolocar);
+      window.addEventListener('hashchange', () => { if (escribe() && document.activeElement.closest('#cab')) document.activeElement.blur(); recolocar(); });
+    }
+  }
   /* Efectos: la pantalla nueva sale del botón tocado; deslizar a la derecha (no desde el borde, que es del navegador) vuelve a la anterior */
   const appEl = document.getElementById('app'), baseRuta = h => String(h || '').split('?')[0].split('/').slice(0, 2).join('/');
   let baseAntes = baseRuta(location.hash);
@@ -237,6 +289,7 @@ function arrancar() {
     puede: () => !!anteriorNav(pilaNav) && !document.getElementById('modal').classList.contains('open') && !document.querySelector('.fbar.abierta'),
     volver: () => { location.hash = anteriorNav(pilaNav); }});
   route();
+  if (ESTRELLA_ELEGIBLE) bienvenidaIniciar();
 }
 
 /* ── Actualización manual (botón discreto) ──

@@ -182,3 +182,16 @@ const docApp = JSON.parse(evalIn(ctxApp, 'JSON.stringify(docPublico(JSON.parse(_
 assert.deepEqual(JSON.parse(JSON.stringify(docPublicoCopia(ancla, datos))), docApp);
 assert.equal(validarOps(null), 'cuerpo vacío');
 console.log('todo ok');
+
+const ensayo = {id:'pruebaAltas25'};
+await post('/ops', ops([{t:'ini',presentes:['n1']}], ensayo));
+const alta = ops([{t:'asistencia',presentes:['n1','n2']}], ensayo);
+assert.equal((await post('/ops', alta)).status,200);
+assert.equal((await post('/ops', alta)).status,200);
+assert.deepEqual(db.sesiones['consola-pruebaAltas25'].presentes,['n1','n2']);
+assert.equal((await post('/ops', ops([{t:'asistencia',presentes:['n9']}], ensayo))).status,400);
+const llegada = ops([{...res1,nId:'n2',rid:'1-2-1'}], ensayo);
+await post('/ops', llegada); await post('/ops', llegada);
+const marca = db.resultados['consola-pruebaAltas25-1-2-1'];
+assert.equal(marca.nId,'n2'); assert.equal(marca.ms,res1.ms);
+assert.equal(db.grupos[marca.gId].nombre,'Calle 2');
