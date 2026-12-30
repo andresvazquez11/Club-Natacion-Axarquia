@@ -410,7 +410,8 @@ function carAnalisis(yo, rv, nombreRv, ev = '') {
   L.push(T <= 0 ? `Termina ${tDif(T)} por delante de ${nombreRv}.` : `Termina a ${tDif(T)} de ${nombreRv}.`);
   const mejor = d.indexOf(Math.min(...d));
   L.push(d[mejor] <= 0 ? `Su mejor tramo frente a ${nombreRv}: de ${tr(mejor)} (${carSg(d[mejor])} s).` : `Su tramo más cercano a ${nombreRv}: de ${tr(mejor)} (${carSg(d[mejor])} s).`);
-  const n = d.length;
+  const n = d.length, peor = d.indexOf(Math.max(...d));
+  if (n > 2 && peor !== mejor && d[peor] > 0) L.push(`Donde más tiempo se fue: de ${tr(peor)} (${carSg(d[peor])} s).`);
   if (n > 2 && d[n - 1] < d[n - 2]) L.push(`Recorta ${((d[n - 2] - d[n - 1]) / 100).toFixed(2).replace('.', ',')} s en el último tramo: buen final.`);
   else if (n > 2 && d[n - 1] <= d[n - 2] + 30) L.push('Mantiene el ritmo hasta el final.');
   if (d[0] <= 0 && n > 1) L.push(`Sale más rápido que ${nombreRv} (${carSg(d[0])} s en los primeros ${paso} m).`);
@@ -435,8 +436,8 @@ function carCompararHTML(q, yoRf, rivalIdx, op = {}) {
     return `<div class="cc-f"><span class="cc-m">${(i + 1) * paso} m${est ? `<small class="cc-est">${esc(est)}</small>` : ''}</span><span>${fmt(v)}</span><span>${fmt(b[i])}</span>
       <span class="cc-d"><span class="cc-bar"><span class="cc-i ${d <= 0 ? 'ok' : 'lento'}" style="width:${w}%;${d <= 0 ? 'right' : 'left'}:50%"></span></span><b class="${d <= 0 ? 'ok' : 'lento'}">${carSg(d)}</b></span></div>`; }).join('');
   const dest = op.sinDest ? [] : carDestacados(q.todos);
-  const todos = typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, R, ...riv.filter(n => n !== R).slice(0, 8)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--hl)' : n === R ? 'var(--s2)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R, etq: n === yo || n === R})), '', paso, null, ev)
-    + '<p class="tiny muted" style="margin:4px 0 0">En amarillo, él o ella; destacado, con quien se compara; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>' : '';
+  const todos = typeof gConstancia === 'function' && riv.length > 1 ? gConstancia([yo, R, ...riv.filter(n => n !== R).slice(0, 8)].map((n, j) => ({k: j, nombre: n.n, sp: carSp(n), col: n === yo ? 'var(--p-yo)' : n === R ? 'var(--p-otro)' : 'var(--s' + (j % 8 + 3) + ')', on: n === yo || n === R, etq: n === yo || n === R})), '', paso, null, ev)
+    + '<p class="tiny muted" style="margin:4px 0 0">Destacados, los dos que se comparan; el resto, los más rápidos de la prueba. Más bajo = tramo más rápido. Toca un punto para ver su tiempo.</p>' : '';
   /* Orden pensado para no perderse: primero la frase de la carrera y el gráfico de los dos; la tabla y lo demás, plegado */
   return `<div class="cc"><label class="tiny muted" for="cc-sel">Comparar con</label>
 ${ccSelectHTML(riv, R, op.attr || 'data-cc-sel', yo)}
@@ -469,7 +470,7 @@ function carCompararFinalHTML(q, yoRf, rivalIdx) {
     <p class="tiny muted" style="margin:6px 0 0">En esta prueba la federación no publica tiempos por tramo, así que se compara el tiempo final. En amarillo, él o ella; en azul, con quien se compara.</p></div>`;
 }
 /* Ficha del nadador: tarjeta «Comparar sus parciales con otros nadadores» de las competiciones guardadas (ev = prueba) */
-async function carCompararFicha(host, s, ev, comp, dentro) {
+async function carCompararFicha(host, s, ev, comp, dentro, t) {      // t: el tiempo de la carrera por la que empezar (eliminatoria o final)
   if (typeof fmt !== 'function') return;
   const lista = carLista(await carIndice()), vivas = (typeof DIR !== 'undefined' && DIR && DIR.competiciones) || [];
   vivas.forEach(v => { if (!lista.some(x => String(x[0]) === String(v.id))) lista.push([String(v.id), v.titulo || '', v.desde || '']); });   // la del directo (hoy) aún no está guardada
@@ -480,7 +481,8 @@ async function carCompararFicha(host, s, ev, comp, dentro) {
     carPruebas(c).filter(q => q.p.nombre === ev && q.todos.some(n => n.rfen === String(s.id))).forEach(q => out.push({c, q, fin: !q.todos.some(n => n.rfen === String(s.id) && n.acu.length > 1)})); }
   if (dentro && comp) { const q = out.filter(x => String(x.c.id) === String(comp)); out.length = 0; out.push(...q); }   // en «Su última carrera»: solo la carrera elegida
   if (!host.isConnected || !out.length) return;
-  let ci = Math.max(0, comp ? out.findIndex(x => String(x.c.id) === String(comp)) : 0), ri = null;
+  let ci = Math.max(0, comp ? out.findIndex(x => String(x.c.id) === String(comp)) : 0), ri = null; const suyo = o => (o.q.todos.find(n => n.rfen === String(s.id)) || {}).t;
+  if (t) ci = Math.max(0, out.findIndex(o => suyo(o) === t));
   const caja = document.createElement('details'); caja.className = dentro ? 'dir-mas cc-det' : 'card cc-det'; caja.setAttribute('data-cc-card', ''); if (!dentro) caja.style.margin = '0 0 12px';
   caja.open = true;   // siempre abierto: lo primero que se ve es la frase de la carrera y el gráfico; el resto va plegado dentro
   caja.innerHTML = '<summary>Comparar con otros nadadores ›</summary><div data-cc-in></div>';
@@ -495,10 +497,11 @@ async function carCompararFicha(host, s, ev, comp, dentro) {
 }
 
 /* Resumen del nadador: la comparación en una prueba (todas sus carreras guardadas de esa prueba) y el paso a la carrera completa. Devuelve si hay algo que enseñar */
-async function carCompararPrueba(host, s, ev) {
-  await carCompararFicha(host, s, ev, null, true);
+async function carCompararPrueba(host, s, ev, t) {
+  await carCompararFicha(host, s, ev, null, true, t);
   if (!host.querySelector('[data-cc-card]')) return false;
-  const o = (await carListaCarreras(s)).find(x => x.q.p.nombre === ev);
+  const L = (await carListaCarreras(s)).filter(x => x.q.p.nombre === ev), o = L.find(x => x.yo.t === t) || L[0];
+  if (o) host.dataset.t = o.yo.t;      // de qué carrera es: si es la misma que ya se enseña arriba, su gráfica no se repite
   if (o) { host.insertAdjacentHTML('beforeend', `<div class="car-acc"><button type="button" class="btn ghost" data-ult-ver>Ver la carrera completa: ${esc(dfmt(o.c.fecha))}</button></div>`); host.querySelector('[data-ult-ver]').onclick = () => carAbrirCarrera(o, s); }
   return true;
 }
@@ -680,12 +683,38 @@ function relGraficaTramos(R, mio, T) {
 }
 
 /* La gráfica de la comparación: los dos nadadores juntos, tramo a tramo (la del nadador solo ya está en su resumen) */
+let CCT_AMPLIADA = false;      // «Ampliar por tramos»: se recuerda al cambiar de rival o de prueba
 function carTresGraficas(yo, R, a, b, paso, nom, ev = '') {
-  if (typeof gBarrasParc !== 'function') return '';
-  const nm = n => (n.n || '').trim();
-  return `<h4 class="cc-t">${esc(nom(yo))} y ${esc(nom(R))}, tramo a tramo</h4>${gBarrasParc({sp: a, paso, ev, nom: nm(yo), prev: {nom: nm(R), sp: b}, aria: `Tiempo de cada ${paso} m de ${nm(yo)} y de ${nm(R)}`})}
-    <p class="tiny muted" style="margin:2px 0 0">Cada barra es lo que tardó en ese tramo (más baja = más rápida).</p>`;
+  const n = a.length, larga = n >= 8, igual = nom(yo) === nom(R), A = esc(igual ? yo.n : nom(yo)), B = esc(igual ? R.n : nom(R)), W = Math.max(270, Math.min(larga ? 1100 : 720, (typeof innerWidth === 'number' ? innerWidth : 390) - 66));
+  const est = i => typeof gEstiloTramo === 'function' ? gEstiloTramo(ev, i, paso) : null, d = a.map((v, i) => v - b[i]), cl = x => x <= 0 ? 'ok' : 'lento', ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n;
+  const T = (x, y, t, c = '', an = 'middle') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" class="${c}">${t}</text>`, tip = i => `data-tip="${esc(`${i * paso}–${(i + 1) * paso} m${est(i) ? ', ' + est(i).toLowerCase() : ''}\n${igual ? yo.n : nom(yo)}: ${fmt(a[i])}\n${igual ? R.n : nom(R)}: ${fmt(b[i])}\nDiferencia: ${tDif(d[i])}`)}"`;
+  const cab = `<h4 class="cc-t">${A} y ${B}, tramo a tramo</h4><div class="cct${larga ? ' larga' : ''}${larga && CCT_AMPLIADA ? ' amp' : ''}"><div class="p-ley"><span><i style="--c:var(--p-yo)"></i>${A}</span><span><i style="--c:var(--p-otro)"></i>${B}</span></div>
+    ${n > 1 ? `<p class="cct-r">Ritmo medio cada ${paso} m: <b class="yo">${fmt(Math.round(ma))}</b> y <b class="ot">${fmt(Math.round(mb))}</b></p>` : ''}`;
+  const pinta = (w, H, c, x = '') => `<svg viewBox="0 0 ${w} ${H}" role="img" aria-label="Tiempo de cada ${paso} m de ${A} y de ${B}" ${x}>${c}</svg>`;
+  if (!larga) {
+    const s = W / n, y1 = 182, mx = Math.max(...a, ...b), Y = v => y1 - v / mx * 146, bw = Math.min(26, s / 3), junto = s < (mx >= 6000 ? 94 : 70);      // si no caben los dos tiempos uno al lado del otro, uno encima del otro
+    const barra = (x, v, c) => `<path d="M${x} ${y1}V${Y(v) + 4}q0 -4 4 -4h${bw - 8}q4 0 4 4V${y1}Z" fill="var(--p-${c})"/>`;
+    return `${cab}${pinta(W, 238, `<line x1="0" x2="${W}" y1="${y1}" y2="${y1}" class="eje"/>${a.map((v, i) => { const cx = s * (i + .5), y = Math.min(Y(v), Y(b[i]));
+      return `<g ${tip(i)}><rect x="${cx - s / 2}" y="0" width="${s}" height="238" fill="transparent"/>${barra(cx - bw - 1, v, 'yo')}${barra(cx + 1, b[i], 'otro')}
+        ${junto ? T(cx, y - 21, fmt(v), 'yo') + T(cx, y - 7, fmt(b[i]), 'ot') : T(cx - 3, Y(v) - 7, fmt(v), 'yo', 'end') + T(cx + 3, Y(b[i]) - 7, fmt(b[i]), 'ot', 'start')}${T(cx, y1 + 17, est(i) && !/\+/.test(est(i)) ? est(i) : (i + 1) * paso + ' m')}${T(cx, y1 + 35, tDif(d[i]), 'dif ' + cl(d[i]))}</g>`; }).join('')}${T(W / 2, 233, 'la diferencia en cada tramo')}`, `style="max-width:${W}px"`)}</div>`;
+  }
+  /* 8 tramos o más: una línea por nadador. Entera (cabe en la pantalla, con su ritmo medio) o ampliada (se desliza y lleva escritos todos los tiempos) */
+  const vs = [...a, ...b], mn = Math.min(...vs), mx = Math.max(...vs), pad = Math.max(40, (mx - mn) * .1), lo = mn - pad, hi = mx + pad, estilos = /Estilos/.test(ev);
+  const dib = amp => { const w = amp ? Math.max(W, 58 * n + 20) : W, H = amp ? 262 : 226, x0 = amp ? 32 : 50, x1 = w - (amp ? 32 : 14), y0 = amp ? 30 : 10, y1 = H - (amp ? 66 : 30), X = i => x0 + (amp ? 0 : 6) + i / (n - 1) * (x1 - x0 - (amp ? 0 : 6)), Y = v => y1 - (v - lo) / (hi - lo) * (y1 - y0), s = (x1 - x0) / (n - 1);
+    const lin = (v, c, g) => `<path d="M${v.map((q, i) => X(i).toFixed(1) + ' ' + Y(q).toFixed(1)).join('L')}" fill="none" stroke="var(--p-${c})" stroke-width="${g}" stroke-linejoin="round"/>${v.map((q, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(q).toFixed(1)}" r="${amp ? 4 : n > 16 ? 2.5 : 3.5}" fill="var(--p-${c})"/>`).join('')}`;
+    const p = [20, 50, 100, 200, 500, 1000, 2000].find(q => (hi - lo) / q <= 6) || 5000, cada = [100, 200, 300, 500].find(q => q % paso === 0 && q / (paso * n) * (x1 - x0) >= 46) || 500; let f = '';
+    if (!amp) for (let v = Math.ceil(lo / p) * p; v < hi; v += p) f += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" class="rej"/>${T(0, Y(v) + 4, fmt(v), '', 'start')}`;
+    if (!estilos) f += [[ma, 'yo'], [mb, 'otro']].map(([v, c]) => `<line class="cct-m" x1="${amp ? 0 : x0}" x2="${amp ? w : x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--p-${c})"/>`).join('');
+    const pie = a.map((v, i) => { const m = (i + 1) * paso; if (!amp) return m % cada || (m !== n * paso && (n * paso - m) / (paso * n) * (x1 - x0) < 66) ? '' : T(X(i) + (i === n - 1 ? 10 : 0), H - 8, m + (i === n - 1 ? ' m' : ''), '', i === n - 1 ? 'end' : 'middle');
+      const ya = Y(v), yb = Y(b[i]), arr = ya <= yb; return `${T(X(i), ya + (arr ? -11 : 21), fmt(v), 'yo')}${T(X(i), yb + (arr ? 21 : -11), fmt(b[i]), 'ot')}${T(X(i), H - (est(i) ? 42 : 28), m + ' m')}${est(i) ? T(X(i), H - 26, est(i).replace('Mariposa', 'Marip.'), 'peq') : ''}${T(X(i), H - 8, tDif(d[i]).replace(/\s*s$/, ''), 'dif ' + cl(d[i]))}`; }).join('');
+    return pinta(w, H, f + lin(b, 'otro', 2.5) + lin(a, 'yo', 3) + pie + a.map((_, i) => `<rect ${tip(i)} x="${(X(i) - s / 2).toFixed(1)}" y="0" width="${s.toFixed(1)}" height="${H}" fill="transparent"/>`).join(''), amp ? `data-viv="0" style="width:${w}px;max-width:none"` : `style="max-width:${W}px"`); };
+  return `${cab}<div class="p-pis cct-v" role="group" aria-label="Cómo ver la gráfica">${[['', 'Ver todo'], ['1', 'Ampliar por tramos']].map(([v, l]) => `<button type="button" data-cct="${v}" aria-pressed="${!!v === CCT_AMPLIADA}" class="${!!v === CCT_AMPLIADA ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="cct-todo">${dib(false)}<p class="tiny muted">Más abajo, más rápido.${estilos ? '' : ' La línea fina es el ritmo medio de cada uno.'} Toca un punto para ver su tiempo.</p></div>
+    <div class="cct-amp"><div class="cct-des" tabindex="0">${dib(true)}</div>${58 * n + 20 <= W ? '<p class="tiny muted">Debajo, la diferencia en cada tramo.</p>' : `<div class="cct-nav"><button type="button" data-cct-ir="-1" aria-label="Tramos anteriores">‹</button><span>Desliza para ver los demás tramos. Debajo, la diferencia en cada uno.</span><button type="button" data-cct-ir="1" aria-label="Tramos siguientes">›</button></div>`}</div></div>`;
 }
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cct],[data-cct-ir]'); if (!b) return; const c = b.closest('.cct');
+  if (b.dataset.cctIr) { const L = c.querySelector('.cct-des'); L.scrollBy({left: b.dataset.cctIr * L.clientWidth * .8, behavior: 'smooth'}); return; }
+  CCT_AMPLIADA = !!b.dataset.cct; c.classList.toggle('amp', CCT_AMPLIADA); c.querySelectorAll('[data-cct]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
 
 /* Selector de con quién comparar: buscador (por nombre o club) y grupos: los 5 primeros de la prueba, los compañeros del club y el resto */
 const ccNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

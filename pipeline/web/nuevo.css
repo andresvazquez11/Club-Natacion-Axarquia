@@ -708,3 +708,12 @@ html.clara .chip-f.w{background:#fff0e4}
 .p-elg{scroll-margin-top:-20px}.p-cmp .cc-det{margin:0}.p-cmp .cc-det > summary{display:none}
 .p-uno .p-tt b{margin-left:0}
 .pnl .p-pruebas > .p-des{margin:0;top:calc(100% - 1px)}
+/* ── Comparar dos nadadores tramo a tramo: barras si caben, líneas en las pruebas largas ── */
+.cct{margin:0 0 12px}.cct svg{display:block;width:100%;height:auto;overflow:visible}.cct .p-ley{margin:0 0 6px}
+.cct svg text{fill:var(--p-tx2);font-size:12px;font-family:var(--font);font-variant-numeric:tabular-nums}.cct svg text.peq{font-size:10.5px}.cct svg text.yo,.cct svg text.ot{font-weight:700;paint-order:stroke;stroke:var(--p-sup);stroke-width:3px;stroke-linejoin:round}
+.cct svg text.yo,.cct-r .yo{fill:var(--p-yo);color:var(--p-yo)}.cct svg text.ot,.cct-r .ot{fill:var(--p-otro);color:var(--p-otro)}.cct svg text.dif{font-weight:700}.cct svg text.ok{fill:var(--good)}.cct svg text.lento{fill:var(--bad)}
+.cct .eje{stroke:var(--p-via)}.cct .rej{stroke:var(--p-via);opacity:.6}.cct-m{stroke-width:1.5;opacity:.55}.cct-r{margin:0 0 10px;color:var(--p-tx2)}
+.cct-v{width:max-content;max-width:100%;margin:0 0 10px}.cct-v button{padding:0 14px!important}
+.cct-amp,.cct.amp .cct-todo{display:none}.cct.amp .cct-amp{display:block}.cct-des{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.cct-des::-webkit-scrollbar{display:none}
+.cct-nav{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--p-tx2)}.cct-nav span{flex:1;text-align:center;line-height:1.35}.cct-nav button{display:grid;place-items:center;padding:0 0 3px;text-align:center;width:44px;height:44px;flex:none;border-radius:12px;background:var(--p-sup2);color:var(--p-tx);font-size:24px;line-height:1}
+@media (max-width:699px){.p-dos > [data-z="tra"][hidden]{display:none}}

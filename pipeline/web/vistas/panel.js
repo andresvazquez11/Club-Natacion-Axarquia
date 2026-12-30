@@ -156,10 +156,10 @@ const PANEL = (() => {
   async function comparar() {
     const h = z('cmp'), ev = S.ev, clave = `${S.s.id}|${ev}`; if (!h || typeof carCompararPrueba !== 'function' || h.dataset.de === clave) return; h.dataset.de = clave; h.style.opacity = .4;
     const caja = document.createElement('div'); caja.className = 'card'; caja.innerHTML = `<h2>Comparar con otros nadadores</h2><p class="p-sub">En ${ev}. Elige con quién.</p>`; document.body.append(caja); caja.hidden = true;
-    let hay = false; try { hay = await carCompararPrueba(caja, s2(), ev); } catch (e) { /* sin carreras guardadas no se enseña */ } caja.remove(); caja.hidden = false;
+    let hay = false; try { hay = await carCompararPrueba(caja, s2(), ev, S.rc && S.rc.ev === ev ? S.rc.cs : null); } catch (e) { /* sin carreras guardadas no se enseña */ } caja.remove(); caja.hidden = false;
     if (!h.isConnected || h.dataset.de !== clave) return;
     const ref = $('#p-temporada'), y = ref.getBoundingClientRect().top, bajo = z('pru').getBoundingClientRect().bottom, ab = y < bajo + 200 || (!h.hidden && y < innerHeight && h.getBoundingClientRect().top < bajo);
-    h.replaceChildren(...(hay ? [caja] : [])); h.hidden = !hay; h.style.opacity = '';
+    h.replaceChildren(...(hay ? [caja] : [])); h.hidden = !hay; h.style.opacity = ''; h.dataset.listo = clave; partes();
     if (ab) { const d = ref.getBoundingClientRect().top - y; if (Math.abs(d) > 1) { const sigo = S.ancla && Math.abs(scrollY - S.ancla.sy) < 3; window.scrollBy({top: d, behavior: 'instant'}); if (sigo) S.ancla.sy = scrollY; } }
   }
   function pintar() {
@@ -178,7 +178,16 @@ const PANEL = (() => {
     h.innerHTML = `<div class="p-caja"><h2>Su última carrera <span class="p-nw">en ${r.ev}</span></h2><p class="p-sub">${esc(U.comp)}, ${dia(r.f)}.</p><h3 class="p-tt"><b>${fmt(r.cs)}</b> ${pTag(r.pool)}</h3>
       <div class="p-dos"><div><h4>Dónde queda ese tiempo</h4>${escala([[r.cs, 'Esta vez', 1], r.antes && [r.antes, 'Su mejor de antes'], cur && cur[edad] && [cur[edad][3], `Lo normal a los ${edad} años`], meta && [meta, 'Mínima de España'], r.gan && [r.gan[r.gan.length - 1], 'Quien ganó']].filter(Boolean))}</div>
       <div data-z="tra"></div></div></div>`;
-    const t = z('tra'); if (r.par && r.par.length > 1) tramos(t, r, dist); else veces(t, r);
+    S.rc = r; partes();
+  }
+  /* la gráfica por tramos: si la comparación de abajo ya enseña esta misma carrera, no se repite (en el ordenador, en su sitio, sus últimas veces). Mientras no se sabe, no se ve */
+  function partes() {
+    const t = z('tra'), r = S.rc, h = z('cmp'); if (!t || !r) return; t.style.opacity = ''; t.hidden = false;
+    if (!(r.par && r.par.length > 1)) return veces(t, r);
+    const sabe = !h || typeof carCompararPrueba !== 'function' || h.dataset.listo === `${S.s.id}|${S.ev}`, c = h && h.firstElementChild, ya = sabe && c && +c.dataset.t === r.cs && c.querySelector('.cct');
+    if (ya && mv()) { t.innerHTML = ''; t.hidden = true; return; }
+    if (ya) return veces(t, r);
+    tramos(t, r, parseInt(r.ev)); if (!sabe) t.style.opacity = 0;
   }
   function escala(L) {
     L.sort((a, b) => b[0] - a[0]); const W = 320, y0 = 14, y1 = Math.max(120, L.length * 48), H = y1 + 24, hi = L[0][0], lo = L[L.length - 1][0], Y = c => hi === lo ? (y0 + y1) / 2 : y0 + (hi - c) / (hi - lo) * (y1 - y0), ys = L.map(l => Y(l[0])), yo = L.find(x => x[2])[0];
