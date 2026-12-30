@@ -1727,3 +1727,6 @@ html.clara .dir-pt small{color:#14518f;opacity:.85}
 .fam .fam-x{position:absolute;top:4px;right:4px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:.8rem;font-weight:900;color:var(--ink2);background:rgba(127,127,127,.18);cursor:pointer}
 .fam .fam-x:hover,.fam .fam-x:focus-visible{background:rgba(220,60,60,.35);color:var(--ink)}
 .fam button b{padding-right:22px}
+
+/* gráficas: al mantener el dedo no se selecciona como texto ni sale el menú de copiar */
+.ent-graf,.ent-graf svg,.ent-graf svg *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}

@@ -19,9 +19,19 @@ function tipMostrar(el) {
 const tipOcultar = () => { if (G_TIP) G_TIP.style.display = 'none'; };
 if (typeof document !== 'undefined' && typeof window.scrollY === 'number') {   // (en los tests no hay página)
   document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipMostrar(el); });
-  document.addEventListener('pointerout', e => { if (e.target.closest && e.target.closest('[data-tip]')) tipOcultar(); });
+  /* Con el dedo, el aviso se queda al levantarlo (si no, desaparece antes de poder leerlo): se cierra al tocar fuera,
+     al mover la página o a los 8 segundos. Con ratón se quita al salir, como siempre. */
+  let tipReloj = 0;
+  document.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; if (e.target.closest && e.target.closest('[data-tip]')) tipOcultar(); });
+  document.addEventListener('pointerdown', e => {
+    clearTimeout(tipReloj);
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tipOcultar(); return; }
+    if (e.pointerType !== 'mouse') { tipMostrar(el); tipReloj = setTimeout(tipOcultar, 8000); }
+  });
   document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipMostrar(el); });
   document.addEventListener('focusout', tipOcultar);
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.ent-graf')) e.preventDefault(); });
   window.addEventListener('scroll', tipOcultar, {passive: true});
   // interruptores de capas (p. ej. «Ver entrenos»): ocultan o enseñan una capa de la gráfica sin volver a dibujarla
   document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('[data-g-capa]');
