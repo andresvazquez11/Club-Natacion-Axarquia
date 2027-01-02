@@ -41,3 +41,8 @@ test('la etiqueta sale en la tabla de marcas, en la competición y en las mínim
   assert.match(ev('famFilaResultado', c, s), /1\.ª posta de relevo/);
   assert.equal(ev('marcasActuales', s).filter(x => x[9]).length, 2);
 });
+test('en el detalle de un relevo, quien abre no se compara con su propia posta', () => {
+  const c = cargar(['comunes.js', 'relevos-calc.js', 'iconos.js', 'vistas/carrera.js'], { swimmers: [s], cats: [], lists: {}, relevos: { cats: [] } });
+  assert.equal(evalIn(c, `relMarcaIndiv(1, '100 Libre', '25m', '2026-11-28')`), 6800);
+  assert.equal(evalIn(c, `relMarcaIndiv(1, '100 Espalda', '25m', '2026-11-28')`), null);
+});

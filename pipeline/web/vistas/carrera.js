@@ -536,10 +536,11 @@ function relPruebaIndiv(nombre, k) {
   const est = m[2] === 'Estilos' ? ['Espalda', 'Braza', 'Mariposa', 'Libre'][k] : m[2];
   return est ? `${m[1]} ${est}` : '';
 }
-/* Mejor marca individual (cs) de un nadador del club en esa prueba y piscina, hasta la fecha del relevo (si no hay, la mejor de todas) */
+/* Mejor marca individual (cs) de un nadador del club en esa prueba y piscina, hasta la fecha del relevo (si no hay, la mejor de todas).
+   Sin primeras postas (x[11]): quien abre se compararía consigo mismo */
 function relMarcaIndiv(rfen, prueba, piscina, fecha) {
   const sw = typeof SW !== 'undefined' && SW[String(rfen)], e = sw && (sw.ev || []).find(x => x.e === prueba); if (!e) return null;
-  const f = (e.h || []).filter(x => !x[8] && x[1] > 0 && (!piscina || x[2] === piscina)), antes = f.filter(x => !fecha || x[0] <= fecha), L = antes.length ? antes : f;
+  const f = (e.h || []).filter(x => !x[8] && !x[11] && x[1] > 0 && (!piscina || x[2] === piscina)), antes = f.filter(x => !fecha || x[0] <= fecha), L = antes.length ? antes : f;
   return L.length ? Math.min(...L.map(x => x[1])) : null;
 }
 /* Posición (1 = la mejor) de cada posta entre los equipos válidos de la prueba, y la mejor de cada posición */
