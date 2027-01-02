@@ -2171,3 +2171,4 @@ a.hc-ficha{text-decoration:none;color:inherit}
 /* marca hecha abriendo un relevo */
 .posta-tag{display:inline-block;margin-top:2px;font-weight:700;font-size:.72rem;line-height:1.2;white-space:nowrap;padding:2px 6px;border-radius:5px;background:rgba(255,214,10,.16);color:var(--hl)}html.clara .posta-tag{background:#fff3c4;color:#6b4e00}
 .duda-tag{display:inline-block;margin:2px 0 0 4px;font-weight:700;font-size:.68rem;line-height:1.2;white-space:nowrap;padding:2px 6px;border-radius:5px;background:rgba(255,120,90,.18);color:#ffb09c;vertical-align:middle}html.clara .duda-tag{background:#ffe3da;color:#8a2a10}
+td .duda-tag,em>.duda-tag{display:table;margin:3px 0 0}td.num .duda-tag,em>.duda-tag{margin-left:auto}button .duda-tag{display:table;white-space:normal;margin:3px 0 0;text-align:left}.puesto-prueba .duda-tag{justify-self:start;align-self:flex-start;width:fit-content;color:#ffb09c}html.clara .puesto-prueba .duda-tag{color:#8a2a10}
