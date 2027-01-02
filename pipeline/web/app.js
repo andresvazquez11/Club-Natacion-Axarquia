@@ -119,6 +119,30 @@ function lenguajeAplicar(raiz) {
   const L = []; for (let n = w.nextNode(); n; n = w.nextNode()) L.push(n);
   L.forEach(n => { const v = lenguajeTexto(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
 }
+/* ── Tiempos por confirmar ──
+   DATA.dudosos = [[pid, nombre, cs], …] (pipeline/tiempos_dudosos.json): marcas que la RFEN da por buenas pero que no cuadran.
+   Salen en decenas de sitios, así que la etiqueta se pone al pintar: junto al tiempo, si la fila nombra a ese nadador o es su ficha. */
+const dudaNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/* ¿el tiempo escrito en `texto` es el dudoso de ese nadador? fila: texto de su fila · ajena: fila de una lista con más nadadores · idFicha: nadador de la pantalla */
+function dudaDe(texto, fila, ajena, idFicha, L = DATA.dudosos || []) {
+  return L.find(([pid, n, cs]) => new RegExp('(^|[^\\d:])' + fmt(cs).replace(',', '[.,]') + '(?!\\d)').test(texto) && (dudaNorm(fila).includes(dudaNorm(n)) || (!ajena && String(pid) === String(idFicha)))) || null;
+}
+function dudaAplicar(raiz) {
+  const L = DATA.dudosos || []; if (!raiz || !L.length) return;
+  const r = resolverRuta(location.hash, BEN, SW), id = r.sec === 'nadador' ? r.id : null, H = [], w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (L.some(x => n.nodeValue.includes(fmt(x[2])) || n.nodeValue.includes(fmt(x[2]).replace(',', '.')))) H.push(n);
+  H.forEach(n => {
+    const el = n.parentElement; if (!el || el.closest('svg,script,style,option')) return;
+    const lista = el.closest('.rk-r'), fila = lista || el.closest('tr,a,button,li,p') || el.parentElement;
+    // en «Comparar» el nadador está en la cabecera de la columna, con el nombre corto; en las fichas de «Promesas», en el enlace que envuelve la lista
+    const td = el.closest('td'), c0 = td && td.closest('table').rows[0].cells[td.cellIndex], cab = c0 ? dudaNorm(c0.textContent).replace(/[^a-z ]/g, '').trim() : '';
+    const suyo = cab.length > 5 && L.find(x => dudaNorm(x[1]).startsWith(cab)), fuera = el.closest('a');
+    const quien = [fila.textContent, suyo ? suyo[1] : '', fuera ? fuera.textContent : ''].join(' ');
+    if (fila.querySelector('.duda-tag') || !dudaDe(n.nodeValue, quien, !!lista && !lista.classList.contains('me'), id, L)) return;
+    const t = document.createElement('span'); t.className = 'duda-tag'; t.textContent = 'Tiempo por confirmar'; t.title = 'Figura así en la RFEN, pero no cuadra con sus otras marcas. No cuenta como récord del club hasta que se confirme.';
+    (/^(B|STRONG|SMALL)$/.test(el.tagName) ? el : n).after(t);
+  });
+}
 function lenguajeFamilias() {
   if (typeof MutationObserver === 'undefined') return;
   ['app', 'modal'].forEach(id => { const el = document.getElementById(id); if (el) lenguajeVigilar(el); });
@@ -128,7 +152,7 @@ function lenguajeVigilar(app) {
   new MutationObserver(() => { if (pendiente) return; pendiente = true; Promise.resolve().then(() => { pendiente = false;
     // cortafuegos: si dos retoques se deshacen el uno al otro, esto se repetiría sin parar y colgaría la página; tras 40 vueltas seguidas en 2 s se deja de insistir
     const ahora = Date.now(); if (ahora - t0 > 2000) { t0 = ahora; rondas = 0; } if (++rondas > 40) return;
-    lenguajeAplicar(app); if (typeof lugaresRellenar === 'function') lugaresRellenar(app); }); }).observe(app, {childList: true, subtree: true});
+    lenguajeAplicar(app); dudaAplicar(app); if (typeof lugaresRellenar === 'function') lugaresRellenar(app); }); }).observe(app, {childList: true, subtree: true});
 }
 
 let pilaNav = [];

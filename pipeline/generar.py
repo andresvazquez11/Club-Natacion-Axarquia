@@ -642,7 +642,9 @@ def main():
     data = {'fecha': hoy_datos().strftime('%d/%m/%Y'), 'cats': cats_out, 'swimmers': swimmers,
             'lists': lists, 'comparativa': comparativa, 'new_marks': new_marks, 'claves_ref': claves_ref, 'claves_by': claves_by, 'claves_ev': CLAVES_BENICIO,
             'destacados': destacados, 'wr': records, 'estrella_fija': None,
-            'relevos': relevos, 'recs': records_club(swimmers, hist), 'mov': movimientos, 'historia': historia_club(rows_new), **club_int}
+            'relevos': relevos, 'recs': records_club(swimmers, hist),
+            'dudosos': [[x['pid'], x['nombre'], x['cs']] for x in tiempos_dudosos() if any((m[0], m[1], m[2]) == (x['fecha'], x['cs'], x['piscina']) for m in hist.get((x['pid'], x['prueba']), []))],
+            'mov': movimientos, 'historia': historia_club(rows_new), **club_int}
 
     # Dos páginas con los mismos datos: la tuya (Benicio fijo como estrella) y la del club para compartir
     # (cada familia elige a su nadador y queda guardado en su dispositivo).
@@ -885,6 +887,20 @@ def historia_club(rows_new):
     return out
 
 
+def tiempos_dudosos(ruta=None):
+    """tiempos_dudosos.json: marcas que la RFEN da por buenas pero que no cuadran. Cuentan en la ficha y en los rankings (con la
+    etiqueta «Tiempo por confirmar»), pero no como récord del club. Para confirmar una, se borra de ese archivo."""
+    ruta = ruta or os.path.join(BASE_DIR, 'tiempos_dudosos.json')
+    return json.load(open(ruta, encoding='utf-8')) if os.path.exists(ruta) else []
+
+
+DUDOSOS = {(str(x['pid']), x['prueba'], x['piscina'], x['cs']) for x in tiempos_dudosos()}
+
+
+def es_dudosa(pid, ev, pool, cs):
+    return (str(pid), ev, pool, cs) in DUDOSOS
+
+
 def records_club(swimmers, hist):
     """Récords del club: las 10 mejores marcas (de nadadores distintos) hechas con el club por sexo, categoría de edad
     (edad federativa: año en que termina la temporada − año de nacimiento), prueba y piscina → [[pid, cs, fecha, nombre, año]].
@@ -895,7 +911,8 @@ def records_club(swimmers, hist):
     if os.path.exists(ruta):
         for k, L in H.cargar(ruta).items():
             for x in L:
-                top[k][x[0]] = x
+                if not es_dudosa(x[0], *k.split('|')[2:], x[1]):
+                    top[k][x[0]] = x
     by = {s['id']: s for s in swimmers}
     for (pid, ev), xs in hist.items():
         s = by.get(pid)
@@ -903,7 +920,7 @@ def records_club(swimmers, hist):
             continue
         for x in xs:
             d, cs, pool = x[0], x[1], x[2]
-            if x[8] or pool not in ('25m', '50m'):
+            if x[8] or pool not in ('25m', '50m') or es_dudosa(pid, ev, pool, cs):
                 continue
             edad = int(d[:4]) + (1 if int(d[5:7]) >= 10 else 0) - s['y']   # edad federativa
             cat = H.EDAD_CAT.get(edad)
@@ -966,7 +983,8 @@ def puestos_club(swimmers, hist, base, nombres=None):
                     continue
                 d, cs, pool = x[0], x[1], x[2]
                 mejor(hoy[(s['g'], s['y'], e['e'])], pid, cs, pool, s['g'], e['e'])
-                mejor(act[(s['g'], edad_de(d, s['y']), e['e'])], pid, cs, pool, s['g'], e['e'])
+                if not es_dudosa(pid, e['e'], pool, cs):       # por confirmar: no entra en las mejores marcas del club por edad
+                    mejor(act[(s['g'], edad_de(d, s['y']), e['e'])], pid, cs, pool, s['g'], e['e'])
                 c = a50(cs, pool, s['g'], e['e'])
                 if c is not None and ((s['id'], e['e']) not in propia or c < propia[(s['id'], e['e'])][0]):
                     propia[(s['id'], e['e'])] = (c, cs, pool, d)
@@ -982,11 +1000,13 @@ def puestos_club(swimmers, hist, base, nombres=None):
             if pid in grupo:
                 cl['hoy'] = puesto(grupo, pid)
             m = propia.get((s['id'], e['e']))
-            if m:
+            if m and not es_dudosa(pid, e['e'], m[2], m[1]):
                 edad = edad_de(m[3], s['y'])
                 marcas, nom_base = {}, {}
                 for pool in ('25m', '50m'):
                     for q, cs, *resto in base.get(f"{s['g']}|E{edad}|{e['e']}|{pool}", []):   # [pid, cs] o [pid, cs, nombre]
+                        if es_dudosa(q, e['e'], pool, cs):
+                            continue
                         mejor(marcas, str(q), cs, pool, s['g'], e['e'])
                         if resto and resto[0]:
                             nom_base[str(q)] = resto[0]
