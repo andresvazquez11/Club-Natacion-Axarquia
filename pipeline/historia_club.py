@@ -86,7 +86,8 @@ def calcular(texto_ruta=None):
     for pid, s in joven.items():
         for e in s['ev']:
             r = ((e.get('rk') or {}).get('y') or {}).get('es')
-            if r and r[2] >= 20 and e['date'] < corte: poner(pid, e['e'], r[0], e['cs'], e['ss'].replace('-', ''))
+            m = e['ri'] if e.get('posta') else e          # el puesto es el de su marca individual
+            if r and r[2] >= 20 and m['date'] < corte: poner(pid, e['e'], r[0], m['cs'], m['ss'].replace('-', ''))
     for ss in SEAS:
         for pid, ev, pos, pts, cs in H[ss]['det']['t10']:
             if pid in joven: poner(pid, ev, pos, cs, ss)

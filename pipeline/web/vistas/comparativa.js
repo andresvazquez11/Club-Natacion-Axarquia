@@ -79,7 +79,7 @@ function openStat(st, mantenerScroll) {
   const posLv = (e, l) => { const r = (e.rk.y || {})[l]; return r ? posB(r[0], r[1]) : '—'; };
   let title = '', intro = '', body = '', rank = '', orden = null;
   if (kind === 'pos') {
-    const R = []; S.forEach(s => s.ev.forEach(e => { const r = (e.rk.y || {})[lv]; if (r && r[0] <= mx) R.push([s, e, r]); }));
+    const R = []; S.forEach(s => s.ev.forEach(e => { const r = (e.rk.y || {})[lv]; if (r && r[0] <= mx) R.push([s, Object.assign({}, e, marcaRk(e)), r]); }));      // con la marca de ese puesto
     R.sort((a, b) => a[2][0] - b[2][0] || a[2][1] - b[2][1] || a[0].n.localeCompare(b[0].n));
     const nom = {1: 'nº1', 3: 'en el podio (top-3)', 8: 'en el top-8', 10: 'en el top-10'}[mx];
     title = `${R.length} pruebas ${nom} del ranking de ${LVN[lv]}${donde}`;

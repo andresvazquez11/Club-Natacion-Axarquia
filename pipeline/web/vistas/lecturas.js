@@ -252,7 +252,7 @@ function marcasAnalizadas(s,host,a,params){
   host.querySelector('[data-tipo]').textContent=z.ia?'Análisis con IA':prev?'Datos del club':'Una marca';
   const prueba=s.ev.find(e=>e.e===ev),sk=params.sk==='c'?'c':'y',rk=prueba?.rk?.[sk];
   const puestos=rk&&Object.keys(rk).length?`<div class="puesto-prueba">
-    <small>Ranking · ${esc(scopeLbl(s,sk))} · ${fmt(prueba.cs)} ${etiquetaPiscina(prueba.pool)}</small>
+    <small>Ranking · ${esc(scopeLbl(s,sk))} · ${fmt(marcaRk(prueba).cs)} ${etiquetaPiscina(marcaRk(prueba).pool)}${prueba.posta?' (marca individual)':''}</small>
     <div>${LV.map(([nivel,label])=>{const r=rk[nivel];return r?`<button ${rkfAttr(s,ev,nivel,sk)}><span>${label}</span><b>${r[0]}º</b> de ${r[1]} ›</button>`:''}).join('')}</div></div>`:'';
   zona.innerHTML=`${puestos}<div class="lect-layout"><section>
     <div class="lect-event">${nombre(z)} · ${L.length} ${L.length===1?'marca':'marcas'}</div>

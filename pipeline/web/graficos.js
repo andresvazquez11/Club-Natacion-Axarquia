@@ -258,7 +258,7 @@ function evoChart(rows, s, ent, obj) {
   const mejor = Math.min(...rows.map(x => x[1])), iMejor = rows.findIndex(x => x[1] === mejor);
   rows.forEach((x, i) => { const isPb = x[1] < best, antes = best; if (isPb) best = x[1];
     const cx = X(Date.parse(x[0])), cy = Y(x[1]), ant = i ? rows[i - 1][1] : null;
-    const tip = [`${Array.isArray(x[10]) ? '≈ ' : ''}${fmt(x[1])}${isPb ? (Array.isArray(x[10]) ? ' · mejor tiempo calculado' : ' · ★ mejor marca') : ''}`, `${dfmt(x[0])}${s ? ` · ${edadFecha(x[0], s.y)} años` : ''}`, x[3] || '',
+    const tip = [`${Array.isArray(x[10]) ? '≈ ' : ''}${fmt(x[1])}${isPb ? (Array.isArray(x[10]) ? ' · mejor tiempo calculado' : ' · ★ mejor marca') : ''}`, `${dfmt(x[0])}${s ? ` · ${edadFecha(x[0], s.y)} años` : ''}`, x[3] || '', x[11] ? `1.ª posta de relevo (${x[11]})` : '',
       x[6] ? `${x[6]}º de ${x[7]}${s ? ' ' + puestoGrupo(s.g, s.y, s.cat, x[0]) : ''}${x[5] ? ` · ${x[5]} pts` : ''}` : x[5] ? `${x[5]} pts` : '',
       ant ? `Frente a la anterior: ${gDif(x[1] - ant)}${isPb && antes < Infinity ? ` · mejora su marca ${gDif(x[1] - antes)}` : ''}` : 'Primera marca',
       s ? 'Pulsa para ver la competición' : ''].filter(Boolean).join('\n');
@@ -289,7 +289,7 @@ function tablaMarcas(rows, e, pl, s) {
     const otros = x[9] && x[9].length ? `<div class="tiny muted">También nadó ${x[9].map(o => fmt(o[0])).join(', ')} ese día (eliminatoria/final)</div>` : '';
     filas.push(`<tr class="${x[1] === e.cs && pl === e.pool ? 'me' : ''} ${s ? 'click' : ''}" ${s ? cmpAttr(s, x[0], x[3], e.e) : ''}>
       <td class="t" data-l="Fecha">${dtag(x[0])} ${s ? edadTag(x[0], s.y) : ''}</td>
-      <td data-l="Competición" style="white-space:normal">${esc(x[3] || '—')}<div class="tiny muted">${esc(x[4] || '')}</div>${otros}</td>
+      <td data-l="Competición" style="white-space:normal">${esc(x[3] || '—')}<div class="tiny muted">${esc(x[4] || '')}</div>${postaTag(x[11])}${otros}</td>
       <td class="num" data-l="Marca"><b>${Array.isArray(x[10]) ? '≈ ' : isPb ? '<span class="sun">★ </span>' : ''}${fmt(x[1])}</b> <span class="pool-tag${Array.isArray(x[10]) ? ' eq' : ''}">${pl.replace('m', ' m')}</span>${Array.isArray(x[10]) ? `<div class="tiny muted">real ${fmt(x[10][0])} <span class="pool-tag">${x[10][1].replace('m', ' m')}</span></div>` : ''}</td>
       <td data-l="Puesto">${x[6] ? posB(x[6]) + `<span class="of">de ${x[7]}</span>` + (s ? `<div class="tiny muted">${puestoGrupo(s.g, s.y, s.cat, x[0])}</div>` : '') : '<span class="muted">—</span>'}</td>
       <td class="num" data-l="Pts">${x[5] || '—'}</td>
@@ -313,7 +313,7 @@ function evolucionHTML(s, e) {
   const to = piscDestino();
   if (to) {     // todas las marcas convertidas a una piscina: un solo gráfico
     const rows = e.h.map(x => { const c = conv(x[1], x[2], to, s.g, e.e); return c === null ? null :
-      [x[0], c, to, x[3], x[4], x[5], x[6], x[7], x[8], x[9], x[2] !== to ? [x[1], x[2]] : null]; })
+      [x[0], c, to, x[3], x[4], x[5], x[6], x[7], x[8], x[9], x[2] !== to ? [x[1], x[2]] : null, x[11]]; })
       .filter(Boolean).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
     if (!rows.length) return '<p class="empty">Sin marcas.</p>';
     const tot = rows[0][1] - Math.min(...rows.map(x => x[1]));
@@ -386,7 +386,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeEvo()
    Fuente: historial.json (todas sus marcas de todas las temporadas); si no se puede cargar, sus marcas de 25-26 y 26-27. */
 function marcasActuales(s) {     // [fecha, prueba, marca, piscina, competición, lugar, pts, puesto, de]
   const L = [];
-  s.ev.forEach(e => e.h.forEach(x => { if (!x[8]) L.push([x[0], e.e, x[1], x[2], x[3], x[4], x[5], x[6], x[7]]);
+  s.ev.forEach(e => e.h.forEach(x => { if (!x[8]) L.push([x[0], e.e, x[1], x[2], x[3], x[4], x[5], x[6], x[7], x[11]]);
     (x[9] || []).forEach(o => L.push([x[0], e.e, o[0], x[2], x[3], x[4], 0, null, null])); }));
   return L;
 }
@@ -404,7 +404,7 @@ function abrirCompeticion(s, fecha, comp, foco, marcaExacta, piscinaExacta) {
     const porDia = {}; sel.forEach(x => (porDia[x[0]] = porDia[x[0]] || []).push(x));
     const filas = Object.keys(porDia).sort().map(d => `<tr class="sep"><td colspan="4" style="text-align:left">${dtag(d)} ${edadTag(d, s.y)}</td></tr>` +
       porDia[d].sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] - b[2]).map(x => `<tr class="${x[1] === foco && (!marcaExacta || (x[0]===fecha && x[2]===+marcaExacta && x[3]===piscinaExacta)) ? 'me' : ''} click" data-ir="${esc(x[1])}" data-pool="${esc(x[3])}">
-        <td><b>${x[1]}</b> <span class="of">${x[3] || ''}</span></td>
+        <td><b>${x[1]}</b> <span class="of">${x[3] || ''}</span>${x[9] ? `<div>${postaTag(x[9])}</div>` : ''}</td>
         <td class="num"><b>${esPb(x) ? '<span class="sun">★ </span>' : ''}${fmt(x[2])}</b></td>
         <td>${x[7] ? posB(x[7]) + `<span class="of">de ${x[8]}</span><div class="tiny muted">${puestoGrupo(s.g, s.y, s.cat, x[0])}</div>` : '<span class="muted">—</span>'}</td>
         <td class="num">${x[6] || '—'} <span class="of">pts</span></td></tr>`).join('')).join('');

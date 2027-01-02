@@ -16,12 +16,12 @@ function accesosDe(s) {
 function mejorMomento(s) {
   if (!s.ev || !s.ev.length) return null;
   const pos = e => { const r = ((e.rk || {}).y || {}).es; return r ? r[0] : Infinity; };
-  const e = s.ev.reduce((a, b) => pos(b) < pos(a) || (pos(b) === pos(a) && b.pts > a.pts) ? b : a);
+  const e0 = s.ev.reduce((a, b) => pos(b) < pos(a) || (pos(b) === pos(a) && b.pts > a.pts) ? b : a), e = e0.posta && e0.ri ? Object.assign({}, e0, e0.ri, {posta: null}) : e0;   // el puesto es el de su marca individual
   const h = e.h || [];
   const best = h.filter(x => x[2] === e.pool && x[1] === e.cs).sort((a, b) => a[0] < b[0] ? 1 : -1)[0];
   const fecha = best ? best[0] : null;
   const prev = fecha ? h.filter(x => x[2] === e.pool && x[0] < fecha).map(x => x[1]) : [];
-  return {e: e.e, cs: e.cs, pool: e.pool, fecha, mejora: prev.length ? Math.min(...prev) - e.cs : null, rk: (e.rk || {}).y};
+  return {e: e.e, cs: e.cs, pool: e.pool, fecha, mejora: prev.length ? Math.min(...prev) - e.cs : null, rk: (e.rk || {}).y, posta: e.posta};
 }
 
 /* Las `max` primeras frases, con el emoji sustituido por su icono de línea (la bandera se mantiene). */
@@ -53,8 +53,8 @@ const posClub = filas => filas.sort((a, b) => a.c50 - b.c50).map(x => Object.ass
 function mejorClub(o, e) {
   let m = null;
   const ver = (cs, pool) => { const c = conv(cs, pool, '50m', o.g, e.e); if (c !== null && (!m || c < m.c50)) m = {c50: c, cs, pool}; };
-  ver(e.cs, e.pool);
-  (e.h || []).forEach(x => { if (!x[8]) ver(x[1], x[2]); });
+  const r = marcaRk(e); if (r) ver(r.cs, r.pool);
+  (e.h || []).forEach(x => { if (!x[8] && !x[11]) ver(x[1], x[2]); });      // como los rankings: sin primeras postas de relevo
   return m;
 }
 
@@ -112,7 +112,7 @@ function fraseProgreso(s) {
    pb = mejor marca personal; dif = tiempo − ant (negativo = mejora). Solo marcas individuales (no tiempos de relevo). */
 function competicionesDe(s) {
   const filas = [];
-  (s.ev || []).forEach(e => (e.h || []).forEach(x => { if (!x[8] && x[1] > 0) filas.push({e: e.e, t: x[1], pool: x[2], fecha: x[0], comp: x[3] || '', lugar: x[4] || '', puesto: x[6] || null, de: x[7] || null}); }));
+  (s.ev || []).forEach(e => (e.h || []).forEach(x => { if (!x[8] && x[1] > 0) filas.push({e: e.e, t: x[1], pool: x[2], fecha: x[0], comp: x[3] || '', lugar: x[4] || '', posta: x[11] || null, puesto: x[6] || null, de: x[7] || null}); }));
   filas.sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0);
   const G = [];
   filas.forEach(f => {

@@ -105,7 +105,7 @@ function mejorEnPeriodo(e, c) {
     const elec = x[10] === 'E'; let cs = x[1];
     if (!elec && fan) cs += /^50 /.test(e.e) ? 29 : 19;
     const t = elec || fan ? o : man, ant = t[x[2]];
-    if (!ant || cs < ant[1]) t[x[2]] = [x[0], cs, x[3], x[1]]; });
+    if (!ant || cs < ant[1]) t[x[2]] = [x[0], cs, x[3], x[1], x[11]]; });
   return {o, man};
 }
 
@@ -160,7 +160,7 @@ function tabCtos(s, amb, ids) {
       return `<span class="cto-m ${n}${ok ? ' ok' : ''}" title="Mínima ${n === 'U' ? '' : n}">${n === 'U' ? '' : `<b>${n}</b> `}${fmt(m)}${d === null ? '' : ` <i class="${ok ? 'good' : 'bad'}">${d === 0 ? '=' : ok ? '−' : '+'}${d === 0 ? '' : secs(d)}</i>`}</span>`; };
     const cel = (r, pl) => { const m = r.min[pl], x = r.best[pl], mm = r.man[pl];
       const chips = c.amb === 'an' ? chip('A', m.A, x) + chip('B', m.B, x) : chip('U', m.A !== null ? m.A : m.B, x);
-      return `<div class="cto-pl"><span class="tiny muted">${pl === '50m' ? '50 m' : '25 m'}</span> ${chips}<br><span class="${x ? '' : 'muted'}">${x ? `su mejor <b>${fmt(x[1])}</b> ${dtag(x[0])}${x[3] !== x[1] ? ' <span class="tiny muted">(manual +' + (x[1] - x[3]) / 100 + ')</span>' : ''}` : '—'}</span>${mm && !x ? `<div class="tiny muted">${fmt(mm[1])} con crono manual (${dfmt(mm[0])}): no acredita</div>` : ''}</div>`; };
+      return `<div class="cto-pl"><span class="tiny muted">${pl === '50m' ? '50 m' : '25 m'}</span> ${chips}<br><span class="${x ? '' : 'muted'}">${x ? `su mejor <b>${fmt(x[1])}</b> ${dtag(x[0])}${x[3] !== x[1] ? ' <span class="tiny muted">(manual +' + (x[1] - x[3]) / 100 + ')</span>' : ''} ${postaTag(x[4])}` : '—'}</span>${mm && !x ? `<div class="tiny muted">${fmt(mm[1])} con crono manual (${dfmt(mm[0])}): no acredita</div>` : ''}</div>`; };
     /* lo que le sobra (o le falta) respecto a una mínima, en la mejor de sus dos piscinas */
     const margen = (r, n) => { const d = ['50m', '25m'].map(pl => dif(r.best[pl], r.min[pl][n])).filter(v => v !== null); return d.length ? Math.min(...d) : null; };
     const estado = r => { if (!r.e) return '<span class="muted">Sin marca</span>';

@@ -227,13 +227,15 @@ def dossier(c, D, P, HI=None, actual=True):
                 if mejor and todas:
                     r['mejora_total_desde_su_primera_marca_cs'] = f['t'] - todas[0][1]
                 # el ranking de la web es el de la MEJOR marca del nadador en la prueba: solo vale para esta carrera si esa mejor marca es la de hoy
-                es_hoy = bool(e) and e.get('cs') == f['t'] and e.get('date') == fecha
+                # (si su mejor marca es la primera posta de un relevo, el ranking va con su mejor marca individual: e['ri'])
+                m_rk = (e.get('ri') if e.get('posta') else e) if e else None
+                es_hoy = bool(m_rk) and m_rk.get('cs') == f['t'] and m_rk.get('date') == fecha
                 rk = {k: v[:2] for k, v in ((e or {}).get('rk', {}).get('y') or {}).items()}
                 if es_hoy:
                     r['ranking_en_su_ano_con_esta_marca'] = rk
                     r['puesto_en_el_club_en_la_prueba'] = (e or {}).get('cl')
-                elif e:
-                    r['su_mejor_marca_en_la_prueba'] = {'tiempo': fmt(e['cs']), 'fecha': e.get('date'), 'ranking_en_su_ano_con_ella': rk}
+                elif m_rk:
+                    r['su_mejor_marca_en_la_prueba'] = {'tiempo': fmt(m_rk['cs']), 'fecha': m_rk.get('date'), 'ranking_en_su_ano_con_ella': rk}
                 clas = sorted(f2['t'] for f2 in p['filas'] if f2.get('t') and not f2.get('estado'))
                 if clas:
                     r['ganador_t'] = fmt(clas[0]); r['a_cs_del_ganador'] = f['t'] - clas[0]

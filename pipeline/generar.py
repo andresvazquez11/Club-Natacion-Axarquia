@@ -19,6 +19,7 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import piscinas as PI             # conversión entre piscinas (tabla de la RFEN)
 from sitio import url_sitio      # dirección de la web (sitio.json)
+import postas                    # primeras postas de relevo = marca oficial
 import identidad                 # números de la RFEN que son la misma persona
 from identidad import clave_persona
 from collections import defaultdict
@@ -95,6 +96,12 @@ def grupo_clasif(g, year):
     return ('cat', k) if k in ('INF', 'JUN', 'ABS') else ('año', int(year))
 
 
+def marca_ranking(e):
+    """Marca con la que cuenta una prueba de la ficha en los rankings: la suya o, si su mejor marca es una primera posta de relevo,
+    su mejor marca individual (None si no tiene)."""
+    return e['ri'] if e.get('posta') else e
+
+
 def quitar_repetidas(h):
     """La RFEN a veces apunta la MISMA marca (misma piscina, mismo tiempo y competición con el mismo nombre de base) con dos fechas
     distintas (p. ej. 24/01 y 26/02 de la 3ª Jornada). Se queda la primera: así el historial y los «mejoró» no cuentan marcas dobles.
@@ -136,6 +143,7 @@ def load(raw_dir):
     return identidad.unir(rows)
 
 
+CARRERAS = os.environ.get('CNA_CARRERAS', os.path.join(os.path.dirname(BASE_DIR), 'carreras'))   # de aquí salen las primeras postas de relevo
 DIRECTO = os.environ.get('CNA_DIRECTO', os.path.join(os.path.dirname(BASE_DIR), 'directo.json'))
 
 
@@ -327,6 +335,23 @@ def main():
                                'loc': norm(r.get('location')).title(), 'date': iso(r['date']),
                                'ss': r['_ss'], 'cpos': puesto(r) if CLUB_MATCH in norm(r['club']).upper() else None}
 
+    # ── Primeras postas de relevo ─────────────────────────────────────────────
+    # Cuentan como marca del nadador (ficha, mínimas y récords del club), pero NO entran en rankings, puestos ni puntos: de los demás
+    # clubes no las tenemos y la comparación no sería justa. Por eso no pasan por `best`.
+    best_posta = {}
+    for r in postas.filas(rows, postas.leer(CARRERAS, CLUB_MATCH, postas.BASE), iso, CLUB_MATCH):
+        pid, ev, cs = r['profile_id'], r['estilo'], r['valor_original']
+        if ev not in PRUEBA_ORDER or not info.get(pid, {}).get('ax'):
+            continue
+        d, comp, loc = iso(r['date']), norm(r['competition_name']).title(), norm(r['location']).title()
+        pts = fina(r['record_mundo'], cs)
+        crono[(pid, ev, d, r['id_tipo_piscina'], cs)] = 'E' if str(r['id_tipo_crono'] or '').startswith('Electr') else 'M'
+        hist[(pid, ev)].append((d, cs, r['id_tipo_piscina'], comp, loc, pts, None, None, 0, r['posta']))
+        if (pid, ev) not in best_posta or cs < best_posta[(pid, ev)]['cs']:
+            best_posta[(pid, ev)] = {'cs': cs, 'm': r['value'], 'pts': pts, 'pool': r['id_tipo_piscina'], 'comp': comp, 'loc': loc, 'date': d,
+                                     'ss': '26-27' if d >= '2026-09-01' else '25-26', 'cpos': None, 'posta': r['posta']}
+    print(f"{sum(len(x) > 9 for xs in hist.values() for x in xs)} primeras postas de relevo contadas como marca")
+
     # ── Agrupar por ámbito: año de nacimiento y categoría 26-27 ───────────────
     scopes = defaultdict(lambda: defaultdict(list))   # scope -> prueba -> [(cs,pid)]
     for (pid, ev), b in best.items():
@@ -373,7 +398,8 @@ def main():
         ck, clbl, cyear, cyrs = cat_of(i['g'], i['y'])
         events = []
         for ev in PRUEBA_ORDER:
-            b = best.get((pid, ev))
+            ri, bp = best.get((pid, ev)), best_posta.get((pid, ev))      # ri = su mejor marca individual, la de los rankings
+            b = bp if bp and (not ri or bp['cs'] < ri['cs']) else ri
             if not b:
                 continue
             ev_cur[0] = ev
@@ -382,13 +408,15 @@ def main():
                 if not ck and skey == 'c':
                     continue
                 rk[skey], nb[skey] = {}, {}
+                if not ri:
+                    continue
                 for lv in LEVELS:
                     ll = level_list(scope, ev, lv)
                     if not LEVELS[lv](i):
                         continue
                     pos = next(k for k, (_, p) in enumerate(ll) if p == pid)
                     lead = ll[0][0]
-                    rk[skey][lv] = [pos + 1, len(ll), b['cs'] - lead]
+                    rk[skey][lv] = [pos + 1, len(ll), ri['cs'] - lead]
                     lo, hi = max(0, pos - NB), min(len(ll), pos + NB + 1)
                     nb[skey][lv] = [entry(k + 1, ll[k][0], ll[k][1]) for k in range(lo, hi)]
             # Evolución solo en la piscina de su mejor marca (25 m y 50 m no son comparables)
@@ -396,13 +424,13 @@ def main():
             # jornadas el mismo día) se queda el mejor tiempo y el otro va como nota.
             por_dia = defaultdict(list)
             for x in set(hist[(pid, ev)]):
-                por_dia[(x[0], x[2])].append(x)
+                por_dia[(x[0], x[2], x[9] if len(x) > 9 else '')].append(x)      # la primera posta de un relevo va en su propia fila
             h = []
             for k, xs in por_dia.items():
                 xs.sort(key=lambda x: x[1])
                 # [..., otros, crono]: crono 'E' electrónico / 'M' manual
-                h.append(xs[0] + ([[x[1], x[3]] for x in xs[1:]], crono.get((pid, ev, xs[0][0], xs[0][2], xs[0][1]), 'M')))
-            h.sort()
+                h.append(xs[0][:9] + ([[x[1], x[3]] for x in xs[1:]], crono.get((pid, ev, xs[0][0], xs[0][2], xs[0][1]), 'M')) + xs[0][9:])   # [11] = relevo, si es primera posta
+            h.sort(key=lambda x: (x[0], x[1], x[2]))
             h = quitar_repetidas(h)
             hp = [x for x in h if x[2] == b['pool']]
             first = hp[0][1] if hp else b['cs']
@@ -411,9 +439,12 @@ def main():
                            'cpos': list(b['cpos']) if b.get('cpos') and b['cpos'][0] else None,
                            'h': [list(x) for x in h], 'first': first,
                            'rk': rk, 'nb': nb})
+            if b is bp:       # su mejor marca es una primera posta: los puestos siguen siendo los de la individual
+                events[-1]['posta'] = b['posta']
+                events[-1]['ri'] = {k: ri[k] for k in ('cs', 'pts', 'pool', 'comp', 'date', 'ss')} if ri else None
         # De mejor a peor: puesto relativo en España entre los de su año (desempate: puntos)
-        events.sort(key=lambda e: (e['rk']['y']['es'][0] / e['rk']['y']['es'][1], -e['pts']))
-        pts = [e['pts'] for e in events]
+        events.sort(key=lambda e: (e['rk']['y']['es'][0] / e['rk']['y']['es'][1] if e['rk']['y'] else 2, -e['pts']))
+        pts = [m['pts'] for m in map(marca_ranking, events) if m]      # los puntos, con marcas individuales
         swimmers.append({
             'id': pid, 'n': i['n'], 'y': i['y'], 'g': i['g'], 'cat': ck, 'catl': clbl, 'cy': cyear,
             'ev': events, 'best': max(pts, default=0), 'top3': sum(sorted(pts, reverse=True)[:3]),
@@ -927,9 +958,11 @@ def puestos_club(swimmers, hist, base, nombres=None):
     for s in swimmers:
         pid = str(s['id'])
         for e in s['ev']:
-            mejor(hoy[(s['g'], s['y'], e['e'])], pid, e['cs'], e['pool'], s['g'], e['e'])
+            m = marca_ranking(e)
+            if m:
+                mejor(hoy[(s['g'], s['y'], e['e'])], pid, m['cs'], m['pool'], s['g'], e['e'])
             for x in hist.get((s['id'], e['e']), []):
-                if x[8]:
+                if x[8] or len(x) > 9:      # ni parciales ni primeras postas de relevo
                     continue
                 d, cs, pool = x[0], x[1], x[2]
                 mejor(hoy[(s['g'], s['y'], e['e'])], pid, cs, pool, s['g'], e['e'])
@@ -1087,7 +1120,10 @@ def escribir_resumen(ruta, swimmers, rows_new, claves, movimientos=()):
             except ValueError:
                 reciente = False
             if reciente:
-                r = e['rk'].get('c') or e['rk']['y']
+                r = e['rk'].get('c') or e['rk'].get('y')
+                if e.get('posta'):
+                    nuevas.append(f"  · {s['n']} ({s['catl']}) — {e['e']}: {e['m'].lstrip('0:')} ({e['pool']}) · 1.ª posta del relevo {e['posta']}")
+                    continue
                 nuevas.append(f"  · {s['n']} ({s['catl']}) — {e['e']}: {e['m'].lstrip('0:')} ({e['pool']}) · "
                               f"{r['ma'][0]}º Málaga · {r['an'][0]}º Andalucía · {r['es'][0]}º España")
     L.append(f'Mejores marcas del club que ya son de la 26-27: {todas}')

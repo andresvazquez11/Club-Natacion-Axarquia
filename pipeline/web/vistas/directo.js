@@ -935,7 +935,7 @@ const DIR_RES_ARCH = new Map();
 function dirLenexArchivo(c) {
   const hasta = c.hasta || c.desde, P = new Map(); let pool = '';
   DATA.swimmers.forEach(s => (s.ev || []).forEach(e => (e.h || []).forEach(x => {
-    if (x[8] || !(x[1] > 0) || x[0] < c.desde || x[0] > hasta) return;
+    if (x[8] || x[11] || !(x[1] > 0) || x[0] < c.desde || x[0] > hasta) return;      // x[11]: primera posta de un relevo, no es una prueba de la jornada
     pool = pool || ({'25m': '25 m', '50m': '50 m'}[x[2]] || '');
     const k = [e.e, s.g, x[0]].join('|');
     if (!P.has(k)) P.set(k, {nombre: e.e, sexo: s.g, fecha: x[0], hora: '', num: P.size + 1, categoria: '', filas: []});

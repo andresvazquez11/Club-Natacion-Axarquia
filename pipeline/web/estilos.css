@@ -2167,3 +2167,6 @@ a.hc-ficha{text-decoration:none;color:inherit}
 .dir-g-t{flex:1;min-width:0;display:flex;flex-direction:column}
 .dir-g-r{flex:none;display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
 .dir-g-f small{font-size:.8rem;color:var(--ink2)}.dir-g-f small.good{color:var(--good)}
+
+/* marca hecha abriendo un relevo */
+.posta-tag{display:inline-block;margin-top:2px;font-weight:700;font-size:.72rem;line-height:1.2;white-space:nowrap;padding:2px 6px;border-radius:5px;background:rgba(255,214,10,.16);color:var(--hl)}html.clara .posta-tag{background:#fff3c4;color:#6b4e00}

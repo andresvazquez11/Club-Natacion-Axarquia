@@ -324,6 +324,13 @@ function onChips(root, name, fn) {
   root.querySelectorAll(`select[data-chips="${name}"]`).forEach(x => x.onchange = () => fn(x.value));
 }
 
+/* Primera posta de un relevo: es marca oficial (ficha, mínimas y récords), pero no entra en los rankings ni en sus puntos.
+   x[11] = relevo en el que la hizo. Si la MEJOR marca de la prueba es una de ellas, e.posta = relevo y e.ri = su mejor marca individual (o null). */
+const marcaRk = e => e.posta ? e.ri : e;
+const postaTag = r => r ? `<span class="posta-tag" title="La hizo abriendo el relevo ${esc(r)}. El tiempo de quien abre un relevo es marca oficial.">1.ª posta de relevo</span>` : '';
+/* aviso junto a los puestos cuando no son los de la marca que se enseña */
+const postaRk = e => !e.posta ? '' : e.ri ? `Puestos con ${fmt(e.ri.cs)} individual` : 'Sin puesto: aún sin marca individual';
+
 /* estadísticas de club (KPIs) */
 function kpisClub(list) {
   let t10 = 0, podAn = 0, oroMa = 0;
@@ -343,8 +350,10 @@ function nadImp(s) {
   s.ev.forEach(e => {
     e.h.forEach(x => { if (CTO_ES.test(x[3] || '') && !/clubes/i.test(x[3])) ctos.add(x[3]); });
     const r = (e.rk.y || {}).es, rb = evEs && evEs.rk.y.es;
-    if (r && (!rb || r[0] < rb[0] || (r[0] === rb[0] && e.pts > evEs.pts))) evEs = e;
-    if (!evPts || e.pts > evPts.pts) evPts = e;
+    const m = marcaRk(e); if (!m) return;      // solo tiene la primera posta de un relevo: sin ranking
+    const x = m === e ? e : Object.assign({}, e, m);      // la prueba con su marca individual, la de los puestos y los puntos
+    if (r && (!rb || r[0] < rb[0] || (r[0] === rb[0] && x.pts > evEs.pts))) evEs = x;
+    if (!evPts || x.pts > evPts.pts) evPts = x;
   });
   return {ctoEs: ctos.size ? [...ctos] : null, evEs: evEs || evPts, evPts, esPos: evEs ? evEs.rk.y.es[0] : 1e9};
 }

@@ -21,7 +21,7 @@ function relJuntarProv(comps) {
     c.pruebas.forEach(p => { if (!/^\d+ [A-Za-zÁÉÍÓÚáéíóú]+$/.test(p.nombre || '')) return;
       const fecha = p.fecha || c.fecha;
       p.filas.forEach(([rf, cs]) => { const s0 = rf && SW[String(rf)]; if (!s0 || !(cs > 0)) return; const s = relPrincipal(s0);
-        const h = relCodigos(s).flatMap(x => x.ev.filter(y => y.e === p.nombre).flatMap(y => y.h)), ya = L => L.some(x => x[1] === cs && x[2] === c.piscina && Math.abs(Date.parse(x[0]) - Date.parse(fecha)) < 4 * 864e5);
+        const h = relCodigos(s).flatMap(x => x.ev.filter(y => y.e === p.nombre).flatMap(y => y.h)).filter(x => !x[11]), ya = L => L.some(x => x[1] === cs && x[2] === c.piscina && Math.abs(Date.parse(x[0]) - Date.parse(fecha)) < 4 * 864e5);
         if (ya(h)) return;                                                   // la RFEN ya la tiene
         const L = out.get(String(s.id)) || []; if (L.some(x => x[0] === p.nombre && x[1] === cs && x[2] === c.piscina)) return;
         L.push([p.nombre, cs, c.piscina, fecha, c.titulo || '']); out.set(String(s.id), L); }); }); });
@@ -48,9 +48,10 @@ async function relCargarProv() {
   REL_PROV = nuevas; REL_MEMO = new Map();
   return true;
 }
-/* Marca con la que cuenta un nadador en una prueba: {t: total en la piscina del modo, cs, pl, f: fecha, ant: es de antes de esta temporada, prov} */
+/* (la suma de tiempos de un relevo se hace con pruebas individuales: las primeras postas, x[11], no cuentan aquí)
+   Marca con la que cuenta un nadador en una prueba: {t: total en la piscina del modo, cs, pl, f: fecha, ant: es de antes de esta temporada, prov} */
 function relMarca(s, ev, pl, modo) {
-  const H = [...relCodigos(s).flatMap(x => x.ev.filter(e => e.e === ev).flatMap(e => e.h)).filter(x => !x[8]).map(x => [x[1], x[2], x[0], false]), ...(REL_PROV.get(String(s.id)) || []).filter(x => x[0] === ev).map(x => [x[1], x[2], x[3], true])];
+  const H = [...relCodigos(s).flatMap(x => x.ev.filter(e => e.e === ev).flatMap(e => e.h)).filter(x => !x[8] && !x[11]).map(x => [x[1], x[2], x[0], false]), ...(REL_PROV.get(String(s.id)) || []).filter(x => x[0] === ev).map(x => [x[1], x[2], x[3], true])];
   let b = null;
   H.forEach(([cs, p, f, prov]) => { if (f < REL.desde || !/^(25|50)m$/.test(p) || (pl !== 'mix' && p !== pl)) return;
     const t = pl === 'mix' ? pasarPiscina(cs, p, '50m', s.g, ev) : cs; if (t === null) return;
