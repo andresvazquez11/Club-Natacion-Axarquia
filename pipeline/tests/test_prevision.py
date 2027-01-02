@@ -49,6 +49,16 @@ class Prevision(unittest.TestCase):
         n = P.predecir(self.C, H, self.ch, datetime.date(2013 + M.S.index(self.temp), 9, 20), self.mod)['n']; self.assertGreater(len(n), 60)
         self.assertTrue(all(r['hoy'] is None for l in n.values() for r in l.values()))
 
+    def test_las_primeras_postas_cuentan(self):
+        """la previsión nunca es más lenta que una primera posta de este curso, y los datos originales no se tocan"""
+        F = M.fichas(); antes = json.dumps(self.H['temps']), {t: len(v) for t, v in self.ch.items()}; H, ch = M.con_postas(self.C, self.H, self.ch, self.temp, F)
+        self.assertEqual(antes, (json.dumps(self.H['temps']), {t: len(v) for t, v in self.ch.items()})); n = P.predecir(self.C, H, ch, self.hoy, self.mod)['n']; vistas = 0
+        for s in F:
+            for e in s['ev']:
+                for x in e['h']:
+                    if len(x) > 11 and x[0] >= f'20{self.temp[:2]}-09-01' and e['e'] in M.EI: vistas += 1; self.assertLessEqual(n[str(s['id'])][e['e'] + '|' + x[2]]['fin'], x[1], (s['n'], e['e']))
+        self.assertGreater(vistas, 0); self.assertEqual(sum(map(len, ch.values())) - sum(map(len, self.ch.values())), sum(len(x) > 11 and x[0] < f'20{self.temp[:2]}-09-01' for s in F for e in s['ev'] for x in e['h']))
+
     def test_examen_del_modelo(self):
         e = self.R['examen']; self.assertLess(e['mezcla'], e['club']); self.assertLess(e['mezcla'], 3.3)
 

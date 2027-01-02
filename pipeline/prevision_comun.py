@@ -49,6 +49,24 @@ def club(C, H, ch, temp):
                 if m[1] in EI: pon(i, S.index(temp), datetime.date.fromisoformat(m[0]), m[1], m[3], m[2])
     return O, F, al
 
+def fichas():
+    """los nadadores de club.html, con sus carreras (las primeras postas de relevo llevan el nombre del relevo en la posición 11)"""
+    h = open(os.path.join(RAIZ, 'club.html'), encoding='utf-8').read(); return json.JSONDecoder().raw_decode(h, h.index('const DATA = ') + 13)[0]['swimmers']
+
+def con_postas(C, H, ch, temp, nadadores):
+    """copias de H y ch con las primeras postas de relevo, que son marca oficial: historial.json solo lleva las individuales (de ahí salen los rankings). Solo para predecir"""
+    H = {**H, 'temps': dict(H['temps'])}; ch = dict(ch)
+    for s in nadadores:
+        i = str(s['id'])
+        if i not in C['d'] or i not in H['temps']: continue
+        for e in s['ev']:
+            for x in e['h']:
+                if len(x) <= 11 or not x[11]: continue
+                a, m, d = x[0].split('-'); c = int(a) - (int(m) < 9); t = f'{c % 100:02d}{(c + 1) % 100:02d}'
+                if t == temp: v = H['temps'][i].get(t, {}); H['temps'][i] = {**H['temps'][i], t: {**v, 'm': v.get('m', []) + [[x[0], e['e'], x[1], x[2], x[3], x[4], x[5], None, None]]}}
+                elif t in S and t < temp: ch[t] = ch.get(t, []) + [{'profile_id': i, 'nombre': C['d'][i][0], 'genero': C['d'][i][2], 'fecha_nacimiento': C['d'][i][3], 'estilo': e['e'], 'id_tipo_piscina': x[2], 'date': f'{d}/{m}/{a}', 'valor_original': x[1]}]
+    return H, ch
+
 def completa(A, O, F, al={}):
     """mejores marcas por temporada de los del club, juntando comparar.json, sus carreras y sus códigos antiguos"""
     B = {}; an = collections.defaultdict(list)
